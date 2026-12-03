@@ -1,5 +1,8 @@
 # Law Enforcement Sniffer 2.0.0 — Known Issues and Limits
 
+> **Versions.** The app reports **2.0.0**. "2.1" in these notes names the second batch of changes made inside 2.0.0
+> (Auto Scan, persistent settings, one alert per transmission, the custom melody); it is not a separate release.
+
 Every item below is a limit that is known, measured or reasoned from a primary source, with what the app does about it.
 Nothing here was measured on a radio bench: the app was built, run on the host simulator (ASan + UBSan, TSan) and checked
 against the firmware sources (Momentum API 87.1); the owner's Flipper is the only real device it ran on.

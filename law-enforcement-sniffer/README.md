@@ -7,7 +7,7 @@ RF **presence** monitor: it sweeps the TETRA downlink grid (390–395 MHz), deri
 watches them, the 16 PMR446 channels, and raises vibration + LED + banner alerts (plus a siren for a very
 close TETRA transmitter). It measures **RSSI only**: it never demodulates, decodes or transmits.
 
-**Quick answers.** *Firmware:* Momentum, API 87.1. *Install:* copy `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`
+**Quick answers.** *Firmware:* Momentum, API 87.1. *Install:* download the `.fap` from the [v2.0.0 release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.0.0) and copy it
 to `/ext/apps/Sub-GHz/`. *Radio:* the internal CC1101 or an external CC1101 module. *Scanner?* No: no audio, no decoding, a presence
 detector. *Own siren:* `.csv` melodies in `/ext/apps_data/law_enforcement_sniffer/sounds/` (section 1.8), fourteen ready ones in
 [`docs_2_1/melodii_politie/`](docs_2_1/melodii_politie/). *Romanian guide:* [`docs_2_1/Documentatie_Setari_Aplicatie.md`](docs_2_1/Documentatie_Setari_Aplicatie.md).

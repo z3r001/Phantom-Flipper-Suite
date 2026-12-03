@@ -1,9 +1,0 @@
-TREE e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02
-CMD /usr/local/bin/python3 -I tests/check_api_symbols.py --self-test
-START 2026-12-02 13:20:42
-PASS: the checker flags the two non-exported calls (['fminf', 'furi_hal_subghz_init'])
-PASS: a callback parameter and a function pointer typedef are not API symbols ([])
-PASS: header-inline GPIO calls and the exported pin variables are accepted ([])
-PASS: a pin variable that does not exist is flagged (['gpio_ext_nonexistent'])
-EXIT 0
-ELAPSED 0

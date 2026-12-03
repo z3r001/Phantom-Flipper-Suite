@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps</title>
-  <meta name="description" content="Phantom Flipper Suite by z3r001: modular open-source Flipper Zero applications for Momentum firmware, RF spectrum monitoring, TETRA/PMR446 RSSI detection and Sub-GHz analysis.">
+  <meta name="description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. LE Sniffer detects TETRA and PMR446 activity by RSSI. Non-commercial.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Phantom Flipper Suite — Flipper Zero RF Tools">
-  <meta property="og:description" content="Open-source Flipper Zero applications for Momentum firmware: Law Enforcement Sniffer and upcoming RF utilities.">
+  <meta property="og:description" content="Receive-only Flipper Zero apps for Momentum firmware. LE Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
   <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/">
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg">
   <script type="application/ld+json">
@@ -18,12 +18,13 @@
     "@type": "CollectionPage",
     "name": "Phantom Flipper Suite",
     "url": "https://z3r001.github.io/Phantom-Flipper-Suite/",
-    "description": "Modular Flipper Zero applications for RF monitoring, TETRA & PMR446 RSSI detection, and Sub-GHz research.",
+    "description": "Receive-only Flipper Zero applications for Momentum firmware. LE Sniffer detects TETRA and PMR446 radio activity by RSSI.",
+    "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
     "author": { "@type": "Person", "name": "Călin Cătălin Alexandru", "alternateName": "z3r001" },
     "hasPart": [
       {
         "@type": "SoftwareApplication",
-        "name": "Law Enforcement Sniffer",
+        "name": "LE Sniffer",
         "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
         "applicationCategory": "UtilitiesApplication",
         "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
@@ -66,20 +67,20 @@
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Modular open-source embedded C applications for Flipper Zero — built for deterministic RF monitoring, external CC1101 hardware, and zero-bloat performance.</p>
+      <p class="sub">Receive-only embedded C applications for Flipper Zero on Momentum firmware: RF presence monitoring by RSSI, internal or external CC1101, a 63,715-byte program image.</p>
       <div class="top-links">
-        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore Law Enforcement Sniffer</a>
+        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore LE Sniffer</a>
         <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">GitHub Repository</a>
       </div>
     </header>
 
-    <h2>Applications in Suite</h2>
+    <h2>Applications</h2>
     <div class="grid">
       <article class="card">
         <div>
-          <img src="./media/prezentare-black-flipper.jpg" alt="Law Enforcement Sniffer — Black Flipper Presentation">
-          <span class="tag">Active • v2.0.0 • GPLv3</span>
-          <h3>Law Enforcement Sniffer</h3>
+          <img src="./media/prezentare-black-flipper.jpg" alt="LE Sniffer presentation video">
+          <span class="tag">Active • v2.0.0 • Non-commercial copyleft</span>
+          <h3>LE Sniffer</h3>
           <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
         <div class="card-actions">
@@ -88,20 +89,12 @@
         </div>
       </article>
 
-      <article class="card card-soon">
-        <div>
-          <span class="tag">In Development • Roadmap</span>
-          <h3>Next RF Module</h3>
-          <p>Reserved slot for upcoming Sub-GHz spectrum and protocol utilities inside Phantom Flipper Suite.</p>
-        </div>
-        <div class="card-actions">
-          <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">Follow Releases</a>
-        </div>
-      </article>
     </div>
 
     <footer>
-      Built by <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a> • <a href="./sitemap.xml">Sitemap</a>
+      Built by <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, Romania •
+      <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">License: non-commercial copyleft (not OSI open source, not GPL)</a> •
+      <a href="./sitemap.xml">Sitemap</a>
     </footer>
   </div>
 </body>
