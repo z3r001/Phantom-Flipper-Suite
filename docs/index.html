@@ -1,169 +1,108 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LE Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero</title>
-<meta name="description" content="Free Flipper Zero app for Momentum firmware: detects TETRA and PMR446 radio activity by signal strength, with alerts and custom siren melodies.">
-<link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
-<link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
-<link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/#ro">
-<meta name="robots" content="index, follow">
-<meta name="author" content="Călin Cătălin Alexandru">
-<meta property="og:type" content="website">
-<meta property="og:title" content="LE Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero">
-<meta property="og:description" content="Receive-only Flipper Zero app (Momentum firmware) that warns when a TETRA or PMR446 radio transmits nearby. RSSI only: no decoding, no transmitting.">
-<meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/">
-<meta property="og:site_name" content="Phantom Flipper Suite">
-<meta name="twitter:card" content="summary">
-<style>
-:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5c5a55;--line:#e2ded6;--accent:#b3261e;--code:#f1eee8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#ecebe6;--muted:#a8a59d;--line:#2c2b28;--accent:#ff8a80;--code:#1f1e1c}}
-:root[data-theme="dark"]{--bg:#141413;--fg:#ecebe6;--muted:#a8a59d;--line:#2c2b28;--accent:#ff8a80;--code:#1f1e1c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:40px 16px 64px}
-h1{font-size:2rem;line-height:1.2;margin:0 0 12px}
-h2{font-size:1.3rem;margin:40px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
-p.lead{font-size:1.1rem;color:var(--muted);margin:0 0 20px}
-a{color:var(--accent)}
-code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere;word-break:break-word}
-p,li,td{overflow-wrap:anywhere}
-table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.95rem}
-th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
-ol,ul{padding-left:22px}
-.cta{display:inline-block;margin:8px 12px 0 0;padding:10px 16px;border:1px solid var(--accent);border-radius:8px;text-decoration:none;font-weight:600}
-footer{margin-top:48px;color:var(--muted);font-size:.9rem}
-</style>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/#app",
-      "name": "LE Sniffer (Law Enforcement Sniffer)",
-      "alternateName": "Vine Poliția PRO",
-      "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Flipper Zero, Momentum firmware (API 87.1)",
-      "softwareVersion": "2.0.0",
-      "datePublished": "2026-11-25",
-      "description": "Receive-only Flipper Zero application that detects TETRA (380-395 MHz) and PMR446 radio activity by RSSI and alerts with vibration, LED and a siren. It never decodes or transmits.",
-      "featureList": [
-        "TETRA uplink 380-385 MHz and downlink 390-395 MHz presence detection",
-        "16 PMR446 channels",
-        "One alert per transmission, centred on the strongest channel",
-        "Vibration, LED, banner and siren alerts",
-        "Custom siren melodies from CSV files, auditioned before choosing",
-        "CSV session log on the SD card, optional GPS position",
-        "14 interface languages",
-        "Internal or external CC1101 radio"
-      ],
-      "fileSize": "156 kB",
-      "downloadUrl": "https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-alerter/dist",
-      "codeRepository": "https://github.com/z3r001/Phantom-Flipper-Suite",
-      "programmingLanguage": "C",
-      "isAccessibleForFree": true,
-      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
-      "inLanguage": ["en", "ro"],
-      "author": {"@type": "Person", "name": "Călin Cătălin Alexandru", "alternateName": "z3r001", "url": "https://tulceni.ro", "address": {"@type": "PostalAddress", "addressLocality": "Tulcea", "addressCountry": "RO"}}
-    },
-    {
-      "@type": "VideoObject",
-      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/#video",
-      "name": "Black Flipper presentation",
-      "description": "Ten-second presentation of the Black Flipper brand: \"Spectrul radio are un nou arhitect.\"",
-      "thumbnailUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg",
-      "contentUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4",
-      "uploadDate": "2026-12-03",
-      "duration": "PT10S",
-      "inLanguage": "ro"
-    },
-    {
-      "@type": "FAQPage",
-      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/#faq",
-      "mainEntity": [
-        {"@type": "Question", "name": "What is LE Sniffer for Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "LE Sniffer is a Flipper Zero app for Momentum firmware that measures radio presence, not content. It sweeps the TETRA downlink band (390-395 MHz), learns the paired uplinks (380-385 MHz), checks the 16 PMR446 channels and alerts when a nearby transmitter keys up."}},
-        {"@type": "Question", "name": "Is LE Sniffer a police scanner?", "acceptedAnswer": {"@type": "Answer", "text": "No. A scanner demodulates and plays audio; LE Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. It does not decode TETRA, which is digital and encrypted."}},
-        {"@type": "Question", "name": "Which Flipper Zero firmware does LE Sniffer need?", "acceptedAnswer": {"@type": "Answer", "text": "Momentum firmware, API 87.1. All 169 firmware functions the app imports are checked against Momentum's api_symbols.csv. Other firmwares are not tested."}},
-        {"@type": "Question", "name": "How do I install LE Sniffer on a Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "Copy the .fap file from law-enforcement-alerter/dist to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band."}},
-        {"@type": "Question", "name": "Can I use my own siren sound?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Put CSV melodies in /ext/apps_data/law_enforcement_sniffer/sounds/. In Settings, Custom File, LEFT and RIGHT play each file at once, an invalid file gives a low error beep, and OK picks the file."}}
-      ]
-    }
-  ]
-}
-</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps</title>
+  <meta name="description" content="Phantom Flipper Suite by z3r001: modular open-source Flipper Zero applications for Momentum firmware, RF spectrum monitoring, TETRA/PMR446 RSSI detection and Sub-GHz analysis.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Phantom Flipper Suite — Flipper Zero RF Tools">
+  <meta property="og:description" content="Open-source Flipper Zero applications for Momentum firmware: Law Enforcement Sniffer and upcoming RF utilities.">
+  <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/">
+  <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Phantom Flipper Suite",
+    "url": "https://z3r001.github.io/Phantom-Flipper-Suite/",
+    "description": "Modular Flipper Zero applications for RF monitoring, TETRA & PMR446 RSSI detection, and Sub-GHz research.",
+    "author": { "@type": "Person", "name": "Călin Cătălin Alexandru", "alternateName": "z3r001" },
+    "hasPart": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Law Enforcement Sniffer",
+        "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#090b10; --card:#111622; --border:#1f293d; --accent:#ff6b00; --accent2:#00d4ff; --text:#e8edf5; --muted:#8f9bb3; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at top,#131b2e 0%,var(--bg) 60%); color:var(--text); line-height:1.6; overflow-x:hidden; }
+    .wrap { max-width:960px; margin:0 auto; padding:40px 20px 64px; }
+    header { text-align:center; padding:24px 0 40px; border-bottom:1px solid var(--border); }
+    .badge { display:inline-block; padding:4px 12px; border:1px solid var(--accent); color:var(--accent); border-radius:999px; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+    h1 { font-size:clamp(28px,5vw,44px); margin:16px 0 10px; letter-spacing:-0.5px; }
+    .sub { color:var(--muted); max-width:640px; margin:0 auto 24px; font-size:16px; }
+    .top-links { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn { display:inline-block; padding:10px 18px; border-radius:10px; text-decoration:none; font-weight:600; font-size:14px; transition:.2s; }
+    .btn-primary { background:var(--accent); color:#090b10; }
+    .btn-primary:hover { filter:brightness(1.1); }
+    .btn-ghost { border:1px solid var(--border); color:var(--text); background:rgba(255,255,255,.03); }
+    .btn-ghost:hover { border-color:var(--accent2); color:var(--accent2); }
+    h2 { font-size:20px; margin:36px 0 18px; color:var(--text); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .2s,border-color .2s; }
+    .card:hover { transform:translateY(-3px); border-color:var(--accent); }
+    .card img { width:100%; border-radius:10px; margin-bottom:14px; border:1px solid var(--border); }
+    .tag { font-size:11px; color:var(--accent2); font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
+    .card h3 { margin:6px 0 8px; font-size:20px; }
+    .card p { color:var(--muted); font-size:14px; margin:0 0 18px; }
+    .card-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .card-soon { opacity:.65; border-style:dashed; }
+    .card-soon:hover { transform:none; border-color:var(--border); }
+    footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:13px; }
+    footer a { color:var(--accent2); text-decoration:none; }
+  </style>
 </head>
 <body>
-<main>
-<h1>LE Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
-<p class="lead">A free, receive-only Flipper Zero app for Momentum firmware. It warns you when a TETRA or PMR446 radio transmits nearby, by
-signal strength alone. No decoding, no audio, no transmitting.</p>
-<a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-alerter/dist">Download the .fap</a>
-<a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-alerter">Source code</a>
+  <div class="wrap">
+    <header>
+      <span class="badge">Flipper Zero • Momentum API 87.1</span>
+      <h1>Phantom Flipper Suite</h1>
+      <p class="sub">Modular open-source embedded C applications for Flipper Zero — built for deterministic RF monitoring, external CC1101 hardware, and zero-bloat performance.</p>
+      <div class="top-links">
+        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore Law Enforcement Sniffer</a>
+        <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+    </header>
 
-<h2 id="video">Video: Black Flipper presentation</h2>
-<video controls playsinline preload="metadata" width="1280" height="720" poster="media/prezentare-black-flipper.jpg" style="width:100%;height:auto;border-radius:10px;background:#000">
-<source src="media/prezentare-black-flipper.mp4" type="video/mp4">
-<a href="media/prezentare-black-flipper.mp4">Download the presentation video (MP4, 2.6 MB)</a>
-</video>
-<p lang="ro"><em>Black Flipper: „Spectrul radio are un nou arhitect.”</em> (10 s)</p>
+    <h2>Applications in Suite</h2>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <img src="./media/prezentare-black-flipper.jpg" alt="Law Enforcement Sniffer — Black Flipper Presentation">
+          <span class="tag">Active • v2.0.0 • GPLv3</span>
+          <h3>Law Enforcement Sniffer</h3>
+          <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="./law-enforcement-sniffer/">Open App Page</a>
+          <a class="btn btn-ghost" href="./law-enforcement-sniffer/#video">Watch Demo</a>
+        </div>
+      </article>
 
-<h2>What is LE Sniffer for Flipper Zero?</h2>
-<p>LE Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
-downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby
-transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module.</p>
-<table>
-<tr><th>Bands</th><td>TETRA uplink 380–385 MHz · TETRA downlink 390–395 MHz · PMR446, 16 channels</td></tr>
-<tr><th>Detection</th><td>One press of a handset's PTT gives one alert, centred on the strongest channel; a continuous carrier is muted after 12 s</td></tr>
-<tr><th>Alerts</th><td>Vibration, LED, banner; a siren for a very strong TETRA signal (built-in or your own melody)</td></tr>
-<tr><th>Extras</th><td>CSV session log on the SD card, optional GPS position, 14 languages, automatic recalibration every 30 / 60 / 90 min</td></tr>
-<tr><th>Firmware</th><td>Momentum, API 87.1</td></tr>
-</table>
+      <article class="card card-soon">
+        <div>
+          <span class="tag">In Development • Roadmap</span>
+          <h3>Next RF Module</h3>
+          <p>Reserved slot for upcoming Sub-GHz spectrum and protocol utilities inside Phantom Flipper Suite.</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">Follow Releases</a>
+        </div>
+      </article>
+    </div>
 
-<h2>Is it a police scanner?</h2>
-<p>No. A scanner demodulates and plays audio. LE Sniffer only reads the received signal strength (RSSI) of each channel and tells you
-that something nearby is transmitting. TETRA is digital and encrypted; the app does not try to decode it. It is a
-<strong>police radio detector</strong>, not a scanner.</p>
-
-<h2>Which Flipper Zero firmware does it need?</h2>
-<p><strong>Momentum firmware</strong>, API 87.1. All 169 firmware functions the app imports are checked against Momentum's
-<code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
-
-<h2>How do I install it?</h2>
-<ol>
-<li>Download <code>law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap</code> from <code>law-enforcement-alerter/dist/</code>.</li>
-<li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
-<li>Start <strong>Apps → Sub-GHz → LE Sniffer</strong>. The first start measures the noise floor of every band.</li>
-</ol>
-
-<h2>Can I use my own siren sound?</h2>
-<p>Yes. Put <code>.csv</code> melodies in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code>, one step per line:
-<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>. In <strong>Settings → Custom File</strong>, LEFT / RIGHT play each file at
-once (an invalid file gives a low error beep) and OK picks it. Fourteen ready melodies ship with the project: siren patterns of
-several countries, Morse “POLITIE” and original jingles.</p>
-
-<h2>How was it tested?</h2>
-<p>On a computer, not on a radio bench: 1,868,070 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 104 simulator
-scenarios of the whole app, 307 source contracts, a stack check of 394 functions and a structural check of the <code>.fap</code>
-(program image 63,715 B of a 74,000 B limit). What still needs real hardware is listed in
-<a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-alerter/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
-
-<h2>Is it legal?</h2>
-<p>The app only receives; it never decodes or transmits. Rules on monitoring radio services differ by country: check your local law
-before you use it.</p>
-
-<h2 id="ro" lang="ro">Pe scurt, în română</h2>
-<p lang="ro"><strong>LE Sniffer (Vine Poliția PRO)</strong> este o aplicație gratuită pentru <strong>Flipper Zero</strong> cu firmware
-<strong>Momentum</strong>. Detectează activitatea radio <strong>TETRA</strong> (380–395 MHz) și <strong>PMR446</strong> după
-puterea semnalului și te avertizează prin vibrație, LED și sirenă. Nu decodează și nu emite. Interfață în 14 limbi, inclusiv
-română; sirena poate cânta melodii proprii din fișiere <code>.csv</code>, pe care le asculți înainte să le alegi.</p>
-
-<footer>
-<p>Author: Călin Cătălin Alexandru (Ciocanul lui Călin, <a href="https://tulceni.ro">tulceni.ro</a>), Tulcea, Romania ·
-<a href="https://github.com/z3r001/Phantom-Flipper-Suite">GitHub</a> ·
-<a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">Non-commercial copyleft license</a></p>
-</footer>
-</main>
+    <footer>
+      Built by <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a> • <a href="./sitemap.xml">Sitemap</a>
+    </footer>
+  </div>
 </body>
 </html>

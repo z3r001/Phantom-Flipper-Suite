@@ -6,15 +6,15 @@ and a siren. It never decodes, records audio or transmits.
 
 ## Video: Black Flipper presentation
 
-[![Black Flipper presentation, 10 s video: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/#video)
+[![Black Flipper presentation, 10 s video: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video)
 
 *Black Flipper: „Spectrul radio are un nou arhitect.”* Click the picture to play the video on the
-[project website](https://z3r001.github.io/Phantom-Flipper-Suite/#video), or open the file itself:
+[project website](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video), or open the file itself:
 [`docs/media/prezentare-black-flipper.mp4`](docs/media/prezentare-black-flipper.mp4) (10 s, 1280×720, 2.6 MB).
 
 | App | What it does | Firmware | Folder |
 |---|---|---|---|
-| **LE Sniffer** (Vine Poliția PRO) | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-alerter/`](law-enforcement-alerter/) |
+| **LE Sniffer** (Vine Poliția PRO) | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-sniffer/`](law-enforcement-sniffer/) |
 
 Website: [z3r001.github.io/Phantom-Flipper-Suite](https://z3r001.github.io/Phantom-Flipper-Suite/)
 
@@ -43,26 +43,26 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download `law-enforcement-alerter/dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`.
+1. Download `law-enforcement-sniffer/dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`.
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC).
 3. Start **Apps → Sub-GHz → LE Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 16 s plus the discovery).
 
-Build from source: [`law-enforcement-alerter/README.md`](law-enforcement-alerter/README.md#2-build-install-configure).
+Build from source: [`law-enforcement-sniffer/README.md`](law-enforcement-sniffer/README.md#2-build-install-configure).
 
 ## Can I use my own siren sound?
 
 Yes. Put `.csv` melodies (frequency, end frequency, duration, volume per step) in `/ext/apps_data/law_enforcement_sniffer/sounds/`.
 In **Settings → Custom File**, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it.
 Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", original jingles) are in
-[`law-enforcement-alerter/docs_2_1/melodii_politie/`](law-enforcement-alerter/docs_2_1/melodii_politie/).
+[`law-enforcement-sniffer/docs_2_1/melodii_politie/`](law-enforcement-sniffer/docs_2_1/melodii_politie/).
 
 ## How was it tested?
 
 On a host, not on a radio bench. The verification suite of the project runs 1,868,070 logic checks under AddressSanitizer and
 UndefinedBehaviorSanitizer, 104 simulator scenarios of the whole app against modelled firmware services, 307 source contracts, a
 stack-frame check of 394 functions and a structural check of the `.fap`. What still needs real hardware is listed in
-[`KNOWN_ISSUES.md`](law-enforcement-alerter/KNOWN_ISSUES.md) and
-[`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-alerter/dist/verification/CUSTOM_MELODY_VERIFICATION.txt).
+[`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md) and
+[`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-sniffer/dist/verification/CUSTOM_MELODY_VERIFICATION.txt).
 
 ## Is it legal?
 
@@ -74,16 +74,16 @@ before you use it.
 **LE Sniffer (Vine Poliția PRO)** este o aplicație pentru **Flipper Zero** cu firmware **Momentum** care detectează activitatea
 radio **TETRA** (380–395 MHz) și **PMR446** după puterea semnalului (RSSI) și te avertizează prin vibrație, LED și sirenă. Nu
 decodează și nu emite. Interfață în 14 limbi, inclusiv română; sirena poate cânta melodii proprii din fișiere `.csv`.
-Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement-alerter/docs_2_1/Documentatie_Setari_Aplicatie.md).
+Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement-sniffer/docs_2_1/Documentatie_Setari_Aplicatie.md).
 
 ## Project documents
 
 | Document | Contents |
 |---|---|
-| [README](law-enforcement-alerter/README.md) | architecture, build, configuration, specification, verification status |
-| [CHANGELOG](law-enforcement-alerter/CHANGELOG.md) | every change with its id |
-| [KNOWLEDGE_BASE](law-enforcement-alerter/KNOWLEDGE_BASE.md) | debugging Q&A: problem, symptoms, root cause, code, verification |
-| [KNOWN_ISSUES](law-enforcement-alerter/KNOWN_ISSUES.md) | honest limits (RF below 387 MHz, RSSI timing, what needs hardware) |
+| [README](law-enforcement-sniffer/README.md) | architecture, build, configuration, specification, verification status |
+| [CHANGELOG](law-enforcement-sniffer/CHANGELOG.md) | every change with its id |
+| [KNOWLEDGE_BASE](law-enforcement-sniffer/KNOWLEDGE_BASE.md) | debugging Q&A: problem, symptoms, root cause, code, verification |
+| [KNOWN_ISSUES](law-enforcement-sniffer/KNOWN_ISSUES.md) | honest limits (RF below 387 MHz, RSSI timing, what needs hardware) |
 
 Author: **Călin Cătălin Alexandru** (Ciocanul lui Călin, [tulceni.ro](https://tulceni.ro)), Tulcea, Romania.
 License: [Vine Poliția PRO Non-Commercial Copyleft License 1.0](LICENSE). To cite this project, see [`CITATION.cff`](CITATION.cff).
