@@ -1,0 +1,8 @@
+# Air horn: three low blasts
+# Law Enforcement Sniffer - custom melody (copy into /ext/apps_data/law_enforcement_sniffer/sounds/)
+freq_hz,freq_end_hz,duration_ms,volume_pct
+220,220,450,100
+0,0,120,0
+220,220,450,100
+0,0,120,0
+220,196,900,100

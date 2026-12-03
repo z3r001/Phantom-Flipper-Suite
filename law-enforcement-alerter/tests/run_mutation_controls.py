@@ -1,0 +1,673 @@
+#!/usr/bin/env python3
+"""Negative controls: proves that the checkers and tests can fail.
+
+A test that has never been seen failing proves little. For every row of MUTATIONS this script copies
+the project to a temporary directory, applies ONE deliberate defect (the text `old` must occur exactly
+once in `file`), runs the tool that is supposed to catch it, and requires a NON-ZERO exit code. The
+unmodified copy must pass the same tool first (the baseline), otherwise a "failure" could come from
+the environment and not from the defect.
+
+Usage (repository root):
+    MOMENTUM_DIR=/root/Momentum-Firmware python3 tests/run_mutation_controls.py [fast|sim]
+`fast` runs only the tools that finish in seconds or minutes (architecture, contracts, API symbols, logic tests, CC1101 constants, stack
+budget); `sim` runs only the rows that need the host simulation (about a minute each); without an argument both run.
+MUT_ONLY=<prefix> in the environment limits the run to the rows whose name starts with it (the others count as skipped).
+Exit code 0 = every defect was caught.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# (id, tool, file inside the repository, text to replace, replacement, what the defect is)
+# tool: "arch" | "contracts" | "api" | "logic" | "cc1101" | "fwfacts" | "stack" | ("sim", scenario)
+MUTATIONS = [
+    ("core-includes-furi", "arch", "law_enforcement_sniffer/core/vp_util.c", '#include "core/vp_util.h"',
+     '#include "core/vp_util.h"\n#include <furi.h>', "a core/ file starts to depend on Furi"),
+    ("core-includes-upward", "arch", "law_enforcement_sniffer/core/vp_detect.c", '#include "core/vp_detect.h"',
+     '#include "core/vp_detect.h"\n#include "platform/vp_state.h"', "core/ includes a platform/ header"),
+    ("platform-includes-ui", "arch", "law_enforcement_sniffer/platform/vp_alert.c", '#include "platform/vp_alert.h"',
+     '#include "platform/vp_alert.h"\n#include "ui/vp_view_radar.h"', "a platform/ file includes a ui/ header (upward include)"),
+    ("unexported-call", "api", "law_enforcement_sniffer/platform/vp_radio_hal.c", "furi_hal_subghz_flush_rx();",
+     "furi_hal_subghz_flush_rx();\n    furi_hal_subghz_not_exported_function();", "a call to a symbol that the firmware does not export"),
+    # ---- police siren (0.8.0) ----
+    ("siren-threshold-exclusive", "logic", "law_enforcement_sniffer/core/vp_detect.c", "return peak_dbm >= RSSI_EXTREME_THRESHOLD_DBM;",
+     "return peak_dbm > RSSI_EXTREME_THRESHOLD_DBM;", "exactly -65 dBm no longer counts as extreme"),
+    ("siren-pause-too-short", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define SIREN_COOLDOWN_MS          (ALERT_SEQUENCE_MS + SIREN_END_SLACK_MS + ALERT_PAUSE_MS)",
+     "#define SIREN_COOLDOWN_MS          (ALERT_PAUSE_MS)", "the 30 s pause is counted from the start of the sound, so it is shorter than 30 s of silence (the _Static_assert must stop the build)"),
+    ("siren-not-wrap-safe", "logic", "law_enforcement_sniffer/core/vp_detect.c", "return vp_ticks_elapsed(now, last_start, cooldown_ticks);",
+     "return now >= (last_start + cooldown_ticks);", "the pause compares ticks without a wrap-safe subtraction"),
+    ("siren-literal-cooldown", "contracts", "law_enforcement_sniffer/core/vp_config.h", "#define ALERT_COOLDOWN_MS 1500U",
+     "#define ALERT_COOLDOWN_MS (1200U + 30000U)", "the literal wording of the request: one 31.2 s gate that also silences the LED / vibration alert"),
+    ("siren-delay-60", "contracts", "law_enforcement_sniffer/platform/vp_alert.c", "    &message_red_255,\n    &message_delay_250,\n    &message_delay_100,\n    &message_delay_50,\n    &message_red_0,\n\n    &message_blue_255,",
+     "    &message_red_255,\n    &message_delay_250,\n    &message_delay_100,\n    &message_delay_60,\n    &message_red_0,\n\n    &message_blue_255,", "a delay that the firmware does not export (and a light sequence that no longer adds up to 1200 ms)"),
+    ("siren-blocking-call", "contracts", "law_enforcement_sniffer/platform/vp_alert.c", "notification_message(app->notifier, &sequence_police_lights);",
+     "notification_message_block(app->notifier, &sequence_police_lights);", "the siren blocks the radio worker for 1.2 s"),
+    ("siren-on-pmr", "contracts", "law_enforcement_sniffer/workers/vp_radio_tx.c", "(pick->kind != KindPmr) && (style == AlertStyleFull) &&",
+     "(style == AlertStyleFull) &&", "a PMR alert can start the siren pause"),
+    ("siren-while-muted", ("sim", "siren_mute_stealth"), "law_enforcement_sniffer/workers/vp_radio_tx.c", "(pick->kind != KindPmr) && (style == AlertStyleFull) &&",
+     "(pick->kind != KindPmr) &&", "a muted or stealth period uses up the siren (the next audible extreme alert would be held back for 31 s)"),
+    ("pmr-window-regression", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define PMR_WINDOW_MS     6U", "#define PMR_WINDOW_MS     16U",
+     "the PMR window is back at 16 ms (the tour twice as slow, DMR bursts hard to confirm)"),
+    ("pmr-window-visits", ("sim", "pmr_hybrid"), "law_enforcement_sniffer/core/vp_config.h", "#define PMR_WINDOW_MS     6U", "#define PMR_WINDOW_MS     16U",
+     "the PMR window is back at 16 ms (visit rate of the PMR mode in the simulation)"),
+    ("pmr-window-too-short", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define PMR_WINDOW_MS     6U", "#define PMR_WINDOW_MS     2U",
+     "a PMR window with fewer samples than 2 x MIN_HITS (the static assert stops the build)"),
+    # ---- 0.9.0: Back long recalibration, sonar, About screen, Easter egg removal ----
+    ("back-long-exits", "logic", "law_enforcement_sniffer/core/vp_keys.c",
+     "            if(!busy) result.action = RadarActionCalibrateFull;\n        } else if(press == VpPressPress",
+     "            if(!busy) result.action = RadarActionCalibrateFull;\n            result.consumed = false;\n        } else if(press == VpPressPress",
+     "Back long is left to the dispatcher, which navigates on it and ends the app"),
+    ("back-long-exits-sim", ("sim", "back_keys"), "law_enforcement_sniffer/core/vp_keys.c",
+     "            if(!busy) result.action = RadarActionCalibrateFull;\n        } else if(press == VpPressPress",
+     "            if(!busy) result.action = RadarActionCalibrateFull;\n            result.consumed = false;\n        } else if(press == VpPressPress",
+     "the same defect seen through the dispatcher model: Back long ends the application (simulation)"),
+    ("back-long-queues-calibrations", "logic", "law_enforcement_sniffer/core/vp_keys.c",
+     "            if(!busy) result.action = RadarActionCalibrateFull;\n        } else if(press == VpPressPress",
+     "            result.action = RadarActionCalibrateFull;\n        } else if(press == VpPressPress",
+     "Back long while a calibration is busy asks for another one"),
+    ("back-short-consumed", "logic", "law_enforcement_sniffer/core/vp_keys.c",
+     "        if(press == VpPressShort) {\n            result.consumed = false;",
+     "        if(press == VpPressShort) {\n            result.consumed = true;",
+     "Back short is swallowed: the app can no longer be left from the radar"),
+    ("uplink-stride-5", "contracts", "law_enforcement_sniffer/core/vp_config.h", "#define CAL_FULL_UL_STRIDE  1U", "#define CAL_FULL_UL_STRIDE  5U",
+     "the full calibration measures only 40 of the 200 uplink channels again"),
+    ("uplink-stride-5-logic", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define CAL_FULL_UL_STRIDE  1U", "#define CAL_FULL_UL_STRIDE  5U",
+     "the same defect for the logic tests and the compile-time assertion"),
+    ("sonar-interval-grows", "logic", "law_enforcement_sniffer/core/vp_feedback.c", "return SONAR_START_INTERVAL_MS - ((range * progress) / 100U);",
+     "return SONAR_END_INTERVAL_MS + ((range * progress) / 100U);", "the pulses get slower as the calibration progresses"),
+    ("progress-not-monotonic", "logic", "law_enforcement_sniffer/core/vp_feedback.c", "reached += (weight * done) / of; // weight <= a few hundred: no overflow",
+     "reached += (weight * (of - done)) / of; // weight <= a few hundred: no overflow", "the progress runs backwards inside a phase"),
+    ("sonar-unsynchronized", "contracts", "law_enforcement_sniffer/platform/vp_alert.c",
+     "    &message_vibro_on,\n    &message_note_a6,\n    &message_delay_50,\n    &message_sound_off,\n    &message_vibro_off,",
+     "    &message_note_a6,\n    &message_delay_50,\n    &message_vibro_on,\n    &message_sound_off,\n    &message_vibro_off,",
+     "the vibration no longer starts with the beep"),
+    ("sonar-no-sound-off", "contracts", "law_enforcement_sniffer/platform/vp_alert.c",
+     "    &message_note_a6,\n    &message_delay_50,\n    &message_sound_off,\n    &message_vibro_off,",
+     "    &message_note_a6,\n    &message_delay_50,\n    &message_vibro_off,", "a sonar pulse leaves the speaker on"),
+    ("sonar-no-vibro-off", "contracts", "law_enforcement_sniffer/platform/vp_alert.c",
+     "    &message_note_a6,\n    &message_delay_50,\n    &message_sound_off,\n    &message_vibro_off,",
+     "    &message_note_a6,\n    &message_delay_50,\n    &message_sound_off,", "a sonar pulse leaves the motor running"),
+    ("sonar-blocking-call", "contracts", "law_enforcement_sniffer/platform/vp_alert.c", "notification_message(app->notifier, &sequence_sonar_full);",
+     "notification_message_block(app->notifier, &sequence_sonar_full);", "the sonar blocks the radio worker for the whole pulse"),
+    ("sonar-sleeps", "contracts", "law_enforcement_sniffer/workers/vp_calibration.c", "    vp_alert_sonar_pulse(run->app);",
+     "    vp_alert_sonar_pulse(run->app);\n    furi_delay_ms(SONAR_PULSE_MS);", "the sonar sleeps in the radio worker between measurements"),
+    ("sonar-stealth-plays", ("sim", "sonar_policy"), "law_enforcement_sniffer/platform/vp_alert.c", "    if(stealth) return;\n    // The sequences",
+     "    // The sequences", "STEALTH no longer silences the sonar (simulation)"),
+    ("sonar-mute-plays-sound", ("sim", "sonar_policy"), "law_enforcement_sniffer/platform/vp_alert.c",
+     "    if(muted) {\n        notification_message(app->notifier, &sequence_sonar_haptic);",
+     "    if(false) {\n        notification_message(app->notifier, &sequence_sonar_haptic);", "MUTE still plays the beep (simulation)"),
+    ("easter-egg-remains", "contracts", "law_enforcement_sniffer/ui/vp_view_radar.c", '#include "ui/vp_view_radar.h"',
+     '#include "ui/vp_view_radar.h"\nstatic const char* special_active = "BY CIOCANUL LUI KAL1N";', "a trace of the old Easter egg is back in the radar view"),
+    ("accordion-kept-on-exit", ("sim", "about_accordion"), "law_enforcement_sniffer/ui/vp_view_settings.c", "    app->language_picking = false; // 2.0: a language picked and not applied is forgotten with the screen\n    settings_accordion_close(app);\n", "    app->language_picking = false; // 2.0: a language picked and not applied is forgotten with the screen\n",
+     "2.0: leaving the settings keeps the About accordion open (2.3 KB of heap held on the radar)"),
+    ("about-tap-window-ignored", "logic", "law_enforcement_sniffer/core/vp_settings_rows.c", "    if((taps->count == 0U) || ((uint32_t)(now_ms - taps->first_ms) > ABOUT_TAP_WINDOW_MS)) {", "    if(taps->count == 0U) {",
+     "2.0: three OK opens the accordion however slowly they come (the 700 ms window is not kept)"),
+    ("about-tap-window-ignored-sim", ("sim", "about_accordion"), "law_enforcement_sniffer/core/vp_settings_rows.c", "    if((taps->count == 0U) || ((uint32_t)(now_ms - taps->first_ms) > ABOUT_TAP_WINDOW_MS)) {", "    if(taps->count == 0U) {",
+     "the same defect seen on the screen (simulation)"),
+    ("about-row-order", "logic", "law_enforcement_sniffer/core/vp_settings_rows.h", "    SettingsItemMode = 0,\n    SettingsItemAutoScan,", "    SettingsItemAutoScan = 0,\n    SettingsItemMode,",
+     "2.1: Mode is not the first row of the settings (the order of the rows is the order of the enum)"),
+    ("about-row-order-sim", ("sim", "settings"), "law_enforcement_sniffer/core/vp_settings_rows.h", "    SettingsItemMode = 0,\n    SettingsItemAutoScan,", "    SettingsItemAutoScan = 0,\n    SettingsItemMode,",
+     "the same defect seen on the screen (simulation)"),
+    ("about-wrap-splits-utf8", "logic", "law_enforcement_sniffer/core/vp_text.c", "                piece += char_step(text, piece);\n                while((piece < word_end) &&\n                      (measure(&text[line_start], piece + char_step(text, piece) - line_start, context) <= max_px)) {\n                    piece += char_step(text, piece);\n                }",
+     "                piece += 1U;\n                while((piece < word_end) &&\n                      (measure(&text[line_start], piece + 1U - line_start, context) <= max_px)) {\n                    piece += 1U;\n                }",
+     "a long word is split between bytes: a Romanian letter can be cut in two"),
+    # ---- 0.9.0: the radio chip, the dual-radio HAL, the Antenna column ----
+    ("cc1101-burst-bit-lost", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "return (uint8_t)(VP_CC1101_READ | VP_CC1101_BURST | address);",
+     "return (uint8_t)(VP_CC1101_READ | address);", "a status register is read without the burst bit (the chip answers with a command strobe's byte instead)"),
+    ("cc1101-crystal-27", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "#define CRYSTAL_HZ          26000000ULL",
+     "#define CRYSTAL_HZ          27000000ULL", "the synthesizer word is computed for a 27 MHz crystal: every tune lands about 4 % off"),
+    ("cc1101-crystal-27-firmware", "cc1101", "law_enforcement_sniffer/core/vp_cc1101.c", "#define CRYSTAL_HZ          26000000ULL",
+     "#define CRYSTAL_HZ          27000000ULL", "the same defect seen by the comparison with the firmware's own constants"),
+    ("cc1101-rssi-offset", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "return (steps / 2.0f) - 74.0f;", "return (steps / 2.0f) - 75.0f;",
+     "the RSSI offset is 75 dB: every level reads 1 dB too weak"),
+    ("cc1101-band-edge", "cc1101", "law_enforcement_sniffer/core/vp_cc1101.c", "((hz >= 749000000UL) && (hz <= 962000000UL))",
+     "((hz >= 740000000UL) && (hz <= 962000000UL))", "the 800 MHz band starts 9 MHz lower than the firmware allows"),
+    ("cc1101-band-edge-logic", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "((hz >= 749000000UL) && (hz <= 962000000UL))",
+     "((hz >= 740000000UL) && (hz <= 962000000UL))", "the same defect seen by the host tests"),
+    ("cc1101-preset-register", "cc1101", "law_enforcement_sniffer/core/vp_cc1101.c", "0x1D, 0x91, 0x1C, 0x40,", "0x1D, 0x90, 0x1C, 0x40,",
+     "one more register of the preset differs from the firmware's reference preset (only the five documented ones may, 2.0)"),
+    ("cc1101-preset-filter-wide", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "0x11, 0x83, 0x10, 0xF5,", "0x11, 0x83, 0x10, 0x67,",
+     "the channel filter is back at 270 kHz (about 11 TETRA channels wide)"),
+    ("cc1101-version-accepts-any", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "return (version == VERSION_CURRENT) || (version == VERSION_FIRST);",
+     "return version != 0x00U;", "any non-zero VERSION byte (a floating bus reads 0xFF) is taken for a CC1101"),
+    ("cc1101-labels-swapped", "logic", "law_enforcement_sniffer/core/vp_lang.c",
+     "return vp_str(language, (source == VpRadioExternal) ? VpStrAntennaExternal : VpStrAntennaInternal);",
+     "return vp_str(language, (source == VpRadioExternal) ? VpStrAntennaInternal : VpStrAntennaExternal);", "the screens name the wrong antenna"),
+    ("cc1101-invalid-frequency-tuned", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "    if(!vp_cc1101_frequency_valid(hz)) return 0U;\n",
+     "", "a frequency outside the CC1101 bands gets a synthesizer word"),
+    ("hal-no-reset", ("sim", "ext_foreign_config"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "vp_cc1101_spi_strobe(spi, VP_CC1101_STROBE_SRES)", "vp_cc1101_spi_strobe(spi, VP_CC1101_STROBE_SNOP)",
+     "the module gets a NOP where the hardware reset belongs: a configuration left by another program survives"),
+    ("hal-reset-not-proven", ("sim", "ext_sres_ignored"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "|| (value != VP_CC1101_IOCFG0_RESET)", "",
+     "the reset is assumed, not verified: a module that kept a foreign configuration is accepted"),
+    ("hal-version-unchecked", ("sim", "ext_wrong_version"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    ok = ok && vp_cc1101_version_valid(seen);\n", "",
+     "any device that answers on the bus is reset, written to and used as a radio"),
+    ("hal-other-cs-not-held", ("sim", "ext_pc3"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "        furi_hal_gpio_write(wiring->other_cs, true);\n", "",
+     "on the PC3 wiring the PA4 chip select is left low: two chips are selected at once"),
+    ("hal-exti-left-bound", ("sim", "ext_pa4"), "law_enforcement_sniffer/platform/vp_cc1101_spi.c", "    furi_hal_gpio_remove_int_callback(&gpio_ext_pb2);\n", "",
+     "the GDO0 interrupt stays bound after the self-test (it would fire for the whole run and outlive the app)"),
+    ("hal-exti-left-bound-static", "contracts", "law_enforcement_sniffer/platform/vp_cc1101_spi.c", "    furi_hal_gpio_remove_int_callback(&gpio_ext_pb2);\n", "",
+     "the same defect seen by the source contracts"),
+    ("hal-no-power-down", ("sim", "ext_pa4"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "            ext_power_down(hal.spi);\n            const Wiring wiring", "            const Wiring wiring",
+     "the module is left awake (and drawing current) when the app exits"),
+    ("hal-rssi-state-unchecked", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c",
+     " ||\n       (vp_cc1101_status_state(status) != VpCc1101StateRx)) {", ") {", "a module that went away reads as -74 dBm (raw 0) and raises alerts"),
+    ("hal-error-logged-every-time", ("sim", "ext_dies_mid_run"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    if(hal.failures == 1U) {", "    if(true) {",
+     "every failed access of a lost module is logged (hundreds of lines per second)"),
+    ("hal-pc3-driven", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    memset(&hal, 0, sizeof(hal));\n    uint8_t version = 0U;",
+     "    memset(&hal, 0, sizeof(hal));\n    furi_hal_gpio_init_simple(&gpio_ext_pc3, GpioModeOutputPushPull);\n    uint8_t version = 0U;",
+     "PC3 (the E07 amplifier switch) is driven although it is not the chip select"),
+    ("hal-pc3-driven-firmware", "cc1101", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    memset(&hal, 0, sizeof(hal));\n    uint8_t version = 0U;",
+     "    memset(&hal, 0, sizeof(hal));\n    furi_hal_gpio_init_simple(&gpio_ext_pc3, GpioModeOutputPushPull);\n    uint8_t version = 0U;",
+     "the same defect seen by the comparison with the firmware's pin usage"),
+    ("hal-second-init", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c", "    const bool dev_board = vp_radio_hal_init(app, probe) == VpRadioExternal;\n",
+     "    (void)vp_radio_hal_init(app, probe);\n    const bool dev_board = vp_radio_hal_init(app, probe) == VpRadioExternal;\n", "the radio is chosen twice"),
+    ("antenna-row-says-status", "contracts", "law_enforcement_sniffer/core/vp_lang.c", 'X(VpStrRowAntenna, "Antena", "Antenna")',
+     'X(VpStrRowAntenna, "Antena status", "Antenna")', "the word the owner excluded appears on the screen"),
+    ("accordion-on-gui-stack", "stack", "law_enforcement_sniffer/ui/vp_settings_draw.c", "void vp_settings_draw(Canvas* canvas, SettingsModel* model) {\n    char text[SETTINGS_TEXT_CHARS];", "void vp_settings_draw(Canvas* canvas, SettingsModel* model) {\n    char text[SETTINGS_TEXT_CHARS + sizeof(SettingsAccordion)];",
+     "2.0: the About accordion (2.3 KB) is laid out on the 2 KB stack of the GUI thread"),
+    ("about-bio-dropped", "logic", "law_enforcement_sniffer/core/vp_about.c", "    about_push(b, AboutBlockBody, ABOUT_BIO);\n", "",
+     "the biography is not shown"),
+    ("author-name-is-site", "logic", "law_enforcement_sniffer/core/vp_about.c", "    if(ABOUT_AUTHOR_NAME[0] != '\\0') about_push(b, AboutBlockContact, ABOUT_AUTHOR_NAME);", "    if(ABOUT_AUTHOR_NAME[0] != '\\0') about_push(b, AboutBlockContact, ABOUT_SITE);",
+     "the accordion carries the site where the author's name belongs"),
+    ("date-min-year-dropped", "logic", "law_enforcement_sniffer/core/vp_datetime.c", "if(dt->year < REPORT_MIN_VALID_YEAR || dt->year > 2099U) return false;", "if(dt->year > 2099U) return false;", "an unset clock (year 2000) is written as a real date in the session log and its file name"),
+    # ---- 0.9.1: crash diagnostics and safe mode ----
+    ("diag-radio-quarantine-ignored", ("sim", "diag_crash_radio_probe"), "law_enforcement_sniffer/workers/vp_radio_worker.c", " && !vp_diag_quarantined(VpOpRadioProbe);", ";", "the external CC1101 is probed again after a crash in its probe"),
+    ("diag-siren-quarantine-ignored", ("sim", "diag_crash_siren"), "law_enforcement_sniffer/platform/vp_sound.c", "    if(vp_diag_quarantined(VpOpSiren)) {", "    if(false) {", "the speaker is driven again after a crash while it was driven"),
+    ("diag-boot-not-left", ("sim", "diag_clean_run"), "law_enforcement_sniffer/app/vp_app.c", "    vp_diag_leave(VpOpBoot); // the start-up is over: from here the operations enter and leave on their own\n", "", "the start is never left: the next run reports a crash that did not happen"),
+    ("diag-close-not-clean", ("sim", "diag_clean_run"), "law_enforcement_sniffer/platform/vp_diag.c", "    diag.crumb.active = 0U; // a clean end: the next start finds nothing in flight\n", "", "a clean exit leaves the exit 'in flight'"),
+    ("diag-siren-not-left", ("sim", "diag_live_siren"), "law_enforcement_sniffer/platform/vp_sound.c", "    if(sound->kind != VpSoundConfirm) vp_diag_leave(VpOpSiren);\n", "", "the siren stays 'in flight' after the sound ended"),
+    ("diag-crash-not-counted", "logic", "law_enforcement_sniffer/core/vp_safemode.c", "    if(previous.crashes < VP_CRASH_COUNT_MAX) previous.crashes++;\n", "", "a recovered crash is not counted"),
+    ("diag-quarantine-dropped", "logic", "law_enforcement_sniffer/core/vp_safemode.c", "(previous.quarantine | (died_in & VP_OP_QUARANTINABLE))", "(previous.quarantine)", "a crash does not switch the feature off"),
+    ("diag-boot-quarantinable", "logic", "law_enforcement_sniffer/core/vp_safemode.h", "#define VP_OP_QUARANTINABLE ((uint8_t)(VpOpRadioProbe | VpOpSiren | VpOpLog))", "#define VP_OP_QUARANTINABLE ((uint8_t)(VpOpBoot | VpOpRadioProbe | VpOpSiren | VpOpLog))", "a crash in the start would switch off a feature that does not exist"),
+    ("diag-radio-switch-ignored", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c", "(VP_ENABLE_EXTERNAL_CC1101_PROBE != 0) && !vp_diag_quarantined", "!vp_diag_quarantined", "the build switch is not part of the decision to probe the module"),
+    ("diag-mutex-nests-state-lock", "contracts", "law_enforcement_sniffer/platform/vp_diag.c", "    furi_mutex_acquire(diag.lock, FuriWaitForever);\n    diag.crumb.active = 0U;", "    furi_mutex_acquire(diag.lock, FuriWaitForever);\n    furi_mutex_acquire(state_lock, FuriWaitForever);\n    diag.crumb.active = 0U;", "the diagnostics mutex is no longer a leaf"),
+    # ---- 0.9.2: the rows of the settings list (the start-up BusFault of 0.9.0 / 0.9.1) ----
+    ("settings-lock-not-released", ("sim", "settings_view"), "law_enforcement_sniffer/ui/vp_view_settings.c", "    view_commit_model(app->settings_view, changed);\n}",
+     "}", "the tick takes the model lock of the settings view and never gives it back: the GUI thread waits for ever and the screen freezes"),
+    ("settings-lock-not-released-source", "fwfacts", "law_enforcement_sniffer/ui/vp_view_settings.c", "    view_commit_model(app->settings_view, changed);\n}",
+     "}", "the same defect, seen in the source: a view_get_model() without its view_commit_model() in the same function"),
+    ("settings-state-read-under-lock", "fwfacts", "law_enforcement_sniffer/ui/vp_view_settings.c", "        SettingsModel* model = view_get_model(app->settings_view);\n        const bool moved =",
+     "        SettingsModel* model = view_get_model(app->settings_view);\n        (void)vp_state_is_running(app);\n        const bool moved =", "the shared state is read while the model lock of the view is held (the state is read first, the model after)"),
+    ("settings-draw-reads-state", "fwfacts", "law_enforcement_sniffer/ui/vp_settings_draw.c", "    canvas_clear(canvas);\n    canvas_set_color(canvas, ColorBlack);\n    note_draw(", "    (void)vp_state_is_running(NULL);\n    canvas_clear(canvas);\n    canvas_set_color(canvas, ColorBlack);\n    note_draw(",
+     "the draw callback of the settings screen reads the shared state (it draws from its model only; the firmware holds that lock already)"),
+    ("settings-icons-transparent", "fwfacts", "law_enforcement_sniffer/ui/vp_settings_draw.c", "    canvas_draw_icon(canvas, ICON_X, top + CONTROL_DY, settings_row_icon(&model->values, item));\n",
+     "    canvas_set_bitmap_mode(canvas, true);\n    canvas_draw_icon(canvas, ICON_X, top + CONTROL_DY, settings_row_icon(&model->values, item));\n", "the icons are drawn in the transparent bitmap mode: the simulator draws them solid, the device would not"),
+    ("tune-before-check", "fwfacts", "law_enforcement_sniffer/platform/vp_radio.c", "    if(!vp_radio_hal_is_frequency_valid(app, freq)) return result;\n\n    vp_radio_hal_idle(app);\n", "    vp_radio_hal_idle(app);\n    (void)vp_radio_hal_set_frequency(app, freq);\n    if(!vp_radio_hal_is_frequency_valid(app, freq)) return result;\n",
+     "the radio is tuned before the firmware's frequency check (a bad frequency would crash the device)"),
+    ("rbox-below-u8g2-limit", ("sim", "settings_view"), "law_enforcement_sniffer/ui/vp_widgets.c", "#define SWITCH_R         4 // u8g2: 11 >= 2 * (4 + 1)\n",
+     "#define SWITCH_R         6\n", "the switch is a rounded box smaller than 2 * (r + 1): u8g2 draws garbage on the device (the simulator's canvas reports it)"),
+    # ---- 1.0: the three modes in the order HYBRID, MONITOR_UL, PMR, no wrap, HYBRID at every start ----
+    ("mode-right-wraps", "logic", "law_enforcement_sniffer/core/vp_channels.c", "    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // RIGHT on the last mode does nothing\n",
+     "    return (AppMode)((m + 1U) % (uint32_t)ModeCount);\n", "RIGHT on the last mode goes back to HYBRID (the wrap the owner asked to remove)"),
+    ("mode-left-wraps", "logic", "law_enforcement_sniffer/core/vp_channels.c", "    return (m > 0U) ? (AppMode)(m - 1U) : mode; // LEFT on the first mode does nothing\n", "    return (AppMode)((m + (uint32_t)ModeCount - 1U) % (uint32_t)ModeCount);\n", "LEFT on HYBRID jumps to PMR"),
+    ("mode-right-wraps-sim", ("sim", "pmr_hybrid"), "law_enforcement_sniffer/core/vp_channels.c", "    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // RIGHT on the last mode does nothing\n",
+     "    return (AppMode)((m + 1U) % (uint32_t)ModeCount);\n", "the same wrap, seen on the radar: RIGHT on PMR shows HYBRID"),
+    ("mode-start-not-hybrid", ("sim", "pmr_hybrid"), "law_enforcement_sniffer/app/vp_app.c", "    app->mode = vp_prefs_start_mode(&app->prefs);", "    app->mode = ModeMonitorUl;",
+     "the app starts in MONITOR_UL instead of HYBRID"),
+    ("mode-order-changed", "logic", "law_enforcement_sniffer/core/vp_channels.h", "    ModeHybrid = 0, // alternate: one saved uplink, one PMR channel. The mode of every start.\n    ModeMonitorUl, // \"Tetra\": watch the saved uplinks, alert on activity\n", "    ModeMonitorUl = 0, // \"Tetra\": watch the saved uplinks, alert on activity\n    ModeHybrid, // alternate: one saved uplink, one PMR channel. The mode of every start.\n", "the old order (Tetra, Hybrid, PMR) is back"),
+    # ---- 1.0: a start without a usable uplink list runs the discovery by itself, a start with one does not ----
+    ("start-no-auto-discovery", ("sim", "fresh_start"), "law_enforcement_sniffer/app/vp_app.c", "    app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;\n", "    app->calibrate_request = CalibrateQuick;\n", "the first start on a card without a list finds no station until the owner knows about BACK long"),
+    ("start-discovery-with-list", ("sim", "existing_list"), "law_enforcement_sniffer/app/vp_app.c", "    app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;\n", "    app->calibrate_request = CalibrateFull;\n", "every start runs the 16 s discovery, also with a saved list"),
+    # ---- 1.0: the radio is announced ready only after the radio's start-up probe is over and recorded (2.0: the GPS waits for it) ----
+    ("radio-ready-early", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    app->ext_chip_version = version;\n", "    app->ext_chip_version = version;\n    app->radio_ready = true;\n", "the GPS may start while the radio's start-up probe is still open (the defect of 0.9.x, then for the motion probe)"),
+    # ---- 0.9.3: the resting level of a channel, the Debug trace row ----
+    ("baseline-ignored", "logic", "law_enforcement_sniffer/core/vp_detect.c", "    return (own > band_high_dbm) ? own : band_high_dbm;\n", "    return band_high_dbm;\n", "a source that is always there on a channel alerts for ever (the false TETRA alerts measured on the device)"),
+    ("baseline-never-adopts", "logic", "law_enforcement_sniffer/core/vp_detect.c", "    } else if(vp_ticks_elapsed(now, state->steady_since, adopt_ticks)) {", "    } else if(false) {", "a carrier that appears later and never changes alerts for ever"),
+    ("baseline-adopts-strong", "logic", "law_enforcement_sniffer/core/vp_detect.c", "    if(state->baseline_dbm > BASELINE_MAX_DBM) state->baseline_dbm = BASELINE_MAX_DBM;\n", "", "a strong steady signal (a handset lying next to the Flipper) is adopted as background and stops alerting"),
+    ("baseline-first-window-not-background", "logic", "law_enforcement_sniffer/core/vp_detect.c", "        state->baseline_dbm = (int8_t)((peak > band_high_dbm + BASELINE_FIRST_SPAN_DB) ? neutral : capped);\n", "        state->baseline_dbm = (int8_t)neutral;\n", "what is on a channel when monitoring starts is not taken as its background: the hump alerts at every start"),
+    # ---- 0.9.2: the run trace on the card (flight recorder) ----
+    ("trace-control-char-kept", "logic", "law_enforcement_sniffer/core/vp_trace.c", "out[length++] = (value < 0x20U || value == 0x7FU) ? '?' : (char)value;", "out[length++] = (char)value;", "a control character in a stage text splits one trace line into two"),
+    ("trace-cut-not-marked", "logic", "law_enforcement_sniffer/core/vp_trace.c", "    if(cut) out[length - 1U] = '~';\n", "", "a text that was cut looks complete"),
+    ("trace-limit-ignored", "logic", "law_enforcement_sniffer/core/vp_trace.c", "    if(trace->lines >= VP_TRACE_MAX_LINES) return 0U;\n", "", "a run that goes on for days fills the card with trace lines"),
+    ("trace-line-too-long", "logic", "law_enforcement_sniffer/core/vp_trace.c", "const size_t room = VP_TRACE_LINE_MAX - 2U;", "const size_t room = VP_TRACE_LINE_MAX;", "a long text overruns the line buffer by the newline and the NUL"),
+    ("trace-not-flushed", ("sim", "trace_clean_run"), "law_enforcement_sniffer/platform/vp_diag.c", "if(storage_file_write(diag.trace_file, line, length) != length || !storage_file_sync(diag.trace_file)) {", "if(storage_file_write(diag.trace_file, line, length) != length) {", "a line stays in the card's write buffer when the crash comes: the last stage is lost"),
+    ("trace-stage-not-traced", ("sim", "trace_clean_run"), "law_enforcement_sniffer/platform/vp_diag.c", "    trace_line(text);\n    furi_mutex_release(diag.lock);\n}\n\nvoid vp_diag_log_stack(const char* place) {", "    furi_mutex_release(diag.lock);\n}\n\nvoid vp_diag_log_stack(const char* place) {", "the stage lines go to the serial log only: nothing reaches the card"),
+    ("trace-crash-not-kept", ("sim", "trace_crash_run"), "law_enforcement_sniffer/platform/vp_diag.c", "kept = (storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH) == FSE_OK);", "kept = false;", "the trace of the run that died is overwritten by the new run before anybody can read it"),
+    ("trace-clean-end-leaves-file", ("sim", "trace_rename_fails"), "law_enforcement_sniffer/platform/vp_diag.c", "        (void)storage_simply_remove(diag.trace_storage, TRACE_PATH);\n    }\n    trace_off(false);", "        (void)0;\n    }\n    trace_off(false);", "a clean run whose rename failed leaves a trace.txt: the next start reports a crash that did not happen"),
+    ("trace-failed-trace-left", ("sim", "trace_unwritable"), "law_enforcement_sniffer/platform/vp_diag.c", "        if(discard) (void)storage_simply_remove(diag.trace_storage, TRACE_PATH);\n", "", "a trace that failed half way stays on the card and is taken for a crash"),
+    ("trace-probe-stage-after-hardware", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    VP_STAGE(\"RP3\", \"before the first SPI read (VERSION)\");\n    bool ok = vp_cc1101_spi_read(wiring->spi, vp_cc1101_header_read_status(VP_CC1101_STATUS_VERSION), &seen, NULL);\n", "    bool ok = vp_cc1101_spi_read(wiring->spi, vp_cc1101_header_read_status(VP_CC1101_STATUS_VERSION), &seen, NULL);\n    VP_STAGE(\"RP3\", \"before the first SPI read (VERSION)\");\n", "the stage line comes after the hardware access it should announce: a crash in the access leaves the line before it as the last one"),
+    ("hal-tune-after-failed-idle", ("sim", "ext_bus_flapping"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    if(external && !hal.chip_idle) return 0U;\n", "", "the chip is tuned while it may still be receiving after a failed idle: a window measures the wrong channel"),
+    ("hal-flush-after-failed-idle", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    if(!hal.chip_idle) return; // SFRX is only allowed in IDLE (or after an overflow): see vp_radio_hal_set_frequency()\n", "", "SFRX is sent to a chip that is still receiving"),
+    # ---- 1.1: the 5 V of the header, GDO2 in receive, the failover to the internal chip (the audit of 2026-11-13) ----
+    ("hal-no-5v", ("sim", "ext_needs_5v"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "        ext_power_on(app);\n", "",
+     "the 5 V of the header is not switched on before the probe: a module fed from pin 1 is never found"),
+    ("hal-5v-left-on-absent", ("sim", "ext_absent"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "        ext_power_off(app); // nothing answered: the radio does not need the 5 V any more\n", "",
+     "the 5 V switched on for the probe stays on although no module answered (the battery feeds the header for the whole run)"),
+    ("hal-5v-left-on-exit", ("sim", "ext_needs_5v"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "        ext_power_off(app);\n        FURI_LOG_I(TAG, \"External CC1101 released", "        FURI_LOG_I(TAG, \"External CC1101 released",
+     "the 5 V stays on after the app ended"),
+    ("hal-5v-foreign-switched-off", ("sim", "ext_power_already_on"), "law_enforcement_sniffer/platform/vp_power.c", "        power->ours = vp_power_switch_is_ours(power_is_otg_enabled(service), furi_hal_power_is_otg_enabled());\n", "        power->ours = true;\n",
+     "the app switches off a 5 V that the owner (or another app) had switched on"),
+    ("hal-5v-rail-ignored", ("sim", "ext_power_already_on"), "law_enforcement_sniffer/platform/vp_power.c", "        power->ours = vp_power_switch_is_ours(power_is_otg_enabled(service), furi_hal_power_is_otg_enabled());\n", "        power->ours = !power_is_otg_enabled(service);\n",
+     "a 5 V that a program switched on in the charger directly (the rail is on, the service knows nothing) is taken over and switched off"),
+    ("power-rule-rail-ignored", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "return !requested && !rail_on;", "return !requested;",
+     "the pure rule ignores the rail itself"),
+    ("hal-gdo2-floating", ("sim", "ext_pa4"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG2, VP_CC1101_IOCFG_HW0 | VP_CC1101_IOCFG_INV)",
+     "vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG2, VP_CC1101_IOCFG_HIGH_Z)", "GDO2 is left in high impedance while receiving (the 1.0 setting): a module that switches its RF path with it sees an undefined level"),
+    ("hal-gdo2-floating-static", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG2, VP_CC1101_IOCFG_HW0 | VP_CC1101_IOCFG_INV)",
+     "vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG2, VP_CC1101_IOCFG_HIGH_Z)", "the same defect seen by the source contracts"),
+    ("failover-never", ("sim", "ext_lost_fails_over"), "law_enforcement_sniffer/workers/vp_radio_worker.c", "        if(worker_fail_over(app)) continue;\n", "",
+     "a module lost for good is never replaced: the app measures nothing for the rest of the run (the 1.0 behaviour)"),
+    ("failover-idle-proves-life", ("sim", "ext_lost_fails_over"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    if(!hal.chip_idle) ext_failed(\"IDLE\"); // a success is no proof of life (ext_alive)\n",
+     "    if(hal.chip_idle) {\n        ext_alive();\n    } else {\n        ext_failed(\"IDLE\");\n    }\n",
+     "an IDLE answer counts as a sign of life: a module without power answers zeros, reads 'ready, IDLE', and is never declared lost"),
+    ("failover-first-failure", ("sim", "ext_dies_mid_run"), "law_enforcement_sniffer/core/vp_cc1101.c", "    return (failed_in_row >= min_failures) && ((uint32_t)(now_tick - last_ok_tick) >= lost_ticks);\n",
+     "    (void)now_tick;\n    (void)last_ok_tick;\n    (void)lost_ticks;\n    return failed_in_row >= min_failures;\n", "a module that is silent for a moment (a contact on the road) is dropped at once"),
+    ("failover-time-only", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "    return (failed_in_row >= min_failures) && ((uint32_t)(now_tick - last_ok_tick) >= lost_ticks);\n",
+     "    (void)failed_in_row;\n    (void)min_failures;\n    return (uint32_t)(now_tick - last_ok_tick) >= lost_ticks;\n", "the module is declared lost by the clock alone, without one failed access"),
+    ("failover-not-wrap-safe", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "((uint32_t)(now_tick - last_ok_tick) >= lost_ticks)", "(now_tick >= last_ok_tick + lost_ticks)",
+     "the loss rule compares ticks without a wrap-safe subtraction"),
+    ("failover-no-recalibration", ("sim", "ext_lost_fails_over"), "law_enforcement_sniffer/workers/vp_radio_worker.c", "    worker_requeue_calibration(app, CalibrateQuick);\n    return true;\n", "    return true;\n",
+     "the internal chip measures with the noise floor of the external antenna (no calibration after the failover)"),
+    ("failover-5v-left-on", ("sim", "ext_lost_fails_over"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    wiring_release(&wiring); // no power-down strobe: the chip does not answer\n    ext_power_off(app);\n", "    wiring_release(&wiring); // no power-down strobe: the chip does not answer\n",
+     "the 5 V of a lost module stays on"),
+    # ---- 1.1: safe mode from the settings ----
+    ("safe-mode-row-does-nothing", ("sim", "safe_mode_reset"), "law_enforcement_sniffer/ui/vp_view_settings.c", "        vp_diag_clear_safe_mode(); // the breadcrumb is written here, in the main thread, as in 1.1\n",
+     "", "the Safe mode row shows Off but the switched-off features stay off at the next start"),
+    ("safe-mode-clear-keeps-quarantine", "logic", "law_enforcement_sniffer/core/vp_safemode.c", "    crumb.quarantine = 0U;\n    crumb.last_crash = 0U;\n", "    crumb.last_crash = 0U;\n",
+     "clearing safe mode keeps the features switched off"),
+    ("siren-dead-export", "arch", "law_enforcement_sniffer/core/vp_detect.c", "bool vp_signal_is_extreme(int32_t peak_dbm) {",
+     "bool vp_unused_export(void) {\n    return true;\n}\n\nbool vp_signal_is_extreme(int32_t peak_dbm) {", "an exported function that no header declares and nobody calls"),
+    # ---- 1.1: the two languages, settings.cfg, the build stamp ----
+    ("lang-default-ro", "logic", "law_enforcement_sniffer/core/vp_lang.h", "#define VP_LANGUAGE_DEFAULT VpLanguageEn", "#define VP_LANGUAGE_DEFAULT VpLanguageRo",
+     "the first start speaks Romanian (1.2: the owner asked for English as the default)"),
+    ("lang-default-ro-sim", ("sim", "lang_first_start_en"), "law_enforcement_sniffer/core/vp_lang.h", "#define VP_LANGUAGE_DEFAULT VpLanguageEn", "#define VP_LANGUAGE_DEFAULT VpLanguageRo",
+     "the first start speaks Romanian (simulation)"),
+    ("lang-en-not-title-case", "logic", "law_enforcement_sniffer/core/vp_lang.c", 'X(VpStrRowStealth, "Mod discret", "Stealth Mode")', 'X(VpStrRowStealth, "Mod discret", "Stealth mode")',
+     "an English label of the settings list is not in Title Case"),
+    ("lang-column-copied", "logic", "law_enforcement_sniffer/core/vp_lang.c", 'X(VpStrRowNoiseDl, "Fond DL", "Noise DL")', 'X(VpStrRowNoiseDl, "Noise DL", "Noise DL")',
+     "a Romanian cell holds the English text"),
+    ("lang-label-too-wide", ("sim", "lang_settings_fit"), "law_enforcement_sniffer/core/vp_lang.c", 'X(VpStrRowCalibrateFull, "Calibrare completa", "Full Calibration")',
+     'X(VpStrRowCalibrateFull, "Calibrare completa a tuturor statiilor din banda", "Full Calibration")', "a Romanian label is wider than the screen (it would run under its control or off the screen)"),
+    ("lang-label-wrong-language", ("sim", "lang_settings_fit"), "law_enforcement_sniffer/ui/vp_settings_draw.c", "vp_settings_label(item, model->values.language));",
+     "vp_settings_label(item, VpLanguageEn));", "the settings screen draws its labels in English while the language of the screens is Romanian"),
+    ("lang-switch-not-saved", ("sim", "lang_switch_persist"), "law_enforcement_sniffer/platform/vp_state.c",
+     "        app->prefs.language = language;\n        app->prefs_save_request = true;\n", "        app->prefs.language = language;\n",
+     "the chosen language is not written to settings.cfg: the next start forgets it"),
+    ("lang-ui-literal", "contracts", "law_enforcement_sniffer/ui/vp_radar_draw.c", 'snprintf(text, cap, "--- (%s)", vp_str(snap->language, VpStrRadarNoUplinks));',
+     'snprintf(text, cap, "--- (no uplinks)");', "a view writes an English word of its own: the Romanian screen shows it"),
+    ("prefs-saved-after-exit-test", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c",
+     "        if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs); // before the exit test: a choice made just before Back is kept\n",
+     "",
+     "a choice made in the settings is never written to settings.cfg by the radio worker"),
+    ("prefs-magic-ignored", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "            if(!equals(line, length, PREFS_MAGIC_LINE)) return result; // not this file: the defaults stay",
+     "            if(false) return result; // not this file: the defaults stay", "any file is read as settings.cfg"),
+    ("prefs-tmp-not-recovered", ("sim", "prefs_damaged"), "law_enforcement_sniffer/platform/vp_storage.c", "    if(!ok && storage_common_exists(storage, PREFS_TEMP_PATH)) {",
+     "    if(false) {", "a save cut between the delete and the rename loses the language: the complete temporary copy is not read"),
+    ("version-without-stamp", "contracts", "law_enforcement_sniffer/ui/vp_view_settings.c", "&accordion->info, APP_VERSION_FULL, APP_BUILD_STAMP,", "&accordion->info, APP_VERSION, APP_BUILD_STAMP,",
+     "the About accordion shows the release without its build stamp"),
+    # ---- 2.1: the Custom (WAV) sound ----
+    ("telemetry-wraps", "logic", "law_enforcement_sniffer/core/vp_telemetry.c",
+     "    if(*counter < UINT16_MAX) (*counter)++; // saturates: a counter never wraps back to a small number\n",
+     "    (*counter)++; // saturates: a counter never wraps back to a small number\n",
+     "a counter that reaches 65535 goes back to 0"),
+    ("telemetry-last-hit-frequency", "logic", "law_enforcement_sniffer/core/vp_telemetry.c",
+     "    telemetry->last_hit_freq_hz = freq_hz;\n",
+     "",
+     "the LAST bar shows the frequency of an older event"),
+    ("telemetry-thousands", "logic", "law_enforcement_sniffer/core/vp_telemetry.c",
+     "    const bool thousands = (count > 999U);\n",
+     "    const bool thousands = (count > 1000U);\n",
+     "the count 1000 does not read 1k and no longer fits its pill"),
+    ("telemetry-never-cools", "logic", "law_enforcement_sniffer/core/vp_telemetry.c",
+     "    return !vp_ticks_elapsed(now, telemetry->last_hit_tick, hot_ticks);\n",
+     "    return true;\n",
+     "the LAST bar stays inverted for ever after a hit"),
+    ("settings-nav-wrap-up", "logic", "law_enforcement_sniffer/core/vp_settings_nav.c", "    if(!wrap) return nav_show_row(g, *pos, top);\n    *pos = g->count - 1U;\n", "    if(!wrap) return nav_show_row(g, *pos, top);\n    *pos = 0U;\n",
+     "UP on the first row does not go to the last one"),
+    ("settings-nav-window", "logic", "law_enforcement_sniffer/core/vp_settings_nav.c", "    if(row + SETTINGS_ROW_H > top + SETTINGS_WINDOW_H) top = row + SETTINGS_ROW_H - SETTINGS_WINDOW_H;\n", "    if(row + SETTINGS_ROW_H > top + SETTINGS_WINDOW_H) top = row;\n",
+     "the window jumps a whole screen instead of following the selection a row at a time"),
+    ("telemetry-not-recorded", ("sim", "radar_telemetry"), "law_enforcement_sniffer/platform/vp_state.c",
+     "        (void)vp_telemetry_record(&app->telemetry, band, freq_hz, rssi_dbm, now);\n",
+     "",
+     "the counters of the radar and its LAST bar never move"),
+    # ---- 1.2: the continuous carrier watchdog ----
+    ("watchdog-mute-inclusive", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "(watchdog_age(now, entry->first_seen_tick) > spans->mute_after_ticks)",
+     "(watchdog_age(now, entry->first_seen_tick) >= spans->mute_after_ticks)",
+     "a carrier is muted at exactly 12 s instead of after them"),
+    ("watchdog-release-inclusive", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "        } else if(absent > spans->release_ticks) {\n",
+     "        } else if(absent >= spans->release_ticks) {\n",
+     "a muted carrier is released after exactly 3 s instead of after more than 3 s"),
+    ("watchdog-continuity-exclusive", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "            if(absent >= spans->continuity_ticks) memset(entry, 0, sizeof(*entry)); // the run is over\n",
+     "            if(absent > spans->continuity_ticks) memset(entry, 0, sizeof(*entry)); // the run is over\n",
+     "an absence of exactly 1.5 s does not end the run"),
+    ("watchdog-absence-kept", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "            if(absent >= spans->continuity_ticks) memset(entry, 0, sizeof(*entry)); // the run is over\n",
+     "            (void)absent; // the run is over\n",
+     "no absence ever ends a run: a carrier that comes and goes is muted"),
+    ("watchdog-heartbeat-off", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "    if(watchdog_age(now, watchdog->last_visit_tick) > spans->release_ticks) {\n",
+     "    if(false) {\n",
+     "a stop of the whole scan (a calibration) releases nothing"),
+    ("watchdog-heartbeat-unrecorded", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "    watchdog->last_visit_tick = now;\n",
+     "",
+     "the heartbeat of the scan is never recorded: every window looks like the end of a long stop"),
+    ("watchdog-not-wrap-safe", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "    return now - then;\n",
+     "    return (now > then) ? (now - then) : 0U;\n",
+     "the ages stop being right when the tick counter wraps"),
+    ("watchdog-never-muted", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "    verdict.muted = entry->is_muted;\n    return verdict;\n",
+     "    verdict.muted = false;\n    return verdict;\n",
+     "the carrier is marked muted but its windows are still taken for detections"),
+    ("watchdog-first-seen-lost", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "            entry->first_seen_tick = now;\n",
+     "            entry->first_seen_tick = 0U;\n",
+     "a new entry does not remember when its run began"),
+    ("watchdog-evicts-muted", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "        if(muted_and_there) continue;\n",
+     "",
+     "a full table gives up a muted carrier that is still there for a new one"),
+    ("watchdog-literal-gap", "logic", "law_enforcement_sniffer/core/vp_watchdog.c",
+     "    entry->last_seen_tick = now;\n    if(!entry->is_muted && (watchdog_age(now, entry->first_seen_tick)",
+     "    if(!entry->is_muted && (watchdog_age(now, entry->last_seen_tick) >= spans->continuity_ticks)) entry->first_seen_tick = now;\n    entry->last_seen_tick = now;\n    if(!entry->is_muted && (watchdog_age(now, entry->first_seen_tick)",
+     "the time between two windows counts as an absence: with a rotation longer than 1.5 s no carrier is ever muted"),
+    ("watchdog-spans-inverted", "logic", "law_enforcement_sniffer/core/vp_config.h",
+     "#define WATCHDOG_RELEASE_MS    3000U",
+     "#define WATCHDOG_RELEASE_MS    1000U",
+     "the release span is shorter than the continuity span (the _Static_assert must stop the build)"),
+    ("watchdog-mute-too-early", "logic", "law_enforcement_sniffer/core/vp_config.h",
+     "#define WATCHDOG_MUTE_AFTER_MS 12000U",
+     "#define WATCHDOG_MUTE_AFTER_MS 4000U",
+     "a carrier is muted before its first re-alert (the _Static_assert must stop the build)"),
+    ("watchdog-gate-alert", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c",
+     "        const bool above = above_raw && !muted;\n",
+     "        const bool above = above_raw;\n",
+     "a muted carrier still reaches the alerts (LED, vibration, banner) and the radar's events"),
+    ("watchdog-verdict-ignored", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c",
+     "    return verdict.muted;\n",
+     "    return false;\n",
+     "the worker does not act on the verdict of the watchdog"),
+    # ---- 2.0: the session log (core/vp_csvlog.c, platform/vp_csvlog_file.c, workers/vp_radio_log.c) ----
+    ("log-comma-not-quoted", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", "        if((*c == ',') || (*c == '\"') || (*c == '\\r') || (*c == '\\n')) quoted = true;",
+     "        if((*c == '\"') || (*c == '\\r') || (*c == '\\n')) quoted = true;", "a detail with a comma is not quoted: it splits into two columns"),
+    ("log-quote-not-doubled", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", "        const size_t need = (quoted && (*c == '\"')) ? 2U : 1U;", "        const size_t need = 1U;",
+     "a double quote inside a quoted field is not doubled: the field ends there"),
+    ("log-margin-reversed", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", "const int64_t margin = (int64_t)row->rssi_dbm - (int64_t)row->threshold_dbm;",
+     "const int64_t margin = (int64_t)row->threshold_dbm - (int64_t)row->rssi_dbm;", "the margin is the threshold minus the level: every alert reads below its threshold"),
+    ("log-date-without-clock", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", "    if(row->has_time && vp_datetime_valid(&row->when)) {", "    if(row->has_time) {",
+     "a clock that was never set (2000-01-01) is written as the date of the line"),
+    ("log-mhz-short", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", '"%" PRIu32 ".%06" PRIu32, hz / 1000000U, hz % 1000000U', '"%" PRIu32 ".%" PRIu32, hz / 1000000U, hz % 1000000U',
+     "the frequency loses its leading zeros: 381.012500 MHz reads 381.12500"),
+    ("log-header-ro-in-en", "logic", "law_enforcement_sniffer/core/vp_csvlog.c", '    {"Eveniment", "Event"},', '    {"Eveniment", "Eveniment"},',
+     "the English header names a column in Romanian"),
+    ("log-no-bom", ("sim", "csvlog_session"), "law_enforcement_sniffer/platform/vp_csvlog_file.c", "        const size_t bom = sizeof(CSVLOG_BOM) - 1U;\n        memcpy(header, CSVLOG_BOM, bom);",
+     "        const size_t bom = 0U;\n        memcpy(header, CSVLOG_BOM, bom);", "the file has no byte order mark: a spreadsheet shows the Romanian letters as garbage"),
+    ("log-overwrites", "contracts", "law_enforcement_sniffer/platform/vp_csvlog_file.c", "if(!storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_NEW)) return false; // never another file",
+     "if(!storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_ALWAYS)) return false; // never another file", "the first write may replace an existing file"),
+    ("log-name-not-free", ("sim", "csvlog_names"), "law_enforcement_sniffer/platform/vp_csvlog_file.c", "        if(!storage_common_exists(storage, path)) return true;", "        if(true) return true;",
+     "the name of the session is taken although a file has it: the log is never written"),
+    ("log-half-line-kept", ("sim", "csvlog_card_failures"), "law_enforcement_sniffer/platform/vp_csvlog_file.c",
+     "        if(!storage_file_seek(file, log->bytes, true) || !storage_file_truncate(file)) {\n            storage_file_close(file);\n            return false;\n        }",
+     "        (void)0;", "the tail of a write cut short stays in the file: the next line starts in the middle of a half line"),
+    ("log-half-line-not-cut-at-once", ("sim", "csvlog_card_failures"), "law_enforcement_sniffer/platform/vp_csvlog_file.c",
+     "            if(storage_file_seek(file, log->bytes, true)) (void)storage_file_truncate(file);\n", "",
+     "a write cut short is not cut back at once: the half line stays until the next write"),
+    ("log-lost-not-counted", ("sim", "csvlog_card_failures"), "law_enforcement_sniffer/platform/vp_csvlog_file.c", "        log->lost += log->waiting;\n", "",
+     "the lines the card refused are not counted: the last line says nothing was lost"),
+    ("log-never-flushed", ("sim", "csvlog_session"), "law_enforcement_sniffer/platform/vp_csvlog_file.c", "furi_ms_to_ticks(CSVLOG_FLUSH_MS)", "furi_ms_to_ticks(600000U)",
+     "the waiting lines reach the card only when the buffer is full or the app leaves: a crash loses the whole session"),
+    ("log-switch-ignored", ("sim", "csvlog_toggle"), "law_enforcement_sniffer/workers/vp_radio_log.c", "    on = on && !vp_diag_quarantined(VpOpLog);",
+     "    on = !vp_diag_quarantined(VpOpLog);", "the log is written while the CSV Log row says Off"),
+    ("log-quarantine-ignored", ("sim", "diag_crash_log"), "law_enforcement_sniffer/workers/vp_radio_log.c", "    on = on && !vp_diag_quarantined(VpOpLog);",
+     "    on = on && true;", "the log is written again after a run died inside one of its writes"),
+    ("log-write-not-recorded", ("sim", "diag_live_log"), "law_enforcement_sniffer/platform/vp_csvlog_file.c",
+     "    vp_diag_enter(VpOpLog); // a crash inside the write switches the log off for the next runs (platform/vp_diag.h)\n", "",
+     "a write of the log is not on the breadcrumb: a crash inside it cannot switch the log off"),
+    ("log-write-not-left", ("sim", "diag_live_log"), "law_enforcement_sniffer/platform/vp_csvlog_file.c", "    vp_diag_leave(VpOpLog);\n", "",
+     "a write of the log stays 'in flight' after it ended: every clean run would look like a crash"),
+    ("log-end-missing", ("sim", "csvlog_session"), "law_enforcement_sniffer/workers/vp_radio_worker.c",
+     "    vp_radio_log_end(&app->session_log); // the last line of the session, then everything that waits is written\n", "",
+     "the last line of the session is never written (and the lines that wait are lost)"),
+    ("log-mute-keeps-activity", ("sim", "carrier_watchdog"), "law_enforcement_sniffer/workers/vp_radio_log.c",
+     "    if((ended != NULL) && ended->logged) {\n        log_set_ended(log, &row, ended);",
+     "    if(false) {\n        log_set_ended(log, &row, ended);", "a muted carrier's transmission never ends in the log (the mute line has no duration, the totals do not match)"),
+    # 2.0: the next two guards are redundant at system level (the mute ends the activity, so the detector's own end finds none to write;
+    # the app passes NULL for a clock that is not valid): equivalent in the simulation, held by the source contracts
+    ("log-muted-windows-logged", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c", "        const bool above = above_raw && !muted;",
+     "        const bool above = above_raw;", "a muted carrier still counts as a detection (the tracker alerts for it)"),
+    # 2.1: one transmission = one alert (core/vp_txtrack.c)
+    ("tx-hang-ignored", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     'if(!s->active || !s->anchor_quiet || !vp_ticks_elapsed(now, s->last_seen_tick, spans->hang_ticks)) return false;',
+     'if(!s->active || !s->anchor_quiet) return false;', 'a transmission ends the moment its anchor is quiet (a TDMA gap or a DTX pause would end it and alert again)'),
+    ("tx-guard-ignored", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     '!vp_ticks_elapsed(now, s->ended_tick, spans->guard_ticks)',
+     'false', 'the tail right after an end is a new transmission (the PTT alerts twice)'),
+    ("tx-repeat-alerts", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     'return (window->confirmed && window->repeat && anchor) ? VpTxRepeat : VpTxNone;',
+     'return (window->confirmed && anchor) ? VpTxNew : VpTxNone;', "the detector's re-announcement of a held carrier is a new alert (one transmission, many alerts)"),
+    ("tx-recenter-ignored", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     'if(window->peak_dbm >= (int32_t)s->peak_dbm + TX_RECENTER_DB) {',
+     'if(false) {', 'a stronger channel never becomes the centre (the banner stays on a neighbour)'),
+    ("tx-mute-no-end", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     'if((s == NULL) || !s->active || ((pick->freq != s->anchor_hz) && (pick->freq != s->center.freq))) return false;',
+     '(void)now;\n    (void)ended;\n    return false;', 'a muted carrier does not end its transmission'),
+    # 2.1: every setting persistent, Auto Scan (core/vp_prefs.c, platform/vp_state.c, workers/vp_radio_worker.c)
+    ("autoscan-period-wrong", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "{0U, 30U, 60U, 90U};", "{0U, 30U, 60U, 45U};",
+     "2.1: the 90 m period of Auto Scan is 60"),
+    ("prefs-range-ignored", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "    if((number < min) || (number > max)) return false;\n", "",
+     "2.1: a sensitivity or a manual level out of its range is accepted from settings.cfg"),
+    ("prefs-sync-off", ("sim", "settings_persist"), "law_enforcement_sniffer/platform/vp_state.c", "    if(!changed) return;\n    prefs->mode = app->mode;", "    return;\n    prefs->mode = app->mode;",
+     "2.1: the mode, the levels, mute, stealth and the siren volume are not kept in settings.cfg"),
+    ("autoscan-never-due", ("sim", "auto_scan"), "law_enforcement_sniffer/workers/vp_radio_worker.c", "    if((interval == 0U) || ((uint32_t)(now - clock->since_tick) < interval)) return false;", "    if(true) return false;",
+     "2.1: Auto Scan never starts a scan"),
+    ("autoscan-clock-not-restarted", ("sim", "auto_scan"), "law_enforcement_sniffer/workers/vp_radio_worker.c", "            auto_scan.since_tick = furi_get_tick(); // every calibration restarts the clock of the automatic scan\n", "",
+     "2.1: a calibration does not restart the clock of Auto Scan (a scan right after a scan)"),
+    ("tx-finish-noop", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
+     'if((lane >= VpTxLaneCount) || !track->lane[lane].active) return false;',
+     'return false;', 'the end of the session leaves a live transmission without its end'),
+    ("log-fake-date-name", "contracts", "law_enforcement_sniffer/platform/vp_csvlog_file.c", "    if((start != NULL) && vp_datetime_valid(start)) {", "    if(start != NULL) {",
+     "a log without a clock is named by the date the clock invents (2000-01-01)"),
+    ("log-no-session-start-after-switch", ("sim", "csvlog_toggle"), "law_enforcement_sniffer/workers/vp_radio_log.c",
+     "    const bool switched_on = on && !log->on; // the first pass with the log on, or the switch turned on again",
+     "    const bool switched_on = on && !log->context_known;", "a log switched on during the session has no start line"),
+    ("log-calibration-not-ticked", "contracts", "law_enforcement_sniffer/workers/vp_calibration.c",
+     "    vp_radio_log_tick(&run->app->session_log); // 2.0: a long calibration keeps the bound of CSVLOG_FLUSH_MS on the waiting lines\n", "",
+     "the lines of a long calibration wait in RAM until it ends"),
+    ("csvlog-default-off", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "    prefs->csv_log = true;\n", "    prefs->csv_log = false;\n", "the session log is off at the first start"),
+    # ---- 2.0: the run trace only when it is switched on ----
+    ("trace-default-on", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "    prefs->debug_trace = false;\n", "    prefs->debug_trace = true;\n", "the debug trace is on at the first start"),
+    ("debug-row-does-nothing", ("sim", "trace_debug_row"), "law_enforcement_sniffer/platform/vp_diag.c", "    } else if(!enabled && (diag.trace_file != NULL)) {", "    } else if(false) {",
+     "the Debug Trace row shows Off and the trace goes on"),
+    ("debug-row-not-kept", ("sim", "trace_debug_row"), "law_enforcement_sniffer/ui/vp_view_settings.c",
+     "        vp_state_set_debug_trace(app, on); // 2.0: kept in settings.cfg, Off by default (the trace costs RAM and card writes)\n", "",
+     "the Debug Trace row is forgotten at the next start"),
+    ("trace-started-after-first-stage", "contracts", "law_enforcement_sniffer/law_enforcement_sniffer.c",
+     "    vp_diag_start_trace(prefs.debug_trace);\n    VP_BOOT(\"00\", \"entry\");\n", "    VP_BOOT(\"00\", \"entry\");\n    vp_diag_start_trace(prefs.debug_trace);\n",
+     "the first stage of the start is not in the trace"),
+    # ---- 2.0: the GPS, the shared 5 V, the lock of the synthesizer, the heap ----
+    ("gps-busy-retried-every-tick", ("sim", "gps_busy"), "law_enforcement_sniffer/app/vp_app.c", "        app->gps_moves_seen = moves;\n", "",
+     "a USART held by another program is tried again at every tick (the expansion service is switched off and on ten times a second)"),
+    ("gps-quick-toggle-lost", ("sim", "gps_busy"), "law_enforcement_sniffer/platform/vp_state.c", "    if(app->prefs.gps != on) app->gps_moves++;\n", "",
+     "an Off and an On of the GPS between two ticks are lost: the row stays Busy although the USART is free"),
+    ("gps-5v-kept", ("sim", "gps"), "law_enforcement_sniffer/workers/vp_gps.c", "    furi_stream_buffer_free(gps->rx);\n    vp_power_5v_release(&app->power5v);\n", "    furi_stream_buffer_free(gps->rx);\n",
+     "switching the GPS off leaves its share of the 5 V taken (the rail stays on)"),
+    ("gps-expansion-kept-off", ("sim", "gps"), "law_enforcement_sniffer/workers/vp_gps.c", "    furi_hal_serial_control_release(gps->serial);\n    expansion_enable(gps->expansion);\n", "    furi_hal_serial_control_release(gps->serial);\n",
+     "the expansion service stays disabled after the GPS (expansion modules stop working until a reboot)"),
+    ("gps-leaks", ("sim", "gps"), "law_enforcement_sniffer/workers/vp_gps.c", "    vp_power_5v_release(&app->power5v);\n    free(gps);\n    gps_reset_state(app, false);\n", "    vp_power_5v_release(&app->power5v);\n    gps_reset_state(app, false);\n",
+     "the GPS block is not freed when it stops (the heap of the app grows at every Off)"),
+    ("nmea-checksum-ignored", "logic", "law_enforcement_sniffer/core/vp_nmea.c", "    if(sum != (uint8_t)((high << 4) | low)) return VpNmeaBad;", "    (void)sum;",
+     "a sentence with a wrong checksum (a byte lost on the wire) moves the position"),
+    ("power-share-ignored", ("sim", "gps_shares_5v"), "law_enforcement_sniffer/platform/vp_power.c", "    if((power->users == 0U) && power->ours) {", "    if(power->ours) {",
+     "the first user that lets the 5 V go switches it off under the other one (the GPS loses its power at the radio's failover)"),
+    ("pll-lock-unchecked", ("sim", "ext_pll_no_lock"), "law_enforcement_sniffer/platform/vp_cc1101_spi.c", "    return (fscal1 == VP_CC1101_FSCAL1_NO_LOCK) ? VpCc1101LockNone : VpCc1101LockOk;", "    return VpCc1101LockOk;",
+     "a channel the synthesizer did not lock on is measured (a false level, false alerts below 387 MHz)"),
+    ("pll-no-retry", ("sim", "ext_pll_retry"), "law_enforcement_sniffer/platform/vp_cc1101_spi.c", "} while((fscal1 == VP_CC1101_FSCAL1_NO_LOCK) && (done < calibrations));", "} while((fscal1 == VP_CC1101_FSCAL1_NO_LOCK) && (done < 1U));",
+     "a calibration that did not lock is not tried again: a window is given up that one more calibration would have saved"),
+    ("untuned-peak-in-floor", "logic", "law_enforcement_sniffer/core/vp_detect.c", "        if(value == VP_PEAK_UNTUNED) continue;\n", "",
+     "a window without a lock pulls the noise floor down to -128 dBm"),
+    ("untuned-window-judged", ("sim", "ext_pll_lost_mid_activity"), "law_enforcement_sniffer/workers/vp_radio_worker.c", "        if(!window.tuned) break; // 2.0: nothing was measured (no PLL lock): the channel keeps its state for the next pass\n", "",
+     "an empty window (no lock) is judged as a quiet channel: an activity in progress ends, the resting level sinks"),
+    # ---- 2.0: the VCO core per band (TI), the fallback core, the lock of the internal chip ----
+    ("vco-rule-430", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "    if(hz <= 481000000UL) return hz >= 430500000UL;\n", "    if(hz <= 481000000UL) return hz >= 387000000UL;\n",
+     "the high VCO core is forced from 387 MHz on instead of TI's 430.5 MHz (the 390 - 395 MHz downlinks on the wrong core)"),
+    ("vco-written-every-tune", ("sim", "vco_bands_internal"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "    if(hal.vco == want) return true;\n", "",
+     "TEST0 / FSCAL2 are written at every tune, not only when the band changes"),
+    ("vco-no-fallback", ("sim", "vco_fallback_internal"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "core < 2U; core++, high = !high", "core < 1U; core++, high = !high",
+     "a channel that does not lock with TI's core is given up without trying the other core"),
+    ("int-lock-unchecked", ("sim", "vco_fallback_internal"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "            if(selected) lock = vp_cc1101_spi_calibrate(spi, 0U);\n",
+     "            if(selected) lock = VpCc1101LockOk;\n", "the internal chip's FSCAL1 is never read: an unlocked PMR channel is measured (a false level)"),
+    ("int-blind-retries", ("sim", "vco_internal_blind"), "law_enforcement_sniffer/platform/vp_radio_hal.c", "        const bool selected = !hal.int_blind && vco_select(spi, high);",
+     "        const bool selected = vco_select(spi, high);", "an internal chip whose registers do not answer is tried again at every tune (5 ms lost per window)"),
+    ("mcsm0-autocal", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "0x18, 0x08,", "0x18, 0x18,",
+     "the preset calibrates again on IDLE -> RX: the calibration the app checked is not the one it receives with"),
+    ("preset-no-test2", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "0x2C, 0x81,", "0x2C, 0x88,", "TEST2 keeps its reset value: the ADC setting of the wide filter"),
+    # ---- 2.0: the GPS row locked without the dev board / in safe mode, the start that gives up after GPS_NMEA_WAIT_MS ----
+    ("gps-unlocked-keys", "logic", "law_enforcement_sniffer/core/vp_settings_rows.c", "    if((which == SettingsItemGps) && values->gps_locked) return none;", "",
+     "the keys of the locked GPS row still switch it"),
+    ("gps-runs-without-board", ("sim", "gps_locked"), "law_enforcement_sniffer/app/vp_app.c", "app->prefs.gps && app->dev_board && app->app_running", "app->prefs.gps && app->app_running",
+     "the GPS of settings.cfg starts without the dev board"),
+    ("gps-runs-in-safe-mode", ("sim", "gps_safe_mode"), "law_enforcement_sniffer/app/vp_app.c", "    const bool safe_mode = vp_diag_safe_mode();", "    const bool safe_mode = false && vp_diag_safe_mode();",
+     "the GPS runs in safe mode"),
+    ("gps-no-auto-off", ("sim", "gps_silent_off"), "law_enforcement_sniffer/app/vp_app.c", "        if(mute) vp_state_set_gps(app, false);", "",
+     "a silent module is stopped but its switch stays On (and settings.cfg keeps gps=on)"),
+    ("gps-wait-long", ("sim", "gps_silent_off"), "law_enforcement_sniffer/app/vp_app.c", "furi_ms_to_ticks(GPS_NMEA_WAIT_MS)", "furi_ms_to_ticks(GPS_NMEA_WAIT_MS * 10U)",
+     "a silent module keeps the USART, the thread and the RAM for 30 s"),
+    ("gps-any-talker", ("sim", "gps_silent_off"), "law_enforcement_sniffer/workers/vp_gps.c", " || !vp_nmea_gnss_talker(&gps->reader)", "",
+     "a GLONASS-only ($GL) talker counts as the GPS the app reads"),
+    ("gps-note-always", ("sim", "gps"), "law_enforcement_sniffer/ui/vp_settings_draw.c", "        if((rows[at] == SettingsItemGps) && values->gps_locked) {", "        if(rows[at] == SettingsItemGps) {",
+     "the note of the GPS row is drawn also when the row is usable (with the dev board)"),
+    # ---- 2.0: the disclaimer heads the settings list, the accordion without it ----
+    ("head-not-first", ("sim", "settings_head"), "law_enforcement_sniffer/core/vp_settings_nav.c",
+     "    uint32_t y = (blocks != NULL) ? ((uint32_t)blocks->head * SETTINGS_LINE_H) : 0U; // 2.0: the head of the list", "    uint32_t y = 0U;",
+     "the rows start at the top of the list: the first row is drawn over the disclaimer"),
+    ("head-hidden-on-first-row", "logic", "law_enforcement_sniffer/core/vp_settings_nav.c", "    if(pos == 0U) return g->head_top;\n", "",
+     "coming back to the first row leaves the disclaimer scrolled away"),
+    ("disclaimer-in-accordion", "logic", "law_enforcement_sniffer/core/vp_about.c", "    about_facts(&b, language, info, version, stamp);",
+     "    about_push(&b, AboutBlockBody, vp_str(language, VpStrDisclaimer));\n    about_facts(&b, language, info, version, stamp);",
+     "the disclaimer is in the accordion again (it heads the settings list)"),
+    ("lang-old-pack-kept", ("sim", "lang_packs"), "law_enforcement_sniffer/ui/vp_view_settings.c", "    vp_lang_store_free(old);\n", "",
+     "2.0: a new language leaves the pack of the old one on the heap"),
+    ("lang-pack-wrong-language", "logic", "law_enforcement_sniffer/core/vp_lang_pack.c", "if((pack == NULL) || (pack->language != language) ||", "if((pack == NULL) ||",
+     "2.0: the screens of every pack language read the texts of the one pack loaded"),
+    ("lang-row-wraps", "logic", "law_enforcement_sniffer/core/vp_settings_rows.c", "        if((action == SettingsActionLeft) && (at > 0U)) return", "        if(action == SettingsActionLeft) return",
+     "2.0: LEFT on English goes past the first language of the list"),
+    ("beep-every-language", ("sim", "easter_eggs"), "law_enforcement_sniffer/ui/vp_view_settings.c", "    if(language == VpLanguageRo) vp_alert_confirm_beep(app);", "    vp_alert_confirm_beep(app);",
+     "2.0: the confirmation beep sounds for every language, not only for Romanian"),
+    ("vibro-on-close", ("sim", "easter_eggs"), "law_enforcement_sniffer/ui/vp_view_settings.c", "static void settings_accordion_close(VineApp* app) {\n", "static void settings_accordion_close(VineApp* app) {\n    vp_alert_vibrate_once(app);\n",
+     "2.0: the accordion vibrates when it closes too"),
+    # ---- 2.0 (the second round): the sound without a thread, the retired bit of the breadcrumb, the narrow-band AGC, the stage codes,
+    #      the start on the radar ----
+    ("sound-acquire-waits", "contracts", "law_enforcement_sniffer/platform/vp_sound.c", "        if(!furi_hal_speaker_acquire(0U)) {", "        if(!furi_hal_speaker_acquire(FuriWaitForever)) {",
+     "the timer callback waits for the speaker: the firmware's timer service (every timer of the system) stalls while another program holds it"),
+    ("sound-reap-without-flush", "contracts", "law_enforcement_sniffer/platform/vp_sound.c", "    furi_timer_stop(sound->timer);\n    furi_timer_flush();\n", "    furi_timer_stop(sound->timer);\n",
+     "the next sound may start while the timer service still runs a callback of the last one (furi_timer_stop only queues a command)"),
+    ("sound-not-reaped", ("sim", "siren_volume"), "law_enforcement_sniffer/app/vp_app.c", "    vp_sound_tick(app); // 2.0: a sound whose last frame has played is reaped, the one that waited starts\n", "",
+     "a sound that ended is never reaped: every later siren and preview stays silent"),
+    ("sound-mute-ignored", ("sim", "siren_mute_mid"), "law_enforcement_sniffer/platform/vp_sound.c",
+     "    sound->silent = !app->app_running || app->stealth || (alerts && app->muted);", "    sound->silent = !app->app_running;",
+     "mute and stealth no longer stop a siren that sounds"),
+    ("retired-bit-kept", "logic", "law_enforcement_sniffer/core/vp_safemode.c", "    parsed.quarantine &= (uint8_t)~VP_OP_RETIRED;\n", "",
+     "a lastrun.txt of an earlier version (the accelerometer probe switched off) is refused whole: every other switched-off feature comes back on"),
+    ("preset-agc-firmware", "logic", "law_enforcement_sniffer/core/vp_cc1101.c", "0x1C, 0x40, 0x1B, 0x03,", "0x1C, 0x00, 0x1B, 0x07,",
+     "the AGC is back at the firmware's values (2.0: the owner chose SmartRF's narrow-band AGC)"),
+    ("stage-code-twice", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", 'VP_STAGE("RP4", "the first SPI read is over");', 'VP_STAGE("RP3", "the first SPI read is over");',
+     "two stages of the probe share one code: the last line of a crashed run no longer names the step"),
+    ("start-not-on-radar", ("sim", "fresh_start"), "law_enforcement_sniffer/app/vp_app.c", "view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar); // 2.0: no splash: the radar at once",
+     "view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdSettings); // 2.0: no splash: the radar at once", "the app does not start on the radar"),
+]
+
+
+# 2.0: a defect that deadlocks the app (a lock never released) hangs the simulation: after this long the whole process group is
+# killed and the run counts as failed (the defect was seen). The longest scenario with its build takes about 6 minutes.
+RUN_TIMEOUT_S = 1200
+
+
+def run(command: list[str], cwd: Path, env: dict[str, str]) -> int:
+    proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        return proc.wait(timeout=RUN_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+        print(f"  (timed out after {RUN_TIMEOUT_S} s: a hang)")
+        return 124
+
+
+def command_for(tool, work: Path, env: dict[str, str]) -> tuple[list[str], dict[str, str]]:
+    py = [sys.executable, "-I"]
+    if tool == "arch":
+        return py + ["tests/check_architecture.py"], env
+    if tool == "contracts":
+        return py + ["tests/check_source_contracts.py"], env
+    if tool == "api":
+        return py + ["tests/check_api_symbols.py"], env
+    if tool == "logic":
+        return py + ["tests/run_logic_tests.py"], env
+    if tool == "cc1101":
+        return py + ["tests/check_cc1101_constants.py"], env
+    if tool == "fwfacts":
+        return py + ["tests/check_firmware_facts.py"], env
+    if tool == "stack":
+        return py + ["tests/check_stack_frames.py"], env
+    kind, scenario = tool
+    # the build-switch scenario exists in its own build (-DVP_ENABLE_EXTERNAL_CC1101_PROBE=0), the others in the sanitizer build
+    return py + ["tests/run_simulation.py", "noprobe" if scenario == "probes_off" else "asan"], dict(env, SIM_SCENARIO=scenario)
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    fast = mode == "fast"
+    env = dict(os.environ)
+    if not env.get("MOMENTUM_DIR"):
+        env["MOMENTUM_DIR"] = "/root/Momentum-Firmware"
+    caught = escaped = baseline_bad = skipped = 0
+    baselines: dict[object, bool] = {}
+    only = env.get("MUT_ONLY", "")  # MUT_ONLY=<prefix of a row name>: run only those rows (a quick look at one control)
+    with tempfile.TemporaryDirectory(prefix="vine-mut-") as tmp:
+        for ident, tool, rel, old, new, what in MUTATIONS:
+            if only and not ident.startswith(only):
+                skipped += 1
+                continue
+            if fast and isinstance(tool, tuple):
+                print(f"SKIP: {ident} (needs the simulation; run without `fast`)")
+                skipped += 1
+                continue
+            if mode == "sim" and not isinstance(tool, tuple):
+                skipped += 1
+                continue
+            work = Path(tmp) / ident
+            shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "dist", "__pycache__", "build"))
+            command, run_env = command_for(tool, work, env)
+            key = tool if not isinstance(tool, tuple) else tool[1]
+            if key not in baselines:
+                baselines[key] = run(command, work, run_env) == 0
+            if not baselines[key]:
+                print(f"FAIL: {ident}: the unmodified project does not pass {tool} (baseline), control is void")
+                baseline_bad += 1
+                shutil.rmtree(work)
+                continue
+            target = work / rel
+            text = target.read_text(encoding="utf-8")
+            if text.count(old) != 1:
+                print(f"FAIL: {ident}: the text to mutate occurs {text.count(old)} times in {rel} (expected 1)")
+                baseline_bad += 1
+                shutil.rmtree(work)
+                continue
+            target.write_text(text.replace(old, new), encoding="utf-8")
+            code = run(command, work, run_env)
+            label = tool if isinstance(tool, str) else "simulation " + tool[1]
+            if code != 0:
+                print(f"PASS: {ident}: {what} -> {label} fails as it must (exit {code})")
+                caught += 1
+            else:
+                print(f"FAIL: {ident}: {what} -> {label} still passes: the control is blind")
+                escaped += 1
+            shutil.rmtree(work)
+    print(f"{caught} defects caught, {escaped} escaped, {baseline_bad} void, {skipped} skipped")
+    return 0 if escaped == 0 and baseline_bad == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

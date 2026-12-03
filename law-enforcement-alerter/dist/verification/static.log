@@ -1,0 +1,121 @@
+TREE 469304d906b11966c65f519dd47546481b31af397de68834f9ce2dbd463d4086
+CMD /tmp/w/mom/toolchain/x86_64-linux/bin/python3 -I tests/run_static_analysis.py
+START 2026-12-03 05:29:58
+== app/vp_app.c rc 0 warnings 1
+   /tmp/w/repo/law_enforcement_sniffer/app/vp_app.c:87:5: warning: use of possibly-NULL 'app' where non-null expected [CWE-690] [-Wanalyzer-possible-null-argument]
+== core/vp_about.c rc 0 warnings 0
+== core/vp_cc1101.c rc 0 warnings 0
+== core/vp_cfgtext.c rc 0 warnings 0
+== core/vp_channels.c rc 0 warnings 0
+== core/vp_csvlog.c rc 0 warnings 0
+== core/vp_datetime.c rc 0 warnings 0
+== core/vp_detect.c rc 0 warnings 0
+== core/vp_feedback.c rc 0 warnings 0
+== core/vp_keys.c rc 0 warnings 0
+== core/vp_lang.c rc 0 warnings 0
+== core/vp_lang_pack.c rc 0 warnings 0
+== core/vp_melody.c rc 0 warnings 0
+== core/vp_nmea.c rc 0 warnings 0
+== core/vp_prefs.c rc 0 warnings 0
+== core/vp_present.c rc 0 warnings 0
+== core/vp_profile.c rc 0 warnings 0
+== core/vp_safemode.c rc 0 warnings 0
+== core/vp_settings_nav.c rc 0 warnings 0
+== core/vp_settings_rows.c rc 0 warnings 0
+== core/vp_settings_text.c rc 0 warnings 0
+== core/vp_siren.c rc 0 warnings 0
+== core/vp_telemetry.c rc 0 warnings 0
+== core/vp_text.c rc 0 warnings 0
+== core/vp_trace.c rc 0 warnings 0
+== core/vp_txtrack.c rc 0 warnings 0
+== core/vp_util.c rc 0 warnings 0
+== core/vp_watchdog.c rc 0 warnings 0
+== law_enforcement_sniffer.c rc 0 warnings 0
+== platform/vp_alert.c rc 0 warnings 0
+== platform/vp_cc1101_spi.c rc 0 warnings 0
+== platform/vp_csvlog_file.c rc 0 warnings 0
+== platform/vp_diag.c rc 0 warnings 0
+== platform/vp_input.c rc 0 warnings 0
+== platform/vp_lang_store.c rc 0 warnings 1
+   /tmp/w/repo/law_enforcement_sniffer/platform/vp_lang_store.c:21:26: warning: dereference of possibly-NULL 'pack' [CWE-690] [-Wanalyzer-possible-null-dereference]
+== platform/vp_melody_store.c rc 0 warnings 0
+== platform/vp_power.c rc 0 warnings 0
+== platform/vp_radio.c rc 0 warnings 0
+== platform/vp_radio_hal.c rc 0 warnings 0
+== platform/vp_sound.c rc 0 warnings 0
+== platform/vp_state.c rc 0 warnings 0
+== platform/vp_storage.c rc 0 warnings 0
+== platform/vp_sysinfo.c rc 0 warnings 0
+== ui/vp_radar_draw.c rc 0 warnings 0
+== ui/vp_settings_draw.c rc 0 warnings 0
+== ui/vp_settings_reset.c rc 0 warnings 0
+== ui/vp_view_radar.c rc 0 warnings 0
+== ui/vp_view_settings.c rc 0 warnings 1
+   /tmp/w/repo/law_enforcement_sniffer/ui/vp_view_settings.c:100:5: warning: use of possibly-NULL 'accordion' where non-null expected [CWE-690] [-Wanalyzer-possible-null-argument]
+== ui/vp_widgets.c rc 0 warnings 0
+== workers/vp_calibration.c rc 0 warnings 0
+== workers/vp_gps.c rc 0 warnings 1
+   /tmp/w/repo/law_enforcement_sniffer/workers/vp_gps.c:109:14: warning: dereference of possibly-NULL 'gps' [CWE-690] [-Wanalyzer-possible-null-dereference]
+== workers/vp_radio_files.c rc 0 warnings 0
+== workers/vp_radio_log.c rc 0 warnings 0
+== workers/vp_radio_tx.c rc 0 warnings 0
+== workers/vp_radio_worker.c rc 0 warnings 0
+TOTAL 4 (gcc, 55 files)
+== app/vp_app.c rc 0 diag 0
+== core/vp_about.c rc 0 diag 0
+== core/vp_cc1101.c rc 0 diag 0
+== core/vp_cfgtext.c rc 0 diag 0
+== core/vp_channels.c rc 0 diag 0
+== core/vp_csvlog.c rc 0 diag 0
+== core/vp_datetime.c rc 0 diag 0
+== core/vp_detect.c rc 0 diag 0
+== core/vp_feedback.c rc 0 diag 0
+== core/vp_keys.c rc 0 diag 0
+== core/vp_lang.c rc 0 diag 0
+== core/vp_lang_pack.c rc 0 diag 0
+== core/vp_melody.c rc 0 diag 0
+== core/vp_nmea.c rc 0 diag 0
+== core/vp_prefs.c rc 0 diag 0
+== core/vp_present.c rc 0 diag 0
+== core/vp_profile.c rc 0 diag 0
+== core/vp_safemode.c rc 0 diag 0
+== core/vp_settings_nav.c rc 0 diag 0
+== core/vp_settings_rows.c rc 0 diag 0
+== core/vp_settings_text.c rc 0 diag 0
+== core/vp_siren.c rc 0 diag 0
+== core/vp_telemetry.c rc 0 diag 0
+== core/vp_text.c rc 0 diag 0
+== core/vp_trace.c rc 0 diag 0
+== core/vp_txtrack.c rc 0 diag 0
+== core/vp_util.c rc 0 diag 0
+== core/vp_watchdog.c rc 0 diag 0
+== law_enforcement_sniffer.c rc 0 diag 0
+== platform/vp_alert.c rc 0 diag 0
+== platform/vp_cc1101_spi.c rc 0 diag 0
+== platform/vp_csvlog_file.c rc 0 diag 0
+== platform/vp_diag.c rc 0 diag 0
+== platform/vp_input.c rc 0 diag 0
+== platform/vp_lang_store.c rc 0 diag 0
+== platform/vp_melody_store.c rc 0 diag 0
+== platform/vp_power.c rc 0 diag 0
+== platform/vp_radio.c rc 0 diag 0
+== platform/vp_radio_hal.c rc 0 diag 0
+== platform/vp_sound.c rc 0 diag 0
+== platform/vp_state.c rc 0 diag 0
+== platform/vp_storage.c rc 0 diag 0
+== platform/vp_sysinfo.c rc 0 diag 0
+== ui/vp_radar_draw.c rc 0 diag 0
+== ui/vp_settings_draw.c rc 0 diag 0
+== ui/vp_settings_reset.c rc 0 diag 0
+== ui/vp_view_radar.c rc 0 diag 0
+== ui/vp_view_settings.c rc 0 diag 0
+== ui/vp_widgets.c rc 0 diag 0
+== workers/vp_calibration.c rc 0 diag 0
+== workers/vp_gps.c rc 0 diag 0
+== workers/vp_radio_files.c rc 0 diag 0
+== workers/vp_radio_log.c rc 0 diag 0
+== workers/vp_radio_tx.c rc 0 diag 0
+== workers/vp_radio_worker.c rc 0 diag 0
+TOTAL 0 (clang, 55 files)
+EXIT 0
+ELAPSED 31

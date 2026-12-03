@@ -1,0 +1,2569 @@
+schema_version: "1.0"
+project: vine_politia
+versions:
+
+  - version: "2.0.0"
+    release_date: "2026-11-25"
+    added:
+      - id: VP-216
+        description: >
+          CC1101 at 380-385 MHz (task 1 of the owner, 2026-11-25). Per-band VCO profile after TI's rule (SmartRF Studio, TI E2E):
+          the high VCO core from 322.88 MHz (band 300-348), 430.5 MHz (387-464) and 861 MHz (779-928), the reset values
+          (TEST0 0x0B, FSCAL2 0x0A) below; 380-385 and 390-395 MHz keep the calibration's own choice, PMR446 gets the high
+          core. core/vp_cc1101.c vp_cc1101_vco_high(); platform/vp_cc1101_spi.c vp_cc1101_spi_vco(); platform/vp_radio_hal.c
+          vco_select() writes FSCAL2 then TEST0 (IDLE only) only when the choice changes.
+      - id: VP-217
+        description: >
+          PLL lock check after every calibration, on both chips: FSCAL1 = 0x3F means no lock (SWRS061, errata SWRZ020).
+          vp_cc1101_spi_calibrate() returns VpCc1101LockOk / VpCc1101LockFailed / unreadable; on no lock the other VCO core
+          is tried once; a channel locked by neither core is not measured (no false level of a free-running VCO), logged at
+          the 1st, 2nd, 4th, 8th ... time and counted in the release log. The internal chip is reached over the firmware's
+          own handle furi_hal_spi_bus_handle_subghz between two furi_hal_subghz_* calls on the radio worker thread; if that
+          access fails the internal chip is tuned by the firmware alone, as in 1.x (logged once). The external chip retries
+          the calibration up to EXT_PLL_CAL_TRIES (3).
+      - id: VP-218
+        description: >
+          Preset for a narrow receive filter (21 register pairs, 23 since VP-225): TEST2 0x81, TEST1 0x35 and FIFOTHR 0x47 (ADC retention),
+          the values SmartRF gives for a filter below 325 kHz; MCSM0 0x18 -> 0x08 so that the chip no longer calibrates a
+          second time on IDLE -> RX (about 720 us per window saved). RSSI timing deliberately unchanged (KNOWN_ISSUES KI-04);
+          the AGC changed in VP-225 (KI-05).
+      - id: VP-219
+        description: >
+          GPS row locked when no external dev board answered at the start (Off, LEFT / RIGHT / OK ignored, note "Works only
+          with an external dev board." in every language); with a board the row is an On / Off switch, key gps=on|off in
+          settings.cfg, default off; 1-bit GPS icon (images/s_gps.png). On opens the USART 13/14 at 9600 bps. A busy USART,
+          a heap refusal, or no valid $GP / $GN sentence (checksum right) within GPS_NMEA_WAIT_MS (3 s) closes the USART and
+          the expansion service, frees the thread, the stream buffer and the share of the 5 V and switches the row Off; a
+          manual Off or the Safe mode does the same. core/vp_nmea.c vp_nmea_gnss_talker(); app/vp_app.c app_gps_tick().
+      - id: VP-220
+        description: >
+          The disclaimer is the head of the Settings list, under the title and before the first row, up to three lines
+          (118 px) in all fourteen languages; navigation in pixels with a head stop (core/vp_settings_nav.c blocks.head,
+          head_top). It is no longer a block of the About accordion.
+      - id: VP-223
+        description: >
+          The sound without a thread of its own (request B of 2026-11-25): platform/vp_sound.c renders the siren, its preview
+          and the confirmation beep from a periodic FuriTimer of the firmware's timer service. vp_sound_request() starts a
+          sound at once from the thread that asks (the radio worker for the siren, the main thread for the preview and the
+          beep) or keeps it for when the current one ends; vp_sound_tick() in app_tick_callback reaps a finished sound
+          (furi_timer_stop, furi_timer_flush, the end of the recorded operation VpOpSiren) and starts the one that waited.
+          The callback computes the frame of the moment from furi_get_tick() with vp_siren_tone_frame(), so the classic
+          whoops (10 ms frames) and the organ theme (vp_orga_frame_hz, 5 ms frames) are the frames of 1.x; it takes the
+          speaker with a timeout of 0 and the state with a try-lock, never waits and never logs (1 KB stack of the timer
+          service); mute, stealth and the exit fade the sound out over SIREN_RELEASE_MS as before. The thread LesBuzzer
+          (2 KB of stack for the whole run) is gone. tests/sim/sim_impl.c models the timer service (one thread, flush waits
+          for a running callback) and furi_check; tests/check_firmware_facts.py reads the guarantees in the firmware
+          (configTIMER_TASK_STACK_DEPTH 256, furi_timer_flush, the speaker's owner rule); tests/check_stack_frames.py
+          measures the callback against the 1 KB stack. KNOWLEDGE_BASE.md Q84, KNOWN_ISSUES KI-10.
+      - id: VP-224
+        description: >
+          Short stage codes (request B): the start, the radio probe, the radio worker and the GPS write codes instead of
+          sentences to the serial log and trace.txt (B00 .. B101, BA .. BV, R00 .. R02, RP0 .. RP9, RPE, G01, G02, the stack
+          watermarks S00 .. S12 followed by the free bytes, OP+ / OP- with the operation, TRACE ON / OFF, SAFE 0, PREV
+          CRASH, END). VP_BOOT / VP_STAGE / VP_STACK keep the descriptive text in the source next to the code; it is not
+          compiled into the image. The table is in platform/vp_diag.h; the source contracts require every code once and in
+          the table. lastrun.txt keeps its format and safe mode works as before. KNOWLEDGE_BASE.md Q86, KNOWN_ISSUES KI-11.
+      - id: VP-225
+        description: >
+          Preset (request B, the owner's choice on TI DN022 / DN505 / SmartRF, 23 register pairs): MDMCFG4 0xF7 -> 0xF5 (the
+          same 58 kHz filter, DRATE_E 5), MDMCFG2 0x04 -> 0x00 (2-FSK, no sync word, no carrier sense), AGCCTRL2 0x07 -> 0x03
+          and AGCCTRL1 0x00 -> 0x40 (SmartRF's narrow-band AGC, AGCCTRL0 0x91 kept), FSCTRL0 0x00 and FSCAL3 0xE9 added. The
+          60 ms uplink window, the 1 ms settle with MIN_HITS 2 and the calibration at every tune stay (the owner's decision on
+          the three points of the request that contradict the documents it cites: README section 0). Logic tests (the
+          golden preset), tests/check_cc1101_constants.py (five documented differences from the firmware's preset).
+          KNOWLEDGE_BASE.md Q87, KNOWN_ISSUES KI-05.
+      - id: VP-230
+        description: >
+          One transmission = one alert. core/vp_txtrack.c follows one transmission per band (TETRA uplinks, PMR446): a first
+          confirmation is New, the detector's re-announcement of a held carrier is Repeat (a "Still active" line, no alert), a window
+          TX_RECENTER_DB above the centre moves it, and it ends when its anchor is measured quiet and no window of the band was above a
+          threshold for TX_HANG_MS (1500 ms); a confirmation within TX_POST_GUARD_MS (1200 ms) and TX_GUARD_HZ (50 kHz) of an end is
+          its tail. workers/vp_radio_tx.c raises the alert (banner, LED, vibration, siren) once, writes one "Alert" line and one
+          "Activity ended" line; the end is also written when the mode changes, on a reset and when the worker ends
+          (vp_radio_tx_finish), and a muted carrier ends its transmission on its "Carrier muted" line.
+      - id: VP-231
+        description: >
+          Exact centring: a new transmission re-measures the confirmed channel and its grid neighbours (+-1 TETRA channel with a whole
+          TDMA frame per window, +-2 PMR channels with the PMR window); a neighbour becomes the centre only TX_CENTER_DB above it and
+          past its threshold, never a muted carrier, never a frequency outside the band. The radar's LAST bar and the banner name the
+          centre. Verified against the simulator's model of a handset (sim_rf_skirt_db_per_khz), not on a Flipper.
+      - id: VP-232
+        description: >
+          Radar: three pills in the order TDL, TUL, PMR (x = 0, 43, 86; icons t_dl, t_ul, t_pmr), one event per transmission.
+      - id: VP-233
+        description: >
+          Settings: Reset Settings row (every choice back to its default through its own setter), ui/vp_settings_reset.c;
+          core/vp_settings_text.c holds the numbers of the screen as text. 22 rows.
+    fixed:
+      - id: VP-221
+        description: >
+          Image size: the table of the built-in texts is one block with 16-bit offsets (X-macro VP_STRINGS in core/vp_lang.c,
+          736 B of pointers gone) and the longest log lines are shorter; the image is 73,907 B, under the 74,000 B limit
+          (tests/verify_fap.py).
+      - id: VP-226
+        description: >
+          Image and heap (request B): the accelerometer, the splash, the buzzer thread and the long stage texts are gone; the
+          image is 67,935 B (README section 7). Dead code removed after it (README section 4): vp_isqrt_u32,
+          vp_progress_percent, vp_signal_class_name, vp_lang_on_off, vp_state_alert_active, vp_alert_toggle_mute and its two
+          vibration pulses, vp_splash_done / vp_splash_bar_px, ABOUT_BRAND_NAME, APP_SHORT_NAME, REPORT_PLATFORM,
+          SPEAKER_ACQUIRE_TIMEOUT_MS, the texts VpStrAppName / VpStrRadarAccOff / VpStrRowShake (and their keys in the twelve
+          packs), three unused includes; vp_csvlog_event_name, vp_orga_duration_ms and vp_lang_pack_key_hash are compiled for
+          the host tests only (VP_HOST_TESTS). tests/check_architecture.py also counts a function called through a macro of
+          its own header as used.
+      - id: VP-227
+        description: >
+          A lastrun.txt of an earlier version that names the accelerometer probe (bit 2, VP_OP_RETIRED) is read with that bit
+          dropped: the other switched-off features stay off, nothing is in flight for the removed probe. Before, such a file
+          would have been refused whole and every quarantine lost. Logic test; scenario diag_retired_motion_bit; mutation row
+          retired-bit-kept.
+      - id: VP-229
+        description: >
+          Tests only (the app is unchanged). Scenario gps_busy: with the switch On the GPS must keep the USART for 1 s (one
+          start, no stop); before, a GPS restarted at every other tick passed by timing (control gps-busy-retried-every-tick).
+          Two guards that cannot fail at system level are held by source contracts instead of the simulation: the worker's
+          if(!muted) before the session log (the mute already ends the activity, so the detector's own end finds none) and
+          vp_datetime_valid(start) in vp_csvlog_file_begin() (the app passes NULL for a clock that is not valid). Mutation
+          rows log-muted-windows-logged and log-fake-date-name now run on tests/check_source_contracts.py, the same as
+          hal-rssi-state-unchecked and hal-flush-after-failed-idle.
+      - id: VP-234
+        description: >
+          A handset next to the Flipper no longer gives about 20 alerts in 3 seconds on neighbouring channels (the skirt of the
+          58 kHz filter and the TDMA burst of one slot in four made each channel drop and confirm again).
+    breaking_changes:
+      - >
+        About accordion "By Ciocanul lui Calin": the page is Romanian in every language; the English page and its constants
+        (ABOUT_*_EN) are deleted from the sources and from the binary (VP-222). The GPS is Off by default and locked without
+        an external board; a settings.cfg with gps=on is refused on such a unit.
+      - >
+        Request B (VP-228): removed the accelerometer and Shake to Mute (workers/vp_motion, core/vp_shake, the settings row, the
+        radar's ACC field, images/s_shake.png, every I2C call, VpOpMotionProbe, the keys row_shake and radar_acc_off of the
+        packs), the splash (ui/vp_view_splash, images/splash.png, the overlay switches SPLASH_*, tests/check_splash.py, the
+        nooverlay simulation): the app starts on the radar, and the thread LesBuzzer (workers/vp_buzzer, BuzzerFlag). The
+        settings list has 30 rows (23 shown with the Custom band off). The stage lines of trace.txt and the serial log are
+        codes (VP-224).
+      - id: VP-235
+        description: >
+          The Custom band (range or list, CSV import, the frequency editor, the CU pill, custom.cfg) and the Custom siren sound
+          (WAV file, duration, tone rows) were removed at the owner's request (2026-12-02), with all the code only they used
+          (core/vp_custom.*, core/vp_wav.*, workers/vp_radio_custom.*, platform/vp_wav_*.*, ui/vp_view_freq_edit.*, the file browser).
+          Modes: Hybrid, Tetra, PMR. A settings.cfg of 2.0 with the retired keys (siren_tone, sound_mode, wav_duration, wav_path,
+          custom, custom_source, custom_start, custom_end) still loads, saved_mode=custom reads as hybrid; custom.cfg on the card
+          is never read and never deleted.
+      - id: VP-236
+        description: >
+          The data band (384.000-385.000 MHz: its detection profile, its scan lane, the DATA banner, the DT pill) was removed: those
+          channels are ordinary TETRA uplinks and are judged by the transmission tracker. A held carrier is one alert; the
+          "Still active" re-announcements are log lines only (no alert, no vibration, no counter).
+      - id: VP-237
+        description: >
+          New row "Auto Scan" (Off / 30 / 60 / 90 m, Off by default; the old Remember Mode slot, row 2 of 22): the radio worker
+          asks for the full calibration of BACK long (workers/vp_radio_worker.c: worker_auto_scan_due) when the period has passed
+          and no transmission, alert or calibration is on; any calibration restarts the clock. Every setting is persistent now:
+          mode, threshold, sensitivity, manual level, mute, stealth, siren volume and Auto Scan are mirrored into settings.cfg
+          (vp_state_sync_prefs_locked) at every change and restored at the start (stealth switches the backlight off again).
+          remember_mode is retired (the mode is always kept; a 2.0 file with it loads, saved_mode is read as mode).
+          Fixed (found by the simulation): the centring of a new transmission looked one channel around the first channel to confirm; a
+          handset two channels away from it (a strong PTT lights 2-3 channels) was announced on the neighbour (TX_CENTER_STEPS: it walks
+          up to three channels towards the strongest one; a neighbour that missed a TDMA burst is measured twice).
+      - id: VP-238
+        description: >
+          Custom melody: rows "Custom" (On / Off) and "Custom File" (LEFT / RIGHT through the .csv of sounds/, the full name in a
+          note under the row) right after Siren Volume; settings.cfg keys sound_type=builtin|custom and custom_file=<base name>.
+          core/vp_melody.c: strict grammar (header freq_hz,freq_end_hz,duration_ms,volume_pct; directives repeat_count and
+          pause_between_cycles_ms; ASCII, LF / CRLF), fixed table of 64 steps, frame of a moment by halves, glide every SIREN_STEP_MS;
+          limits 2048 B, 100..5000 Hz, 10..5000 ms in whole frames, volume 0..100 % of Siren Volume, the whole sound <= 10 s.
+          platform/vp_melody_store.c: sounds/ and the example (FSOM_CREATE_NEW, only into a folder without .csv), one folder pass per
+          key, heap asked first (vp_heap_allows), one log line per refused file. platform/vp_sound.c: the session keeps the melody it
+          started with; a new one is swapped in after the reap (furi_timer_flush). Fourteen languages: row_custom, row_custom_file,
+          custom_no_file, custom_invalid. Reset Settings: builtin, no file chosen, the files stay.
+      - id: VP-239
+        description: >
+          Tests: tests/test_melody.inc (grammar, every refusal with its line, limits at and past each edge, frames of a glide up and
+          down, pauses, cycles, the end, a late timer, settings.cfg round trip, rows and note); simulator scenarios
+          melody_example_fallback, melody_custom, melody_missing (folder listing modelled in tests/sim/sim_impl.c); release step
+          custom_sound; the settings tests follow the 24 rows.
+      - id: VP-240
+        description: >
+          Custom File row as a browser (request of the owner, 2026-12-03): LEFT / RIGHT show the previous / next file and play it at
+          once (Custom On or Off) from the audition slot of the sound (VpMelodySlotAudition, one cycle) or, for a file that is not
+          valid, the error beep (VpSoundError: 400 Hz, 90 - 70 - 90 ms, core/vp_siren.c vp_error_beep_frame); OK applies the shown
+          file (custom_file, Custom On, confirmation beep), plays the file in use again, or gives the error beep. A browsing key cuts
+          the settings sound before it (`cut`, fade-out) and replaces what waited, never a siren. Leaving the row shows the file in use
+          again (vp_melody_store_browse_end). New text custom_ok_hint ("OK = use it") in fourteen languages; the pill is raised while
+          a file is shown and not applied. The owner's sound_of_da_police.csv is a host test and a second example in docs_2_1.
+      - id: VP-241
+        description: >
+          docs_2_1/melodii_politie/: fourteen ready melodies (siren patterns of several countries: two-tone, hi-lo, wail, yelp,
+          phaser, air horn; Morse POLITIE; original jingles; the owner's sound_of_da_police.csv), made by tools/make_melodies.py.
+          No copyrighted tune is transcribed. tests/check_melody_files.py compiles core/vp_melody.c for the host (ASan + UBSan) and
+          checks every shipped .csv and its name with the app's own parser; release step melody_files.
+    deprecated:
+      - >
+        No feature is deprecated. MCSM0 0x18 is no longer used by the app's presets (0x08). The key shake= of settings.cfg is
+        skipped like any unknown key (a file of a 2.0 beta keeps working) and no longer written.
+    roadmap:
+      - >
+        Measure on a bench what this release only models: the PLL lock at 380-385 MHz on real chips (KNOWN_ISSUES KI-01,
+        KI-02), the effect of TEST2 / TEST1 / FIFOTHR on sensitivity (KI-05), the RSSI of the first window sample (KI-04).
+      - >
+        Possible later: a per-channel cache of FSCAL1-3 (TI fast hopping, external chip only: the firmware calibrates the
+        internal one at every tune), a GPS configuration command set. Neither is done. Measure the timing of the sound timer on
+        the device (KNOWN_ISSUES KI-10) and the levels with the narrow-band AGC (KI-05).
+    verification:
+      - >
+        Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset). Source tree e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02; build 2.0.0.202612021639 (law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap,
+        143,868 B, SHA-256 effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db). 1,864,698 logic checks, 306 source contracts, 106 files /
+        287 includes in the architecture check, 101 CC1101 checks, 1,319 firmware facts,
+        101 simulator scenarios (30,545 checks under ASan + UBSan, 30,544 under TSan;
+        88 in the build without the probe), 238 mutation rows, all caught. Image 57,387 B.
+        both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed.
+
+  - version: "1.1.0"
+    release_date: "2026-11-17"
+    added:
+      - id: VP-198
+        description: >
+          The 5 V of the GPIO header for the external module (from the review of task 3 of the audit of 2026-11-13; the
+          firmware's own Sub-GHz app does the same before it looks for an external CC1101), with the rule the owner asked
+          for on 2026-11-17: the app switches the 5 V of pin 1 on only when nobody else has it on, neither a request to the
+          power service (power_is_otg_enabled: the owner's "5V on GPIO", another app) nor the rail itself
+          (furi_hal_power_is_otg_enabled: the charger's OTG output, which a program may have switched on through the HAL
+          without the service); core/vp_cc1101.c vp_power_switch_is_ours(requested, rail_on). It switches it through the
+          service (power_enable_otg), waits EXT_POWER_SETTLE_MS (50 ms) for the boost converter and the regulator of the
+          module, and switches it off again only when it was the one that switched it on: at once when no module answered,
+          at the exit, and after a failover (VP-200). A 5 V that was on before stays on when the app ends. Many CC1101
+          boards are fed from that pin; without the 5 V such a module never answers. The trace of 0.9.2 on the owner's
+          Flipper says that neither wiring answered; whether the 5 V was the reason is not known. Stage line "RADIO P0"
+          before the switch-on; the log says "switched on for the probe" or "was already on". Logic tests of the rule (all
+          four cases); scenarios ext_needs_5v (a module that answers only with the 5 V: on once, off once at the exit),
+          ext_power_already_on (run twice: the service's request on, then the rail on without a request: never switched,
+          never switched off), ext_absent (on once, off at once); mutation rows hal-no-5v, hal-5v-left-on-absent,
+          hal-5v-left-on-exit, hal-5v-foreign-switched-off, hal-5v-rail-ignored. KNOWLEDGE_BASE.md Q65.
+      - id: VP-199
+        description: >
+          GDO2 of the external module is driven high (IOCFG2 = HW | INV, a constant 1) while the module is in use and
+          released to high impedance before it is put to sleep, as the firmware's cc1101_ext driver does in RX and in IDLE.
+          Up to 1.0 GDO2 was left in high impedance while the module received, so a module that switches its RF path or
+          an amplifier with GDO2 saw an undefined level; it sees the firmware's receive level now. Checked in ext_pa4,
+          ext_pc3 and ext_needs_5v (radio_check_gdo2_receive); mutation rows hal-gdo2-floating (simulation) and
+          hal-gdo2-floating-static (contracts). KNOWLEDGE_BASE.md Q65.
+      - id: VP-200
+        description: >
+          Failover to the internal CC1101 (audit task 3): a module that stops answering for good gives its pins and its
+          5 V back, and the Flipper's own chip measures from then on (vp_radio_hal_fail_over, asked first in every pass
+          of the radio worker). Lost means at least EXT_LOST_MIN_FAILURES (5) failed accesses in a row AND, for EXT_LOST_MS
+          (5 s), no answer that only a live chip gives (an RX status): core/vp_cc1101.c vp_cc1101_link_lost, wrap-safe.
+          The audit's rule (5 errors in a row) alone would drop a module whose contact flickers for a moment on the road.
+          An IDLE status is no proof of life: a module without power answers zeros, and a zero status byte reads "ready,
+          IDLE" (the first simulation run of the failover showed it: such a loss was never declared). After the failover
+          a quick calibration measures the floors of the other antenna, the antenna row shows Interna / Internal, the
+          trace has "RADIO 02", the log has one more error line, and the report gets the line of the lost module right
+          after the antenna line ("Modul extern pierdut: după HH:MM:SS de sesiune nu a mai răspuns ..." in Romanian,
+          "External module lost: no answer after HH:MM:SS of the session ..." in English; the levels before and after it
+          are not comparable). The
+          module comes back at the next start. Scenarios ext_lost_fails_over and ext_lost_fails_over_ro; ext_dies_mid_run
+          and ext_bus_flapping check that a short silence keeps the module; mutation rows failover-* and
+          report-lost-line-*. KNOWLEDGE_BASE.md Q66.
+      - id: VP-201
+        description: >
+          Settings row "Safe mode" after "Debug trace" (audit task 6; "Mod sigur" / "Safe Mode" since VP-208): it shows On
+          while a feature is switched off after a crash (lastrun.txt q= not 00) and Off otherwise. OK on it, when it shows
+          On, rewrites lastrun.txt with the quarantine, the last crash and the crash count cleared (vp_breadcrumb_cleared)
+          and keeps the operations that are running now, so a crash later in this run is still recorded; the trace gets
+          "SAFE MODE: cleared from the settings (lastrun.txt rewritten)". The siren and the export work again at once
+          (they are checked each time they run); the two probes come back at the next start (they run once per start).
+          The audit's patch deletes the file; rewriting it keeps the record of what is running now. Scenario
+          safe_mode_reset; mutation rows safe-mode-row-does-nothing, safe-mode-clear-keeps-quarantine. KNOWLEDGE_BASE.md
+          Q67.
+      - id: VP-202
+        description: >
+          An alert ends the splash (audit task 4): vp_splash_done() returns true as soon as an alert is shown
+          (vp_state_alert_active), so a detection in the first 2.9 s is on the radar at once. The audit asked to hold the
+          alerts back until the splash is over; that would hide a real detection for up to 2.9 s, so the splash gives
+          way instead. Logic tests; scenario splash_alert; mutation rows splash-alert-ignored and splash-alert-not-passed.
+          KNOWLEDGE_BASE.md Q68.
+      - id: VP-203
+        description: >
+          Tests and tools of the audit part of 1.1: the SPI primitives of the external chip moved from vp_radio_hal.c into
+          the new platform/vp_cc1101_spi.c (the HAL would have passed 400 lines); the source contracts know the split (the
+          bus is used by the SPI primitives only, they are called by the HAL only, every access is closed) and got
+          contracts for the 5 V, GDO2, the failover, the splash tick and the motion wait. The CC1101 constants check reads
+          the SPI timing (5 ms ready, 10 ms state, 250 ms bus) and compares the firmware's own limits; the HAL logs two
+          error lines at most (the first failed access, the loss). The independent report check validates a report of a
+          session that lost its external module. The simulator models the 5 V of the header (the power service and the
+          rail, each on / off and counted) and a module that needs it. The comment of the SPI timing said the firmware
+          waits the same times; it waits up to 250 ms for a chip to be ready, the app 5 ms: corrected.
+      - id: VP-208
+        description: >
+          Two languages on the screens, Romanian and English (the owner's request of 2026-11-17, "a full bilingual
+          interface"; Romanian at the first start, by his answer). Every text the screens draw is in one table,
+          core/vp_lang.c, one row per text with a Romanian and an English column, indexed by VpStr with designated
+          initializers so a row cannot slip against the enum: the 21 labels and every value of the settings list, the
+          radar (mode line, threshold line, status line, the DATA banner), the calibration screen, the export screen of the
+          exit and the result of an export, the About frame. The views carry no text of their own (a source contract), the
+          values of the app's enums are named by vp_lang_mode / vp_lang_on_off / vp_lang_siren_level / vp_lang_siren_tone
+          / vp_lang_antenna / vp_lang_export_result, and the logs stay in English. The Romanian column is ASCII, the way the
+          Flipper's fonts can draw it ("Sterge lista uplink"; the fonts hold no Romanian letters), the English one is
+          written for English readers, Title Case for the labels and the values of the list ("Report on Exit", "Shake to
+          Mute"), not translated word for word. TETRA, PMR, DL / UL, RSSI and dBm are the same in both. Every text was
+          measured with the real fonts against its place: a label of the list fits 66 px (71 px next to a value shorter
+          than 4 characters, 109 px on a row without a value), a value 37 px, a radar line 124 px; the simulator measures
+          every frame again. In Romanian the radar reads "Mod: Hibrid", "PRAG", "UL:2 ACTIV ACC:LIS". The screens name the
+          modes the way the owner does, "Hibrid" / "Hybrid", "TETRA" and "PMR" (1.0 showed HYBRID, MONITOR_UL and, in the
+          narrow value column of the list, MON_UL); the logs keep HYBRID / MONITOR_UL / PMR. KNOWLEDGE_BASE.md Q70.
+      - id: VP-209
+        description: >
+          The settings row "RO/EN" (the owner's request of 2026-11-17, 15:09): a switch with two positions, RO at its left
+          end and EN at its right end (LEFT / RIGHT on the row, like every other switch of the list); the label is the same
+          in both languages, so whoever cannot read the screen still finds it. It sits after "Safe mode", before the
+          separator. A change re-renders the whole list at once (labels and values, under the list's own lock) and every
+          other screen follows at its next frame. The choice is kept in /ext/apps_data/vine_politia/settings.cfg (a new
+          file, separate from uplink.cfg, so "Clear uplink list" keeps it): "VPS1", "language=ro|en",
+          "siren_tone=classic|orga". core/vp_prefs.c is the text format and a tolerant parser (a missing file or one
+          without the magic line gives the defaults; an unknown key, an unknown value or a line that is not key=value is
+          skipped and counted; a later line of the same key wins; "#" comments; LF or CRLF; at most PREFS_FILE_MAX, 256 B).
+          It is loaded before the first view is built and written by the radio worker (never by the UI thread) the same
+          way as the uplink list: settings.cfg.tmp written in full and synced, then renamed, with the temporary copy as the recovery
+          source when settings.cfg is missing or unusable. A save that fails is logged ("settings.cfg NOT saved: the
+          choice holds until the app is left"); the app never stops for it. A change made just before Back is still
+          saved (the worker saves before it ends). The settings list has 23 rows. KNOWLEDGE_BASE.md Q71.
+      - id: VP-210
+        description: >
+          The About page in two versions, Romanian and English (the owner's request of 2026-11-17: "two pages, one in
+          English, one in Romanian"); the language of the screens picks the page and the label of the last row of the
+          settings. core/vp_about.c holds one page per language: the Romanian page keeps the texts of 1.0.0 word for word
+          (the biography "DESPRE MINE", the status, the quotation „Toate războaiele se bazează pe înșelăciune.” and its
+          source) under the title "Creat de Ciocanul lui Călin"; the English page says the same for English readers
+          ("By Ciocanul lui Călin", "ABOUT ME", "STATUS", and Sun Tzu in Lionel Giles's translation of 1910, "All
+          warfare is based on deception.", ch. I). Name, e-mail, website and brand are the same on both. The About frame
+          ("DESPRE" / "ABOUT", "OK / Inapoi: setari" / "OK / Back: settings") comes from core/vp_lang.c. Logic tests of
+          both pages, scenario about_screen reads both pages to the end. KNOWLEDGE_BASE.md Q70.
+      - id: VP-211
+        description: >
+          The Markdown report in the language of the screens at the moment of the export (the owner's request of
+          2026-11-17: "the exported report in the active language"). Every text of the report is in core/vp_report_text.c,
+          Romanian with its real spelling (ă, â, î, ș, ț, „ ”) and English written for English readers (Title Case
+          headings: "Radio Scan Report", "Session Summary", "Limitations", "Technical Diagnostics"); the layout, the tables,
+          the escaping and the checks are the same code for both (core/vp_report_md.c and core/vp_report_md_table.c take
+          the language), and what is not a word stays the same: VINE POLIȚIA, TETRA, PMR446, UNKNOWN / VOICE / DATA,
+          units and numbers. The export request carries the language (VpExportRequest.language): the radio worker takes it
+          under the state lock together with the request, so the report of an exit is written in the language that was on
+          the screen.
+          The author block comes from the About page of that language. The independent Python checker
+          (tests/check_report_md.py) has both vocabularies and validates four reports the simulator wrote: an ordinary
+          session and a session that lost its external module, each in Romanian and in English; the scenarios read every
+          report back with the C validator of the simulator (tests/md_validate.inc), in the outline of its language. Scenarios export_exit_on_ro, ext_lost_fails_over_ro, lang_export_ro;
+          mutation row report-language-ignored. KNOWLEDGE_BASE.md Q72.
+      - id: VP-212
+        description: >
+          The siren tone "Orga" (the specification attached on 2026-11-17: a short organ theme in D Hijaz). A second tone
+          beside the classic police siren, chosen on the new settings row "Ton sirena" / "Siren Tone" (Clasic / Orga,
+          Classic / Organ) right after the siren volume; the classic tone stays the default (the owner left the choice to
+          the author). core/vp_siren.c renders the theme as a pure function of time, like the classic siren: D Hijaz
+          (D Eb F# G A Bb C# D) between D5 and D6, 95 BPM (a quarter is 632 ms), four bars of 2528 ms, 42 notes, 10112
+          ms in all; a note with a grace note starts with 22 ms of its upper neighbour, a note without one glides 18 ms
+          from the note before, from 85 ms into a note a vibrato of +-1.15 % at 6.8 Hz sets in (a 32-step sine table, no
+          libm), and every note but the last ends with a gate of 8-24 ms in which the speaker is stopped, so the next note
+          has a fresh attack; the final D5 is held to the end. workers/vp_buzzer.c plays it in 5 ms frames
+          (VP_ORGA_FRAME_MS: the 22 ms grace notes and the 8 ms gates need them) at the volume of the level. The siren
+          rule is unchanged (an extremely strong TETRA uplink, not muted, not in stealth); the pause follows the tone that
+          played: 30 s of silence after the END of the sound, so after the organ the next siren may come 10.1 s + 100 ms
+          + 30 s after the call (vp_siren_tone_cooldown_ms; the radio worker arms the buzzer with the tone the pause was
+          computed for). The row previews the new tone at once (the first bar of the organ, 2528 ms, or one whoop),
+          silent when muted, in stealth or at volume Off, and the volume row previews the chosen tone. The tone is kept
+          in settings.cfg (VP-209). Logic tests of the score (every millisecond of the theme: the range, the 41 gates,
+          the glides, the grace notes, the vibrato, the loop, the preview); scenarios siren_organ, siren_organ_mute,
+          siren_tone_preview; mutation rows organ-*. KNOWLEDGE_BASE.md Q73.
+      - id: VP-213
+        description: >
+          A build stamp after the version (the owner's request of 2026-11-17, 15:09: "after the version number a dot and
+          the date: year month day hour minute"). The version the app shows and writes is APP_VERSION_FULL =
+          "1.1.0.YYYYMMDDHHMM": the release (SemVer, CHANGELOG.yaml, fap_version) plus the minute of the build. The
+          manifest computes the stamp when fbt reads it (time.strftime("%Y%m%d%H%M"), the local time of the machine that
+          builds; the environment variable VP_BUILD_STAMP wins, so a release script can give every build of one release
+          the same stamp and a rebuild stays byte-identical), checks it (twelve digits starting with 20, or the build
+          stops) and passes it as the define VP_BUILD_STAMP; core/vp_config.h turns it into APP_BUILD_STAMP (a
+          _Static_assert keeps it twelve digits; a host build without the define gets twelve zeros). It is shown on the
+          splash ("v1.1.0.YYYYMMDDHHMM", up to 94 px in FontSecondary: the progress bar beside it is 22 px wide now, 84
+          px before), written in the start log ("v1.1.0.... start: ..."), the first line of the run trace and the version
+          line of the report. The release files carry it too: vine_politia_1.1.0.YYYYMMDDHHMM_api87.1.fap and
+          VinePolitiaPRO_1.1.0.YYYYMMDDHHMM_proiect_complet.zip. fap_version stays "1.1.0" (the Flipper's manifest holds
+          a major and a minor number only). Source contracts (the manifest's rule, no view shows the release without the
+          stamp); mutation row version-without-stamp; the splash scenarios find "v" APP_VERSION_FULL on the screen and
+          measure it, the report checks read it on the version line, test_lang_version checks its shape.
+          KNOWLEDGE_BASE.md Q74.
+      - id: VP-214
+        description: >
+          Tests and tools of the second part of 1.1. Logic tests: test_lang.inc (every cell of the language table filled,
+          printable ASCII, the two columns different where the languages are, Title Case of the English labels and values,
+          the RO/EN switch values, the settings.cfg format and parser on damaged, cut, CRLF and unknown input, the labels
+          of the 23 rows, every text of the report in both languages) and test_orga.inc (the organ score and the choice of
+          the tone). Scenarios: lang_first_start_ro, lang_switch_persist, lang_settings_fit, lang_radar_ro,
+          lang_export_ro, export_exit_on_ro, ext_lost_fails_over_ro, prefs_damaged, prefs_save_fails, siren_organ,
+          siren_organ_mute, siren_tone_preview; every older scenario runs in English, so its checks of the English texts
+          still hold. lang_radar_ro accepts the PMR banner of any of the three channels on which the model's filter sees a
+          handset: run on the external module it waited for the banner of channel 5 alone and failed in two runs of three,
+          because the neighbours alert a few ms later and the banner names the last one (TECHNICAL_GAPS 3.3). The simulator's settings list implements variable_item_set_item_label like the firmware (the label
+          is copied). Source contracts for the language layer (no literal in a view, the RO/EN row, the order of the rows,
+          settings.cfg written like uplink.cfg), the siren tone and the build stamp; mutation rows lang-*, prefs-*,
+          organ-*, version-without-stamp, report-language-ignored. The release tooling: tests/fill_doc_tokens.py knows the
+          new modules, wants the four reports of the Markdown check and the build stamp of dist/BUILD_INFO.txt (the name
+          of the release .fap must carry it), and tests/check_docs.py checks that the README and TECHNICAL_GAPS quote the
+          full version of the release in dist/.
+      - id: VP-204
+        description: >
+          Verification record of this tree (numbers from the run logs of this session, see TECHNICAL_GAPS 8):
+          183 mutation-control rows; 2,312,408 logic checks; 298 source contracts;
+          86 files and 222 project includes in the architecture check; 83
+          CC1101 constant checks; 50 firmware-fact checks; 11,326 Markdown report checks (four
+          reports, two in Romanian and two in English); the simulation has 97 scenarios: 25,570
+          checks under ASan + UBSan, 25,586 under TSan, 13 without the overlay, and the whole suite
+          again with SIM_EXT=pa4 and SIM_EXT=pc3.
+      - id: VP-205
+        description: >
+          Build record. Source tree digest 4b30e335646f266d1bb069e8d7bdd9bce8f22e89ccc48bc44e7b853a102dee3b was built with ./fbt fap_vine_politia against Momentum
+          d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack), -Werror:
+          both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed. Version 1.1.0.202611172217 (build stamp 202611172217, the time of Romania when the release
+          build started). Release .fap vine_politia_1.1.0.202611172217_api87.1.fap, 113,984 B, sha256 c098eae0a1f8a664cfe61f43c38a71411aba2a9227f6befd2b481a34648c8d7c; debug .fap 130,808 B,
+          sha256 04c5396eb83bad628b338e01d658bc117ee062324ce1d87a3bc59943d02bb48f. 1.1.0 has not been run on a device.
+    fixed:
+      - id: VP-206
+        description: >
+          The texts about 380-385 MHz (audit task 1): section 5 of the report ("Limitări" / "Limitations"), the start log
+          and the log of the uplink pass said that reception below 387 MHz is not guaranteed and was not confirmed on a
+          device. The owner confirmed reception at 381 MHz on his Flipper (Momentum, internal CC1101); the texts say so
+          now, and that it is not guaranteed on another unit or with another module. The warning that the band lies below
+          the CC1101's specified range stays (it is a fact of the data sheet), and the app tunes these frequencies as
+          before.
+      - id: VP-207
+        description: >
+          The motion probe waits for the start-up probe of the radio without a time limit (audit task 4). Up to 1.0 it
+          waited at most MOTION_START_WAIT_MS (3 s), then probed the I2C bus anyway ("probing I2C anyway"): a slow radio
+          probe (the 5 V settle of VP-198, a module that answers late) would have run both risky probes at once, and a
+          crash there switches both features off. motion_wait_for_radio() polls radio_ready under the state lock every
+          MOTION_START_POLL_MS and returns only when it is set or when the app stops. The audit proposed a FuriEventFlag;
+          the flag radio_ready, set by the radio worker after "RADIO 01" (VP-197), is the same handshake and is already
+          tested. Scenario motion_waits_for_slow_radio (the radio probe held for 3.5 s); mutation row motion-wait-bounded.
+          KNOWLEDGE_BASE.md Q68.
+      - id: VP-215
+        description: >
+          Release tooling: the working copy of CHANGELOG.yaml for 1.1 carried placeholders in the record of 1.0.0
+          (VP-194, VP-195), and tests/fill_doc_tokens.py fills every placeholder of a document, so the record of the
+          delivered 1.0.0 would have been written with the numbers, the digest and the checksums of 1.1.0. Found while
+          the documents of 1.1.0 were checked against the delivered 1.0.0 before the release run; the record of 1.0.0 is
+          back as it was delivered, and fill_doc_tokens.py now refuses a placeholder below the newest version of the
+          CHANGELOG (an older record is never filled from the logs of a newer tree). No delivered document was affected.
+          KNOWLEDGE_BASE.md Q75.
+    breaking_changes:
+      - >
+        The screens start in Romanian (VP-208): 1.0 showed them in English. The row "RO/EN" switches to English, and the
+        choice is kept in settings.cfg. The mode MONITOR_UL is shown as "TETRA" in both languages (1.0: MONITOR_UL on the
+        radar, MON_UL in the list).
+      - >
+        The report is written in the language of the screens (VP-211): with English chosen, its headings, labels and
+        sentences are English (1.0 wrote Romanian only). A program that reads the Romanian headings must know both; the
+        default language keeps the Romanian report of 1.0.
+      - >
+        The settings list has 23 rows (VP-201, VP-209, VP-212): "Ton sirena" / "Siren Tone" follows the siren volume,
+        "Mod sigur" / "Safe Mode" follows "Debug trace", "RO/EN" follows it, then the separator and the About row; the
+        labels are new in both languages.
+      - >
+        The version the app shows and writes carries the build stamp (VP-213): "v1.1.0.YYYYMMDDHHMM" on the splash and
+        in the start log, "1.1.0.YYYYMMDDHHMM" in the trace and the report; a tool that read "v1.0.0" must accept the
+        stamp.
+      - >
+        A lost external module is replaced by the internal chip for the rest of the run (up to 1.0 the app kept it and
+        measured nothing until it answered again); its levels before and after the loss are not comparable, which the
+        report says (VP-200).
+      - >
+        A start-up probe of the radio that takes longer than 3 s delays the probe of the accelerometer by as long as it
+        takes (VP-207); MOTION_START_WAIT_MS no longer exists.
+      - >
+        The app switches on the 5 V of the GPIO header for the probe when nobody else has it on (VP-198): a device on
+        the header that is fed from pin 1 gets power for 50 ms at every start even when no CC1101 answers (it is
+        switched off again at once).
+    deprecated:
+      - >
+        MOTION_START_WAIT_MS and the log line "MOTION: the radio worker did not finish within ... probing I2C anyway"
+        are gone (VP-207).
+      - >
+        The fixed English names of the screens are gone, replaced by the language tables (VP-208, VP-211):
+        vp_siren_level_name() (core/vp_siren.c; now vp_lang_siren_level), vp_radio_source_label() and
+        vp_radio_source_label_ascii() (core/vp_cc1101.c; now vp_lang_antenna on the screens and the antenna texts of
+        core/vp_report_text.c in the report), vp_export_result_text() (core/vp_report.c; now vp_lang_export_result),
+        ABOUT_ROW_LABEL and its hand-folded twin ABOUT_ROW_LABEL_ASCII (core/vp_about.h; now ABOUT_CREDIT and
+        ABOUT_CREDIT_EN, folded for the font by vp_settings_label). vp_author_info() and vp_about_blocks() take the
+        language. vp_mode_name() stays: it is the English name of the logs.
+    roadmap:
+      - >
+        Run 1.1.0 on the Flipper with the AIO board V1.4: the log must show "External module: 5 V on the GPIO header
+        switched on for the probe" (or "was already on" when "5V on GPIO" is on) and then either "External CC1101
+        answered on ..." or "Radio: internal CC1101 (no external module answered)" (TECHNICAL_GAPS checklist item 39).
+        Pull the module while it measures: after about 5 s the app must switch to the internal chip and the antenna row
+        must read Interna (item 40).
+      - >
+        On the device: the splash shows "v1.1.0." and the stamp of the build, the screens are Romanian at the first
+        start, RO/EN switches every screen and survives a restart, the organ theme sounds like the specification on the
+        piezo (TECHNICAL_GAPS checklist items 43-46).
+      - >
+        Run it where the hump of 381.45 MHz is (0.9.3, VP-185) and send the report.
+      - >
+        The audit items that were not adopted are listed with the reasons in AUDIT_REPORT.md (section "Audit of
+        2026-11-13"); a measurement on the device can reopen the +5 dB offset and the multi-pass discovery.
+    notes:
+      - >
+        Copy the whole vine_politia/ folder again; uplink.cfg and lastrun.txt are read as before, and settings.cfg is
+        written the first time the language or the siren tone is changed (without it the app starts in Romanian with
+        the classic tone). core/vp_text.c is byte-identical to 1.0.0. core/vp_about.c and ui/vp_view_about.c, which
+        the audit of 2026-11-13 asked to leave untouched, changed on the owner's explicit request of 2026-11-17 (the
+        About page in two languages, VP-210); the Romanian page keeps the texts of 1.0.0.
+
+  - version: "1.0.0"
+    release_date: "2026-11-12"
+    added:
+      - id: VP-190
+        description: >
+          Three modes in the order of the owner's request: HYBRID > MONITOR_UL ("Tetra") > PMR. The order of the AppMode
+          enum is the order of the screen (ModeHybrid = 0, ModeMonitorUl, ModePmr) and the value index of the settings row
+          "Mode", so the radar, the settings and the start cannot disagree. Every start is in HYBRID (MODE_AT_START), with
+          or without a saved list; with an empty list HYBRID watches the PMR channels (and the start discovers, VP-196).
+      - id: VP-191
+        description: >
+          LEFT / RIGHT no longer wrap: vp_mode_next() stops on PMR, vp_mode_prev() stops on HYBRID (the modulo of 0.9.3 is
+          gone); a value that is not a mode gives MODE_AT_START. The settings row "Mode" has the same three values, and the
+          firmware's VariableItemList never wraps, so it stops at both ends as well.
+      - id: VP-196
+        description: >
+          A start without a usable uplink list runs the full calibration by itself, the one BACK long starts (the owner's
+          message of 22:49): vp_app_alloc() asks for CalibrateFull when no list was loaded or the list holds no uplink (a
+          missing file, a file without an uplink, uplink.cfg and uplink.cfg.tmp both unusable), and CalibrateQuick
+          otherwise. The decision is taken before the radio thread exists (no lock, no new state); the start log names it
+          ("no usable uplink list: full calibration (discovery)" or "quick calibration"). The discovery saves what it
+          confirms and writes nothing when it finds nothing, so the next start looks again. Scenarios fresh_start (a fresh
+          card: both stations saved without a key, then HYBRID), existing_list (a saved list: the quick calibration only),
+          corrupt_cfg (the garbage file is replaced), both_unusable and stale_tmp_ignored (nothing on the air: nothing
+          written), storage_failures (the save of the start-up discovery fails), quit_in_calibration; mutation rows
+          start-no-auto-discovery and start-discovery-with-list. KNOWLEDGE_BASE.md Q63.
+      - id: VP-193
+        description: >
+          Tests: logic tests of the order, both ends, many presses and a value that is not a mode; the scenario pmr_hybrid
+          walks the keys on the radar (start in HYBRID, RIGHT twice to PMR, RIGHT on PMR does nothing, LEFT twice to
+          HYBRID, LEFT on HYBRID does nothing, six presses each way); every scenario that watches the uplinks starts in
+          HYBRID and goes one mode to the right (start_in_tetra), and the discovery scenarios use the full calibration
+          (discover_now); mutation rows for the wrap (left, right, on the radar), the start mode and the old order.
+          One timed siren check (siren_threshold: the sound must end within 3 s of the lights) failed once in a full run
+          right after the build machine had restarted, and passed in 11 repeated runs. The likely cause is the host's
+          disk: the buzzer thread syncs a trace line to the simulated card before it takes the speaker, and an fsync on a
+          busy host disk can stall for seconds. The simulated SD card now lives in RAM (/dev/shm) where the host has one,
+          and the check prints what the speaker and the buzzer thread did if it ever fails again. The scenario runner
+          takes several scenario names and rejects a name that does not exist. The first full verification run of 1.0
+          found the mutation control md-activity-confirmed-lost blind: with SCAN_DL gone the report of export_exit_on held
+          no confirmed event, so a wrong label for one could not show. That scenario now raises a real alert on a saved
+          uplink and checks the row ("eveniment confirmat") and the downlink of the discovery ("prag depășit").
+          KNOWLEDGE_BASE.md Q62.
+      - id: VP-194
+        description: >
+          Verification record of this tree (numbers from the run logs of this session, see TECHNICAL_GAPS 8):
+          140 mutation-control rows; 2,131,259 logic checks; 267 source contracts;
+          76 files and 190 project includes in the architecture check; 79
+          CC1101 constant checks; 44 firmware-fact checks; 4,640 Markdown report checks; the
+          simulation has 79 scenarios: 18,041 checks under ASan + UBSan, 18,038 under TSan,
+          13 without the overlay, and the whole suite again with SIM_EXT=pa4 and SIM_EXT=pc3.
+      - id: VP-195
+        description: >
+          Build record. Source tree digest a7ca13636ef8f6d04a812d99f014caadf261891328bfacb55ad4f353110c29ff was built with ./fbt fap_vine_politia against Momentum
+          d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack), -Werror:
+          both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed. Release .fap 93,352 B, sha256 b3618d0591cdcd45b969d85463f5b145da580b5ffe523596bb15bfc2fcb813f2; debug .fap 109,580 B, sha256 5cd26ecb6ed6617a16607b704410f1e589e9839df4be5b48e3067782c36ae096.
+          1.0.0 has not been run on a device.
+    fixed:
+      - id: VP-197
+        description: >
+          The motion worker could start its I2C probe while the start-up probe of the radio worker was still open
+          (since 0.9.1). radio_ready was published inside vp_radio_hal_init() (publish_radio), before the preset of
+          the internal chip, before vp_diag_leave(VpOpRadioProbe) and before the trace line "RADIO 01". The two risky
+          probes could overlap, against the rule that lets a crash be blamed on one of them (safe mode switches off
+          the probe it blames). Found by the PC3 simulation run of 1.0: trace_clean_run saw "MOTION P1" before "RADIO
+          01" once. radio_ready is now set by worker_start_radio() after "RADIO 01". The scenario holds the radio worker
+          still for 300 ms right after it logs its decision (sim_log_stall_needle, a new knob of the simulator), so the
+          old order fails in every run instead of once in many; mutation row radio-ready-early. KNOWLEDGE_BASE.md Q64.
+    breaking_changes:
+      - >
+        The mode SCAN_DL no longer exists (VP-192): the stations are discovered by the full calibration only (BACK long,
+        or the settings row "Calibrate + discover"), which sweeps the 200 downlink channels, re-measures the candidates and
+        saves the uplink of every carrier it confirms. A sweep without end is no longer possible. The owner called the
+        fourth mode redundant with BACK long (2026-11-12).
+      - >
+        The start mode is HYBRID, also with a saved list (it was MONITOR_UL with a list and SCAN_DL without one). "Clear
+        uplink list" keeps the mode (it switched to SCAN_DL).
+      - >
+        In the report, a downlink found by the discovery is "prag depășit"; up to 0.9.3 a downlink detected by SCAN_DL
+        counted as "eveniment confirmat". An event is now always an alert on a monitored uplink or PMR channel.
+      - >
+        A start without a usable list runs the full calibration (about 16 s in the simulator) before the radar measures,
+        instead of the quick one (an estimate of 2.4 s) followed by SCAN_DL (VP-196). A start with a list is unchanged.
+      - >
+        The version is 1.0.0 (SemVer, as this file requires); the Flipper's app information shows 1.0 (fbt stores the
+        major and minor number of fap_version).
+    deprecated:
+      - id: VP-192
+        description: >
+          SCAN_DL removed: the downlink case of the scheduler, the discovery branch of the radio worker
+          (worker_register_downlink) and the field Scheduler.scan. The downlink sweep, its confirmation and the save of the
+          list live in the full calibration (workers/vp_calibration.c), which is unchanged.
+    roadmap:
+      - >
+        Run 1.0.0 on the Flipper: the radar must start with "Mode: HYBRID"; LEFT must do nothing there; RIGHT twice must
+        reach PMR and RIGHT again must do nothing (TECHNICAL_GAPS checklist item 36). Delete uplink.cfg and start near a
+        TETRA site: the discovery must run by itself and save the stations; time it (checklist item 37).
+      - >
+        Run it where the hump of 381.45 MHz is (0.9.3, VP-185) and send the report.
+      - >
+        1.1: the UI-hardening round (TECHNICAL_GAPS 6c), saved settings, first run with the AIO board V1.4.
+    notes:
+      - >
+        Copy the whole vine_politia/ folder again; uplink.cfg and lastrun.txt are read as before.
+
+  - version: "0.9.3"
+    release_date: "2026-11-12"
+    fixed:
+      - id: VP-185
+        description: >
+          False TETRA uplink alerts from a source that is always there. Measured on the owner's Flipper on 2026-11-12
+          (reports VinePolitia_2026-11-12_*.md, internal antenna): a hump about 400 kHz wide around 381.45 MHz, peak about
+          -88 dBm, steady within 2 dB for the whole session, over the AUTO threshold of the band (floor about -105 dBm,
+          threshold about -97 dBm) in 20 windows of 21 on 17 adjacent monitored channels (381.2375 - 381.6375 MHz), and
+          reported as up to 10 "confirmed events" per channel in 98 s. The AUTO threshold was one number for the whole
+          band; a source that does not change was above it for ever. Fix (core/vp_detect.c, workers/vp_radio_worker.c):
+          every monitored channel (uplink, PMR) tracks its own resting level, and in AUTO it is judged against the higher
+          of the band threshold and (resting level + 6 dB). The first window sets the level (unless it is more than 12 dB
+          over the band threshold); windows inside the margin move it 1 dB towards them; a carrier that holds one level
+          within 3 dB for 20 s is adopted as background; the level never goes above -75 dBm, so a strong signal (one that
+          can sound the siren) is never taken for background. A handset that comes up on a channel of the hump is a
+          change of 6 dB or more and still alerts. MANUAL threshold and the downlink scan: unchanged. What the hump is
+          (a spur of the Flipper itself, a nearby device, or a real wideband source) was not identified.
+    added:
+      - id: VP-186
+        description: >
+          Settings row "Debug trace" (On / Off, after "Antena"): Off stops the lines of the run trace (trace.txt) until it
+          is switched on again; switching off and on is itself written to the trace; the END line of a clean exit is always
+          written, so a clean run is never taken for a crash. Not stored: every start begins with the trace on. The serial
+          log and the breadcrumb are not affected.
+      - id: VP-187
+        description: >
+          Tests: tests/test_baseline.inc replays the values measured on the device (the centre and the edge of the hump do
+          not alert, a handset 15 dB over the hump does, a quiet channel is judged as before, a late steady carrier is
+          adopted, a moving one is not, a strong steady signal is never adopted, a strong signal at first sight is not
+          background, MANUAL is untouched, 5,000 random windows across the tick wrap stay in range); simulation scenario
+          trace_debug_row; mutation-control rows for the resting level (ignored, never adopts, adopts a strong signal,
+          first window not background) and for the Debug row (does nothing, loses the END line).
+      - id: VP-188
+        description: >
+          Verification record of this tree (numbers from the run logs of this session, see TECHNICAL_GAPS 8):
+          132 mutation-control rows; 2,131,874 logic checks; 267 source contracts;
+          76 files and 190 project includes in the architecture check; 79
+          CC1101 constant checks; 44 firmware-fact checks; 1,857 Markdown report checks; the
+          simulation has 79 scenarios: 21,340 checks under ASan + UBSan, 21,380 under TSan,
+          13 without the overlay, and the whole suite again with SIM_EXT=pa4 and SIM_EXT=pc3.
+      - id: VP-189
+        description: >
+          Build record. Source tree digest 721339acaafade91162af7ee6ab1362f7ac490c96f3b33099598208f7c850a94 was built with ./fbt fap_vine_politia against Momentum
+          d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack), -Werror:
+          both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed. Release .fap 93,584 B, sha256 6f8816efd9e21d2273f36ba6ea71aeee249ae6d62a96cea88f0928c63bed1c90; debug .fap 109,892 B, sha256 5638691942a80df5c998a106dec0da413f89ee975e7dd8b7f4f937c160d323c6.
+          First device results came with this request: 0.9.2 started and ended cleanly on the owner's Flipper
+          (last_trace.txt ends with "END: the run ended cleanly"; lastrun.txt "VP1 a=00 q=00 l=01 c=1"). 0.9.3 itself has
+          not been run on a device.
+    breaking_changes:
+      - >
+        AUTO threshold: a channel that carries a steady signal weaker than -75 dBm is no longer reported for it. The
+        resting level is learnt again at every start (it is not stored).
+      - >
+        The settings list has 20 rows (the Debug trace row after Antena).
+    deprecated: []
+    roadmap:
+      - >
+        Run 0.9.3 where the hump of 381.45 MHz is: the rows 381.2375 - 381.6375 MHz of the report must no longer show
+        "eveniment confirmat" unless a handset was really there. Send the report.
+      - >
+        Find what the hump is: the same place with the Flipper moved, or another receiver (the AIO board), says whether
+        it is the Flipper's own spur or a real source.
+      - >
+        0.9.4: the UI-hardening round (TECHNICAL_GAPS 6c), saved settings, first run with the AIO board V1.4.
+    notes:
+      - >
+        The version is 0.9.3. Copy the whole vine_politia/ folder again; uplink.cfg and lastrun.txt are read as before.
+
+  - version: "0.9.2"
+    release_date: "2026-11-12"
+    fixed:
+      - id: VP-180
+        description: >
+          The start-up BusFault of 0.9.0 and 0.9.1: dangling row pointers of the settings list. The firmware keeps the
+          rows of a VariableItemList by value in one M*LIB array (gui/modules/variable_item_list.c,
+          ARRAY_DEF(VariableItemArray, VariableItem, M_POD_OPLIST)) and variable_item_list_add() returns a pointer into
+          it. The array has room for 16 rows at first; the 17th add reallocates it, Furi's realloc()
+          always moves the block (pvPortMalloc + memcpy + vPortFree) and the freed block is wiped
+          (configHEAP_CLEAR_MEMORY_ON_FREE). The app has 19 rows since 0.9.0 (13 in 0.8.2, which works), kept
+          the pointer of every row in app->settings_item[] and wrote the state through all of them when the list was
+          built: 16 of them pointed into freed memory. variable_item_set_current_value_text() then reads its FuriString
+          pointer from the freed block: NULL when nothing reused it yet, the bytes of a label or of a heap header when
+          the heap already handed the block out again, which is a write to an unmapped address. Fix
+          (ui/vp_view_settings.c, platform/vp_state.h): no pointer to a row is stored anywhere; the result of
+          variable_item_list_add() is discarded; a row is looked up by its position with variable_item_list_get() when it
+          is needed, after the list is complete. Found by reading the firmware source and reproduced on the host with the
+          firmware's own m-array.h (16 dangling pointers for 17 rows or more, none for 16 or fewer). It was NOT confirmed
+          on a device: the app has still never been run on a real Flipper Zero by its author.
+      - id: VP-181
+        description: >
+          Rows changed outside the list's own callbacks (the tick that updates "Export Report Now" and "Antena", the
+          copy of the state when the screen is opened) are now changed with the model of the list locked
+          (view_get_model / view_commit_model of the list's view). The GUI thread draws the rows under that lock and the
+          firmware's setters take none, so furi_string_set() could free the text the GUI thread was reading. The enter
+          callback, which the list calls with its model locked (a recursive mutex), sets the export row through the
+          same lookup.
+      - id: VP-182
+        description: >
+          External CC1101, after an SPI access failed: the HAL assumed that the chip was in IDLE and went on to tune,
+          flush and receive. A failed IDLE strobe leaves the chip receiving on the old frequency; writing FREQ2..0 and
+          sending SCAL or SFRX there is outside the chip's rules, and the window that followed measured another channel
+          than the one it was attributed to. platform/vp_radio_hal.c now keeps "the chip is known to be in IDLE"
+          (chip_idle): set_frequency(), flush_rx() and rx() do nothing until an idle() has reached IDLE again, and the
+          window of a failed access reports "no measurement". Found as a simulation scenario that failed intermittently
+          on the 0.9.1 tree (ext_bus_stuck_mid_run); the new scenario ext_bus_flapping fails every time without the
+          fix (a third of the accesses refused).
+      - id: VP-179
+        description: >
+          The diagnostics of 0.9.1 could not locate a start-up crash without a USB cable and a terminal: the BOOT and
+          STACK lines went to the serial log only, the breadcrumb on the card says which operation was in flight (the
+          start, as a whole) and the firmware's crash screen shows only the word of the fault. The owner's 0.9.1 crashed
+          at start and nothing readable was left on the card. VP-173 / VP-174 put the stages on the card.
+    added:
+      - id: VP-173
+        description: >
+          The run trace ("flight recorder") on the SD card: before every start-up stage, probe step and risky operation
+          the app writes one line to /ext/apps_data/vine_politia/trace.txt and syncs it, so the last line is the last point
+          the run reached (core/vp_trace.c formats the line, platform/vp_diag.c writes it). Line format:
+          "[<tick> ms, heap <free> B] <text>"; the text is sanitised (a control character becomes '?', one call is always
+          one line), a text that is too long is cut and ends with '~', and the file stops at 400 lines (the 400th says
+          "trace full"). The file exists only while a run is in progress: a clean end writes "END: the run ended
+          cleanly" and renames it to last_trace.txt; a trace.txt that is still there at the next start belongs to a run
+          that died, and is renamed to crash_trace.txt (replacing an older one) before the new trace is opened. A write
+          or a sync that fails switches the trace off and removes the file, so a failed trace never looks like a crash,
+          and a failure of the trace never fails the run. If the card refuses the rename at the end of a clean run, the
+          file is removed for the same reason.
+      - id: VP-174
+        description: >
+          Where the trace starts and what it covers. vp_diag_open() is now the FIRST call of vine_app_main (it was in
+          stage D of vp_app_alloc), so the entry, stages A to C and the first stack line are in the trace. The stage
+          lines go through vp_diag_stage() (serial log and trace; the macros VP_STAGE and VP_LOG_CURRENT_STACK of 0.9.1
+          are plain function calls now, vp_diag_log_stack() for the stack watermark). The probe of the external CC1101
+          has the steps RADIO P1 (SPI handle), P2 (other chip select), P3 / P4 (first SPI read), P5 (reset strobe), P6
+          (preset), P7 / P8 (GDO0 / EXTI self-test), P9 (preset of the internal chip); the probe of the accelerometer has
+          MOTION P1 / P2 (I2C acquire). Each stage line is written before the hardware access it announces, and the
+          operations of the breadcrumb (start, radio probe, motion probe, siren, export, exit) are in the trace as
+          "OPERATION starts / ends".
+      - id: VP-183
+        description: >
+          The simulator keeps the rows of its VariableItemList the way the firmware does: in the firmware's own lib/mlib
+          array (so the block grows where the firmware's grows), moved like Furi's realloc(), with the old block wiped
+          and kept; every call that receives a pointer into a block the array has left stops the run with a message, with
+          or without a sanitizer. Its views have locking models (a recursive mutex taken by view_get_model, released by
+          view_commit_model, held by the GUI thread during the draw callback, as view.c does), the list calls the change
+          and enter callbacks with the model locked, and a row that is changed while the list is on the screen without
+          that lock stops the run. Compiled against this simulator the settings code of 0.9.1 fails at the first
+          scenario. New scenario settings_rows_after_growth (19 rows, exactly one move while the list is built, every
+          row shows the state, rows of the first block follow the tick, a change callback and a second opening).
+      - id: VP-184
+        description: >
+          tests/check_firmware_facts.py (step fw_facts of the release checks, also in the CI workflow): the facts about
+          the firmware that the settings list depends on, read from the firmware's sources and measured by running its
+          m-array.h with its VariableItem struct: rows by value, the pointer that variable_item_list_add() returns, the
+          first block and the row at which the array moves, realloc() = new block + copy + free, the wipe of freed
+          memory, the locks around the callbacks and the draw, the exported variable_item_list_get; and the app's side:
+          more rows than the first block holds, no stored row pointer, lookup by position, changes under the lock.
+      - id: VP-175
+        description: >
+          Tests for the trace. tests/test_trace.inc (the exact line, the longest header, the cut marker, control
+          characters, every byte value, NULL arguments, a buffer that is too small, the limit of 400 lines, 3,000
+          random lines); the simulation scenarios trace_clean_run (stages in order, format of every line, one flush per
+          line and never more than one line unflushed, last_trace.txt ends with the END line), trace_crash_run (the trace
+          of a running app is put back as a crash leaves it: crash_trace.txt is identical, a second crash replaces
+          it, a clean run keeps it), trace_internal_chip, trace_unwritable (write refused, sync refused) and
+          trace_rename_fails; the hooks sim_fail_trace_write / sim_fail_trace_sync and the write / sync counters of the
+          simulated card; the scenario ext_bus_flapping and the flapping-bus model of the external chip (VP-182); new
+          mutation-control rows for the row pointers (kept in the code, kept in the source, a row changed without the
+          lock, the simulator not counting its moves), for the trace (control
+          character kept, cut not marked, limit ignored, line too long, not flushed, stage not traced, crash not kept,
+          clean end leaves the file, failed trace left, trace opened after the first stage, stage line after the hardware
+          access) and for the HAL (tune / flush after a failed idle); new source contracts for the order of the calls in
+          vp_diag.c, vine_app_main and the probes.
+      - id: VP-176
+        description: >
+          Documentation. README.md section 9 names the cause of the start-up BusFault and explains how to read
+          trace.txt, last_trace.txt, crash_trace.txt and lastrun.txt from the card (qFlipper or a card reader), what the
+          last line means, and what it means when there is no trace.txt after a crash. KNOWLEDGE_BASE.md Q60 is the entry
+          for the cause (the row pointers), Q59 the entry for the run trace; TECHNICAL_GAPS.md 3.19 / 3.20 record what
+          is not measured and where the simulator is still more forgiving than the firmware.
+      - id: VP-177
+        description: >
+          Verification record of this tree (numbers from the run logs of this session, see TECHNICAL_GAPS 8):
+          126 mutation-control rows; 2,126,930 logic checks; 267 source contracts;
+          76 files and 189 project includes in the architecture check; 79
+          CC1101 constant checks; 44 firmware-fact checks; 1,857 Markdown report checks; the
+          simulation has 78 scenarios: 21,357 checks under ASan + UBSan, 21,300 under TSan,
+          13 without the overlay, and the whole suite again on the external-chip model with SIM_EXT=pa4 and
+          SIM_EXT=pc3. Nothing was run on a real Flipper Zero and nothing on a real AIO board.
+      - id: VP-178
+        description: >
+          Build record. Source tree digest 48f6d597cf83b4c4558a92569043093b2199d52aeb83a85b9393b75f64e8ff37 (SHA-256 of dist/SOURCES.sha256) was built with
+          ./fbt fap_vine_politia against Momentum d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with
+          arm-none-eabi-gcc 12.3.1 (xPack), flags -std=gnu2x -Wall -Wextra -Werror -Os: both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed. Release .fap
+          92,032 B, sha256 7dc5ae0926bc9fb63b0d9b38cd8152a48f40699ecceaa2258534c82e34372df3; debug build (DEBUG=1 COMPACT=0) .fap 108,208 B, sha256 6b9b86eb0a4c5b7a43a557a54e9e4cf4048e0a1af390595c5f41bcb073234e9c
+          with the unstripped ELF and its symbol map kept for decoding a fault. The binary was checked as ELF / ARM,
+          with the expected symbols (vp_diag_stage, vp_trace_next_line among them), no unresolved import
+          (variable_item_list_get is one of the imports now), no vp_csv* symbol and no ".csv" string, and the three trace
+          file names present. It was not run on a real Flipper Zero.
+    breaking_changes:
+      - >
+        The app writes up to three more files in /ext/apps_data/vine_politia/: trace.txt (only while it runs),
+        last_trace.txt and crash_trace.txt, and it syncs the card after every trace line (about as many syncs as there
+        are lines in a start; the time this takes on a real card is not measured, TECHNICAL_GAPS 3).
+      - >
+        The source macros VP_STAGE and VP_LOG_CURRENT_STACK no longer exist (vp_diag_stage() and vp_diag_log_stack());
+        the field VineApp.settings_item[] no longer exists (no pointer to a row of the settings list may be kept).
+        The stage and stack log lines on the serial port keep their text.
+    deprecated: []
+    roadmap:
+      - >
+        First run of this version on the real Flipper Zero. If it starts: leave with Back and check that
+        last_trace.txt ends with "END: the run ended cleanly" (README.md section 9.2a). If it still crashes, the cause
+        of VP-180 was not the only one: read crash_trace.txt (or trace.txt) and lastrun.txt from the card and send
+        them; the last line of the trace is the last point reached, and with the debug ELF the fault registers of the
+        serial log can be decoded (tests/decode_fault.py).
+      - >
+        Every firmware module the app keeps a result of gets a line in tests/check_firmware_facts.py before it is
+        used, and the simulator's fake of it is written from the firmware's source, not from its header.
+      - >
+        0.9.3: the UI-hardening round (confirmation for destructive rows, transient feedback for the calibrate rows,
+        the shake row without a sensor, the key legend of the radar; TECHNICAL_GAPS 6c), a persistent GDO0 binding and
+        saved settings. First run with the AIO board V1.4 (PA4 or PC3, GDO0 edge, reception below 387 MHz, VP-AUD-007).
+    notes:
+      - >
+        The version is 0.9.2. The saved uplink.cfg and lastrun.txt are read as before. Copy the whole vine_politia/
+        folder again. After a crash of 0.9.1 the file lastrun.txt may hold a quarantine (a probe or the export switched
+        off): delete lastrun.txt once, or the feature stays off (README.md section 9.2).
+      - >
+        What "fixed" means here: the defect of VP-180 is real, it is in the versions that crash and not in the one
+        that works, it was reproduced on the host with the firmware's own code, and the simulator now fails on it.
+        Whether it is the only cause of the crash on the owner's device can only be shown by the device.
+
+  - version: "0.9.1"
+    release_date: "2026-11-11"
+    added:
+      - id: VP-158
+        description: >
+          The scan report is a Markdown document and the CSV is gone. core/vp_report_md.c (the layout), core/vp_md.c
+          (escaping and the validator) and core/vp_datetime.c replace core/vp_csv.c and core/vp_report_csv.c; the row
+          "Export CSV at exit" is now "Report at exit". The file is
+          /ext/apps_data/vine_politia/reports/VinePolitia_YYYY-MM-DD_HHMMSS.md in UTF-8. When the Flipper clock was
+          never set (a year before 2024) no date is printed and the name carries the session id instead
+          (VinePolitia_R<8 hex digits>.md), so two sessions never share a name. The document is written in Romanian
+          and holds seven sections: 1 session summary, 2 uplink / downlink results (one table row per measured
+          frequency), 3 PMR446, 4 signal classification, 5 limitations, 6 application information (name, version,
+          author, e-mail, website, quotation) and 7 technical diagnostics. The biography and the status line stay on
+          the About screen and in README.md only. No symbol vp_csv_*, vp_report_csv_* or the extension .csv is left
+          in the source (check_source_contracts.py fails if one comes back; mutation control csv-comes-back).
+      - id: VP-159
+        description: >
+          Report content rules (core/vp_report_md.c, core/vp_about.h). Only measured data is printed; a counter that
+          does not exist is "n/d", never 0. The classification is UNKNOWN unless there is evidence, and RSSI alone is
+          never evidence (the report says so in section 5). Pipes, backslashes, backticks, angle brackets, line breaks
+          and control characters of every text cell are escaped by one function. The quotation is „Toate războaiele se
+          bazează pe înșelăciune.” with the source "Sun Tzu, Arta războiului, cap. I (adaptare)": it is an adaptation
+          of the opening sentence of chapter I, not a verbatim line of a named translation (the request said "capitolul
+          I"; the wording of the source line is documented in README.md).
+      - id: VP-160
+        description: >
+          Checked, incremental write of the report (platform/vp_report_storage.c). The document is produced chunk by
+          chunk (a heading, a table row, a paragraph; 1,024 B at most, never truncated: a longer chunk is an error) and
+          walked twice: a dry pass for the exact size and a write pass of 512-B blocks, so the whole report is never in
+          memory (about 20 KB of heap while it is written). Every chunk is checked (valid UTF-8, the shape of a table
+          row, no stray control character) before it counts. Order: card present, 16 KB of free space left after the
+          report, directory, a name that does not exist yet (up to 99 attempts: _2 .. _99), write everything to
+          reports/report.tmp, flush, sync, compare the size on the card, close, rename to the final .md name, check
+          that it exists. Any failure removes the temporary file, so a half-written report never carries a report
+          name; an existing report is never overwritten; the 0.9.0 leftover reports/export.tmp is removed.
+      - id: VP-161
+        description: >
+          Breadcrumb and safe mode against a crash that leaves nothing to read (core/vp_safemode.c,
+          platform/vp_diag.c, one-line file /ext/apps_data/vine_politia/lastrun.txt, format
+          "VP1 a=<HEX2> q=<HEX2> l=<HEX2> c=<dec>"). The risky operations are entered before and left after:
+          01 start, 02 probe of the external CC1101, 04 probe of the accelerometer, 08 siren on the speaker, 10 report
+          export, 20 exit. At the next start a non-empty "active" set means the previous run died inside those
+          operations: they become the last crash, the crash counter grows (to 99), and the features behind 02, 04, 08
+          and 10 are switched off until the file is deleted (the radio then uses the internal CC1101, no I2C probe, no
+          siren sound but still lights and vibration, no export: "Off after a crash"). A crash in the start or in the
+          exit is only recorded. The file is parsed strictly (another version, garbage, a cut write, a bit that does
+          not exist, a counter above 99 or a file longer than a breadcrumb are all ignored, never guessed) and written
+          under a leaf mutex that is held across the one-line write. This is a diagnostic tool: it does not fix the
+          start-up BusFault of 0.9.0 (cause still unconfirmed, VP-AUD-001), it makes the next crash attributable.
+      - id: VP-162
+        description: >
+          Staged log for the start-up (vine_politia.c, app/vp_app.c, workers). Lines "BOOT 00" .. "BOOT 101" bracket
+          vine_app_main and the 23 stages A..W of vp_app_alloc; the last line that reached the log is the last
+          stage that completed, the crash is in the stage after it. "RADIO 00/01", "MOTION 00/01" and "BUZZER 00" mark
+          the worker entries, and "STACK <place>: free watermark=N B" (VP_LOG_CURRENT_STACK, platform/vp_diag.h) logs
+          the free stack of the current thread at the main entry, after the allocation, and at the worker entries and
+          probes. After a reboot the log shows where the run stopped; with the debug ELF the PC and LR of a fault
+          register dump are decoded by tests/decode_fault.py (CFSR / HFSR / BFAR bits, Thumb bit cleared, ready
+          addr2line commands).
+      - id: VP-163
+        description: >
+          Hardware bisection switches and one risky operation at a time (core/vp_config.h, platform/vp_radio_hal.c,
+          workers/vp_motion.c). Build with -DVP_ENABLE_EXTERNAL_CC1101_PROBE=0 (no probe of the GPIO header, the
+          internal radio is used) and/or -DVP_ENABLE_MOTION_PROBE=0 (no I2C probe, no shake gesture). They are plain
+          constant conditions, not #if blocks (VP-AUD-003 proposed #if): the probe code stays compiled and
+          type-checked in every build and the compiler drops it when the switch is 0; a _Static_assert allows only 0
+          or 1, and the scenario probes_off runs on a build with both switches at 0 (run_simulation.py noprobe). The radio worker
+          publishes radio_ready after its decision and the motion worker waits up to MOTION_START_WAIT_MS (3 s)
+          for it before it probes I2C, so the SPI probe and the I2C probe never run at once and a crash points at one
+          of them. vp_radio_hal_init takes a probe_external argument that safe mode sets to false.
+      - id: VP-164
+        description: >
+          Section 7 of the report ("Diagnostic tehnic") and the stack watermark of the main thread. It holds the
+          heap (free, lowest free since boot, largest block, total), the minimum free stack of the radio worker and
+          of the application main thread, the VERSION register of the external CC1101 and the crash record (earlier
+          interrupted runs, the operations in flight at the last one, the switched-off features). Every value is
+          measured when the report is written (both passes of the export format the same snapshot) and "n/d" when
+          unavailable; nothing is estimated.
+      - id: VP-165
+        description: >
+          Tests for the above. tests/test_safemode.inc (breadcrumb parser / formatter / recovery), tests/md_validate.inc
+          (an independent Markdown validator that does not share code with the formatter), tests/check_report_md.py
+          (builds the sample report with the real formatter and compares tables, rows and escaping; uses markdown-it-py
+          when it is installed), the simulation scenarios of the export (export_*) and of the diagnostics (diag_*:
+          a crash in each risky operation, safe mode over several runs, the union of two crashes, garbage and oversized
+          breadcrumbs, the saturation at 99, a live export and a live siren), the noprobe run, and tests/decode_fault.py
+          with a self-test. tests/check_stack_frames.py now also roots the main thread (vine_app_main against 4,096 B
+          with its margin, vp_app_alloc and the view allocators) and prints the remaining margin, not only the largest
+          frame (VP-AUD-002).
+      - id: VP-166
+        description: >
+          Documentation of the audit. README.md section 9 holds the hardware bisection plan (one change per build, in
+          the order SPI probe, I2C probe, siren, export) and the procedure to read the fault registers over SWD or
+          from the CLI; KNOWLEDGE_BASE.md Q43 and Q51 .. Q58 (the Markdown report, the three report checks, the
+          breadcrumb, the BOOT / STACK lines, the probe switches, the motion cleanup, the start-up stack chain, the crash
+          dump, the documentation against the snapshot); TECHNICAL_GAPS.md records the CC1101 range below 387 MHz
+          (VP-AUD-007), the allocator behaviour of Momentum on an out-of-memory condition (VP-AUD-008, documentation
+          only) and the About memcpy warning (VP-AUD-009, a false positive by structure, no code change).
+          AUDIT_REPORT.md answers the nine findings one by one; TASK_ANALYSIS.md records the reading of the request.
+      - id: VP-167
+        description: >
+          tests/check_docs.py tells a source snapshot from a release artifact (VP-AUD-005). A source-only archive passes
+          without a .fap in dist/ and the documents must not quote one; a tree with a .fap needs exactly one and the
+          documents must quote its size and SHA-256. The digest of the documents is the SHA-256 of dist/SOURCES.sha256
+          computed after the tree is frozen; the module inventory of README.md and the table of KNOWLEDGE_BASE.md Q32
+          are generated from the real file list; every count in the documents is filled by tests/fill_doc_tokens.py
+          from a real run log and the checker fails on an open placeholder. .github/workflows/build-fap.yml runs
+          check_report_md.py and the noprobe run and no longer names the removed CSV files.
+      - id: VP-168
+        description: >
+          Verification record of this tree (numbers from the run logs of this session, see TECHNICAL_GAPS 8):
+          109 mutation-control rows; 2,123,060 logic checks; 257 source contracts;
+          74 files and 186 project includes in the architecture check; 79
+          CC1101 constant checks; 1,846 Markdown report checks; the simulation has 71 scenarios:
+          21,105 checks under ASan + UBSan, 21,059 under TSan, 13 without the overlay,
+          and the whole suite again on the external-chip model with SIM_EXT=pa4 and SIM_EXT=pc3. Nothing was run on a
+          real Flipper Zero and nothing on a real AIO board.
+      - id: VP-169
+        description: >
+          Build record. Source tree digest 743dcdfe1d33e7a478b99bcc5ee90b0f6fc8f4a4ec5e98929b484dac97bf0892 (SHA-256 of dist/SOURCES.sha256) was built with
+          ./fbt fap_vine_politia against Momentum d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with
+          arm-none-eabi-gcc 12.3.1 (xPack), flags -std=gnu2x -Wall -Wextra -Werror -Os: fbt ran to the end with exit code 0 for the release and the debug build, SDKCHK and APPCHK passed, and the compiler printed no warning for the sources of this app (the only two warnings fbt printed concern the manifests of the firmware's own apps cli_bridge and mtp, which are not part of this project). Release .fap
+          87,864 B, sha256 54fcf3a8b4bff34d98ce488b130311472824fe715b5fac740d85ff16865cc4ee; debug build (DEBUG=1 COMPACT=0) .fap 103,412 B, sha256 7eb9ce6297210e1c4fd8298f7748ea2e371835a4dbf0ab85506085e72c4dd5da
+          with the unstripped ELF and its symbol map kept for decoding a fault. The binary was checked as ELF / ARM,
+          with the expected symbols, no unresolved import, no vp_csv* symbol and no ".csv" string, and the ".md" name
+          present. It was not run on a real Flipper Zero.
+    fixed:
+      - id: VP-170
+        description: >
+          VP-AUD-004: the motion worker returned from inside its loop when the sensor stopped answering, so
+          motion_power_down() was skipped on that path and the chip stayed awake. The loop now leaves with break and the
+          power-down runs on every exit. motion_probe() can still leave the chip awake when a configuration write
+          after a successful identification fails; this is recorded in TECHNICAL_GAPS 3 and not changed.
+      - id: VP-171
+        description: >
+          VP-AUD-006: the report export had no end-to-end validation (the CSV self-check of the audit environment could
+          not even start the simulation). The export is now checked from the formatter to the file on the card by
+          three independent checks (the in-line chunk check, the independent validator, the markdown-it-py comparison
+          when available) and by the simulation scenarios that write a real file into the simulated card and read it
+          back. A report that fails its own check is not written ("Report too large" / "Failed").
+      - id: VP-172
+        description: >
+          Source-size rule (no .c file longer than 400 lines, tests/check_architecture.py): core/vp_report_md.c had grown
+          to 535 lines. It is split without a change of behavior: the rows and headings of the tables of sections 2 and 3
+          moved to core/vp_report_md_table.c, and the table cell writers (vp_md_cell_*) to core/vp_md.c, where the other
+          Markdown builders already are. The unit tests count the same number of checks before and after the split and
+          the report produced by the simulation is validated the same way.
+    breaking_changes:
+      - >
+        The report is a .md file in /ext/apps_data/vine_politia/reports/ and no longer a .csv: a reader (script,
+        spreadsheet import) written against 0.9.0 has to be replaced. The name pattern is
+        VinePolitia_YYYY-MM-DD_HHMMSS.md (or VinePolitia_R<8 hex>.md without a usable clock).
+      - >
+        The settings row "Export CSV at exit" is called "Report at exit"; the app writes a new file
+        /ext/apps_data/vine_politia/lastrun.txt on every start. After a crash it switches the risky features off
+        until that file is deleted.
+      - >
+        vp_radio_hal_init() takes a second argument (probe_external); the CSV note values of 0.9.0 (VP-157) no longer
+        exist.
+    deprecated: []
+    roadmap:
+      - >
+        First run on a real Flipper Zero with the log open: read the last BOOT / STACK line before a reboot, then
+        follow the bisection plan of README.md section 9 (one change per build). Until this is done the cause of the
+        BusFault of 0.9.0 is unconfirmed and this release only makes it findable.
+      - >
+        First run with the AIO board V1.4: which chip-select wiring answers (PA4 or PC3), the GDO0 edge, the level
+        against the internal chip, and the reception of 380-385 MHz, which is below the 387 MHz that Texas
+        Instruments specifies for the CC1101 (VP-AUD-007).
+      - >
+        0.9.2: the UI-hardening round (confirmation for destructive rows, transient feedback for the calibrate rows,
+        the shake row without a sensor, the key legend of the radar; TECHNICAL_GAPS 6c), a persistent GDO0 binding and
+        saved settings.
+    notes:
+      - >
+        The version is 0.9.1 as requested. The saved uplink.cfg is read as before. Copy the whole vine_politia/
+        folder again. The audit findings VP-AUD-008 (Momentum's allocator stops with furi_check on an
+        out-of-memory condition instead of returning NULL) and VP-AUD-009 (the memcpy overlap warning of the About
+        screen) are answered in AUDIT_REPORT.md and change no code. The session time of the report wraps after 49 days of
+        uninterrupted running (32-bit tick counter). The quotation attribution is "cap. I (adaptare)".
+
+  - version: "0.9.0"
+    release_date: "2026-11-08"
+    added:
+      - id: VP-134
+        description: >
+          Back long = full recalibration (core/vp_keys.c, vp_radar_key): 200 downlink + 200 uplink + 16 PMR
+          channels with discovery. A long Back is CONSUMED, because the ViewDispatcher also navigates on an
+          unconsumed long Back and would end the app; while a calibration is queued or running the long Back is
+          swallowed without a second request. Back short is unchanged (not consumed, the dispatcher leaves the app,
+          also during a calibration); Press / Release of Back are never consumed either. UP long (full calibration)
+          and RIGHT long (stealth) stay. Covered by the key-table tests in the pure logic suite and by the scenarios
+          back_keys, full_calibration and quit_in_calibration.
+      - id: VP-135
+        description: >
+          OK long opens the settings list (it was DOWN long in 0.8.2; DOWN long and LEFT long now do nothing). The
+          hidden message of OK long (the 0.8.x Easter egg) is removed completely: constants, state, drawing and
+          timer are gone, and check_source_contracts.py plus the scenarios fresh_start and about_screen fail if a
+          trace comes back (mutation control easter-egg-remains). While a calibration runs only OK short, RIGHT long and Back short are
+          accepted.
+      - id: VP-136
+        description: >
+          Three-band calibration (workers/vp_calibration.c). The quick run (start-up) measures every 4th downlink
+          channel and every 10th uplink grid channel and all 16 PMR channels; the full run measures all 200 downlink
+          channels, then discovers (every downlink channel above the threshold of the fresh floor is measured again,
+          the confirmed ones add their uplink, DISCOVER_CONFIRM rounds), then all 200 uplink grid channels, then the
+          PMR channels. The uplink and PMR passes only feed the noise floor, a peak in them is never counted as
+          traffic. The three floors are replaced together and only when the whole run completed; a run cut by Back
+          leaves the old floors. The saved uplink list is extended, never cleared. Every calibration window feeds
+          the report statistics as a scan observation without a threshold. The uplink pass logs a warning because
+          380-385 MHz is below the CC1101's specified range (from 387 MHz).
+      - id: VP-137
+        description: >
+          Progressive sonar and a progress bar that covers every phase (core/vp_feedback.c, platform/vp_alert.c).
+          vp_sonar_interval_ms() is linear from SONAR_START_INTERVAL_MS (900 ms at 0 %) to SONAR_END_INTERVAL_MS
+          (160 ms at 100 %), integer only, never zero, never rising. vp_calibration_plan() weights the phases
+          (downlink, discovery with CAL_DISCOVERY_UNITS, uplink, PMR) and vp_calibration_progress() returns a percent
+          that never moves backwards and reads 100 only when the last measurement is done. The pulses are queued
+          between two measurements through the notification service and never sleep in the radio worker; MUTE keeps
+          the vibration only, STEALTH nothing. Scenarios sonar_startup and sonar_policy; logic tests of the arithmetic.
+          The pulse rhythm is a design value that was not judged by ear on a device.
+      - id: VP-138
+        description: >
+          Settings list of 19 rows: Mode, Threshold, Sensitivity, Manual dBm, Mute alerts, Stealth, Shake = mute,
+          Siren volume, Calibrate (quick), Calibrate + discover, Clear uplink list, Export CSV at exit, Export Report
+          Now, Noise DL, Noise UL, Noise PMR, Antena (read-only), a non-selectable separator and the last row
+          "By Ciocanul lui Calin" (ASCII form of "By Ciocanul lui Călin": the Flipper fonts have no Romanian
+          letters; core/vp_text.c folds them, a pure test keeps the two labels in step). Back in the list returns to
+          the radar. Scenario settings walks every row on the internal and on both external wirings.
+      - id: VP-139
+        description: >
+          About screen (ui/vp_view_about.c, core/vp_about.c, core/vp_text.c, key logic vp_about_key in
+          core/vp_keys.c). It replaces the permanent message screen of the 0.9.0 work plan: the author block (name
+          Călin Cătălin Alexandru, e-mail c4talin@gmail.com, website tulceni.ro, brand "Ciocanul lui Călin"), the
+          short biography ("DESPRE MINE"), the personal status line and the Sun Tzu quotation with its author. UP / DOWN
+          scroll (held keys repeat), OK closes, Back returns to the settings. Romanian text is folded to ASCII for the
+          font and wrapped by vp_wrap_text() on the folded text, never on UTF-8 bytes. The biography and the status
+          line exist only on this screen and in the documentation: they are not written to the CSV report or to the
+          manifest. Scenario about_screen drives the scrolling and the closing.
+      - id: VP-140
+        description: >
+          Data band 384.000-385.000 MHz (core/vp_config.h DATA_*, core/vp_channels.c, core/vp_profile.c). Short
+          packet-data bursts (one TDMA slot of 14.167 ms) were invisible to the voice logic (three consecutive
+          60 ms windows after a visit every few seconds). Every uplink inside the band is classed DATA by its BAND
+          (vp_signal_class, never a list of frequencies) and judged by its own profile: a window of DATA_WINDOW_MS
+          (60 ms, one whole TDMA frame), DATA_MIN_HITS = 4 samples above the threshold, DATA_CONFIRM = 1 window. The
+          scheduler (vp_scheduler_next) alternates data and voice visits when the list holds both, so a data uplink
+          is visited every second turn. The alert banner of the radar names the class (DATA for this band) and the channel line tags a data-band uplink DT. _Static_assert lines tie the
+          values to the TDMA frame and slot. Scenario data_band and the pure classification tests.
+          Not measured on a device: whether the hits of a real 14 ms burst arrive at the sample rate assumed here.
+      - id: VP-141
+        description: >
+          Shake gesture rebuilt (core/vp_shake.c, workers/vp_motion.c). The detector works on the DYNAMIC
+          acceleration (the sample minus a slow gravity estimate, SHAKE_GRAVITY_DIV) so the orientation of the
+          Flipper does not matter; a stroke is a movement above SHAKE_PEAK_MG in the direction opposite to the previous stroke (the device counts
+          as at rest below SHAKE_REARM_MG); SHAKE_STROKES = 4 alternating strokes spaced SHAKE_STROKE_GAP_MIN_MS..MAX_MS fit in
+          SHAKE_WINDOW_MS; after a gesture the device must rest SHAKE_QUIET_MS. The gesture toggles MUTE like OK
+          short (one pulse for ON, two for OFF); the settings row is "Shake = mute". The Flipper Zero has no
+          accelerometer: an external MPU6050 or LIS3DH on I2C (pins 15 / 16) is required, otherwise the thread ends
+          by itself. Scenarios sensor_mpu, sensor_lis, sensor_unknown and sensor_flaky. The limits are design
+          values; none of them was tuned on a device.
+      - id: VP-142
+        description: >
+          Siren rebuilt (core/vp_siren.c, workers/vp_buzzer.c, platform/vp_alert.c). The sound is a pure function
+          of time: SIREN_YELPS = 3 whoops of SIREN_YELP_MS filling exactly ALERT_SEQUENCE_MS (1.2 s), each an
+          exponential one-octave glide from SIREN_FREQ_LOW_HZ (1600) to SIREN_FREQ_HIGH_HZ (3200), 20 ms steps,
+          30 ms attack and 50 ms release fades. One buzzer thread owns the speaker (acquire with
+          SPEAKER_ACQUIRE_TIMEOUT_MS = 100, only exported HAL calls); another app holding the speaker costs the
+          sound, never the LED or the vibration. Settings row "Siren volume" (Off / Low 450 / Mid 700 / High 1000
+          permille) with a one-whoop preview. Rules unchanged: TETRA uplink at -65 dBm or stronger, never PMR, never
+          muted or stealth, 30 s silence counted from the end of the sound. Scenarios siren_extreme, siren_threshold, siren_mute_stealth, siren_mute_mid, siren_quit_mid, siren_busy and siren_volume. The sound was
+          not judged on a real speaker.
+      - id: VP-143
+        description: >
+          CSV scan report on the SD card (core/vp_report.c, vp_report_csv.c, vp_csv.c, platform/vp_report_storage.c).
+          One record per (band, frequency), capacity REPORT_MAX_RECORDS = 416, five separate counters (scan, monitor,
+          evaluated, detection, confirmed), min / average / max RSSI, first and last time and the active time; the file
+          /ext/apps_data/vine_politia/reports/VinePolitia_YYYY-MM-DD_HHMMSS.csv is UTF-8 with a BOM, CRLF and RFC 4180
+          quoting, 37 columns, one SESSION row then one SIGNAL row per record in band and frequency order. Signal_Type,
+          Protocol and Encryption_Status are UNKNOWN / NOT_CLASSIFIED: the CC1101 measures RSSI and nothing else, so
+          no class is invented. The author columns repeat name, e-mail, website, brand credit and quotation on every
+          row. Export at exit (Back, default ON, EXPORT_AT_EXIT_DEFAULT) shows the progress and the result for
+          EXPORT_RESULT_SHOW_MS; "Export Report Now" exports without leaving. Safety: free-space check with
+          REPORT_MIN_FREE_MARGIN, a fixed temporary file renamed at the end, an existing file is never overwritten
+          (name collision gets _2 .. _99), an unset RTC (year below REPORT_MIN_VALID_YEAR) prints no date, a failed
+          write leaves no partial report. Scenarios export_exit_on, export_exit_toggle, export_manual, export_names, export_failures and the other export_* ones, and check_report_csv.py (independent CSV parser).
+      - id: VP-144
+        description: >
+          Dual radio: the Flipper's own CC1101 or an external CC1101 module (Ebyte E07 on the Flipper AIO board)
+          (platform/vp_radio_hal.c and .h, core/vp_cc1101.c and .h, calls moved out of platform/vp_radio.c). Once at
+          the start of the radio worker the HAL probes the external SPI bus, only READING the VERSION register
+          (0x31): chip select PA4 (furi_hal_spi_bus_handle_external) first, then PC3
+          (furi_hal_spi_bus_handle_external_extra). A VERSION of 0x14 or 0x04 selects the module: SRES, the preset
+          written register by register with read-back, PATABLE, the proof that the reset worked (IOCFG0 == 0x3F),
+          and a one-shot self-test of GDO0 (PB2) through an EXTI edge that binds and releases the interrupt inside the
+          test. Anything else releases the pins and the internal chip is used, exactly as before (the original
+          furi_hal_subghz calls). The result is published in VineApp.active_radio and ext_chip_version; there is no
+          switching while the app runs. The HAL API is vp_radio_hal_init / set_frequency / get_rssi (plus idle, rx,
+          flush and the frequency check). The module is put to sleep (SIDLE then SPWD) at exit. The E07 amplifier
+          switch (PC3) is never driven by the app except as chip select through the HAL handle; with CS on PC3 the
+          line PA4 is held high.
+      - id: VP-145
+        description: >
+          A lost module never produces a level. A failed external transaction returns -127 dBm ("no measurement",
+          which the report rejects) and logs ONE error line; get_rssi additionally requires that the tune succeeded
+          and that the status byte reports the RX state, because a dead bus reads 0x00, which decodes as -74 dBm, a
+          believable level. A stuck or removed module makes each access wait at most 5 ms and the app resumes by
+          itself when the module answers again. There is no fallback to the internal chip during a run.
+          Scenarios ext_dies_mid_run, ext_dies_mid_window (the module dies after the tune and one RSSI read; no
+          report row may reach above the noise), ext_bus_stuck_mid_run and ext_restart.
+      - id: VP-146
+        description: >
+          Read-only settings row "Antena" ("Externa" / "Interna" on the ASCII font) and the last CSV column
+          "Antenna" ("Externă" / "Internă") on every row, taken from VineApp.active_radio. The header ends with
+          ",Antenna"; the independent checker check_report_csv.py and the simulation parse every row for it.
+      - id: VP-147
+        description: >
+          Author data in the places that carry them: manifest fap_author "Călin Cătălin Alexandru", the header of
+          vine_politia.c, the About screen, the CSV author columns and the README. The biography ("DESPRE MINE") and
+          the personal status line are on the About screen and in the README only. core/vp_about.h is the single
+          source for the screen and the CSV; test_about and the report golden test compare them.
+      - id: VP-148
+        description: >
+          tests/check_stack_frames.py (new): measures the stack frame of every function the app runs on a small
+          stack from the ARM objects (-fstack-usage) and enforces a budget per thread: the GUI service thread has
+          2 KB, so the draw callbacks of the radar and About views are held to a limit far below that; the radio
+          worker (4096 B), the motion worker (2048 B) and the buzzer thread are checked too. Mutation control
+          stack-big-frame. Limits: draw callbacks of the GUI thread 768 B (of 2048), radio worker 2048 B (of 4096),
+          motion worker 1024 B (of 2048), buzzer worker 768 B, any single frame 400 B. The numbers measured now are in
+          TECHNICAL_GAPS 3.9; the checker sees direct calls only, not calls through pointers and not the stack the
+          Furi functions use.
+      - id: VP-149
+        description: >
+          tests/check_cc1101_constants.py (new): compares the SPI header bits, strobes, status-register and
+          register addresses, the frequency formula and the 46-byte RSSI preset of core/vp_cc1101.c with the CC1101
+          datasheet values and the Momentum sources; tests/test_cc1101.inc holds the pure tests; the simulation has a
+          register-level model of the external chip (tests/sim/sim_ext_radio.inc, both wirings, reset, the burst
+          rule for status registers, strobes, RSSI, GDO0) with the ext_* scenarios; SIM_EXT=pa4 or pc3 puts every
+          other scenario on that model. None of this proves real silicon timing or the AIO board wiring.
+      - id: VP-150
+        description: >
+          Test infrastructure of the release: the mutation controls (each copies the project, applies one deliberate
+          defect and requires a failing exit code, after the unmodified copy passed the same tool; fast rows for the
+          architecture, the contracts, the API symbols, the logic and the CC1101 constants, simulation rows for the
+          scenarios), the pure logic suite, the source contracts, the architecture check, and the simulation under
+          ASan + UBSan, TSan and without the overlay, plus the whole suite with SIM_EXT=pa4 and SIM_EXT=pc3.
+          The counts of those 0.9.0 runs were not written to a durable file and are not repeated here; the counts of
+          the verification of the 0.9.1 tree are in the 0.9.1 entry (VP-168) and in TECHNICAL_GAPS 8.
+      - id: VP-151
+        description: >
+          Release build record. Two 0.9.0 builds exist and they differ: the .fap delivered during the work (71,284 B,
+          sha256 cb509f560219dc1e5fd865ec523fc5dd5d20c95824af784a10d2a5eb9fe91fce) and a later rebuild of the frozen
+          0.9.0 tree (71,292 B, sha256 3fd3aea591e80fb66d58b497b2be2b9567e6e3a6ba72e3fe7d31bce543d39032) that was
+          never delivered. Both were built with ./fbt fap_vine_politia against Momentum
+          d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack), flags
+          -std=gnu2x -Wall -Wextra -Werror -Os. Neither was run on a real Flipper Zero or on a real AIO board: they
+          were built and structurally checked, not field-tested, and a BusFault at start-up was reported for the
+          0.9.0 line (see 0.9.1, VP-161). Version 0.9.1 supersedes both.
+    fixed:
+      - id: VP-152
+        description: >
+          GUI-thread stack overflow risk in the About screen found by check_stack_frames.py before release: the
+          first draw callback kept its wrapped-text tables on the stack, a frame of 1856 B measured on the ARM
+          object, on a thread whose whole stack is 2 KB (applications/services/gui/application.fam). The layout
+          (lines, folded text, wrap buffers) now lives in a heap AboutLayout allocated with the view and freed in
+          vp_about_free; the draw frame is small. The host simulation cannot show this class of defect (its threads
+          have megabytes of stack), which is why the checker reads the ARM objects.
+      - id: VP-153
+        description: >
+          A mutation-control escape found and closed: removing the status-state check from get_rssi (control
+          hal-rssi-state-unchecked) was not caught, because in every scenario that kills the module the next tune
+          fails first and the read is never reached. The new scenario ext_dies_mid_window kills the module after the
+          tune and one RSSI read; with the check removed it fails with a report row at -74 dBm.
+      - id: VP-154
+        description: >
+          Documentation and grammar. README, KNOWLEDGE_BASE (new entries Q41 - Q50, notes on the entries the
+          0.9.0 work supersedes), TECHNICAL_GAPS (including the verdicts on the 13 findings of the GUI audit, which
+          are NOT implemented in this release) and CHANGELOG describe the 0.9.0 code; the comments, strings and
+          documents of the whole project were proofread for grammar and normalized to American English. A script
+          compared the token stream of every source file before and after the proofreading (comments removed): only
+          comments changed, except for the five strings listed in VP-157.
+      - id: VP-155
+        description: >
+          The KB runner (tests/run_kb_checks.py) failed to see a Python traceback printed by a block whose shell part
+          went on and exited 0, so the siren entry (Q37) had reported ok while its Python part raised. The runner
+          now fails any output line that starts a traceback; the entries it exposed (Q15, Q29, Q31, Q34, Q37) were
+          rewritten against the 0.9.0 code, and the stale counts and module names of the other entries were corrected.
+      - id: VP-156
+        description: >
+          Data race in the test model, found by the TSan run of the simulation: the fault controls of the external
+          chip model (so_stuck_high, dead_after, die_after_rssi) and its access counter were plain fields written by
+          the scenario thread and read by the radio worker. They are _Atomic now (tests/sim/sim.h,
+          tests/sim/sim_ext_radio.inc). The application code was not involved.
+      - id: VP-157
+        description: >
+          Five compiled strings changed in the grammar pass, so the tests that compare them changed with them: the
+          CSV notes `audio_not_analyzed` and `..._labeled_data_by_band_plan_only...` (core/vp_report_csv.c), the two
+          log lines "below the CC1101's specified range" (app/vp_app.c, workers/vp_calibration.c) and the log line
+          "Speaker is busy: the siren stays silent ..." (workers/vp_buzzer.c). A reader of the CSV that matched the old
+          spelling of the two notes has to follow it. The .fap delivered earlier in this session predates these
+          strings and is superseded by the final one.
+    breaking_changes:
+      - >
+        Keys: OK long opens the settings (DOWN long did in 0.8.2) and Back long starts a full recalibration instead
+        of leaving the app (Back short leaves); the hidden message of OK long no longer exists.
+      - >
+        LEFT long no longer deletes the saved uplink list (it did from 0.6.0 to 0.8.2): the only way is the
+        settings row "Clear uplink list". DOWN long and LEFT long do nothing.
+      - >
+        The siren sound is played by the application (a buzzer thread, three rising whoops) and ignores the sound
+        setting of the Flipper; its volume is the row "Siren volume" (Off, Low, Mid, High). The notification
+        sequence keeps only the lights and the vibration.
+      - >
+        A shake toggles MUTE (it toggled stealth in 0.8.2); the detector was rewritten (four strokes of at least
+        700 mg inside 1,200 ms, gravity removed), so the old gesture of three spikes no longer triggers it.
+      - >
+        Two CSV note values were respelled (VP-157); the CSV is new in 0.9.0, so only a reader written against an
+        earlier 0.9.0 build of this session is affected.
+    deprecated: []
+    roadmap:
+      - >
+        First run on a real Flipper: the splash, the About screen and the 19-row list on the LCD, the siren and the
+        sonar by ear, the progress of a full calibration, and the report file opened in a spreadsheet (UTF-8 BOM,
+        CRLF; not opened in Excel or LibreOffice yet).
+      - >
+        First run with the AIO board V1.4: the photos of the board did not show whether the E07 chip select is
+        PA4 or PC3, hence the two-wiring probe; confirm which one answers, the GDO0 edge, and the level against the
+        internal chip on the same carrier. The GDO0 test is a one-shot at detection, not a persistent EXTI binding
+        (an option for 0.9.1).
+      - >
+        0.9.1 UI-hardening round (TECHNICAL_GAPS 6c lists the 13 GUI findings and what each would take): confirmation
+        for destructive rows, transient feedback for the calibrate rows, the shake row when no sensor is present, and
+        the radar key legend.
+      - >
+        Confirm with the owner: export at exit is ON by default and the setting is not saved across starts (settings
+        are not persisted).
+    notes:
+      - >
+        The version is 0.9.0 (the request spoke of "9.2"). The saved uplink.cfg is read as before. Copy the whole
+        vine_politia/ folder again. Report size: about 20 KB of heap while a report is written and about 4 KB for
+        the About layout while the screen is open. The session time of the report wraps after 49 days of
+        uninterrupted running (32-bit tick counter).
+
+  - version: "0.8.2"
+    release_date: "2026-10-18"
+    added:
+      - id: VP-129
+        description: >
+          Faster PMR446 detection: PMR_WINDOW_MS 16 -> 6 (core/vp_config.h). The tour of the 16
+          channels takes 16 x (6 ms window + about 3 ms of hop overhead) = about 144 ms instead of
+          about 304 ms (an estimate: the hop overhead was not measured on a device). RX_SETTLE_MS
+          stays 1 ms (DN505 as quoted in the request and as far as recalled: first valid RSSI
+          0.6 - 0.76 ms after RX entry in its CC2500 examples at 2.4 kBaud; the document was not
+          re-read in this work; this preset runs at about 4.8 kBaud). The PMR noise-floor calibration uses the
+          same window, so floor and detection use the same statistic. Model (random start, random
+          TDMA phase, 3 s transmissions, DETECT_CONFIRM = 3 windows): FM alert latency 191 -> 91 ms
+          on average; a DMR-like TDMA carrier (60 ms frame, 27.5 ms burst) 1440 -> 409 ms and alert
+          within 3 s 90 % -> 100 %, because three 6 ms windows (about 27 ms) fit into one burst and
+          three 16 ms windows do not. Cost, in a Gaussian model: a marginal signal needs 0.7 - 1.5 dB
+          more at an unchanged threshold (0.4 - 0.7 dB at equal false-alarm rate) and noise false
+          alarms fall by a factor of about 200, which can be spent through UP / DOWN. Not adopted
+          after evaluation (KB Q40): one wideband measurement on 446.100 MHz (+5.4 dB noise with
+          0x87, +6.7 dB with 0x67, no channel information, edge channels near the filter edge,
+          floor calibration by channel median lost, filter switching in HYBRID) and the 4-group
+          variant (filter shape not in the datasheet, a strong channel hides a weak one in the group).
+      - id: VP-130
+        description: >
+          Compile-time bounds of the PMR window written with the constants they depend on:
+          _Static_assert(PMR_WINDOW_MS >= 2U * MIN_HITS * SAMPLE_DELAY_MS) and
+          _Static_assert(PMR_WINDOW_MS <= SCAN_WINDOW_MS) in core/vp_config.h, instead of the literals
+          4U and 16U of the request (the lower bound moves with MIN_HITS and SAMPLE_DELAY_MS; the
+          upper bound keeps the PMR window from drifting above the generic scan window). The comment
+          above the constants gives the reason of the value (continuous FM, DMR Tier I TDMA, tour
+          length). APP_VERSION and fap_version are 0.8.2.
+      - id: VP-131
+        description: >
+          Tests for the new window. tests/test_pure.c expects vp_window_ms_for_kind(KindPmr) == 6
+          (996,040 logic checks as before). Scenario pmr_hybrid counts the channel visits of the PMR
+          mode in 1.2 s and requires at least 100: 166 visits with the 6 ms window, 69 with the old
+          16 ms window (both measured in the model). run_mutation_controls.py 24 -> 27 rows: the
+          window back at 16 ms (logic test and simulation pmr_hybrid) and a window shorter than
+          2 x MIN_HITS (the static assert stops the build; checked by hand that the message is ours).
+          No source contract referred to the PMR window, so none changed (109).
+      - id: VP-132
+        description: >
+          Real ARM build record for 0.8.2. The folder vine_politia/ (source tree digest 16cd6a5cd5bee60b9aa78be8ca1b7efb835fed672592f87d5e3f72eecf14c8a9,
+          SHA-256 of dist/SOURCES.sha256) was built with ./fbt fap_vine_politia against Momentum
+          d3f89df (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack): exit 0, SDKCHK and APPCHK ok,
+          no warning from this app. Release .fap 32,244 B, sha256 cf1c1ac1554819395f36eb7d351f1f3e678e0b199b2f73f586a70b43f4c8d152; debug
+          (DEBUG=1 COMPACT=0) .fap 37,316 B, sha256 016b2e82985b368a754432cf1ad19332a9129ac5afd1d335e8589df06c7fc1b8. The release .fap is 8 B larger
+          than 0.8.1 (.text +8 B). Checks: pure logic 996,040 checks, 109 source contracts, architecture 34 files and 82 project includes; simulation 27 scenarios, 1206 checks under ASan + UBSan and 27 scenarios, 1205 checks under TSan, 12 checks in 1 scenario with the splash overlay off; 27 of 27 deliberate defects caught; Clang static analyzer (core, deadcode, unix, nullability, alpha.core.*) 0 findings on the 17 translation units against the real API 87.1 headers, and the seeded null dereference is reported; check_splash.py decodes the 348 B embedded in both .fap builds. The .fap is bound to API 87.1; build it
+          again in your own tree.
+    fixed:
+      - id: VP-133
+        description: >
+          Documentation followed the change: KNOWLEDGE_BASE.md Q40 (new: the evaluation of the wideband
+          and 4-group variants, the confirmation chain, the model and its runnable verification
+          blocks), Q12 (the PMR window is 6 ms since 0.8.2, the probe expects it), Q27, Q32, Q38
+          (the new controls); README (modes table, section 0, numbers); TECHNICAL_GAPS 1 / 3.12 / 5 /
+          7 / 8.2 / 8.3. An analysis that attributed datasheet figures to this project (-1.25 dB and
+          -1.9 dB for the outer channels of the 4-group variant, a DMR detection time of about 240 ms)
+          was re-checked: the filter shape is not in the datasheet, and the model gives about 409 ms.
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - >
+        On the device: time the PMR tour (log the tick at the first and the 17th visit), key a PMR
+        handset for 0.3 s and 1 s and count the alerts, and with a DMR Tier I handset (if you have
+        one) check that the alert comes within about half a second. The hop overhead (3 ms) and the
+        real number of samples per 6 ms window are estimates.
+      - >
+        Check the false alarms of PMR over a few hours in a place with electronics and traffic;
+        if there are too many, raise the sensitivity step (DOWN) or set DETECT_CONFIRM per kind;
+        if a handset is missed at the edge of its range, go UP.
+      - >
+        Optional, not done: a sliding confirmation (k hits out of the last n samples) instead of
+        three separate windows, and a confirmation that depends on the margin above the threshold
+        (a very strong carrier is confirmed in one window).
+      - >
+        Everything that was open in 0.8.1 stays open: the splash on the real LCD, the siren, the
+        380-385 MHz uplink band, the official toolchain, the GitHub workflow, the shake sensor.
+    notes:
+      - >
+        Drop-in replacement for 0.8.1: the saved uplink.cfg is read as before; keys, siren, TETRA
+        scan, splash and icon are unchanged. Only the dwell of the PMR channels changed (in PMR and
+        HYBRID mode, and in the PMR part of the calibration), so PMR alerts come sooner and the
+        thresholds of PMR may need one step of sensitivity after a field test. Copy the whole
+        vine_politia/ folder again.
+
+  - version: "0.8.1"
+    release_date: "2026-10-17"
+    added:
+      - id: VP-122
+        description: >
+          Your own start-up picture and icon, taken from the supplied visual asset pack
+          (Vine_Politia_PRO_Visual_Assets_v0.6.1/01_DEVICE). images/splash.png is
+          splash_screen_128x64.png (128 x 64, pure black and white, dark background with light
+          lettering: shield with an antenna tower and "VINE POLITIA PRO"), SHA-256 be1dc3799a2378d3c56c6e4a71a72bd11f919ec4cda77e68737838dbbdcd7d16;
+          icon.png is icon.png of the pack (10 x 10, 1-bit, antenna tower), SHA-256 4826f42c7e177f2a28cbe189d75557d98aaa0bd9ff7a7ff10235d328f2d79c47.
+          The placeholder picture of 0.7.0 / 0.8.0 and its generator tools/make_splash.py are
+          removed (the generator would have overwritten your artwork). fbt embeds the new picture as
+          348 B of heatshrink data (439 B before); tests/check_splash.py decodes those bytes from
+          the built .fap and compares them with the PNG.
+      - id: VP-123
+        description: >
+          SPLASH_ART_DARK (core/vp_config.h, default 1) and the overlay geometry: on the LCD a black
+          pixel is a drawn one, so the supplied picture is mostly drawn and its lettering is
+          undrawn; the progress bar and the version text are therefore drawn white
+          (canvas_set_color(canvas, SPLASH_ART_DARK ? ColorWhite : ColorBlack)). They sit in the
+          empty strip y 54..63 of the picture (SPLASH_STRIP_Y 54): the bar frame 84 x 4 px at
+          (4, 58) (SPLASH_BAR_X / Y / W / H, SPLASH_BAR_INNER_W = W - 2) and the version text
+          right-aligned at (124, 62) (SPLASH_VERSION_X / Y). The numbers were hard-coded inside
+          ui/vp_view_splash.c; they are defined once in vp_config.h, with _Static_asserts that the
+          bar is inside the strip and leaves room for the text. SPLASH_OVERLAY 0 still shows the
+          picture alone.
+      - id: VP-124
+        description: >
+          Tests for the new polarity. tests/check_splash.py reads SPLASH_ART_DARK and SPLASH_STRIP_Y
+          from vp_config.h and requires that the minority color above the strip is neither almost
+          absent nor most of the area and that the strip is entirely in the background color (it
+          failed against the supplied picture until it was generalized, and failed against the
+          0.8.0 build until the new picture was built, as it must). The simulation scenarios
+          splash_timeout, splash_tick_wrap and splash_overlay count pixels in the overlay color,
+          require the bar frame, 20 or more visible pixels of version text and nothing left of the
+          bar; the first full run after the change failed in splash_tick_wrap because that scenario
+          still counted black pixels, which is how the old measurement was found.
+          Source contracts 107 -> 109 (color follows SPLASH_ART_DARK; geometry defined once and
+          used). run_mutation_controls.py 21 -> 24 rows: the overlay drawn black on the dark
+          picture (simulation splash_timeout and source contracts) and SPLASH_ART_DARK declared
+          wrongly (check_splash.py), plus a "splash" tool kind. tests/run_simulation.py keeps the
+          screen dumps of the scenarios when SIM_FRAMES_DIR is set.
+      - id: VP-125
+        description: >
+          Real ARM build record for 0.8.1. The folder vine_politia/ (source tree digest 001259cfb7c4004fed8564d85c3507bbf3a7393286081b11628ba18edc6c0d44,
+          SHA-256 of dist/SOURCES.sha256) was built with ./fbt fap_vine_politia against Momentum
+          d3f89df (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack): exit 0, SDKCHK and APPCHK ok,
+          no warning from this app. Release .fap 32,236 B, sha256 af08a5a16b3cf9700efdda72f224eb9090323d338551f3f7eb32d040934bd48b; debug
+          (DEBUG=1 COMPACT=0) .fap 37,308 B, sha256 e0a7092ea3b6f019c36b5ee3b1c70913b708d0472ae49d1ec4de68373ca91afd. The release .fap is 88 B
+          smaller than 0.8.0 (.text +4 B, .rodata -91 B). Checks: pure logic 996,040 checks, 109 source contracts, architecture 34 files and 82 project includes; simulation 27 scenarios, 1199 checks under ASan + UBSan and 27 scenarios, 1197 checks under TSan, 12 checks in 1 scenario with the splash overlay off; 24 of 24 deliberate defects caught; Clang static analyzer (core, deadcode, unix, nullability, alpha.core.*) 0 findings on the 17 translation units against the real API 87.1 headers, and the seeded null dereference is reported; check_splash.py decodes the 348 B embedded in both .fap builds. The .fap is bound
+          to API 87.1; build it again in your own tree.
+    fixed:
+      - id: VP-126
+        description: >
+          The overlay of 0.8.0 drew the progress bar and the version in black. That was right for the
+          light placeholder picture and would have been invisible on the supplied dark picture
+          (black on a black background), without any build or test failing: the simulation only
+          recorded that a text was drawn. Found by looking at the supplied picture before building;
+          the simulation now measures visible pixels in the overlay color and a control reproduces
+          the defect (VP-124).
+      - id: VP-127
+        description: >
+          Documentation followed the change: README (splash section, section 0 row, layout), KB Q2
+          (new icon bytes and check), Q32 (module table, sizes: 23,796 B -> 32,236 B), Q33 (dark
+          artwork, polarity, provenance by SHA-256, the illegible text line of the picture), Q38 (new
+          controls), Q27 numbers, TECHNICAL_GAPS 3.10 / 7 / 8.2 / 8.3.
+      - id: VP-128
+        description: >
+          Two timing-based simulation scenarios failed now and then in full runs on a two-core
+          sandbox, with several simulations running at once: tick_wrap_alert (a re-alert 3.2 s
+          after the first alert in one TSan run, "re-alert after the wrap: 1" in another) and
+          siren_extreme ("no second siren after the pause"). The fixed 5.6 s sleep became an
+          event-based wait (up to 9 s) plus a lower bound on the gap between the two alerts
+          (REALERT_MS - 1000 ms), the carrier of tick_wrap_alert is continuous instead of a burst (the
+          scenario is about the tick wrap, and a burst carrier lets a starved measurement window
+          miss the on-phase and release the latch), and the wait for the second siren is 12 s.
+          Not reproduced afterwards: 14 isolated TSan runs of tick_wrap_alert with the burst
+          carrier (re-alert gap 5019 - 5031 ms) and 3 under a 4-busy-loop load on 2 cores all passed;
+          the cause of the one short gap is therefore not proven (the simulation measures real
+          time, see TECHNICAL_GAPS.md 3.9).
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - >
+        Look at the splash on the real LCD: contrast of the picture, whether the white bar and the
+        5 x 7 version text read well, and how the 100 ms redraw looks. SPLASH_STRIP_Y, the bar and
+        the text position are constants in core/vp_config.h.
+      - >
+        Re-export the line of text under the rule of the picture (rows y 50..53): it is 4 px tall and
+        not legible in the 1-bit file (the gray version reads "RF / RSSI MONITOR"). A 3 x 5 pixel
+        font fits the rows below the rule.
+      - >
+        Listen to the siren on a real Flipper (volume, sweep, the 100 ms margin); calibrate
+        RSSI_EXTREME_THRESHOLD_DBM with a known transmitter; decide whether the siren should
+        override the Flipper's own sound volume.
+      - >
+        Test the 380-385 MHz uplink band with your own TETRA terminal (TECHNICAL_GAPS.md 7); if the
+        CC1101 does not receive it reliably, only the downlink scan and PMR446 are trustworthy on
+        that unit.
+      - >
+        Run ./fbt fap_vine_politia on the Pi (official toolchain), check that the icon converter
+        finds heatshrink2 or heatshrink, and work through the device checklist.
+      - >
+        Run the GitHub workflow once and fix what a real runner shows.
+      - >
+        Tune SHAKE_JERK_MG / SHAKE_SPIKES on a real MPU-6050 / LIS3DH.
+    notes:
+      - >
+        Drop-in replacement for 0.8.0: the saved uplink.cfg is read as before, the keys, the
+        siren and the detector are unchanged; only the picture, the icon and the overlay color
+        and position changed. Copy the whole vine_politia/ folder again (the picture and the icon
+        have the same file names as before). The rest of the pack (logos, posters, social images,
+        backgrounds, the UI icon family) is artwork for other uses and is not part of the app or of
+        this package. The two 128 x 64 layout mockups of the pack (radar, calibration) draw the
+        views the app already has (same rows and texts as the simulator's screen dumps, in a
+        smaller font), so there was nothing to take over from them; the 15 UI icons are 128 px
+        marketing art and the screens have no free area for them.
+
+  - version: "0.8.0"
+    release_date: "2026-10-16"
+    added:
+      - id: VP-111
+        description: >
+          Police-siren "yelp" on the internal buzzer: sequence_police_yelp in platform/vp_alert.c,
+          three chirps E6 -> A6 -> C7 (message_note_e6 / a6 / c7 held 50 + 50 + 100 ms, then
+          message_sound_off), two silences of 300 ms (message_delay_250 + message_delay_50), red /
+          blue / red LED, vibration on for the whole sequence and off with the last sound_off.
+          The delays add up to exactly ALERT_SEQUENCE_MS = 1200 ms (3 x 200 + 2 x 300); a source
+          contract and the simulation both add them up. vp_alert_play(app, kind, style, siren)
+          plays it only for a TETRA uplink in the full style (not muted, not stealth); PMR keeps
+          its own sequences. The call is notification_message() (queued, non-blocking);
+          notification_message_block() is forbidden by a contract because it would hold the radio
+          worker for 1.2 s.
+      - id: VP-112
+        description: >
+          Trigger rule: vp_signal_is_extreme(peak_dbm) = peak_dbm >= RSSI_EXTREME_THRESHOLD_DBM
+          (-65 dBm, inclusive, _Static_assert inside the RSSI range) in core/vp_detect.c. The value
+          compared is the peak RSSI (integer dBm) of the window that confirmed the alert; it
+          reaches worker_raise_alert(app, pick, peak_dbm, now) from worker_visit_channel(). The log
+          line is "ALERT TETRA UL <Hz> Hz, peak <dBm> dBm" plus ", SIREN" when the buzzer was used;
+          the start-up log gained a "Siren: ..." line with the three constants.
+      - id: VP-113
+        description: >
+          Pause of 30 s of buzzer silence counted from the end of the sound. notification_message()
+          only queues the sequence (queue of 8 in notification_app.c), so the end of the sound is
+          computed, not observed: SIREN_COOLDOWN_MS = ALERT_SEQUENCE_MS (1200) + SIREN_END_SLACK_MS
+          (100, a margin for the notification thread, not a measurement) + ALERT_PAUSE_MS (30000)
+          = 31300 ms from the call tick; _Static_assert(SIREN_COOLDOWN_MS >= ALERT_SEQUENCE_MS +
+          ALERT_PAUSE_MS). vp_siren_due(extreme, played_before, now, last_start, cooldown_ticks)
+          uses the wrap-safe vp_ticks_elapsed(); the first siren after start-up is never held back
+          (siren_played). siren_played and last_siren_tick are radio-worker private fields, so no
+          lock is involved. The LED / vibration gate stays ALERT_COOLDOWN_MS = 1500 ms and the
+          siren is decided only inside it, so it is never queued behind another sequence.
+      - id: VP-114
+        description: >
+          Tests for the siren. tests/test_pure.c: boundary values -66 / -65 / -64 dBm, the pause
+          at cooldown - 1 / cooldown / cooldown + 1, a start tick near the 32-bit wrap, the
+          arithmetic of the constants. tests/check_source_contracts.py: threshold, durations, sum
+          of the delays, only exported delays, single call site, PMR / muted / stealth exclusion,
+          the pause constant, no blocking call, worker-private siren state, peak passed to the
+          alert. Simulation (tests/sim): notification messages are recorded with their names,
+          sim_tick_jump() and sim_tick_wrap_in() move the application clock, scenarios
+          siren_extreme (wrap, re-alert inside the pause, jump of 22 s, second siren after the
+          pause), siren_threshold (-66 no, -65 yes) and siren_mute_stealth (no buzzer while muted
+          or in stealth, first audible extreme alert plays the siren at once). The carriers of the
+          earlier scenarios were lowered from -60 to -72 dBm so that they stay below the siren
+          threshold. 107 contracts, 27 scenarios in total.
+      - id: VP-115
+        description: >
+          tests/run_mutation_controls.py: nine new negative controls for the siren (threshold made
+          exclusive, pause counted from the start of the sound, tick comparison that is not
+          wrap-safe, the literal ALERT_COOLDOWN_MS = 1200 + 30000, a delay the firmware does not
+          export, a blocking notification call, the PMR exclusion removed, a muted period that
+          uses up the siren, an exported function that nobody declares). 21 rows in total; each
+          row's unmodified copy must pass first (baseline) and the defect must then make the
+          responsible tool exit non-zero. Result: 21 caught, 0 escaped, 0 void.
+      - id: VP-116
+        description: >
+          Documentation and workflow for the siren: README (alerts table with a buzzer column, the
+          five deviations from the request draft), KNOWLEDGE_BASE.md Q35 (trigger rule), Q36 (the
+          30 s pause), Q37 (the yelp sequence and the system volume), TECHNICAL_GAPS.md 3.11;
+          .github/workflows/build-fap.yml has four jobs (checks, build, simulate, controls), copies
+          the whole vine_politia/ folder, builds heatshrink v0.4.1 for the icon converter and
+          installs Pillow where the simulation needs it.
+      - id: VP-117
+        description: >
+          Real ARM build record for 0.8.0. The folder vine_politia/ (source tree digest
+          0ed9ef4b0bd4ba8f9a2af4c38e38bb78f95b646a6e8d4ee91a3cc32336e33381, SHA-256 of dist/SOURCES.sha256) was built with ./fbt fap_vine_politia against
+          Momentum d3f89df (API 87.1) with arm-none-eabi-gcc 12.3.1 (xPack): exit 0, SDKCHK and
+          APPCHK ok, no warning from this app. Release .fap 32,324 B, sha256 5fb5a0b8e25c013cab28e43f043b7c5fb9a30635c4669ef36135cdc9e130d3e0;
+          debug (DEBUG=1 COMPACT=0) .fap 37,392 B, sha256 1ae0df248cfa710e29df9471ec466ad0cb9e7f2eeecf7e7668ec8162c62f8a7f. The Clang static
+          analyzer (core, deadcode, unix, nullability, alpha.core.*) reports nothing on the 17
+          translation units and reports a seeded null dereference in a control file. Simulation:
+          1194 checks in 27 scenarios under ASan + UBSan and under TSan, 12 checks in 1 scenario
+          with the splash overlay off; 996,040 logic checks; 107 contracts; architecture 34 files and 82
+          project includes. The .fap is bound to API 87.1; build it again in your own tree.
+    fixed:
+      - id: VP-118
+        description: >
+          The draft sequence of the siren request did not add up to its own specification: three
+          chirps of 60 + 60 + 100 ms with 100 ms gaps and a last chirp of 60 + 60 + 120 ms sum to
+          880 ms, not 1200 ms. The shipped sequence sums to 1200 ms (VP-111) and a contract checks
+          the sum.
+      - id: VP-119
+        description: >
+          The draft used message_delay_60 and message_delay_120, which do not exist in
+          notification_messages.h (the firmware exports 1 / 10 / 25 / 50 / 100 / 250 / 500 / 1000
+          ms); the build would stop with an undeclared identifier. The shipped sequence uses only
+          exported delays and a contract rejects the two names.
+      - id: VP-120
+        description: >
+          The draft set ALERT_COOLDOWN_MS = 31200 on the existing notification gate. With that,
+          one ordinary detection would silence the LED and the vibration for 31 s and hide an
+          extreme signal that follows it, and the 30 s would be counted from the call, not from the
+          end of the sound. The gate stays 1500 ms and the siren has its own SIREN_COOLDOWN_MS
+          (VP-113); a negative control reproduces the literal wording and requires the contracts to
+          fail.
+      - id: VP-121
+        description: >
+          Test code only: AddressSanitizer reported a stack-buffer-overflow inside the simulated
+          notification_message() because the recording buffer of message names held 200 bytes and
+          the siren sequence has 34 messages. The buffer is 1024 bytes, the appends are
+          overflow-checked and the message guard was raised to 64. The application was not
+          involved.
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - >
+        Listen to the yelp on a real Flipper: volume of the piezo, sharpness of the sweep, and
+        whether the 100 ms margin after the sound is enough. Only the delays in
+        sequence_police_yelp need to change if it is too long or too quiet; re-run
+        tests/check_source_contracts.py afterwards.
+      - >
+        Calibrate RSSI_EXTREME_THRESHOLD_DBM (-65 dBm) with a known transmitter at known
+        distances; turn it into a settings row if it has to change often.
+      - >
+        Decide whether the siren should override the Flipper's own sound volume
+        (message_force_speaker_volume_setting_1f); today it respects it.
+      - >
+        Test the 380-385 MHz uplink band with your own TETRA terminal (TECHNICAL_GAPS.md 7); if
+        the CC1101 does not receive it reliably, only the downlink scan and PMR446 are trustworthy
+        on that unit.
+      - >
+        Run ./fbt fap_vine_politia on the Pi (official toolchain), check that the icon converter
+        finds heatshrink2 or heatshrink, and work through the device checklist.
+      - >
+        Replace the placeholder splash (vine_politia/images/splash.png) with your own artwork.
+      - >
+        Run the GitHub workflow once and fix what a real runner shows.
+      - >
+        Tune SHAKE_JERK_MG / SHAKE_SPIKES on a real MPU-6050 / LIS3DH.
+    notes:
+      - >
+        Behavior to know: the buzzer is used only by the siren, only for a TETRA uplink whose
+        confirming window peaks at -65 dBm or more, and only when the app is neither muted nor in
+        stealth. During the 30 s pause an extreme signal still produces the normal LED and
+        vibration alert. The notes are scaled by the Flipper's own sound volume and the vibration
+        obeys the system vibration setting.
+
+  - version: "0.7.0"
+    release_date: "2026-10-15"
+    added:
+      - id: VP-100
+        description: >
+          Modular split of the 2,305-line vine_politia.c into 34 source files (17 .c, 17 .h) in five layers by
+          directory: core (L0, no Furi), platform (L1), workers (L2), ui (L3), app (L4), plus the
+          entry file vine_politia.c with vine_app_main() only. A file may include its own layer and
+          the layers below. Exported names are vp_*; platform/vp_state.h owns struct VineApp.
+          fbt gathers *.c* recursively and puts the app folder on the include path, so
+          application.fam is unchanged apart from fap_icon_assets. Behavior is unchanged. The
+          release .fap grows from 23,796 B to 31,124 B (candidate build); the breakdown by ELF
+          section, measured on the 0.8.0 build, is in KNOWLEDGE_BASE.md Q32: most of the growth is
+          symbol, string and relocation tables, not code.
+      - id: VP-101
+        description: >
+          tests/check_architecture.py: layers and the include graph (no upward include, core/ with
+          no Furi and no platform/ui include), every header with #pragma once and compiling alone,
+          every non-static function named vp_*, declared in its own header and used elsewhere, no
+          GUI call below ui/, no HAL or storage call in ui/, no file over 400 lines, the entry file
+          defines vine_app_main only.
+      - id: VP-102
+        description: >
+          Start-up splash screen: ui/vp_view_splash.c shows images/splash.png (128 x 64, I_splash
+          generated by fbt from fap_icon_assets="images", 439 B compressed) with the version text
+          and a progress bar for at most SPLASH_MAX_MS = 2900 ms; _Static_assert(SPLASH_MAX_MS +
+          UI_TICK_MS <= 3000). A key press ends it after SPLASH_SKIP_GUARD_MS = 300 ms; Back is not
+          consumed, so the dispatcher's navigation callback ends the app. The tick callback drives
+          the timer (wrap-safe vp_splash_done()), the radio worker runs the quick calibration
+          behind the picture. SPLASH_OVERLAY (default 1) switches the text and the bar off.
+          tools/make_splash.py draws the placeholder picture.
+      - id: VP-103
+        description: >
+          tests/check_splash.py: the PNG is 128 x 64 and strictly black / white (fbt converts with
+          convert("1"), which would dither gray), not blank, the rows below the overlay are empty,
+          the bitmap used by the simulation equals what scripts/flipper/assets/icon.py builds, and
+          with a built tree the heatshrink data inside vine_politia_icons.c decodes to the same
+          bitmap.
+      - id: VP-104
+        description: >
+          Simulation adapted to the modules: every file of vine_politia/ is compiled unmodified, the
+          icon header is built from images/splash.png the way fbt builds it (Pillow), new scenarios
+          splash_timeout, splash_skip, splash_back and splash_tick_wrap, and a run with the overlay
+          switched off (nooverlay). At this version 24 scenarios, 1125 checks under ASan + UBSan and
+          1123 under TSan, 12 in nooverlay.
+      - id: VP-105
+        description: >
+          tests/run_logic_tests.py compiles core/*.c as they are together with tests/test_pure.c
+          (the 0.6.1 test compiled a copy cut out of the shipped file between BEGIN/END PURE LOGIC
+          markers), under ASan + UBSan; tests/probe_pure.py links the same files.
+      - id: VP-106
+        description: >
+          tests/check_source_contracts.py and tests/check_api_symbols.py read the whole tree:
+          contracts are located by function and file instead of by a single text, 84 contracts at
+          this version; the symbol check covers 34 files.
+      - id: VP-107
+        description: >
+          tests/run_mutation_controls.py: negative controls. Every row copies the project, requires
+          the tool to pass on the unmodified copy (baseline), applies one defect and requires a
+          non-zero exit. Twelve rows at this version (three layer violations, the OK-long text, a
+          leaked splash view, an unexported call, six splash defects).
+      - id: VP-108
+        description: >
+          Documentation for the split: KNOWLEDGE_BASE.md Q32 (why and how, with a measured size
+          breakdown), Q33 (splash), Q34 (ownership of every VineApp field), Q38 (what the
+          negative controls prove), Q39 (how fbt treats an app with sub-folders); README module map
+          and installation by copying the folder; TECHNICAL_GAPS.md updated.
+    fixed:
+      - id: VP-109
+        description: >
+          A first negative control, "a ui/ file includes a workers/ header", was not caught
+          because that include is legal (a higher layer may include a lower one); the baseline of
+          the control table exposed it. It was replaced by "platform/ includes ui/", an upward
+          include that the architecture check does reject.
+      - id: VP-110
+        description: >
+          tests/check_splash.py used Image.getdata(), deprecated in current Pillow; it now uses
+          tobytes(). The device-side step (heatshrink decode of the generated icon data) used to be
+          skipped without a message when the heatshrink tool was missing; it now says so.
+    breaking_changes:
+      - >
+        Installation: the project is a folder, not three files. Copy the folder with
+        cp -r vine_politia /root/Momentum-Firmware/applications_user/ (it overwrites the old
+        vine_politia.c, application.fam and icon.png). application.fam gained
+        fap_icon_assets="images"; the build now needs heatshrink2 or a heatshrink tool for the
+        splash picture. The .fap and the saved uplink.cfg are unchanged and compatible.
+    deprecated: []
+    roadmap:
+      - >
+        Replace the placeholder splash with your own artwork and look at it on the real LCD.
+      - >
+        Run ./fbt fap_vine_politia on the Pi and check that the icon converter finds heatshrink2
+        or heatshrink.
+    notes:
+      - >
+        0.7.0 was a milestone inside this work (the modular split and the splash) and was not
+        delivered on its own; 0.8.0 contains it. Candidate build record: release .fap 31,124 B,
+        sha256 8b0887628c274cd7833ffe983495c5a5c2d4ddcb264c64b62977e6bbd49ac3c5, debug 36,152 B.
+        The interpretation "complet totul in rust" = "in rest" (the code stays C) is explained in
+        README section 0.
+
+  - version: "0.6.1"
+    release_date: "2026-10-14"
+    added:
+      - id: VP-090
+        description: >
+          Start-up recovery from uplink.cfg.tmp. storage_load_config() reads uplink.cfg first;
+          when that file is missing or yields no usable uplink it falls back to uplink.cfg.tmp
+          and, if that one is usable, moves it back with storage_common_rename() (no rewrite, so
+          no second delete-then-rename window) and logs "recovered N uplinks from uplink.cfg.tmp".
+          storage_save_config() keeps the complete tmp file only when the rename failed AND
+          uplink.cfg is absent ("kept as the only copy"); in every other failure it removes the
+          tmp file; worker_reset_list() (LEFT long / settings "Clear uplink list") removes both
+          files. Reason: storage_common_rename() deletes an existing destination before it
+          renames (storage_external_api.c), so a power cut or card loss between the two steps
+          left no uplink.cfg at all. A .bak copy was not used: it would add a second rename
+          window of the same kind.
+      - id: VP-091
+        description: >
+          CC1101 range caveat for the uplink band. Texas Instruments specifies the CC1101 for
+          300-348 / 387-464 / 779-928 MHz; the Momentum HAL accepts 281-361 / 378-481 / 749-962
+          MHz and says the extended range is "at your own risk, PLL may not lock". The uplink
+          band 380.0125-384.9875 MHz is inside the HAL range but below 387 MHz, so reception is
+          not guaranteed; the downlink 390-395 MHz and PMR446 are inside the specified range.
+          Added: a FURI_LOG_W at start-up, a comment block under the constants, README
+          compatibility row, TECHNICAL_GAPS.md 2.2, KNOWLEDGE_BASE.md Q30 and a device
+          checklist item (test with your own TETRA terminal).
+      - id: VP-092
+        description: >
+          Host simulation: the fake storage_common_rename() now models the real API (existing
+          destination deleted first; NOT_EXIST when the source is missing; sim_cut_in_rename
+          injects a cut between the delete and the rename); storage_common_exists() added;
+          thread-safe log accessors sim_log_contains() / sim_log_clear(). Four new scenarios
+          (power_cut_recovery, stale_tmp_ignored, both_unusable, rename_cut_restart) and a rewritten
+          storage_failures: 19 scenarios, 396 checks, clean under AddressSanitizer + UBSan and
+          under ThreadSanitizer. tests/run_simulation.py accepts SIM_SCENARIO=<name> to run one
+          scenario.
+      - id: VP-093
+        description: >
+          tests/check_source_contracts.py: seven new contracts (loader falls back to the tmp
+          file and in that order; tmp kept only as the sole copy; no "atomic" promise in the save
+          comment and the phrase "NOT atomic" present; worker_reset_list removes both files; every
+          malloc in the file is documented as non-NULL; the RF caveat is logged and commented).
+          49 contracts in total (the documents said 38; the previous file had 42).
+      - id: VP-094
+        description: >
+          Real ARM build record for 0.6.1. vine_politia.c (md5 2d02e961bed02dd01d7d656c46b637aa),
+          application.fam and icon.png built with the real fbt (./fbt fap_vine_politia, then
+          DEBUG=1 COMPACT=0) against Momentum d3f89df (API 87.1) with arm-none-eabi-gcc 12.3.1:
+          exit 0, zero warnings. Release .fap 23,796 B, sha256
+          51f5569f0f74606f7608022fc855b19b28f8bc8584e03c36509603345886e9cd; debug .fap 32,700 B,
+          sha256 3455969766c506510122f36aa69f83d27eb56e660ace138acdc9474cec7acb62. The .fap is
+          bound to API 87.1 and is shipped beside the zip; build it again in your own tree.
+    fixed:
+      - id: VP-095
+        description: >
+          The comment above storage_save_config() and the README promised that the save leaves
+          either the old or the new complete file. That is false for this firmware:
+          storage_common_rename() deletes the destination first, so there is a window with
+          neither file. Comment, README, KB Q9 and TECHNICAL_GAPS 3.7 now say "NOT atomic" and
+          describe what is kept; the window itself is closed by VP-090 (recovery) rather than
+          hidden.
+      - id: VP-096
+        description: >
+          An external audit asked for NULL checks after malloc(). On this firmware they would be
+          dead code: pvPortMalloc() ends with furi_check(pvReturn, "out of memory") and zeroes the
+          block (furi/core/memmgr_heap.c), so malloc() never returns NULL (it crashes with a
+          message instead). The three malloc() calls are now documented as such and a contract
+          fails if a malloc() without that note is added.
+      - id: VP-097
+        description: >
+          ThreadSanitizer reported a data race at tests/sim/scenarios.c:139: the scenario thread
+          called strstr() on sim_log_text while the radio thread was logging. Test code only, not
+          the app; all log reads now go through the locked sim_log_contains().
+      - id: VP-098
+        description: >
+          Documentation counts corrected to the measured values: 49 source contracts (was 38),
+          19 scenarios / 396 checks (was 15 / 311), the 0.6.1 .fap sizes and hashes, and the
+          load/save description.
+      - id: VP-099
+        description: >
+          The 0.6.0 simulation modeled rename() as an atomic replace, which is why none of its
+          scenarios could see the delete-then-rename window described in VP-095. The model now
+          follows the real API (VP-092); mutation controls prove that the new scenarios fail when
+          the recovery is removed (11 failed checks) or when the tmp file is always removed
+          (10 failed checks).
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - Test the 380-385 MHz uplink band with your own TETRA terminal (TECHNICAL_GAPS.md 7); if
+        the CC1101 does not receive it reliably, only the downlink scan and PMR446 are trustworthy
+        on that unit.
+      - Manual power-cut check on the device (copy uplink.cfg to uplink.cfg.tmp, delete
+        uplink.cfg, start the app, expect "recovered N uplinks" in the CLI log).
+      - Run ./fbt fap_vine_politia on the Pi (official toolchain) and work through the device
+        checklist; the release builds in a sandbox with GCC 12.3.1 but was never run on a Flipper.
+      - Field-confirm the +12.5 kHz (ETSI variant A) offset on the Romanian network.
+      - Tune SHAKE_JERK_MG / SHAKE_SPIKES on a real MPU-6050 / LIS3DH.
+    notes:
+      - >
+        Behavior to know: a leftover uplink.cfg.tmp is now an input. It exists after a failed
+        save only when it is complete and uplink.cfg is absent; with uplink.cfg present it is
+        ignored and removed by the next successful save. Deleting the list from the app removes
+        both files. Verified in this environment: real fbt release + debug build (zero
+        warnings), 19 simulation scenarios / 396 checks under ASan + UBSan and TSan, 382,742
+        logic checks, 49 source contracts, API symbol check. Not verified: any run on a Flipper,
+        reception of 380-385 MHz by a real CC1101, the official fbt toolchain binary, the
+        GitHub workflow.
+
+  - version: "0.6.0"
+    release_date: "2026-10-12"
+    added:
+      - id: VP-064
+        description: >
+          PMR446 mode: the 16 analog channels 446.00625 + n * 12.5 kHz (n = 0..15),
+          16 ms window per channel, detector state per channel. Alerts use the green LED.
+          Compile-time check: channel 16 = 446.19375 MHz.
+      - id: VP-065
+        description: >
+          HYBRID mode: the scheduler alternates one saved uplink and one PMR channel
+          (so a 200-entry list does not starve PMR). With an empty uplink list HYBRID
+          falls back to PMR only. Verified by the host simulation: 37 alternations in
+          1.5 s, all 16 PMR channels visited.
+      - id: VP-066
+        description: >
+          Four modes in one cycle (SCAN_DL, MONITOR_UL, HYBRID, PMR). LEFT / RIGHT short
+          presses step backwards / forwards; the cycle wraps in both directions.
+      - id: VP-067
+        description: >
+          Noise-floor calibration per band (DL / UL / PMR) = median of the window peaks of
+          many channels. Quick calibration at start (DL stride 4, UL stride 10, PMR all,
+          about 2.4 s). Full calibration on demand (UP long): all 200 downlink channels
+          with discovery, UL stride 5, PMR all. Progress screen with percentage; only OK and
+          RIGHT-long are accepted while it runs. Calibrate / reset requests are one-shot and
+          are consumed by the radio worker in a single snapshot.
+      - id: VP-068
+        description: >
+          Two threshold modes. AUTO: threshold = band noise floor + (20 - sensitivity) dB,
+          sensitivity 0..17 (default 14 = +6 dB). MANUAL: absolute -90..-60 dBm (default
+          -80). UP / DOWN change the active one instantly (in MANUAL, UP lowers the level).
+      - id: VP-069
+        description: >
+          Hysteresis of 3 dB plus confirmation: an uplink or PMR alert needs DETECT_CONFIRM = 3
+          consecutive windows above the threshold (the extra windows are measured at once, as
+          a dwell on the same channel); a downlink needs DISCOVER_CONFIRM = 2. A latched
+          channel is released only below threshold - 3 dB and is re-announced every 5 s while
+          the carrier stays. A change of band resets the confirmation counter.
+      - id: VP-070
+        description: >
+          Differentiated alerts. TETRA: vibration + red then blue LED. PMR: vibration + green
+          LED. Muted: LED only. Stealth: nothing. One notification per 1.5 s cooldown, on-screen
+          banner for 1 s ("TETRA 381.01250" / "PMR 446.05625").
+      - id: VP-071
+        description: >
+          Dynamic S-meter: a frame (0,47,128x9) with a bar of up to 124 px. The scale runs
+          from -110 dBm to the current threshold, so a full bar means "at or above threshold"
+          whatever the sensitivity is.
+      - id: VP-072
+        description: >
+          Settings screen (VariableItemList, DOWN long): Mode, Threshold (Auto/Manual),
+          Sensitivity, Manual dBm, Mute, Stealth, Shake=stealth, Calibrate, Calibrate +
+          discover, Clear uplink list, and three read-only rows with the measured noise
+          floors. Back returns to the radar; every label and value fits its column
+          (checked with the real Flipper fonts in the host simulation).
+      - id: VP-073
+        description: >
+          Optional motion sensor on the external I2C bus (pin 15 SCL, pin 16 SDA, 3V3, GND):
+          MPU-6050 family (0x68 / 0x69, WHO_AM_I 0x68 / 0x70 / 0x71 / 0x73) or LIS3DH (0x18 /
+          0x19, WHO_AM_I 0x33). Own thread (2 KB stack), bus acquired per transaction,
+          50 ms timeout on every call, nothing is ever written to an unknown device, 25
+          consecutive read failures stop polling and show ACC:ERR, sensor powered down on exit.
+      - id: VP-074
+        description: >
+          Shake gesture: 3 spikes of at least 1800 mg sample-to-sample change within 800 ms
+          (one spike per movement, 100 ms gap, 1.5 s refractory period) toggles stealth; a
+          single vibration pulse confirms entering stealth. Can be switched off in settings.
+          The thresholds are NOT tuned on hardware.
+      - id: VP-075
+        description: >
+          Stealth: no LED, no vibration, backlight off (notification service sequence). RIGHT
+          long or the shake gesture toggles it; the user's own backlight setting is restored
+          on exit.
+      - id: VP-076
+        description: >
+          uplink.cfg is now plain text: a "# ..." comment, the magic line VPL3, then one
+          uplink frequency in Hz per line. Bad lines (not a number, off the 25 kHz grid, out of
+          range, duplicate, list full) are skipped and counted; a file without the magic line is
+          rejected as a whole. Saved through uplink.cfg.tmp + sync + rename. A file that the user
+          edited is not rewritten unless the list changes.
+      - id: VP-077
+        description: >
+          tests/: host test of the pure logic extracted from the shipped source
+          (382,742 checks under AddressSanitizer + UBSan) and text-level contract checks
+          (manifest, exported-API usage, teardown order, I2C acquire/release balance).
+      - id: VP-078
+        description: >
+          _Static_assert that FrequencyList stays a plain uint32_t array plus a count, so the
+          struct copies and memset calls on it can never silently become shallow copies.
+      - id: VP-084
+        description: >
+          tests/run_simulation.py + tests/sim/: the whole vine_politia.c, unmodified, runs on the
+          host against fake Furi / CC1101 / I2C / SD / GUI headers (real u8g2 and Flipper fonts),
+          15 scenarios and 311 checks under AddressSanitizer + UBSan and under ThreadSanitizer.
+          Needs only lib/u8g2 of a Momentum checkout (MOMENTUM_DIR).
+      - id: VP-085
+        description: >
+          tests/check_api_symbols.py: every external call and variable of the source must be
+          marked '+' in targets/f7/api_symbols.csv; --self-test proves that the checker flags
+          furi_hal_subghz_init and fminf.
+      - id: VP-086
+        description: >
+          tests/probe_pure.py (run C statements against the pure-logic block of the shipped file)
+          and tests/run_kb_checks.py (runs every verification block of KNOWLEDGE_BASE.md: 27 run,
+          3 manual). KNOWLEDGE_BASE.md has 28 entries in the Problem -> Symptoms & Logs -> Root
+          Cause -> Code Solution -> Verification & Debugging Loop format.
+      - id: VP-087
+        description: >
+          .github/workflows/build-fap.yml rebuilt around three jobs (checks, build, simulate):
+          host tests first, then Momentum at the reviewed commit d3f89dfe..., API symbol check,
+          ./fbt fap_vine_politia and the artifact vine_politia-fap; the simulation runs in
+          parallel. Actions are referenced by major-version tag (@v4). Never run: no link to a
+          GitHub account from the authoring environment.
+      - id: VP-088
+        description: >
+          Real ARM build record. The unmodified vine_politia.c (md5 a47e8408...), application.fam
+          and icon.png were built with the real fbt (./fbt fap_vine_politia, then DEBUG=1
+          COMPACT=0) against Momentum d3f89df (API 87.1) with arm-none-eabi-gcc 12.3.1: exit 0,
+          zero warnings under fbt's -Wall -Wextra -Werror ... -Os line, SDKCHK and APPCHK pass,
+          release .fap 23,024 B, debug .fap 31,832 B. fbt refuses GCC 13.3.1 (accepts 12.3.x /
+          13.2.x only). Deviations of the sandbox are listed in TECHNICAL_GAPS.md 8.2.
+      - id: VP-089
+        description: >
+          Stack frames measured on the real ARM -Os build (-fstack-usage, -fcallgraph-info):
+          radio_worker 320 B, motion_worker 120 B, deepest app-only chain 544 B (VineRadio, 4096 B
+          stack) and 144 B (VineMotion, 2048 B). Firmware callees are not included; the device
+          checklist asks for the minimum free stack in the CLI (TECHNICAL_GAPS.md 3.9, item 12).
+    fixed:
+      - id: VP-079
+        description: >
+          Start-up showed the radar for a moment before the calibration screen and silently
+          ignored keys in that time, because the screen followed the worker's "calibrating"
+          flag while the keys already followed the queued request. Found by the host
+          simulation; the screen now follows both.
+      - id: VP-080
+        description: >
+          The CC1101 band guard (furi_hal_subghz_is_frequency_valid) lived only in the main
+          worker loop although two other paths (calibration, discovery) also tune. It is now
+          inside radio_measure(), the single place that tunes the radio.
+      - id: VP-081
+        description: >
+          Shutdown race of 0.5.0 / 0.5.1 removed by design. With LEFT followed quickly by Back,
+          the radio thread was joined and freed while the storage worker was still deleting;
+          the storage worker then called furi_thread_flags_set() on the freed FuriThread
+          (a FuriThreadId is the thread object itself, not a validated handle). Found by code
+          reading and NOT reproduced on hardware. 0.6.0 has no cross-thread access to a
+          FuriThread object and no storage worker (see breaking_changes).
+      - id: VP-082
+        description: >
+          icon.png regenerated from the intended glyph. Momentum's own converter inverts an XBM
+          input (the 0.4.0 icon.xbm and the 0.5.1 icon.png converted from it both ended up as a
+          black square with a white glyph); the new PNG converts to exactly the intended bits
+          (checked with scripts/flipper/assets/icon.py).
+      - id: VP-083
+        description: >
+          Host-simulation findings fixed in the test models, not in the app: the accelerometer
+          model wrapped around beyond 2 g instead of saturating, and the settings-list model had no
+          lock against the GUI thread. ASan/UBSan and TSan runs are clean after the fix.
+    breaking_changes:
+      - >
+        Key map. LEFT short = previous mode (was: delete the list); LEFT long = delete the
+        uplink list + file and restart SCAN_DL. RIGHT short = next mode in a four-mode cycle
+        (was: SCAN_DL <-> MONITOR_UL); RIGHT long = stealth. UP long = full calibration, DOWN long
+        = settings. OK short / long and Back are unchanged. UP / DOWN stay "sensitivity
+        instant".
+      - >
+        Threshold semantics. Sensitivity is 0..17 and the AUTO threshold follows the measured
+        noise floor of each band; 0.5.x used a fixed -70 dBm - 2 dB * sensitivity (0..20).
+      - >
+        uplink.cfg is text (magic line VPL3). The binary VPL1 files of 0.4.0 / 0.5.x are
+        not read: the app starts in SCAN_DL, rediscovers the list in one sweep and overwrites
+        the file on the first save.
+      - >
+        Persistence architecture. The VineStorage thread, the generation counters and
+        storage_io_lock of 0.5.0 (VP-052, VP-053, VP-058, VP-059) are gone. Saves run inside
+        the radio worker, only in SCAN_DL discovery and at the end of a calibration, never
+        in MONITOR_UL / HYBRID / PMR; storage_load_config / storage_save_config keep the
+        tmp + sync + rename sequence.
+      - >
+        Project files: icon.png replaces icon.xbm (adopted from 0.5.1 because Momentum documents
+        fap_icon as a 1-bit 10x10 PNG); targets=["f7"] and requires without "subghz" are
+        adopted from 0.5.1 as well.
+    deprecated: []
+    roadmap:
+      - Run ./fbt fap_vine_politia on the Pi (official toolchain) and work through the device
+        checklist in TECHNICAL_GAPS.md section 7; the release builds in a sandbox with GCC 12.3.1
+        (VP-088) but was never run on a Flipper.
+      - Field-confirm the +12.5 kHz (ETSI variant A) offset on the Romanian network.
+      - Tune SHAKE_JERK_MG / SHAKE_SPIKES on a real MPU-6050 / LIS3DH (walking, car, pocket).
+      - Measure the real noise floor and the margin default (+6 dB) outdoors; the simulation
+        assumes -102 dBm +- 2.5 dB.
+      - Neighbor-channel skirts of the 58 kHz filter (see TECHNICAL_GAPS.md); discovery adds
+        the neighbors of a strong carrier, a local-maximum rule was deliberately not added.
+    notes:
+      - >
+        Verified in this environment: the real ./fbt fap_vine_politia (Momentum d3f89df, API
+        87.1, arm-none-eabi-gcc 12.3.1) compiles, links and packages the .fap with zero warnings
+        under fbt's own -Werror flags, in the release and the debug configuration, with SDKCHK and
+        APPCHK passing; clang (ARM target) and GCC (-O0 .. -Os) host compiles agree; every
+        FAP-API symbol checked in api_symbols.csv; the pure logic (382,742 host checks); and the
+        whole application in a host simulation (15 scenarios, 311 checks) under AddressSanitizer
+        + UBSan and ThreadSanitizer with zero reports. Not verified: the official fbt toolchain
+        binary (same GCC release, different build), the GitHub workflow, any run on a Flipper,
+        real RF, real sensor.
+
+  - version: "0.5.1"
+    release_date: "2026-10-11"
+    added:
+      - id: VP-060
+        description: >
+          Restricted the FAP to the Flipper Zero F7 target. The app calls eight
+          Sub-GHz HAL functions that are not exported by Momentum's F18 API table;
+          the explicit target declaration keeps an unrelated hardware build from
+          failing or producing a package that cannot run.
+    fixed:
+      - id: VP-061
+        description: >
+          Replaced the legacy XBM FAP icon with a 10x10, one-bit PNG, matching the
+          format documented and consumed by Momentum's FAP manifest builder.
+      - id: VP-062
+        description: >
+          Removed the unnecessary Sub-GHz menu-app dependency. The app talks to
+          the public Sub-GHz HAL directly; its actual runtime services are GUI,
+          notification, and storage.
+      - id: VP-063
+        description: >
+          Pinned checkout v7.0.1 and upload-artifact v7.0.2 to verified full commit SHAs
+          (both run on Node 24), pinned the runner to Ubuntu 24.04, disabled persisted
+          checkout credentials, and enabled the same checks on pull requests.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+    notes:
+      - >
+        No RF, detection, storage, or UI logic changed from v0.5.0. Host tests and
+        manifest/workflow checks were rerun. A real Momentum fbt build and Flipper
+        hardware test are still outstanding.
+
+  - version: "0.5.0"
+    release_date: "2026-10-10"
+    added:
+      - id: VP-052
+        description: >
+          Added a dedicated VineStorage worker. Radio detections now update the
+          bounded RAM list, bump a generation counter, and set a coalescing thread
+          flag; the radio worker performs no routine config writes. The storage
+          worker snapshots the latest generation and drains newer generations if
+          discoveries arrive while the current snapshot is being written.
+      - id: VP-053
+        description: >
+          Made runtime reset/delete a storage-worker command with an acknowledgment
+          to the radio worker. Save and delete operations are serialized, and reset
+          updates the saved generation while holding the same storage-to-list lock
+          order, preventing a stale save snapshot from restoring deleted entries.
+      - id: VP-054
+        description: >
+          Made radio shutdown waits interruptible with Furi thread flags. Back wakes
+          the radio worker during RSSI sample pacing and the no-frequency / invalid-
+          frequency idle waits. This does not interrupt a HAL or filesystem call
+          already executing.
+    fixed:
+      - id: VP-055
+        description: >
+          Config loading now validates the exact file length against the header and
+          announced frequency count; truncated files and otherwise valid files with
+          trailing bytes are rejected. storage_file_close() is also called after
+          every attempted open, as required by the Momentum Storage API.
+      - id: VP-056
+        description: >
+          Config persistence now writes to uplink.cfg.tmp, checks full writes,
+          synchronizes and closes the temporary file, then publishes it by the
+          exported storage_common_rename() API. A failed temp write leaves the
+          previous authoritative config intact in the usual case.
+      - id: VP-057
+        description: >
+          Added a null check for the top-level VineApp allocation. Bumped the app
+          manifest and the compiled-in version string to 0.5.0.
+      - id: VP-058
+        description: >
+          Corrected storage-worker shutdown: after the radio worker has joined, STOP
+          performs one final best-effort save for any dirty config generation before
+          the storage thread exits. This also provides a retry when an earlier request
+          failed or its thread-flag signal could not be delivered.
+      - id: VP-059
+        description: >
+          Increased the dedicated storage worker's stack from 3072 to 4096 bytes to
+          provide extra headroom for the 200-frequency snapshot plus Storage API call
+          frames. The target watermark still needs to be measured on device.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+    notes:
+      - >
+        Source changes were reviewed against the Momentum API 87.1 symbol table for
+        thread flags, storage_file_sync(), and storage_common_rename(). A complete
+        Momentum fbt build and physical Flipper / SD-card validation were not run in
+        this environment; see TECHNICAL_GAPS.md for limits and the verification status.
+
+  - version: "0.4.0"
+    release_date: "2026-10-04"
+    added:
+      - id: VP-042
+        description: >
+          Alert cooldown (ALERT_COOLDOWN_MS=1500) and an inverted on-screen
+          banner "ALERT <uplink MHz>" (ALERT_BANNER_MS=1000) in addition to the
+          vibration + red LED sequence. Without a cooldown a continuous uplink
+          retriggered the notification on every 60 ms window.
+      - id: VP-043
+        description: >
+          RX channel filter narrowed from 270.8 kHz to 58.0 kHz: MDMCFG4 (reg
+          0x10) 0x67 -> 0xF7 in tetra_rssi_preset, every other byte identical
+          to the official subghz_device_cc1101_preset_2fsk_dev47_6khz_async_regs
+          (diffed programmatically against lib/subghz/devices/cc1101_configs.c).
+          BW = 26 MHz / (8 * (4 + CHANBW_M) * 2^CHANBW_E): E=3, M=3 -> 58.04 kHz,
+          the CC1101 minimum, which fits a 25 kHz TETRA channel (~6.7 dB less
+          noise, much less neighbor-channel energy). Deviation and data-rate
+          registers only matter for demodulation, which this app never uses.
+      - id: VP-044
+        description: >
+          Active threshold shown on screen ("RSSI: -87  Thr: -80 dBm") so
+          sensitivity changes (UP/DOWN) can be judged against the measured value.
+      - id: VP-045
+        description: >
+          Compile-time guards (_Static_assert): the downlink range must be a whole
+          number of 25 kHz steps and the list must be able to hold every channel
+          (CHANNEL_COUNT <= MAX_FREQUENCIES).
+      - id: VP-046
+        description: >
+          FURI_LOG_I on start (version, loaded uplinks, mode) and on every new
+          uplink (Hz, DL, save result) for debugging over the Flipper CLI "log".
+    fixed:
+      - id: VP-031
+        description: >
+          CRITICAL. The screen was never drawn. Per applications/services/gui/view.c,
+          view_draw() calls draw_callback(canvas, view_get_model(view)): the second
+          argument is the view MODEL, not the context set by view_set_context().
+          No model was allocated, so ui_draw_callback received NULL and returned
+          on its first line. Now a ViewModelTypeLockFree model carrying the VineApp
+          pointer is allocated (written once before the dispatcher runs, read-only
+          afterwards).
+      - id: VP-032
+        description: >
+          CRITICAL. No key press ever reached the app and Back could not exit it.
+          ViewDispatcher queues input events (input_queue) and only the event loop
+          inside view_dispatcher_run() drains it; the app polled app_running with
+          furi_delay_ms(100) and never called it. view_dispatcher_input_callback()
+          also does furi_message_queue_put(..., FuriWaitForever) on a 16 entry
+          queue, so after ~16 key events the GUI thread itself would have blocked.
+          Now vine_app_main() runs view_dispatcher_run(); Back is routed through
+          the navigation callback (returns false -> dispatcher stops); a 100 ms
+          tick callback expires overlays and triggers the repaint.
+      - id: VP-033
+        description: >
+          Three calls are not exported to external apps (status '-' in
+          targets/f7/api_symbols.csv, API 87.1): furi_hal_subghz_init(), fminf()
+          and fmaxf(). A FAP referencing them cannot be linked/loaded. Removed:
+          the HAL is initialized at boot, load_custom_preset() resets the chip
+          itself, and the sensitivity clamp is plain integer comparison. Every
+          remaining external symbol was checked mechanically against the CSV.
+      - id: VP-034
+        description: >
+          Build failure under -Werror=sign-compare in storage_save_config (line
+          239) and storage_load_config (line 283): storage_file_read/write return
+          size_t and were compared with (int)(count * sizeof(...)). Reproduced with
+          both clang and the GCC frontend using fbt's real flags; sizes are now
+          compared as size_t.
+      - id: VP-035
+        description: >
+          CRITICAL. Detection could not work. A single EMA (0.85/0.15) was shared by
+          all channels, so a carrier on one of 200 channels moved it by 0.15 of the
+          signal for one window and it decayed back before the next visit.
+          Simulation (noise -105 dBm, threshold -80 dBm, carrier at one channel):
+          SCAN 200 ch -> 0 detections even at -30 dBm (EMA peak -92.2 dBm);
+          MONITOR 3 UL -> 0 detections at -60 and -50 dBm, only >= -40 dBm fired.
+          Replaced by a per-channel decision: peak RSSI and the number of samples
+          above the threshold are measured inside one time window; detection means
+          hits >= MIN_HITS (2). Simulation: 100% detection for a carrier above the
+          threshold, 0 false detections in 20000 noise-only windows.
+      - id: VP-036
+        description: >
+          Uplink window is now time based and 60 ms (MONITOR_WINDOW_MS). A TETRA
+          frame is 4 x 14.167 ms = 56.67 ms, so a single-slot uplink burst repeats
+          every 56.67 ms. Simulated with random phase: a 16 ms window saw less than
+          2 ms of the burst in 54.6% of windows, 30 ms in 29.6%, 45 ms in 3.6%,
+          60 ms in 0% (worst-case overlap 13.6 ms = a whole burst). Time based
+          because furi_delay_ms(n) in FreeRTOS lasts between n-1 and n ticks, so a
+          sample-count loop gives an unpredictable window. Scanning keeps 16 ms
+          (a downlink main carrier is continuous).
+      - id: VP-037
+        description: >
+          Mute no longer blocks discovery. The old condition
+          "(ema > threshold) && !muted" applied to both modes, so with mute on the
+          scan silently stopped adding uplinks. Mute now only suppresses the alert
+          in monitor mode.
+      - id: VP-038
+        description: >
+          Scan mode no longer vibrates/flashes. The spec says alerts only on uplink
+          frequencies; v0.3.x notified on every downlink discovery.
+      - id: VP-039
+        description: >
+          Last status line was drawn at y=70 and the others at 14/28/42/56 on a
+          128x64 screen (valid baselines 0..63): the bottom line was never visible.
+          Baselines are now 10/22/34/46/58.
+      - id: VP-040
+        description: >
+          MHz display truncated to 3 decimals: 390.0125 was shown as 390.012 and
+          380.0375 as 380.037. The ETSI-A grid needs 4 decimals (x.0125, x.0375,
+          x.0625, x.0875); freq_frac_4() prints them exactly.
+      - id: VP-041
+        description: >
+          "No detection history" was not honored: the config file stored the raw
+          FrequencyPair structs (last_rssi, peak_rssi, detected). The file is now
+          header (magic, version=2, count) + raw uint32 uplink list, independent of
+          any struct layout. On load each entry must be inside 380.0125-384.9875 MHz,
+          on the 25 kHz grid and unique, count <= 200 and the body length must
+          match; otherwise the file is rejected as a whole.
+      - id: VP-047
+        description: >
+          ok_long_press_active workaround removed. input.c emits InputTypeShort only
+          for a press released before the long-press threshold and InputTypeLong
+          only for a longer one, so mute is toggled on InputTypeShort and the long
+          press shows the message; the two can never both fire.
+      - id: VP-048
+        description: >
+          Redundant waits removed. furi_hal_subghz_idle() and furi_hal_subghz_rx()
+          block until the CC1101 reports the requested state and
+          furi_hal_subghz_set_frequency() runs the calibration and waits for IDLE
+          (targets/f7/furi_hal/furi_hal_subghz.c), so the extra 2 ms after idle is
+          gone; only the 1 ms RSSI/AGC settling after rx remains.
+      - id: VP-049
+        description: >
+          scan_index and monitor_index are locals of the radio worker (the only
+          thread that uses them) instead of shared state / a function-level static.
+      - id: VP-050
+        description: >
+          The previously open question "view_dispatcher_free vs
+          furi_record_close(RECORD_GUI) order" is closed by the source:
+          view_dispatcher_free() removes its viewport from the GUI and furi_checks
+          that all views were removed. Teardown order: remove_view, free dispatcher,
+          close GUI record, free view.
+      - id: VP-051
+        description: >
+          Timed overlays (alert banner, OK-long message) used a deadline initialized
+          to 0 and compared with (int32_t)(now - deadline) >= 0, which is wrong
+          once uptime exceeds 2^31 ticks (24.8 days). They are now armed with a
+          flag and a start tick and expire in the 10 Hz tick callback via
+          ticks_elapsed(now, start, duration), which is correct across the 32-bit
+          wraparound.
+    breaking_changes:
+      - >
+        uplink.cfg format v2. Files written by 0.1.0-0.3.2 (version=1, raw
+        FrequencyPair dumps; the 0.3.2 record is 20 bytes: two uint32, two float, one bool + padding) are rejected on load and the app starts in SCAN_DL;
+        the list is rediscovered by one scan sweep (~4 s).
+    deprecated: []
+    roadmap:
+      - Compile with the real arm-none-eabi-gcc on the target machine (this
+        release was verified with clang and the GCC frontend against the Momentum
+        API 87.1 headers, never linked or run on hardware).
+      - Field-confirm the +12.5 kHz (ETSI variant A) offset on the Romanian
+        network with a capture; see TECHNICAL_GAPS.md.
+      - Adjacent-channel skirts. A strong carrier is also visible on the
+        neighboring 25 kHz channels through a 58 kHz filter, so scan mode can add
+        a few extra uplinks around a strong site. Deliberately not filtered with
+        a local-maximum rule because that would drop genuine adjacent carriers.
+      - Write uplink.cfg atomically (temporary file + rename); today a power loss
+        during a save leaves a file that is rejected on load (safe, but the list
+        is lost).
+
+  - version: "0.3.2"
+    release_date: "2026-09-25"
+    added: []
+    fixed:
+      - id: VP-030
+        description: >
+          app->freq_list.frequencies[0].uplink_freq read in vine_app_main
+          without freq_list_lock. Not a live race today (radio_worker
+          thread hasn't started at this point in initialization), but
+          inconsistent with the locking discipline applied to every other
+          access to this field, and fragile against future reordering.
+          Wrapped in freq_list_lock for consistency.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.3.1"
+    release_date: "2026-09-19"
+    added: []
+    fixed:
+      - id: VP-029
+        description: >
+          Added furi_delay_ms(1) between furi_hal_subghz_rx() and the start
+          of the 8-sample RSSI window in radio_worker. CC1101 datasheet
+          (SWRS061, Table 9) confirms PLL calibration time up to 721us
+          worst case; with zero delay previously, the first of 8 samples
+          per frequency hop could read an unsettled synthesizer. Cost
+          calculated directly: ~5.6% added per-hop time (18ms to 19ms),
+          ~0.2s across a full 200-channel sweep.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.3.0"
+    release_date: "2026-09-17"
+    added:
+      - id: VP-027
+        description: >
+          CC1101 modulation preset (tetra_2fsk_dev47_preset, 2FSK ~47.6kHz
+          deviation, 270kHz RX bandwidth) loaded via
+          furi_hal_subghz_load_custom_preset() in subghz_init_safe(),
+          before any frequency is tuned. Previously the radio ran with
+          whatever modulation/bandwidth was last configured on the chip by
+          another application — an unknown, unpredictable state that
+          RSSI-based detection depends on. Register bytes copied
+          byte-for-byte from Flipper's official
+          furi_hal_subghz_preset_2fsk_dev47_6khz_async_regs (verified via
+          direct fetch of the firmware source, not a search snippet);
+          register addresses independently cross-checked against five
+          convergent sources before flattening into the plain byte array
+          the API expects. Defined locally rather than included from the
+          firmware header, since that header's FAP availability could not
+          be confirmed with certainty.
+    fixed:
+      - id: VP-028
+        description: >
+          DOWNLINK_START/DOWNLINK_END corrected from 390025000/394975000 to
+          390012500/394987500 (390.0125/394.9875 MHz). ETSI TS 100 392-15
+          Annex A, read directly and independently twice, gives channel 1
+          in the 380-400 MHz band as 390.0125 MHz under the +12.5kHz
+          "Variant A" offset most likely used in Europe — not
+          390.025 MHz, which does not land on any channel in that grid.
+          Verified the corrected range stays on an exact 25kHz grid (199
+          whole steps) and both endpoints remain within CC1101's valid
+          378-481 MHz band. Still the best-supported-but-not-field-confirmed
+          value per TECHNICAL_GAPS.md; a real capture or vendor
+          confirmation would be needed to fully settle it for this
+          specific network.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.2.1"
+    release_date: "2026-09-12"
+    added: []
+    fixed:
+      - id: VP-026
+        description: >
+          Every long-press on OK (which shows "BY CIOCANUL LUI KAL1N") was
+          silently toggling mute as well. Per Furi's InputTypeLong
+          documentation ("asynchronous to InputTypeRelease"), a
+          InputTypeRelease event always fires immediately after
+          InputTypeLong, and the InputTypeRelease handler for InputKeyOk
+          unconditionally flipped is_muted with no way to distinguish that
+          release from a genuine short-press release. Added
+          ok_long_press_active flag: set when the long-press message fires,
+          consumed (and the mute toggle skipped) on the very next release for
+          that key.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.2.0"
+    release_date: "2026-09-10"
+    added:
+      - id: VP-014
+        description: >
+          Config file format header (magic=0x56504C31, version=1) written before
+          count/frequency data in storage_save_config and verified in
+          storage_load_config. Prevents a future FrequencyPair layout change from
+          silently misreading an old uplink.cfg as valid frequency data.
+    fixed:
+      - id: VP-015
+        description: >
+          notification_message() call (blocking ~50-100ms for the vibro/LED
+          sequence) moved outside state_lock in radio_worker. Previously held
+          state_lock for the full notification duration, blocking
+          ui_draw_callback from acquiring the same mutex and causing a visible
+          UI freeze on every detection.
+      - id: VP-016
+        description: >
+          storage_delete_config() now captures the FS_Error returned by
+          storage_common_remove() and returns false on genuine failure instead
+          of unconditionally returning true. InputKeyLeft handler in
+          input_callback only clears in-RAM freq_list and resets scan_index if
+          the on-disk file was actually removed (or did not exist), preventing
+          a state where the UI shows zero frequencies while the old config
+          file remains on the SD card.
+      - id: VP-017
+        description: >
+          scan_index read/increment in radio_worker (ModeInitialScan branch)
+          now wrapped in state_lock acquire/release, matching the locking
+          discipline applied to every other VineApp shared field. Previously
+          unprotected; not observable from the UI today, but unsafe against
+          future changes that read scan_index from another thread.
+      - id: VP-018
+        description: >
+          app_running read in the vine_app_main idle loop now goes through
+          state_lock instead of a bare volatile read, for the same consistency
+          reason as VP-017.
+      - id: VP-019
+        description: >
+          Frequency validation guard (furi_hal_subghz_is_frequency_valid)
+          added before furi_hal_subghz_set_frequency_and_path in radio_worker.
+          CC1101 rejects frequencies outside its supported bands with
+          furi_crash(); current DOWNLINK_START/END and UPLINK_OFFSET constants
+          stay within the 378-481 MHz band, but the guard prevents a crash if
+          those constants are edited in a future change. The invalid branch
+          uses furi_delay_ms(100), matching the delay pattern already used by
+          the sibling freq_list.count==0 branch, instead of a bare
+          furi_thread_yield() which could busy-loop the radio thread at 100%
+          CPU if every frequency in a hop table became invalid.
+      - id: VP-020
+        description: >
+          furi_hal_subghz_flush_rx() added immediately before
+          furi_hal_subghz_rx() on every frequency hop, so the first RSSI
+          samples of a window are not read from FIFO data left over from the
+          previous frequency.
+      - id: VP-021
+        description: >
+          special_msg_until_ms comparison in ui_draw_callback changed from
+          furi_get_tick() >= app->special_msg_until_ms to the wraparound-safe
+          form (int32_t)(furi_get_tick() - app->special_msg_until_ms) >= 0.
+          The prior form breaks once furi_get_tick() wraps past UINT32_MAX
+          (~49.7 days of continuous uptime), which is a realistic scenario for
+          this app's intended use as a stationary RF monitor left on USB
+          power. Verified numerically against the wraparound case in addition
+          to the normal case.
+      - id: VP-022
+        description: >
+          storage_ensure_dir signature changed from storage_ensure_dir(void)
+          to storage_ensure_dir(Storage* storage). Previously opened
+          RECORD_STORAGE internally while storage_save_config had already
+          opened the same record, resulting in a nested open/close pair on
+          the same record with no official Momentum documentation confirming
+          that pattern is safe. The caller now passes its already-open handle,
+          removing the ambiguity structurally.
+      - id: VP-023
+        description: >
+          storage_save_config in radio_worker's ModeInitialScan branch now
+          only fires when freq_list.count actually increases (a genuinely new
+          frequency). Previously fired on every valid detection including
+          repeated re-detections of an already-known frequency, which meant a
+          continuously-present signal could trigger an SD card write roughly
+          every sample cycle (~20-30ms).
+    removed:
+      - id: VP-024
+        description: >
+          radio_active field removed from VineApp. Written in three locations
+          (radio_worker entry, radio_worker exit, vine_app_main
+          initialization) but never read anywhere in the file. Dead state
+          with no functional effect; removing it also eliminated two
+          now-empty mutex acquire/release blocks that existed solely to set it.
+      - id: VP-025
+        description: >
+          Stale inline audit-marker comments ("FIX POINT A/B/C") removed from
+          six locations. These referenced an earlier internal audit pass and
+          added no information beyond what the surrounding code already
+          states; two were replaced with a one-line functional description
+          where the section header benefited from one.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.1.0"
+    release_date: "2026-08-30"
+    added:
+      - id: VP-001
+        description: >
+          Initial vine_politia.c: downlink scan 390.025-394.975 MHz in 25 kHz
+          steps, uplink derived as downlink - 10 MHz, dual mode
+          (ModeInitialScan / ModeActiveMonitor), button controls (UP/DOWN
+          sensitivity, RIGHT mode switch, LEFT reset, OK short mute, OK long
+          special message), RSSI-based detection with EMA smoothing and
+          vibro/LED notification on threshold crossing.
+      - id: VP-002
+        description: >
+          Persistence layer: storage_save_config / storage_load_config /
+          storage_delete_config against /ext/apps_data/vine_politia/uplink.cfg.
+          App loads existing config at startup and enters ModeActiveMonitor
+          directly if a non-empty list is found.
+    fixed:
+      - id: VP-003
+        description: >
+          application.fam trailing comma after fap_icon removed; FBT's
+          manifest parser treats the file as Python and a trailing comma
+          after the last keyword argument caused a parse failure.
+      - id: VP-004
+        description: >
+          furi_mutex_release calls changed from the two-parameter form
+          (lock, FuriWaitForever) to the single-parameter form required by
+          the current Momentum SDK.
+      - id: VP-005
+        description: >
+          input_callback signature changed from void to bool return type,
+          required by the current view_set_input_callback contract.
+      - id: VP-006
+        description: >
+          UI string formatting (frequency, RSSI, sensitivity) changed from
+          %f with (double) casts to integer-only arithmetic and %lu/%ld
+          format specifiers, avoiding software double-precision emulation
+          on the Cortex-M4F during UI draw.
+      - id: VP-007
+        description: >
+          furi_hal_subghz_is_tx_allowed() removed; deprecated in current SDK
+          and unnecessary for an RX-only application.
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - Investigate configurable RSSI sample window size (currently fixed at
+        SAMPLE_WINDOW_MS=16) if field testing shows detection latency needs
+        tuning per environment.
+      - Consider exposing MAX_FREQUENCIES as a runtime-adjustable value if
+        200 proves insufficient in dense-signal areas; currently a compile-time
+        constant sized for typical single-region uplink counts.

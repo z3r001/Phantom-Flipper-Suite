@@ -1,0 +1,202 @@
+# Builds law_enforcement_sniffer.fap with Momentum's fbt toolchain on GitHub, after the host checks.
+#
+# The repository root is the folder you received: it holds law_enforcement_sniffer/ (the ONLY folder that is copied into Momentum:
+# application.fam, icon.png, images/, assets/, law_enforcement_sniffer.c and the module folders core/ platform/ workers/ ui/ app/),
+# tests/, dist/ and the documents.
+#
+# Jobs
+#   checks    host tests of the pure logic (ASan + UBSan), architecture, source contracts, icons, documents
+#   build     Momentum at the reviewed commit, API symbol check, CC1101 constants and firmware facts, ./fbt fap_law_enforcement_sniffer,
+#             the stack budget on the ARM objects, the image size (at most 74,000 B, tests/verify_fap.py), artifact
+#   simulate  the whole app on the host under AddressSanitizer + UBSan and under ThreadSanitizer (tests/run_simulation.py)
+#   controls  the negative controls (tests/run_mutation_controls.py): deliberate defects that the checkers must catch
+#
+# Not verified from the authoring side: this workflow has never run on GitHub (the sandbox has no link to the account). The same
+# commands were run by hand in the sandbox (README.md, section 7).
+
+name: Build FAP
+
+on:
+  workflow_dispatch:
+    inputs:
+      momentum_ref:
+        description: "Momentum-Firmware branch, tag or full commit SHA (empty = the reviewed API 87.1 commit)"
+        required: false
+        default: ""
+  push:
+    paths:
+      - "law_enforcement_sniffer/**"
+      - "tests/**"
+      - "dist/**"
+      - "*.md"
+      - "CHANGELOG.yaml"
+      - ".github/workflows/build-fap.yml"
+  pull_request:
+    paths:
+      - "law_enforcement_sniffer/**"
+      - "tests/**"
+      - "dist/**"
+      - "*.md"
+      - "CHANGELOG.yaml"
+      - ".github/workflows/build-fap.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-fap-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Momentum commit the app was reviewed against (SDK API 87.1).
+  MOMENTUM_REVIEWED_REF: d3f89dfe2ef6b01839201598e9be1590cba80322
+  FBT_GIT_SUBMODULE_SHALLOW: "1"
+  HEATSHRINK_REF: v0.4.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Python packages (PyYAML for the CHANGELOG, Pillow for the pictures)
+        run: python3 -m pip install --quiet --break-system-packages pyyaml pillow
+
+      - name: Pure-logic host test (ASan + UBSan)
+        run: python3 -I tests/run_logic_tests.py
+
+      - name: Architecture, source contracts, icons
+        run: |
+          python3 -I tests/check_architecture.py
+          python3 -I tests/check_source_contracts.py
+          python3 -I tests/check_icons.py
+
+  build:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Next-Flip/Momentum-Firmware
+          ref: ${{ inputs.momentum_ref || env.MOMENTUM_REVIEWED_REF }}
+          path: momentum
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pyyaml pillow
+
+      - name: API symbols, CC1101 constants, firmware facts
+        working-directory: app
+        env:
+          MOMENTUM_DIR: ${{ github.workspace }}/momentum
+        run: |
+          python3 -I tests/check_api_symbols.py
+          python3 -I tests/check_cc1101_constants.py
+          python3 -I tests/check_firmware_facts.py
+
+      - name: Provide heatshrink for the icon converter
+        run: |
+          git clone --depth 1 --branch "$HEATSHRINK_REF" https://github.com/atomicobject/heatshrink.git "$RUNNER_TEMP/heatshrink"
+          make -C "$RUNNER_TEMP/heatshrink" heatshrink
+          mkdir -p "$HOME/.local/bin"
+          cp "$RUNNER_TEMP/heatshrink/heatshrink" "$HOME/.local/bin/heatshrink"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Drop the app folder into Momentum and build
+        working-directory: momentum
+        run: |
+          mkdir -p applications_user
+          cp -r ../app/law_enforcement_sniffer applications_user/
+          ./fbt fap_law_enforcement_sniffer 2>&1 | tee ../build.log
+
+      - name: Stack budget and image size (at most 74,000 B)
+        working-directory: app
+        env:
+          MOMENTUM_DIR: ${{ github.workspace }}/momentum
+        run: |
+          gcc_bin="$(find "$MOMENTUM_DIR/toolchain" -type f -name arm-none-eabi-gcc -path '*/bin/*' -print -quit)"
+          [ -n "$gcc_bin" ] || { echo "::error::fbt's arm-none-eabi-gcc was not found"; exit 1; }
+          export PATH="$(dirname "$gcc_bin"):$PATH"
+          fap="$(find "$MOMENTUM_DIR/build" -name law_enforcement_sniffer.fap -print -quit)"
+          [ -n "$fap" ] || { echo "::error::law_enforcement_sniffer.fap was not produced"; exit 1; }
+          python3 -I tests/check_stack_frames.py
+          python3 -I tests/verify_fap.py "$fap" --expect-version "$(sed -n 's/.*fap_version="\([^"]*\)".*/\1/p' law_enforcement_sniffer/application.fam)"
+          mkdir -p ../out && cp "$fap" ../out/ && sha256sum ../out/law_enforcement_sniffer.fap | tee ../out/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: law_enforcement_sniffer-fap
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the build log when the build fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  simulate:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Next-Flip/Momentum-Firmware
+          ref: ${{ inputs.momentum_ref || env.MOMENTUM_REVIEWED_REF }}
+          path: momentum
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: lib/u8g2
+      - run: python3 -m pip install --quiet --break-system-packages pillow
+      - name: Allow ThreadSanitizer on this kernel
+        run: sudo sysctl -w vm.mmap_rnd_bits=28 || true
+      - name: Whole-app simulation (ASan + UBSan, TSan, the probe compiled out)
+        env:
+          MOMENTUM_DIR: ${{ github.workspace }}/momentum
+        run: python3 -I tests/run_simulation.py all
+
+  controls:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Next-Flip/Momentum-Firmware
+          ref: ${{ inputs.momentum_ref || env.MOMENTUM_REVIEWED_REF }}
+          path: momentum
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            lib/u8g2
+            targets/f7
+      - run: python3 -m pip install --quiet --break-system-packages pillow
+      - name: Negative controls (every deliberate defect must be caught)
+        env:
+          MOMENTUM_DIR: ${{ github.workspace }}/momentum
+        run: python3 -I tests/run_mutation_controls.py

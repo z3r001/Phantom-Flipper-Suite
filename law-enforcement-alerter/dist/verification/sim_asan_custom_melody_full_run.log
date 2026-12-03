@@ -1,0 +1,266 @@
+== running asan simulation ==
+== fresh_start
+  . start-up calibration with discovery took ~16410 ms
+  . alert latency ok; holding the carrier 7.3 s: one transmission is one alert (2.1), no re-alert
+   -> ok
+== existing_list
+   -> ok
+== corrupt_cfg
+   -> ok
+== pmr_hybrid
+  . HYBRID: 21 uplink tunes, 21 PMR tunes, 41 alternations, pmr channels seen mask ffff
+  . PMR mode: 143 channel visits in 1200 ms (119 per second)
+  . PMR mode: 795 RSSI samples in 143 windows (5.5 per window)
+   -> ok
+== full_calibration
+  . full calibration + discovery took 16396 ms; 1617 samples; progress 0 -> 98, largest jump 5, longest still 395 ms
+  . sonar: 41 pulses, first gap 840 ms, last gap 196 ms, mean of the first third 582 ms, of the last third 259 ms
+  . noise rows: DL -102 / UL -102 / PMR -102
+   -> ok
+== back_keys
+   -> ok
+== settings
+  . row  0  Mode                   values= 3 idx= 1 text="TETRA"
+  . row  1  Auto Scan              values= 4 idx= 0 text="Off"
+  . row  2  Threshold              values= 2 idx= 0 text="Auto"
+  . row  3  Sensitivity            values=18 idx=14 text="+6 dB"
+  . row  4  Mute Alerts            values= 2 idx= 0 text="Off"
+  . row  5  Stealth Mode           values= 2 idx= 0 text="Off"
+  . row  6  Siren Volume           values= 4 idx= 2 text="Mid"
+  . row  7  Custom                 values= 2 idx= 0 text="Off"
+  . row  8  Custom File            values= 1 idx= 0 text="1/1"
+  . row  9  Quick Calibration      values= 1 idx= 0 text=""
+  . row 10  Full Calibration       values= 1 idx= 0 text=""
+  . row 11  CSV Log                values= 2 idx= 1 text="On"
+  . row 12  GPS                    values= 2 idx= 0 text="Off"
+  . row 13  Manual Level           values=31 idx=10 text="-80"
+  . row 14  Clear Uplink List      values= 1 idx= 0 text=""
+  . row 15  Language               values=14 idx= 0 text="English"
+  . row 16  Debug Trace            values= 2 idx= 0 text="Off"
+  . row 17  Safe Mode              values= 2 idx= 0 text="Off"
+  . row 18  Noise DL               values= 1 idx= 0 text="-102"
+  . row 19  Noise UL               values= 1 idx= 0 text="-102"
+  . row 20  Noise PMR              values= 1 idx= 0 text="-102"
+  . row 21  Antenna                values= 1 idx= 0 text="Internal"
+  . row 22  Reset Settings         values= 1 idx= 0 text=""
+  . row 23  By Ciocanul lui Calin  values= 1 idx= 0 text=""
+   -> ok
+== quit_in_calibration
+   -> ok
+== storage_failures
+   -> ok
+== neighbour_smear
+  . with a 58 kHz view the single carrier produced:
+# Law Enforcement Sniffer uplink list: one frequency in Hz per line
+VPL3
+380987500
+381012500
+381037500
+
+   -> ok
+== tick_wrap_alert
+   -> ok
+== power_cut_recovery
+   -> ok
+== stale_tmp_ignored
+   -> ok
+== both_unusable
+   -> ok
+== rename_cut_restart
+   -> ok
+== siren_extreme
+  . recorded lights: display_backlight_on,vibro_on,red_255,delay_250,delay_100,delay_50,red_0,blue_255,delay_250,delay_100,delay_50,blue_0,red_255,delay_250,delay_100,delay_50,vibro_off,red_0
+  . second siren 58483 ms (app time) after the first; the pause rule asks for >= 31300
+   -> ok
+== siren_threshold
+   -> ok
+== siren_mute_stealth
+   -> ok
+== siren_mute_mid
+   -> ok
+== siren_quit_mid
+   -> ok
+== siren_busy
+   -> ok
+== siren_volume
+   -> ok
+== sonar_startup
+  . sonar: 6 pulses, first gap 623 ms, last gap 284 ms, mean of the first third 623 ms, of the last third 284 ms
+   -> ok
+== sonar_policy
+   -> ok
+== about_accordion
+  . about (en): Version: 2.0.0.202609302359 Build: Wednesday, 30 September 2026, at 23:59, week 40 App file: 12.1 KB Heap: 97.7 KB free of 175.8 KB Lowest free heap: 87.9 KB Firmware: mntm-012, API 87.1 Radio: internal CC1101 Calin Catalin Alexandru E-mail: c4talin@gmail.com Web: tulceni.ro DESPRE MINE Arhitect de sisteme, programator autodidact si specialist in retelistica, securitate IT si spectrul RF. 20+ ani de experienta pe cod curat (C, C++, Python, PHP, JS) si solutii autonome. Ma intereseaza exclusiv arhitectura din fundal si mecanismele ascunse, nu interfetele grafice. STATUS Single. Caut o prietena (sau prietene) pentru o relatie relaxata de prietenie cu beneficii. "Toate razboaiele se bazeaza pe inselaciune." Sun Tzu, Arta razboiului, cap. I (adaptare) 
+  . about (ro): Versiune: 2.0.0.202609302359 Build: miercuri, 30 septembrie 2026, ora 23:59, saptamana 40 Fisierul aplicatiei: 12,1 KB Memorie: 97,7 KB libera din 175,8 KB Minimul de memorie libera: 87,9 KB Firmware: mntm-012, API 87.1 Radio: CC1101 intern Calin Catalin Alexandru E-mail: c4talin@gmail.com Web: tulceni.ro DESPRE MINE Arhitect de sisteme, programator autodidact si specialist in retelistica, securitate IT si spectrul RF. 20+ ani de experienta pe cod curat (C, C++, Python, PHP, JS) si solutii autonome. Ma intereseaza exclusiv arhitectura din fundal si mecanismele ascunse, nu interfetele grafice. STATUS Single. Caut o prietena (sau prietene) pentru o relatie relaxata de prietenie cu beneficii. "Toate razboaiele se bazeaza pe inselaciune." Sun Tzu, Arta razboiului, cap. I (adaptare) 
+   -> ok
+== melody_example_fallback
+   -> ok
+== melody_custom
+   -> ok
+== melody_missing
+   -> ok
+== csvlog_session
+   -> ok
+== csvlog_toggle
+   -> ok
+== csvlog_names
+   -> ok
+== csvlog_no_clock
+   -> ok
+== csvlog_card_failures
+   -> ok
+== csvlog_session_ro
+   -> ok
+== ext_pa4
+   -> ok
+== ext_pc3
+   -> ok
+== ext_version_04
+   -> ok
+== ext_absent
+   -> ok
+== ext_wrong_version
+   -> ok
+== ext_corrupt_register
+   -> ok
+== ext_foreign_config
+   -> ok
+== ext_sres_ignored
+   -> ok
+== ext_stuck_bus
+  . start with a stuck bus: radar after 2416 ms
+   -> ok
+== ext_no_gdo0
+   -> ok
+== ext_dies_mid_run
+   -> ok
+== ext_dies_mid_window
+   -> ok
+== ext_bus_stuck_mid_run
+   -> ok
+== ext_bus_flapping
+   -> ok
+== ext_restart
+   -> ok
+== diag_clean_run
+   -> ok
+== diag_crash_radio_probe
+   -> ok
+== diag_retired_motion_bit
+   -> ok
+== diag_crash_siren
+   -> ok
+== diag_crash_log
+   -> ok
+== diag_crash_boot_exit
+   -> ok
+== diag_garbage
+   -> ok
+== diag_saturation
+   -> ok
+== diag_live_log
+   -> ok
+== diag_live_siren
+   -> ok
+== trace_debug_row
+   -> ok
+== trace_clean_run
+   -> ok
+== trace_internal_chip
+   -> ok
+== trace_crash_run
+   -> ok
+== trace_unwritable
+   -> ok
+== trace_rename_fails
+   -> ok
+== ext_needs_5v
+   -> ok
+== ext_power_already_on
+   -> ok
+== ext_lost_fails_over
+  . failover 5069 ms after the module stopped answering
+   -> ok
+== safe_mode_reset
+   -> ok
+== lang_first_start_en
+   -> ok
+== lang_switch_persist
+   -> ok
+== lang_settings_fit
+   -> ok
+== lang_radar_ro
+   -> ok
+== ext_lost_fails_over_ro
+  . failover 5069 ms after the module stopped answering
+   -> ok
+== ext_pll_retry
+   -> ok
+== ext_pll_no_lock
+   -> ok
+== ext_pll_lost_mid_activity
+   -> ok
+== vco_bands_internal
+   -> ok
+== vco_fallback_internal
+   -> ok
+== vco_internal_blind
+   -> ok
+== vco_bands_external
+   -> ok
+== prefs_damaged
+   -> ok
+== prefs_save_fails
+   -> ok
+== settings_view
+   -> ok
+== radar_telemetry
+   -> ok
+== carrier_watchdog
+   -> ok
+== ptt_one_alert
+   -> ok
+== pmr_splatter_centre
+   -> ok
+== settings_persist
+   -> ok
+== auto_scan
+   -> ok
+== reset_settings
+   -> ok
+== legacy_migration
+   -> ok
+== gps
+   -> ok
+== gps_busy
+   -> ok
+== gps_shares_5v
+   -> ok
+== gps_locked
+   -> ok
+== gps_silent_off
+   -> ok
+== gps_safe_mode
+   -> ok
+== settings_head
+   -> ok
+== heap_all_on
+  . everything off: 13416 bytes at rest (2 blocks of the app, 2 views), the most so far 15104
+  . everything on: the most 17848 bytes (budget 40960), 17824 now (4 blocks of the app, 2 views)
+  . everything off again: 13416 bytes at rest (2 blocks, 2 views), the start with everything off had 13416
+   -> ok
+== heap_low
+   -> ok
+== lang_packs
+  FAIL line 18: wait_log("Language pack de: 59 texts, 0 unknown keys, 0 repeated, 0 invalid", 2000) -- the German pack is read
+  . the heap at rest: English 13416 B, German 15192 B (the pack)
+  FAIL line 35: sim_log_contains("Language pack de: 59 texts") -- the pack at the start
+   -> FAILED
+== easter_eggs
+   -> ok
+== lang_radar_packs
+   -> ok
+104 scenarios, 33032 checks, 2 failures
+== asan: exit code 1 ==
+RC=1
+SIM_END

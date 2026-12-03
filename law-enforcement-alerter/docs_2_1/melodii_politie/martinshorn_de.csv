@@ -1,0 +1,10 @@
+# Two-tone a fourth apart (German 'tatue-tata' style)
+# Law Enforcement Sniffer - custom melody (copy into /ext/apps_data/law_enforcement_sniffer/sounds/)
+# repeat_count=2
+freq_hz,freq_end_hz,duration_ms,volume_pct
+466,466,640,90
+622,622,640,95
+466,466,640,90
+622,622,640,95
+466,466,640,90
+622,622,640,95

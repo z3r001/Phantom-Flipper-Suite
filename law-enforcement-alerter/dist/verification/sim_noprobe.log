@@ -1,0 +1,10 @@
+TREE e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02
+CMD /usr/local/bin/python3 -I tests/run_simulation.py noprobe
+START 2026-12-02 14:05:31
+== running noprobe simulation ==
+== probes_off
+   -> ok
+1 scenarios, 88 checks, 0 failures
+== noprobe: exit code 0 ==
+EXIT 0
+ELAPSED 16

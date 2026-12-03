@@ -1,0 +1,12 @@
+# Original motif 'Alerta': minor arpeggio and a siren tail
+# Law Enforcement Sniffer - custom melody (copy into /ext/apps_data/law_enforcement_sniffer/sounds/)
+# repeat_count=2
+# pause_between_cycles_ms=200
+freq_hz,freq_end_hz,duration_ms,volume_pct
+880,880,140,95
+698,698,140,90
+587,587,140,90
+440,440,280,95
+0,0,80,0
+440,1320,500,100
+1320,440,500,95

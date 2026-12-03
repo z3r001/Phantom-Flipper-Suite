@@ -1,0 +1,61 @@
+COMENZI TERMUX - URCAREA PROIECTULUI PE GITHUB (z3r001/Phantom-Flipper-Suite)
+=============================================================================
+Inainte: pune Phantom-Flipper-Suite_GitHub.zip in folderul Download al telefonului.
+Copiaza fiecare bloc in Termux, pe rand. "set -e" opreste blocul la prima eroare.
+
+--- PASUL 1. Uneltele si autentificarea (o singura data) ---------------------
+pkg update -y
+pkg install -y git gh unzip rsync
+termux-setup-storage
+gh auth status || gh auth login
+gh auth setup-git
+git config --global user.name "z3r001"
+git config --global user.email "46541771+z3r001@users.noreply.github.com"
+
+--- PASUL 2. Clonarea, dezarhivarea, commit, push ----------------------------
+set -e
+mkdir -p ~/lesniffer && cd ~/lesniffer
+rm -rf Phantom-Flipper-Suite zipdir
+gh repo clone z3r001/Phantom-Flipper-Suite
+unzip -q ~/storage/downloads/Phantom-Flipper-Suite_GitHub.zip -d zipdir
+rsync -a zipdir/Phantom-Flipper-Suite/ Phantom-Flipper-Suite/
+cd Phantom-Flipper-Suite
+git add -A
+git status --short | head -20
+git commit -m "LE Sniffer: custom melodies with audition, SEO README, GitHub Pages site, Black Flipper video"
+git push origin main
+
+--- PASUL 3. Descrierea, site-ul si etichetele (topics) ----------------------
+gh repo edit z3r001/Phantom-Flipper-Suite \
+  --description "LE Sniffer: TETRA & PMR446 detector app for Flipper Zero (Momentum firmware). RSSI only, alerts, custom siren melodies." \
+  --homepage "https://z3r001.github.io/Phantom-Flipper-Suite/" \
+  --add-topic flipper-zero --add-topic flipperzero --add-topic flipper-zero-app --add-topic flipper-zero-fap \
+  --add-topic momentum-firmware --add-topic sub-ghz --add-topic cc1101 --add-topic tetra --add-topic pmr446 \
+  --add-topic rf-detector --add-topic police-radio-detector --add-topic rssi --add-topic radio-monitoring \
+  --add-topic embedded-c --add-topic romania
+
+--- PASUL 4. Pornirea site-ului GitHub Pages (folderul docs/) ----------------
+gh api -X POST repos/z3r001/Phantom-Flipper-Suite/pages -f "source[branch]=main" -f "source[path]=/docs" \
+  || gh api -X PUT repos/z3r001/Phantom-Flipper-Suite/pages -f "source[branch]=main" -f "source[path]=/docs"
+# Verificare (dupa 1-3 minute): trebuie sa scrie "built"
+gh api repos/z3r001/Phantom-Flipper-Suite/pages --jq .status
+# Site-ul, cu playerul video: https://z3r001.github.io/Phantom-Flipper-Suite/#video
+
+--- PASUL 5 (optional, din browser). Player video DIRECT in README -----------
+GitHub nu reda un <video> care trimite la un fisier din repository; un player in README apare doar pentru un video incarcat
+prin editorul web al GitHub (se creeaza un link github.com/user-attachments/...). Dupa pasul 2:
+  1. Deschide https://github.com/z3r001/Phantom-Flipper-Suite/edit/main/README.md (din browser, logat).
+  2. Pune cursorul pe linia goala de sub "## Video: Black Flipper presentation".
+  3. Trage fisierul prezentare_Black_flipper.mp4 in editor (sau "Paste, drop, or click to add files").
+     GitHub incarca video-ul si scrie singur un link https://github.com/user-attachments/assets/...
+  4. "Commit changes...". In README apare playerul cu Play, direct pe pagina repository-ului.
+Pana atunci, README arata imaginea cu butonul Play care deschide playerul de pe site (pasul 4).
+
+--- PASUL 6 (o data, dupa ce site-ul e "built"). Google --------------------
+Google Search Console -> Add property -> URL prefix: https://z3r001.github.io/Phantom-Flipper-Suite/
+Verificare prin fisier HTML: pune fisierul primit de la Google in docs/, apoi:
+  cd ~/lesniffer/Phantom-Flipper-Suite && cp ~/storage/downloads/google*.html docs/ && git add docs && git commit -m "Search Console verification" && git push
+Apoi Sitemaps -> https://z3r001.github.io/Phantom-Flipper-Suite/sitemap.xml -> Submit.
+
+SECURITATE: revoca token-ul ghp_... trimis in conversatie (GitHub -> Settings -> Developer settings -> Personal access tokens).
+Comenzile de mai sus folosesc autentificarea "gh auth login", nu un token scris in clar.

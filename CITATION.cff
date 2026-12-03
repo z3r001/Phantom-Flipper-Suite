@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: "Phantom Flipper Suite: LE Sniffer (Law Enforcement Sniffer), a TETRA and PMR446 detector for Flipper Zero"
+message: "If you use or refer to this software, please cite it as below."
+type: software
+authors:
+  - given-names: "Călin Cătălin"
+    family-names: "Alexandru"
+    alias: "z3r001"
+repository-code: "https://github.com/z3r001/Phantom-Flipper-Suite"
+url: "https://z3r001.github.io/Phantom-Flipper-Suite/"
+abstract: >-
+  Receive-only Flipper Zero application for Momentum firmware (API 87.1) that detects TETRA (380-395 MHz) and PMR446 radio
+  activity by RSSI, with alerts, a CSV session log, optional GPS and custom siren melodies. It never decodes or transmits.
+keywords:
+  - Flipper Zero
+  - Momentum firmware
+  - TETRA
+  - PMR446
+  - CC1101
+  - Sub-GHz
+  - RSSI
+  - radio detector
+version: "2.0.0"
+date-released: "2026-11-25"
+license-url: "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE"

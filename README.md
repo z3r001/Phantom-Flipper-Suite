@@ -1,2 +1,89 @@
-# Phantom-Flipper-Suite
-Phantom Flipper Suite - Law Enforcement Alerter PRO (TETRA 380-385 MHz &amp; PMR446) and stealth Sub-GHz RF tools for Flipper Zero (Momentum)
+# Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
+
+**Phantom Flipper Suite** is a set of receive-only Sub-GHz tools for the **Flipper Zero** on **Momentum firmware**. Its main app,
+**LE Sniffer (Law Enforcement Sniffer)**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
+and a siren. It never decodes, records audio or transmits.
+
+## Video: Black Flipper presentation
+
+[![Black Flipper presentation, 10 s video: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/#video)
+
+*Black Flipper: „Spectrul radio are un nou arhitect.”* Click the picture to play the video on the
+[project website](https://z3r001.github.io/Phantom-Flipper-Suite/#video), or open the file itself:
+[`docs/media/prezentare-black-flipper.mp4`](docs/media/prezentare-black-flipper.mp4) (10 s, 1280×720, 2.6 MB).
+
+| App | What it does | Firmware | Folder |
+|---|---|---|---|
+| **LE Sniffer** (Vine Poliția PRO) | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-alerter/`](law-enforcement-alerter/) |
+
+Website: [z3r001.github.io/Phantom-Flipper-Suite](https://z3r001.github.io/Phantom-Flipper-Suite/)
+
+## What is LE Sniffer for Flipper Zero?
+
+LE Sniffer is a Flipper Zero app (`.fap`) that measures radio **presence**, not content. It sweeps the TETRA downlink band
+(390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby transmitter keys up.
+It runs on the internal CC1101 or on an external CC1101 module.
+
+- **Bands:** TETRA uplink 380–385 MHz, TETRA downlink 390–395 MHz, PMR446 (446.00625–446.19375 MHz, 16 channels).
+- **Detection:** one press of a handset's PTT gives one alert, centred on the strongest channel; a continuous carrier is muted after 12 s.
+- **Alerts:** vibration, LED, an on-screen banner and, for a very strong TETRA signal, a siren (built-in or your own `.csv` melody).
+- **Extras:** session log as CSV on the SD card, optional GPS position, 14 interface languages, automatic recalibration every 30 / 60 / 90 min.
+- **Footprint:** a 63,715-byte program image (limit 74,000 B), no thread of its own for sound.
+
+## Is it a police scanner?
+
+No. A scanner demodulates and plays audio; LE Sniffer only reads the received signal strength (RSSI) of each channel and tells you
+that something nearby is transmitting. TETRA traffic is encrypted and digital; this app does not try to decode it. It is closer to a
+**police radio detector** than to a scanner.
+
+## Which Flipper Zero firmware does it need?
+
+**Momentum firmware**, API 87.1 (built and checked against Momentum commit `d3f89dfe`). The `.fap` imports 169 firmware functions,
+all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unleashed, RogueMaster) are not tested.
+
+## How do I install it?
+
+1. Download `law-enforcement-alerter/dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`.
+2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC).
+3. Start **Apps → Sub-GHz → LE Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 16 s plus the discovery).
+
+Build from source: [`law-enforcement-alerter/README.md`](law-enforcement-alerter/README.md#2-build-install-configure).
+
+## Can I use my own siren sound?
+
+Yes. Put `.csv` melodies (frequency, end frequency, duration, volume per step) in `/ext/apps_data/law_enforcement_sniffer/sounds/`.
+In **Settings → Custom File**, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it.
+Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", original jingles) are in
+[`law-enforcement-alerter/docs_2_1/melodii_politie/`](law-enforcement-alerter/docs_2_1/melodii_politie/).
+
+## How was it tested?
+
+On a host, not on a radio bench. The verification suite of the project runs 1,868,070 logic checks under AddressSanitizer and
+UndefinedBehaviorSanitizer, 104 simulator scenarios of the whole app against modelled firmware services, 307 source contracts, a
+stack-frame check of 394 functions and a structural check of the `.fap`. What still needs real hardware is listed in
+[`KNOWN_ISSUES.md`](law-enforcement-alerter/KNOWN_ISSUES.md) and
+[`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-alerter/dist/verification/CUSTOM_MELODY_VERIFICATION.txt).
+
+## Is it legal?
+
+It only receives and never decodes or transmits. Rules on monitoring radio services differ by country; check your local law
+before you use it.
+
+## Pe scurt, în română
+
+**LE Sniffer (Vine Poliția PRO)** este o aplicație pentru **Flipper Zero** cu firmware **Momentum** care detectează activitatea
+radio **TETRA** (380–395 MHz) și **PMR446** după puterea semnalului (RSSI) și te avertizează prin vibrație, LED și sirenă. Nu
+decodează și nu emite. Interfață în 14 limbi, inclusiv română; sirena poate cânta melodii proprii din fișiere `.csv`.
+Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement-alerter/docs_2_1/Documentatie_Setari_Aplicatie.md).
+
+## Project documents
+
+| Document | Contents |
+|---|---|
+| [README](law-enforcement-alerter/README.md) | architecture, build, configuration, specification, verification status |
+| [CHANGELOG](law-enforcement-alerter/CHANGELOG.md) | every change with its id |
+| [KNOWLEDGE_BASE](law-enforcement-alerter/KNOWLEDGE_BASE.md) | debugging Q&A: problem, symptoms, root cause, code, verification |
+| [KNOWN_ISSUES](law-enforcement-alerter/KNOWN_ISSUES.md) | honest limits (RF below 387 MHz, RSSI timing, what needs hardware) |
+
+Author: **Călin Cătălin Alexandru** (Ciocanul lui Călin, [tulceni.ro](https://tulceni.ro)), Tulcea, Romania.
+License: [Vine Poliția PRO Non-Commercial Copyleft License 1.0](LICENSE). To cite this project, see [`CITATION.cff`](CITATION.cff).

@@ -1,0 +1,16 @@
+PASS: law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap is a 32-bit little-endian ARM ELF
+PASS: the .fapmeta section is present
+sections .text=49612 .rodata=14103 .data=0 bytes, image=63715
+PASS: the image the loader copies into RAM is 63715 B, at most 74000 B (the heap the app needs is what is left)
+PASS: the manifest names the app "LE Sniffer" (application.fam)
+PASS: the version string 2.0.0 is in the file
+PASS: the session log's extension and its folder are in the file (2.0)
+PASS: no name of the removed Markdown report is in the file
+PASS: the breadcrumb file name is in the file
+PASS: the names of the three trace files (trace.txt, last_trace.txt, crash_trace.txt) are in the file
+PASS: the functions of the session log, the diagnostics and the run trace are in the file 
+PASS: no function of the removed Markdown report is in the file 
+PASS: api_symbols.csv of the firmware was read (set MOMENTUM_DIR)
+PASS: every undefined symbol is exported by the firmware (169 imports) 
+imports=169
+PASS: structural check of the .fap

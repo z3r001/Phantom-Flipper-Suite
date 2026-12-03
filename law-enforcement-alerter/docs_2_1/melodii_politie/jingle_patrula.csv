@@ -1,0 +1,20 @@
+# Original jingle 'Patrula' (written for this app)
+# Law Enforcement Sniffer - custom melody (copy into /ext/apps_data/law_enforcement_sniffer/sounds/)
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,120,90
+0,0,30,0
+784,784,120,90
+0,0,30,0
+1047,1047,300,100
+0,0,80,0
+880,880,150,85
+784,784,150,85
+659,659,150,85
+784,784,400,95
+0,0,150,0
+659,659,120,85
+587,587,120,85
+523,523,120,85
+587,587,120,85
+659,784,200,95
+1047,1047,500,100

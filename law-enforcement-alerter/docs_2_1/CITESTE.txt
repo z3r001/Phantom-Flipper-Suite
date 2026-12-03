@@ -1,0 +1,19 @@
+LAW ENFORCEMENT SNIFFER (LE Sniffer) - arhiva completa
+=======================================================
+Continut:
+  law_enforcement_sniffer/   sursele aplicatiei (C, Momentum API 87.1) + assets (limbi, imagini)
+  dist/*.fap                 aplicatia compilata (release si debug), BUILD_INFO.txt, SHA256SUMS, SOURCES.sha256
+  dist/verification/         jurnalele tuturor verificarilor rulate
+  tests/                     teste unitare, simulatorul si controalele de mutatie
+  tools/                     generatorul de pictograme, scripturi de build
+  Documentatie_Setari_Aplicatie.md   documentatia setarilor (24 de randuri, rand cu rand; Custom = melodia din .csv)
+  custom_melody.csv          exemplul de melodie (acelasi pe care aplicatia il scrie in sounds/)
+  melodii_politie/           14 melodii .csv gata de copiat in /ext/apps_data/law_enforcement_sniffer/sounds/ (sirene din
+                             mai multe tari, Morse POLITIE, jingle-uri originale, melodia autorului sound_of_da_police.csv);
+                             toate verificate cu parserul real al aplicatiei (tests/check_melody_files.py)
+  NOTE_2_1.md                ce s-a schimbat: o transmisie = o alerta, centrare, Scan auto, setari persistente, banda Custom si sunetul WAV scoase
+  README.md, CHANGELOG.*, KNOWN_ISSUES.md, KNOWLEDGE_BASE.md   documentele proiectului
+
+Instalare: copiaza fisierul .fap din dist/ in /ext/apps/ pe cardul Flipper-ului.
+Verificarile se ruleaza cu: python3 tests/run_release_checks.py (vezi README.md).
+IMPORTANT: deduplicarea, centrarea, Scan auto si melodia Custom au fost verificate doar in simulator, NU pe un Flipper real.
