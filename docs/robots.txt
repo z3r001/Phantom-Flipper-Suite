@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://z3r001.github.io/Phantom-Flipper-Suite/sitemap.xml

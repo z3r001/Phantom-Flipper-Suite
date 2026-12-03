@@ -1,0 +1,140 @@
+#include "ui/vp_view_radar.h"
+
+#include <furi.h>
+#include <gui/gui.h>
+
+#include "core/vp_config.h"
+#include "core/vp_detect.h"
+#include "core/vp_keys.h"
+#include "core/vp_telemetry.h"
+#include "core/vp_util.h"
+#include "platform/vp_alert.h"
+#include "platform/vp_input.h"
+#include "platform/vp_state.h"
+#include "ui/vp_radar_draw.h"
+#include "ui/vp_view_settings.h"
+
+// ============================================================================
+// UI: RADAR VIEW (1.2: the view keeps a copy of the state)
+//   The main thread copies the shared state into the view's model (vp_radar_tick, every UI_TICK_MS, and right after a key)
+//   and the GUI thread draws that copy (ui/vp_radar_draw.c). The model is ViewModelTypeLocking: the firmware's view_draw()
+//   holds its lock around the draw callback and the copy is written under the same lock, so the draw callback itself calls
+//   no lock and reads no shared field. The main thread never holds the model lock and state_lock together: the copy is
+//   taken first (state_lock, freq_list_lock, one after the other), the model is written after.
+// ============================================================================
+
+// GUI thread, the model locked by the view.
+static void radar_draw_callback(Canvas* canvas, void* model) {
+    vp_radar_draw(canvas, model);
+}
+
+// Main thread: a fresh copy of the state into the model, then a redraw.
+static void radar_refresh(VineApp* app) {
+    RadarModel fresh;
+    vp_state_take_snapshot(app, &fresh.snap);
+    fresh.last_hot = vp_telemetry_hot(&fresh.snap.telemetry, furi_get_tick(), furi_ms_to_ticks(LAST_HIT_HOT_MS));
+
+    RadarModel* model = view_get_model(app->radar_view);
+    *model = fresh;
+    view_commit_model(app->radar_view, true);
+}
+
+// Main thread, every UI_TICK_MS (called by the dispatcher tick callback in app/vp_app.c): expire the alert banner, then copy the
+// state for the next frame. Expiring here (instead of comparing deadlines while drawing) keeps the tick arithmetic safe across
+// the 32-bit tick wraparound.
+void vp_radar_tick(VineApp* app) {
+    const uint32_t now = furi_get_tick();
+
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    if(app->alert_active &&
+       vp_ticks_elapsed(now, app->alert_start_tick, furi_ms_to_ticks(ALERT_BANNER_MS))) {
+        app->alert_active = false;
+    }
+    furi_mutex_release(app->state_lock);
+
+    radar_refresh(app);
+}
+
+// ============================================================================
+// UI: RADAR INPUT
+// ============================================================================
+
+// Runs in the main thread (ViewDispatcher event loop). What a key does is decided by the pure table in
+// core/vp_keys.c (vp_radar_key); this function only applies the action under state_lock.
+//   Short = released before the long-press threshold, Long = held. They never both fire,
+//   and the Repeat events that follow a Long press do nothing.
+// The return value is the table's "consumed" flag: an unconsumed Back short leaves the app (the dispatcher
+// reads it as navigation); Back long is consumed because it queues a full recalibration.
+static bool radar_input_callback(InputEvent* event, void* context) {
+    VineApp* app = context;
+    VpKey key;
+    VpPress press;
+    if(!vp_input_decode(event, &key, &press)) return false;
+
+    bool open_settings = false;
+    bool toggle_stealth = false;
+
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    const bool busy = app->calibrating || (app->calibrate_request != CalibrateNone);
+    const RadarKeyResult result = vp_radar_key(key, press, busy);
+
+    switch(result.action) {
+    case RadarActionLevelUp:
+    case RadarActionLevelDown: {
+        const int32_t direction = (result.action == RadarActionLevelUp) ? 1 : -1;
+        if(app->threshold_mode == ThresholdAuto) {
+            app->sensitivity = vp_sensitivity_step(app->sensitivity, direction);
+        } else {
+            app->manual_threshold_dbm = vp_manual_threshold_step(app->manual_threshold_dbm, direction);
+        }
+        break;
+    }
+    case RadarActionModePrev:
+        vp_state_choose_mode_locked(app, vp_mode_prev(app->mode));
+        break;
+    case RadarActionModeNext:
+        vp_state_choose_mode_locked(app, vp_mode_next(app->mode));
+        break;
+    case RadarActionMuteToggle:
+        app->muted = !app->muted;
+        break;
+    case RadarActionOpenSettings:
+        open_settings = true;
+        break;
+    case RadarActionCalibrateFull:
+        app->calibrate_request = CalibrateFull;
+        break;
+    case RadarActionStealthToggle:
+        toggle_stealth = true;
+        break;
+    default:
+        break;
+    }
+    furi_mutex_release(app->state_lock);
+
+    if(toggle_stealth) {
+        vp_alert_apply_stealth(app, StealthToggle);
+    }
+    if(open_settings) {
+        vp_settings_open(app);
+    } else if(result.action != RadarActionNone) {
+        radar_refresh(app); // the change is on the screen at once, not at the next tick
+    }
+    return result.consumed;
+}
+
+View* vp_radar_alloc(VineApp* app) {
+    // The draw callback of a View receives the view MODEL (not the context): the model is the copy of the state it draws.
+    View* view = view_alloc();
+    view_allocate_model(view, ViewModelTypeLocking, sizeof(RadarModel));
+    view_set_context(view, app);
+    view_set_draw_callback(view, radar_draw_callback);
+    view_set_input_callback(view, radar_input_callback);
+    app->radar_view = view;
+    radar_refresh(app); // the first frame already has a copy (the state is complete before the views are built)
+    return view;
+}
+
+void vp_radar_free(View* view) {
+    view_free(view);
+}

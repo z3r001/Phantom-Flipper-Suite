@@ -1,0 +1,21 @@
+# Hi-lo with yelp bursts (European patrol style)
+# Law Enforcement Sniffer - custom melody (copy into /ext/apps_data/law_enforcement_sniffer/sounds/)
+freq_hz,freq_end_hz,duration_ms,volume_pct
+950,950,400,95
+650,650,400,90
+950,950,400,95
+650,650,400,90
+700,1700,120,100
+1700,700,120,100
+700,1700,120,100
+1700,700,120,100
+700,1700,120,100
+1700,700,120,100
+700,1700,120,100
+1700,700,120,100
+700,1700,120,100
+1700,700,120,100
+700,1700,120,100
+1700,700,120,100
+950,950,400,95
+650,650,400,90

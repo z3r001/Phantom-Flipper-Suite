@@ -1,0 +1,137 @@
+TREE e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02
+CMD /usr/local/bin/python3 -I tests/run_kb_checks.py
+START 2026-12-02 17:48:49
+Q88.1  skipped (manual)  2.1: one press of the PTT is one alert, centred on the real channel (the transmission tracker)
+Q89.1  ok      2.1: the Custom band and the Custom (WAV) siren sound were removed, and old files still load
+Q90.1  ok      2.1: every setting is kept, and Auto Scan repeats the full calibration by itself
+Q85.1  ok      2.0 (request B): what was removed (the accelerometer, the splash, the buzzer thread) and why old files still work
+Q87.1  ok      2.0 (request B): the narrow-band register set, and the three points of the request that the documents contradict
+Q76.1  ok      2.0: which VCO core the CC1101 must use at 380–385, 390–395 and 446 MHz, and how the app sets it
+Q77.1  ok      2.0: the built-in texts as one block with 16-bit offsets (the image limit)
+Q78.1  ok      2.0: the disclaimer is the head of the settings list (navigation in pixels)
+Q1.1   ok      `fbt` prints "Invalid appid" warnings, then "Missing application manifest for 'law_enforcement_sniffer'"
+Q2.1   ok      The icon: why `icon.png` and not `icon.xbm`
+Q3.1   ok      The app starts but the screen stays empty
+Q4.1   ok      Keys do nothing and Back cannot leave the app
+Q5.1   ok      Short and long presses, and why UP/DOWN do not auto-repeat
+Q6.1   ok      `-Werror=sign-compare` on `storage_file_read` / `storage_file_write`
+Q7.1   ok      Frequencies shown as 390.012 instead of 390.0125, and the PMR grid
+Q8.1   ok      Why timed overlays are armed with a start tick and expired in the tick callback
+Q9.1   ok      What `uplink.cfg` contains, why it is plain text, and when it is written
+Q10.1  skipped (manual)  Settings list: callbacks, read-only rows and Back
+Q10.2  ok      Settings list: callbacks, read-only rows and Back
+Q32.1  ok      Why the 2,305-line `law_enforcement_sniffer.c` became a layered set of modules, and the rule that keeps them apart
+Q33.1  skipped (manual)  The splash screen: a picture for at most 3 seconds that never delays the radio and never traps the user
+Q33.2  ok      The splash screen: a picture for at most 3 seconds that never delays the radio and never traps the user
+Q35.1  ok      When may the siren sound? One signal threshold, one value to compare, three exclusions
+Q37.1  ok      The siren's lights and vibration: why the delays add up to 1200 ms and why only exported delays are used
+Q41.1  skipped (manual)  Short packet-data bursts in the 384.000-385.000 MHz uplinks: why the voice logic never sees them, and the DATA profile that does
+Q41.2  ok      Short packet-data bursts in the 384.000-385.000 MHz uplinks: why the voice logic never sees them, and the DATA profile that does
+Q42.1  skipped (manual)  Shake to mute, rebuilt in 0.9.0: four strokes, any orientation, one report per gesture
+Q42.2  ok      Shake to mute, rebuilt in 0.9.0: four strokes, any orientation, one report per gesture
+Q43.1  skipped (manual)  The scan report: a Markdown file, one row per channel, never a half-written file, never an invented fact
+Q43.2  ok      The scan report: a Markdown file, one row per channel, never a half-written file, never an invented fact
+Q44.1  skipped (manual)  Romanian text on a font that has no Romanian letters: real spelling in the data, folded copy on the screen, wrap by pixels
+Q44.2  ok      Romanian text on a font that has no Romanian letters: real spelling in the data, folded copy on the screen, wrap by pixels
+Q49.1  ok      CC1101 over SPI: the six places where a plausible register access is wrong
+Q51.1  skipped (manual)  A Markdown table breaks silently: the escaper, and three checks that do not trust each other
+Q51.2  ok      A Markdown table breaks silently: the escaper, and three checks that do not trust each other
+Q62.1  skipped (manual)  1.0: three modes in the order HYBRID, MONITOR_UL ("Tetra"), PMR, no wrap, HYBRID at every start
+Q62.2  ok      1.0: three modes in the order HYBRID, MONITOR_UL ("Tetra"), PMR, no wrap, HYBRID at every start
+Q70.1  skipped (manual)  1.1: two languages on a font without Romanian letters: one table, two columns, every text measured where it is drawn
+Q70.2  ok      1.1: two languages on a font without Romanian letters: one table, two columns, every text measured where it is drawn
+Q72.1  skipped (manual)  1.1: the report in the language of the screens: real spelling in the file, one layout for both, four reports read back by a checker that shares nothing with it
+Q72.2  ok      1.1: the report in the language of the screens: real spelling in the file, one layout for both, four reports read back by a checker that shares nothing with it
+Q84.1  skipped (manual)  2.0 (request B): the siren without a thread: a timer of the firmware's timer service, reaped by the main tick
+Q84.2  ok      2.0 (request B): the siren without a thread: a timer of the firmware's timer service, reaped by the main tick
+Q79.1  ok      2.0: a channel the PLL did not lock on is never measured (both chips, the fallback core)
+Q80.1  ok      2.0: the GPS gives everything back when it cannot work (locked row, busy USART, a silent module)
+Q81.1  ok      2.0: the session log streams to the card without holding a file open
+Q11.1  ok      Nothing was ever detected (one shared filter for every channel)
+Q12.1  ok      Uplink bursts were missed about half of the time
+Q13.1  ok      Which threads exist, who owns what, and why there is no storage thread
+Q14.1  ok      Start-up and shutdown order (no leaks, no crash on exit)
+Q15.1  ok      UI stutter on every alert, and alert spam
+Q16.1  skipped (manual)  LEFT-long (delete) must never touch the SD card from the input handler
+Q16.2  ok      LEFT-long (delete) must never touch the SD card from the input handler
+Q17.1  ok      A fixed threshold was wrong everywhere: noise-floor calibration
+Q18.1  ok      Radio timing: which waits are needed after a hop
+Q19.1  skipped (manual)  An optional I2C sensor must never freeze or damage anything
+Q19.2  ok      An optional I2C sensor must never freeze or damage anything
+Q20.1  skipped (manual)  Shake to mute: what counts as a shake, and what is not tuned
+Q20.2  ok      Shake to mute: what counts as a shake, and what is not tuned
+Q21.1  ok      Why the receive filter is 58 kHz, and what "adjacent-channel skirts" means
+Q29.1  skipped (manual)  Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
+Q29.2  ok      Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
+Q29.3  ok      Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
+Q29.4  ok      Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
+Q29.5  skipped (manual)  Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
+Q30.1  ok      Does the CC1101 really receive the 380-385 MHz uplink band? (specified range versus HAL range)
+Q30.2  ok      Does the CC1101 really receive the 380-385 MHz uplink band? (specified range versus HAL range)
+Q30.3  skipped (manual)  Does the CC1101 really receive the 380-385 MHz uplink band? (specified range versus HAL range)
+Q31.1  ok      Why `malloc()` results are not checked for NULL
+Q31.2  ok      Why `malloc()` results are not checked for NULL
+Q34.1  ok      Who may touch which field of `VineApp` after the split (the thread-safety map)
+Q36.1  ok      The 30 seconds of silence after the siren: counted from the sound, not from the call, and not through `ALERT_COOLDOWN_MS`
+Q40.1  ok      Faster PMR446 detection: why the window shrinks to 6 ms and the tour stays per channel (no wideband measurement)
+Q45.1  skipped (manual)  Back long = full recalibration, three-band calibration and the sonar: a progress you can follow without looking
+Q45.2  ok      Back long = full recalibration, three-band calibration and the sonar: a progress you can follow without looking
+Q46.1  skipped (manual)  The siren rebuilt: a sound that is a pure function of time, owned by one thread
+Q46.2  ok      The siren rebuilt: a sound that is a pure function of time, owned by one thread
+Q47.1  ok      The 2 KB stack of the GUI thread: a frame the host simulation cannot see
+Q47.2  skipped (manual)  The 2 KB stack of the GUI thread: a frame the host simulation cannot see
+Q48.1  ok      Two radios behind one HAL: detect the AIO / E07 module, prove the reset, never let a lost chip look like a measurement
+Q52.1  ok      The crash breadcrumb: what "the last run died inside X" can and cannot say
+Q53.1  ok      A BusFault at start-up: what the log of the dead run can still say (staged lines and stack watermarks)
+Q54.1  ok      Two build switches for the riskiest probes, and a build in which they are really gone
+Q55.1  skipped (manual)  The motion sensor must be put to sleep on the error path too (VP-AUD-004)
+Q55.2  ok      The motion sensor must be put to sleep on the error path too (VP-AUD-004)
+Q61.1  ok      "TETRA uplink" alerts that never stop on a group of adjacent channels: a source that is always there
+Q60.1  skipped (manual)  BusFault at start-up since 0.9.0: the row pointers of the settings list dangle after the 17th row
+Q60.2  ok      BusFault at start-up since 0.9.0: the row pointers of the settings list dangle after the 17th row
+Q59.1  ok      The app crashes at start-up and nothing is on the card: the run trace ("flight recorder")
+Q63.1  ok      1.0: a start on a card without a usable uplink list discovers the stations by itself
+Q64.1  skipped (manual)  1.0: the motion probe could start before the start-up probe of the radio was over
+Q64.2  ok      1.0: the motion probe could start before the start-up probe of the radio was over
+Q65.1  skipped (manual)  1.1: the external module gets the 5 V of the header, and GDO2 the firmware's receive level
+Q65.2  ok      1.1: the external module gets the 5 V of the header, and GDO2 the firmware's receive level
+Q66.1  ok      1.1: a module lost for good is replaced by the internal chip, and an IDLE answer is no proof of life
+Q67.1  skipped (manual)  1.1: safe mode is cleared from the settings, and the record of the running operations stays
+Q67.2  ok      1.1: safe mode is cleared from the settings, and the record of the running operations stays
+Q68.1  skipped (manual)  1.1: an alert ends the splash, and the motion probe waits for the radio probe as long as it takes
+Q68.2  ok      1.1: an alert ends the splash, and the motion probe waits for the radio probe as long as it takes
+Q71.1  skipped (manual)  1.1: the RO/EN switch and settings.cfg: the list changes at once, the card is written by the radio worker, a damaged file never stops the app
+Q71.2  ok      1.1: the RO/EN switch and settings.cfg: the list changes at once, the card is written by the radio worker, a damaged file never stops the app
+Q73.1  ok      1.1: the organ siren: a 10.1 s theme rendered in 5 ms frames, and a pause that follows the tone that played
+Q86.1  ok      2.0 (request B): the stage codes of trace.txt, and how to read a trace of 2.0
+Q82.1  skipped (manual)  2.0: finding the bytes when the image is over 74,000 B
+Q82.2  ok      2.0: finding the bytes when the image is over 74,000 B
+Q83.1  ok      2.0: how the simulator models the internal chip's registers and the PLL
+Q22.1  ok      A function exists in the headers but the app cannot use it ("not exported")
+Q23.1  ok      `-Werror` flags of fbt: double promotion, unused statics, 32-bit formats
+Q24.1  ok      The whole file fails with unrelated errors after a `*/` inside the header comment
+Q25.1  skipped (manual)  How to read a failed build, and how this release was built and checked
+Q25.2  ok      How to read a failed build, and how this release was built and checked
+Q26.1  ok      Why the frequency guard exists, and which bands the HAL accepts
+Q27.1  ok      The host tools: what each one proves and what none of them can
+Q27.2  skipped (manual)  The host tools: what each one proves and what none of them can
+Q28.1  ok      The GitHub Actions route (when the Pi is not at hand)
+Q28.2  skipped (manual)  The GitHub Actions route (when the Pi is not at hand)
+Q38.1  ok      What the architecture check and the mutation controls prove, and how a check that cannot fail is found
+Q38.2  skipped (manual)  What the architecture check and the mutation controls prove, and how a check that cannot fail is found
+Q39.1  ok      How fbt builds an app that has sub-folders, and why the folder holds compile inputs only
+Q39.2  skipped (manual)  How fbt builds an app that has sub-folders, and why the folder holds compile inputs only
+Q50.1  ok      Testing a chip that is not there: the module model, SIM_EXT, and negative controls for the radio HAL
+Q56.1  ok      The stack check must start where the app starts (VP-AUD-002): the main thread's start-up chain, and the margin
+Q56.2  ok      The stack check must start where the app starts (VP-AUD-002): the main thread's start-up chain, and the margin
+Q57.1  ok      Capturing the crash for real: SWD, the CLI log, the registers, and reading them
+Q58.1  skipped (manual)  The documents must describe the snapshot: file inventory, digest, and "no artifact" as a valid state (VP-AUD-005)
+Q58.2  ok      The documents must describe the snapshot: file inventory, digest, and "no artifact" as a valid state (VP-AUD-005)
+Q69.1  skipped (manual)  1.1: an audit is checked against the code before it is applied (the audit of 2026-11-13)
+Q69.2  ok      1.1: an audit is checked against the code before it is applied (the audit of 2026-11-13)
+Q74.1  ok      1.1: the build stamp: computed by the manifest, passed as one define, the same for every build of one release
+Q75.1  ok      1.1: a placeholder in an older CHANGELOG record would be filled with the numbers of a newer tree
+
+94 blocks run, 36 skipped, 0 failed
+EXIT 0
+ELAPSED 2434

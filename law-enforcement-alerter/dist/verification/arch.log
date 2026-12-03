@@ -1,0 +1,2092 @@
+TREE 469304d906b11966c65f519dd47546481b31af397de68834f9ce2dbd463d4086
+CMD /tmp/w/mom/toolchain/x86_64-linux/bin/python3 -I tests/check_architecture.py
+START 2026-12-03 05:29:47
+PASS: app/vp_app.c: #include "app/vp_app.h" exists
+PASS: app/vp_app.c: #include "core/vp_channels.h" exists
+PASS: app/vp_app.c -> core/vp_channels.h: includes the same layer or below (4 -> 0)
+PASS: app/vp_app.c: #include "core/vp_config.h" exists
+PASS: app/vp_app.c -> core/vp_config.h: includes the same layer or below (4 -> 0)
+PASS: app/vp_app.c: #include "core/vp_util.h" exists
+PASS: app/vp_app.c -> core/vp_util.h: includes the same layer or below (4 -> 0)
+PASS: app/vp_app.c: #include "platform/vp_diag.h" exists
+PASS: app/vp_app.c -> platform/vp_diag.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_power.h" exists
+PASS: app/vp_app.c -> platform/vp_power.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_csvlog_file.h" exists
+PASS: app/vp_app.c -> platform/vp_csvlog_file.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_state.h" exists
+PASS: app/vp_app.c -> platform/vp_state.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_storage.h" exists
+PASS: app/vp_app.c -> platform/vp_storage.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "ui/vp_view_radar.h" exists
+PASS: app/vp_app.c -> ui/vp_view_radar.h: includes the same layer or below (4 -> 3)
+PASS: app/vp_app.c: #include "ui/vp_view_settings.h" exists
+PASS: app/vp_app.c -> ui/vp_view_settings.h: includes the same layer or below (4 -> 3)
+PASS: app/vp_app.c: #include "platform/vp_melody_store.h" exists
+PASS: app/vp_app.c -> platform/vp_melody_store.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_sound.h" exists
+PASS: app/vp_app.c -> platform/vp_sound.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "platform/vp_lang_store.h" exists
+PASS: app/vp_app.c -> platform/vp_lang_store.h: includes the same layer or below (4 -> 1)
+PASS: app/vp_app.c: #include "workers/vp_gps.h" exists
+PASS: app/vp_app.c -> workers/vp_gps.h: includes the same layer or below (4 -> 2)
+PASS: app/vp_app.c: #include "workers/vp_radio_log.h" exists
+PASS: app/vp_app.c -> workers/vp_radio_log.h: includes the same layer or below (4 -> 2)
+PASS: app/vp_app.c: #include "workers/vp_radio_worker.h" exists
+PASS: app/vp_app.c -> workers/vp_radio_worker.h: includes the same layer or below (4 -> 2)
+PASS: app/vp_app.h: #include "platform/vp_state.h" exists
+PASS: app/vp_app.h -> platform/vp_state.h: includes the same layer or below (4 -> 1)
+PASS: core/vp_about.c: #include "core/vp_about.h" exists
+PASS: core/vp_about.c: core includes only the C library (<stdio.h>)
+PASS: core/vp_about.c: core includes only the C library (<string.h>)
+PASS: core/vp_about.c: #include "core/vp_text.h" exists
+PASS: core/vp_about.c -> core/vp_text.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_about.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_about.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_about.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_about.h: #include "core/vp_cc1101.h" exists
+PASS: core/vp_about.h -> core/vp_cc1101.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_about.h: #include "core/vp_lang.h" exists
+PASS: core/vp_about.h -> core/vp_lang.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_cc1101.c: #include "core/vp_cc1101.h" exists
+PASS: core/vp_cc1101.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_cc1101.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_cc1101.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_cfgtext.c: #include "core/vp_cfgtext.h" exists
+PASS: core/vp_cfgtext.c: #include "core/vp_config.h" exists
+PASS: core/vp_cfgtext.c -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_cfgtext.c: #include "core/vp_util.h" exists
+PASS: core/vp_cfgtext.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_cfgtext.c: core includes only the C library (<string.h>)
+PASS: core/vp_cfgtext.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_cfgtext.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_cfgtext.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_cfgtext.h: #include "core/vp_channels.h" exists
+PASS: core/vp_cfgtext.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_channels.c: #include "core/vp_channels.h" exists
+PASS: core/vp_channels.c: core includes only the C library (<string.h>)
+PASS: core/vp_channels.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_channels.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_channels.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_channels.h: #include "core/vp_config.h" exists
+PASS: core/vp_channels.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_csvlog.c: #include "core/vp_csvlog.h" exists
+PASS: core/vp_csvlog.c: core includes only the C library (<inttypes.h>)
+PASS: core/vp_csvlog.c: core includes only the C library (<stdio.h>)
+PASS: core/vp_csvlog.c: core includes only the C library (<string.h>)
+PASS: core/vp_csvlog.c: #include "core/vp_config.h" exists
+PASS: core/vp_csvlog.c -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_csvlog.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_csvlog.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_csvlog.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_csvlog.h: #include "core/vp_channels.h" exists
+PASS: core/vp_csvlog.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_csvlog.h: #include "core/vp_datetime.h" exists
+PASS: core/vp_csvlog.h -> core/vp_datetime.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_csvlog.h: #include "core/vp_lang.h" exists
+PASS: core/vp_csvlog.h -> core/vp_lang.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_datetime.c: #include "core/vp_datetime.h" exists
+PASS: core/vp_datetime.c: core includes only the C library (<stddef.h>)
+PASS: core/vp_datetime.c: #include "core/vp_config.h" exists
+PASS: core/vp_datetime.c -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_datetime.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_datetime.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_detect.c: #include "core/vp_detect.h" exists
+PASS: core/vp_detect.c: #include "core/vp_util.h" exists
+PASS: core/vp_detect.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_detect.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_detect.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_detect.h: #include "core/vp_config.h" exists
+PASS: core/vp_detect.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_feedback.c: #include "core/vp_feedback.h" exists
+PASS: core/vp_feedback.c: #include "core/vp_channels.h" exists
+PASS: core/vp_feedback.c -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_feedback.c: #include "core/vp_detect.h" exists
+PASS: core/vp_feedback.c -> core/vp_detect.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_feedback.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_feedback.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_feedback.h: #include "core/vp_config.h" exists
+PASS: core/vp_feedback.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_keys.c: #include "core/vp_keys.h" exists
+PASS: core/vp_keys.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_lang.c: #include "core/vp_lang.h" exists
+PASS: core/vp_lang.c: core includes only the C library (<stddef.h>)
+PASS: core/vp_lang.c: core includes only the C library (<stdint.h>)
+PASS: core/vp_lang.c: core includes only the C library (<stdio.h>)
+PASS: core/vp_lang.c: core includes only the C library (<string.h>)
+PASS: core/vp_lang.c: #include "core/vp_datetime.h" exists
+PASS: core/vp_lang.c -> core/vp_datetime.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_lang.c: #include "core/vp_lang_pack.h" exists
+PASS: core/vp_lang.c -> core/vp_lang_pack.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_lang.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_lang.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_lang.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_lang.h: #include "core/vp_cc1101.h" exists
+PASS: core/vp_lang.h -> core/vp_cc1101.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_lang.h: #include "core/vp_channels.h" exists
+PASS: core/vp_lang.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_lang.h: #include "core/vp_siren.h" exists
+PASS: core/vp_lang.h -> core/vp_siren.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_lang_pack.c: #include "core/vp_lang_pack.h" exists
+PASS: core/vp_lang_pack.c: core includes only the C library (<string.h>)
+PASS: core/vp_lang_pack.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_lang_pack.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_lang_pack.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_lang_pack.h: #include "core/vp_lang.h" exists
+PASS: core/vp_lang_pack.h -> core/vp_lang.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_melody.c: #include "core/vp_melody.h" exists
+PASS: core/vp_melody.c: core includes only the C library (<string.h>)
+PASS: core/vp_melody.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_melody.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_melody.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_melody.h: #include "core/vp_config.h" exists
+PASS: core/vp_melody.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_melody.h: #include "core/vp_siren.h" exists
+PASS: core/vp_melody.h -> core/vp_siren.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_nmea.c: #include "core/vp_nmea.h" exists
+PASS: core/vp_nmea.c: core includes only the C library (<string.h>)
+PASS: core/vp_nmea.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_nmea.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_nmea.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_prefs.c: #include "core/vp_prefs.h" exists
+PASS: core/vp_prefs.c: core includes only the C library (<stdio.h>)
+PASS: core/vp_prefs.c: core includes only the C library (<string.h>)
+PASS: core/vp_prefs.c: #include "core/vp_config.h" exists
+PASS: core/vp_prefs.c -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_prefs.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_prefs.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_prefs.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_prefs.h: #include "core/vp_channels.h" exists
+PASS: core/vp_prefs.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_prefs.h: #include "core/vp_detect.h" exists
+PASS: core/vp_prefs.h -> core/vp_detect.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_prefs.h: #include "core/vp_lang.h" exists
+PASS: core/vp_prefs.h -> core/vp_lang.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_prefs.h: #include "core/vp_melody.h" exists
+PASS: core/vp_prefs.h -> core/vp_melody.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_prefs.h: #include "core/vp_siren.h" exists
+PASS: core/vp_prefs.h -> core/vp_siren.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_present.c: #include "core/vp_present.h" exists
+PASS: core/vp_present.c: #include "core/vp_util.h" exists
+PASS: core/vp_present.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_present.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_present.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_profile.c: #include "core/vp_profile.h" exists
+PASS: core/vp_profile.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_profile.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_profile.h: #include "core/vp_channels.h" exists
+PASS: core/vp_profile.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_profile.h: #include "core/vp_config.h" exists
+PASS: core/vp_profile.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_safemode.c: #include "core/vp_safemode.h" exists
+PASS: core/vp_safemode.c: core includes only the C library (<stddef.h>)
+PASS: core/vp_safemode.c: #include "core/vp_util.h" exists
+PASS: core/vp_safemode.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_safemode.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_safemode.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_safemode.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_settings_nav.c: #include "core/vp_settings_nav.h" exists
+PASS: core/vp_settings_nav.c: core includes only the C library (<stddef.h>)
+PASS: core/vp_settings_nav.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_settings_nav.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_settings_nav.h: #include "core/vp_settings_rows.h" exists
+PASS: core/vp_settings_nav.h -> core/vp_settings_rows.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.c: #include "core/vp_settings_rows.h" exists
+PASS: core/vp_settings_rows.c: core includes only the C library (<string.h>)
+PASS: core/vp_settings_rows.c: #include "core/vp_config.h" exists
+PASS: core/vp_settings_rows.c -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.c: #include "core/vp_settings_text.h" exists
+PASS: core/vp_settings_rows.c -> core/vp_settings_text.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.c: #include "core/vp_util.h" exists
+PASS: core/vp_settings_rows.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_settings_rows.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_settings_rows.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_settings_rows.h: #include "core/vp_cc1101.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_cc1101.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_channels.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_detect.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_detect.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_keys.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_keys.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_lang.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_lang.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_melody.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_melody.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_nmea.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_nmea.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_prefs.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_prefs.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_rows.h: #include "core/vp_settings_text.h" exists
+PASS: core/vp_settings_rows.h -> core/vp_settings_text.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_text.c: #include "core/vp_settings_text.h" exists
+PASS: core/vp_settings_text.c: core includes only the C library (<string.h>)
+PASS: core/vp_settings_text.c: #include "core/vp_util.h" exists
+PASS: core/vp_settings_text.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_settings_text.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_settings_text.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_siren.c: #include "core/vp_siren.h" exists
+PASS: core/vp_siren.c: core includes only the C library (<string.h>)
+PASS: core/vp_siren.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_siren.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_siren.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_siren.h: #include "core/vp_config.h" exists
+PASS: core/vp_siren.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_telemetry.c: #include "core/vp_telemetry.h" exists
+PASS: core/vp_telemetry.c: core includes only the C library (<string.h>)
+PASS: core/vp_telemetry.c: #include "core/vp_util.h" exists
+PASS: core/vp_telemetry.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_telemetry.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_telemetry.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_telemetry.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_telemetry.h: #include "core/vp_channels.h" exists
+PASS: core/vp_telemetry.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_text.c: #include "core/vp_text.h" exists
+PASS: core/vp_text.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_text.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_trace.c: #include "core/vp_trace.h" exists
+PASS: core/vp_trace.c: core includes only the C library (<stdbool.h>)
+PASS: core/vp_trace.c: core includes only the C library (<stdio.h>)
+PASS: core/vp_trace.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_trace.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_txtrack.c: #include "core/vp_txtrack.h" exists
+PASS: core/vp_txtrack.c: core includes only the C library (<string.h>)
+PASS: core/vp_txtrack.c: #include "core/vp_util.h" exists
+PASS: core/vp_txtrack.c -> core/vp_util.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_txtrack.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_txtrack.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_txtrack.h: #include "core/vp_channels.h" exists
+PASS: core/vp_txtrack.h -> core/vp_channels.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_txtrack.h: #include "core/vp_config.h" exists
+PASS: core/vp_txtrack.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: core/vp_util.c: #include "core/vp_util.h" exists
+PASS: core/vp_util.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_util.h: core includes only the C library (<stddef.h>)
+PASS: core/vp_util.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_watchdog.c: #include "core/vp_watchdog.h" exists
+PASS: core/vp_watchdog.c: core includes only the C library (<string.h>)
+PASS: core/vp_watchdog.h: core includes only the C library (<stdbool.h>)
+PASS: core/vp_watchdog.h: core includes only the C library (<stdint.h>)
+PASS: core/vp_watchdog.h: #include "core/vp_config.h" exists
+PASS: core/vp_watchdog.h -> core/vp_config.h: includes the same layer or below (0 -> 0)
+PASS: law_enforcement_sniffer.c: #include "app/vp_app.h" exists
+PASS: law_enforcement_sniffer.c -> app/vp_app.h: includes the same layer or below (5 -> 4)
+PASS: law_enforcement_sniffer.c: #include "core/vp_prefs.h" exists
+PASS: law_enforcement_sniffer.c -> core/vp_prefs.h: includes the same layer or below (5 -> 0)
+PASS: law_enforcement_sniffer.c: #include "platform/vp_diag.h" exists
+PASS: law_enforcement_sniffer.c -> platform/vp_diag.h: includes the same layer or below (5 -> 1)
+PASS: law_enforcement_sniffer.c: #include "platform/vp_storage.h" exists
+PASS: law_enforcement_sniffer.c -> platform/vp_storage.h: includes the same layer or below (5 -> 1)
+PASS: platform/vp_alert.c: #include "platform/vp_alert.h" exists
+PASS: platform/vp_alert.h: #include "core/vp_detect.h" exists
+PASS: platform/vp_alert.h -> core/vp_detect.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_alert.h: #include "platform/vp_state.h" exists
+PASS: platform/vp_alert.h -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_cc1101_spi.c: #include "platform/vp_cc1101_spi.h" exists
+PASS: platform/vp_cc1101_spi.h: #include "core/vp_cc1101.h" exists
+PASS: platform/vp_cc1101_spi.h -> core/vp_cc1101.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.c: #include "platform/vp_csvlog_file.h" exists
+PASS: platform/vp_csvlog_file.c: #include "core/vp_util.h" exists
+PASS: platform/vp_csvlog_file.c -> core/vp_util.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.c: #include "platform/vp_diag.h" exists
+PASS: platform/vp_csvlog_file.c -> platform/vp_diag.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_csvlog_file.c: #include "platform/vp_sysinfo.h" exists
+PASS: platform/vp_csvlog_file.c -> platform/vp_sysinfo.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_csvlog_file.h: #include "core/vp_channels.h" exists
+PASS: platform/vp_csvlog_file.h -> core/vp_channels.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.h: #include "core/vp_config.h" exists
+PASS: platform/vp_csvlog_file.h -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.h: #include "core/vp_csvlog.h" exists
+PASS: platform/vp_csvlog_file.h -> core/vp_csvlog.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.h: #include "core/vp_datetime.h" exists
+PASS: platform/vp_csvlog_file.h -> core/vp_datetime.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_csvlog_file.h: #include "core/vp_lang.h" exists
+PASS: platform/vp_csvlog_file.h -> core/vp_lang.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_diag.c: #include "platform/vp_diag.h" exists
+PASS: platform/vp_diag.c: #include "core/vp_trace.h" exists
+PASS: platform/vp_diag.c -> core/vp_trace.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_diag.h: #include "core/vp_config.h" exists
+PASS: platform/vp_diag.h -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_diag.h: #include "core/vp_safemode.h" exists
+PASS: platform/vp_diag.h -> core/vp_safemode.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_input.c: #include "platform/vp_input.h" exists
+PASS: platform/vp_input.h: #include "core/vp_keys.h" exists
+PASS: platform/vp_input.h -> core/vp_keys.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_lang_store.c: #include "platform/vp_lang_store.h" exists
+PASS: platform/vp_lang_store.c: #include "core/vp_config.h" exists
+PASS: platform/vp_lang_store.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_lang_store.c: #include "platform/vp_sysinfo.h" exists
+PASS: platform/vp_lang_store.c -> platform/vp_sysinfo.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_lang_store.h: #include "core/vp_lang_pack.h" exists
+PASS: platform/vp_lang_store.h -> core/vp_lang_pack.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_melody_store.c: #include "platform/vp_melody_store.h" exists
+PASS: platform/vp_melody_store.c: #include "core/vp_config.h" exists
+PASS: platform/vp_melody_store.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_melody_store.c: #include "core/vp_melody.h" exists
+PASS: platform/vp_melody_store.c -> core/vp_melody.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_melody_store.c: #include "platform/vp_sound.h" exists
+PASS: platform/vp_melody_store.c -> platform/vp_sound.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_melody_store.c: #include "platform/vp_state.h" exists
+PASS: platform/vp_melody_store.c -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_melody_store.c: #include "platform/vp_sysinfo.h" exists
+PASS: platform/vp_melody_store.c -> platform/vp_sysinfo.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_power.c: #include "platform/vp_power.h" exists
+PASS: platform/vp_power.c: #include "core/vp_cc1101.h" exists
+PASS: platform/vp_power.c -> core/vp_cc1101.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio.c: #include "platform/vp_radio.h" exists
+PASS: platform/vp_radio.c: #include "core/vp_config.h" exists
+PASS: platform/vp_radio.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio.c: #include "core/vp_detect.h" exists
+PASS: platform/vp_radio.c -> core/vp_detect.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio.c: #include "core/vp_util.h" exists
+PASS: platform/vp_radio.c -> core/vp_util.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio.c: #include "platform/vp_radio_hal.h" exists
+PASS: platform/vp_radio.c -> platform/vp_radio_hal.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_radio.h: #include "platform/vp_state.h" exists
+PASS: platform/vp_radio.h -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_radio_hal.c: #include "platform/vp_radio_hal.h" exists
+PASS: platform/vp_radio_hal.c: #include "core/vp_cc1101.h" exists
+PASS: platform/vp_radio_hal.c -> core/vp_cc1101.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio_hal.c: #include "core/vp_config.h" exists
+PASS: platform/vp_radio_hal.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio_hal.c: #include "platform/vp_cc1101_spi.h" exists
+PASS: platform/vp_radio_hal.c -> platform/vp_cc1101_spi.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_radio_hal.c: #include "platform/vp_diag.h" exists
+PASS: platform/vp_radio_hal.c -> platform/vp_diag.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_radio_hal.c: #include "platform/vp_power.h" exists
+PASS: platform/vp_radio_hal.c -> platform/vp_power.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_radio_hal.h: #include "core/vp_cc1101.h" exists
+PASS: platform/vp_radio_hal.h -> core/vp_cc1101.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_radio_hal.h: #include "platform/vp_state.h" exists
+PASS: platform/vp_radio_hal.h -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_sound.c: #include "platform/vp_sound.h" exists
+PASS: platform/vp_sound.c: #include "core/vp_config.h" exists
+PASS: platform/vp_sound.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_sound.c: #include "platform/vp_diag.h" exists
+PASS: platform/vp_sound.c -> platform/vp_diag.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_sound.c: #include "platform/vp_state.h" exists
+PASS: platform/vp_sound.c -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_sound.h: #include "core/vp_melody.h" exists
+PASS: platform/vp_sound.h -> core/vp_melody.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_sound.h: #include "core/vp_siren.h" exists
+PASS: platform/vp_sound.h -> core/vp_siren.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.c: #include "platform/vp_state.h" exists
+PASS: platform/vp_state.h: #include "core/vp_cc1101.h" exists
+PASS: platform/vp_state.h -> core/vp_cc1101.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_channels.h" exists
+PASS: platform/vp_state.h -> core/vp_channels.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_config.h" exists
+PASS: platform/vp_state.h -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_detect.h" exists
+PASS: platform/vp_state.h -> core/vp_detect.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_lang.h" exists
+PASS: platform/vp_state.h -> core/vp_lang.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_prefs.h" exists
+PASS: platform/vp_state.h -> core/vp_prefs.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_settings_rows.h" exists
+PASS: platform/vp_state.h -> core/vp_settings_rows.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_siren.h" exists
+PASS: platform/vp_state.h -> core/vp_siren.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_telemetry.h" exists
+PASS: platform/vp_state.h -> core/vp_telemetry.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_txtrack.h" exists
+PASS: platform/vp_state.h -> core/vp_txtrack.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_watchdog.h" exists
+PASS: platform/vp_state.h -> core/vp_watchdog.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "core/vp_nmea.h" exists
+PASS: platform/vp_state.h -> core/vp_nmea.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_state.h: #include "platform/vp_csvlog_file.h" exists
+PASS: platform/vp_state.h -> platform/vp_csvlog_file.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_state.h: #include "platform/vp_power.h" exists
+PASS: platform/vp_state.h -> platform/vp_power.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_state.h: #include "platform/vp_sound.h" exists
+PASS: platform/vp_state.h -> platform/vp_sound.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_storage.c: #include "platform/vp_storage.h" exists
+PASS: platform/vp_storage.c: #include "core/vp_cfgtext.h" exists
+PASS: platform/vp_storage.c -> core/vp_cfgtext.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_storage.c: #include "core/vp_config.h" exists
+PASS: platform/vp_storage.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_storage.c: #include "core/vp_prefs.h" exists
+PASS: platform/vp_storage.c -> core/vp_prefs.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_storage.h: #include "core/vp_channels.h" exists
+PASS: platform/vp_storage.h -> core/vp_channels.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_storage.h: #include "core/vp_prefs.h" exists
+PASS: platform/vp_storage.h -> core/vp_prefs.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_storage.h: #include "platform/vp_state.h" exists
+PASS: platform/vp_storage.h -> platform/vp_state.h: includes the same layer or below (1 -> 1)
+PASS: platform/vp_sysinfo.c: #include "platform/vp_sysinfo.h" exists
+PASS: platform/vp_sysinfo.c: #include "core/vp_config.h" exists
+PASS: platform/vp_sysinfo.c -> core/vp_config.h: includes the same layer or below (1 -> 0)
+PASS: platform/vp_sysinfo.h: #include "core/vp_about.h" exists
+PASS: platform/vp_sysinfo.h -> core/vp_about.h: includes the same layer or below (1 -> 0)
+PASS: ui/vp_radar_draw.c: #include "ui/vp_radar_draw.h" exists
+PASS: ui/vp_radar_draw.c: #include "core/vp_channels.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_channels.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_config.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_config.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_detect.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_detect.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_lang.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_lang.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_present.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_present.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_telemetry.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_telemetry.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "core/vp_text.h" exists
+PASS: ui/vp_radar_draw.c -> core/vp_text.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_radar_draw.c: #include "ui/vp_widgets.h" exists
+PASS: ui/vp_radar_draw.c -> ui/vp_widgets.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_radar_draw.c: includes the generated law_enforcement_sniffer_icons.h (only the ui files that draw pictures may)
+PASS: ui/vp_radar_draw.h: #include "platform/vp_state.h" exists
+PASS: ui/vp_radar_draw.h -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_settings_draw.c: #include "ui/vp_settings_draw.h" exists
+PASS: ui/vp_settings_draw.c: #include "core/vp_lang.h" exists
+PASS: ui/vp_settings_draw.c -> core/vp_lang.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_draw.c: #include "core/vp_util.h" exists
+PASS: ui/vp_settings_draw.c -> core/vp_util.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_draw.c: #include "ui/vp_widgets.h" exists
+PASS: ui/vp_settings_draw.c -> ui/vp_widgets.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_settings_draw.c: includes the generated law_enforcement_sniffer_icons.h (only the ui files that draw pictures may)
+PASS: ui/vp_settings_draw.h: #include "core/vp_about.h" exists
+PASS: ui/vp_settings_draw.h -> core/vp_about.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_draw.h: #include "core/vp_settings_nav.h" exists
+PASS: ui/vp_settings_draw.h -> core/vp_settings_nav.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_draw.h: #include "core/vp_settings_rows.h" exists
+PASS: ui/vp_settings_draw.h -> core/vp_settings_rows.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_draw.h: #include "core/vp_text.h" exists
+PASS: ui/vp_settings_draw.h -> core/vp_text.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_reset.c: #include "ui/vp_settings_reset.h" exists
+PASS: ui/vp_settings_reset.c: #include "core/vp_config.h" exists
+PASS: ui/vp_settings_reset.c -> core/vp_config.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_settings_reset.c: #include "platform/vp_alert.h" exists
+PASS: ui/vp_settings_reset.c -> platform/vp_alert.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_settings_reset.c: #include "platform/vp_diag.h" exists
+PASS: ui/vp_settings_reset.c -> platform/vp_diag.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_settings_reset.c: #include "platform/vp_melody_store.h" exists
+PASS: ui/vp_settings_reset.c -> platform/vp_melody_store.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_settings_reset.h: #include "platform/vp_state.h" exists
+PASS: ui/vp_settings_reset.h -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_radar.c: #include "ui/vp_view_radar.h" exists
+PASS: ui/vp_view_radar.c: #include "core/vp_config.h" exists
+PASS: ui/vp_view_radar.c -> core/vp_config.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_radar.c: #include "core/vp_detect.h" exists
+PASS: ui/vp_view_radar.c -> core/vp_detect.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_radar.c: #include "core/vp_keys.h" exists
+PASS: ui/vp_view_radar.c -> core/vp_keys.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_radar.c: #include "core/vp_telemetry.h" exists
+PASS: ui/vp_view_radar.c -> core/vp_telemetry.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_radar.c: #include "core/vp_util.h" exists
+PASS: ui/vp_view_radar.c -> core/vp_util.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_radar.c: #include "platform/vp_alert.h" exists
+PASS: ui/vp_view_radar.c -> platform/vp_alert.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_radar.c: #include "platform/vp_input.h" exists
+PASS: ui/vp_view_radar.c -> platform/vp_input.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_radar.c: #include "platform/vp_state.h" exists
+PASS: ui/vp_view_radar.c -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_radar.c: #include "ui/vp_radar_draw.h" exists
+PASS: ui/vp_view_radar.c -> ui/vp_radar_draw.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_view_radar.c: #include "ui/vp_view_settings.h" exists
+PASS: ui/vp_view_radar.c -> ui/vp_view_settings.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_view_radar.h: #include "platform/vp_state.h" exists
+PASS: ui/vp_view_radar.h -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "ui/vp_view_settings.h" exists
+PASS: ui/vp_view_settings.c: #include "core/vp_config.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_config.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "core/vp_keys.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_keys.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "core/vp_lang.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_lang.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "core/vp_settings_nav.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_settings_nav.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "core/vp_settings_rows.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_settings_rows.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "core/vp_util.h" exists
+PASS: ui/vp_view_settings.c -> core/vp_util.h: includes the same layer or below (3 -> 0)
+PASS: ui/vp_view_settings.c: #include "platform/vp_alert.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_alert.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "platform/vp_diag.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_diag.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "platform/vp_input.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_input.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "platform/vp_melody_store.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_melody_store.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "platform/vp_state.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "platform/vp_sysinfo.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_sysinfo.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.c: #include "ui/vp_settings_draw.h" exists
+PASS: ui/vp_view_settings.c -> ui/vp_settings_draw.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_view_settings.c: #include "ui/vp_settings_reset.h" exists
+PASS: ui/vp_view_settings.c -> ui/vp_settings_reset.h: a ui sibling include listed in UI_SIBLINGS_ALLOWED
+PASS: ui/vp_view_settings.c: #include "platform/vp_lang_store.h" exists
+PASS: ui/vp_view_settings.c -> platform/vp_lang_store.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_view_settings.h: #include "platform/vp_state.h" exists
+PASS: ui/vp_view_settings.h -> platform/vp_state.h: includes the same layer or below (3 -> 1)
+PASS: ui/vp_widgets.c: #include "ui/vp_widgets.h" exists
+PASS: ui/vp_widgets.c: includes the generated law_enforcement_sniffer_icons.h (only the ui files that draw pictures may)
+PASS: workers/vp_calibration.c: #include "workers/vp_calibration.h" exists
+PASS: workers/vp_calibration.c: #include "core/vp_channels.h" exists
+PASS: workers/vp_calibration.c -> core/vp_channels.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.c: #include "core/vp_config.h" exists
+PASS: workers/vp_calibration.c -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.c: #include "core/vp_detect.h" exists
+PASS: workers/vp_calibration.c -> core/vp_detect.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.c: #include "core/vp_feedback.h" exists
+PASS: workers/vp_calibration.c -> core/vp_feedback.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.c: #include "core/vp_util.h" exists
+PASS: workers/vp_calibration.c -> core/vp_util.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.c: #include "platform/vp_alert.h" exists
+PASS: workers/vp_calibration.c -> platform/vp_alert.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_calibration.c: #include "platform/vp_radio.h" exists
+PASS: workers/vp_calibration.c -> platform/vp_radio.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_calibration.c: #include "platform/vp_radio_hal.h" exists
+PASS: workers/vp_calibration.c -> platform/vp_radio_hal.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_calibration.c: #include "platform/vp_state.h" exists
+PASS: workers/vp_calibration.c -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_calibration.c: #include "platform/vp_storage.h" exists
+PASS: workers/vp_calibration.c -> platform/vp_storage.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_calibration.c: #include "workers/vp_radio_log.h" exists
+PASS: workers/vp_calibration.c -> workers/vp_radio_log.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: workers/vp_calibration.h: #include "core/vp_channels.h" exists
+PASS: workers/vp_calibration.h -> core/vp_channels.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.h: #include "core/vp_detect.h" exists
+PASS: workers/vp_calibration.h -> core/vp_detect.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_calibration.h: #include "platform/vp_state.h" exists
+PASS: workers/vp_calibration.h -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_gps.c: #include "workers/vp_gps.h" exists
+PASS: workers/vp_gps.c: #include "core/vp_config.h" exists
+PASS: workers/vp_gps.c -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_gps.c: #include "core/vp_nmea.h" exists
+PASS: workers/vp_gps.c -> core/vp_nmea.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_gps.c: #include "platform/vp_diag.h" exists
+PASS: workers/vp_gps.c -> platform/vp_diag.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_gps.c: #include "platform/vp_power.h" exists
+PASS: workers/vp_gps.c -> platform/vp_power.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_gps.c: #include "platform/vp_sysinfo.h" exists
+PASS: workers/vp_gps.c -> platform/vp_sysinfo.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_gps.h: #include "platform/vp_state.h" exists
+PASS: workers/vp_gps.h -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_files.c: #include "workers/vp_radio_files.h" exists
+PASS: workers/vp_radio_files.c: #include "core/vp_config.h" exists
+PASS: workers/vp_radio_files.c -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_files.h: #include "platform/vp_state.h" exists
+PASS: workers/vp_radio_files.h -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_log.c: #include "workers/vp_radio_log.h" exists
+PASS: workers/vp_radio_log.c: #include "core/vp_csvlog.h" exists
+PASS: workers/vp_radio_log.c -> core/vp_csvlog.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.c: #include "platform/vp_diag.h" exists
+PASS: workers/vp_radio_log.c -> platform/vp_diag.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_log.h: #include "core/vp_channels.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_channels.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "core/vp_config.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "core/vp_lang.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_lang.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "core/vp_nmea.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_nmea.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "core/vp_txtrack.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_txtrack.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "core/vp_watchdog.h" exists
+PASS: workers/vp_radio_log.h -> core/vp_watchdog.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_log.h: #include "platform/vp_csvlog_file.h" exists
+PASS: workers/vp_radio_log.h -> platform/vp_csvlog_file.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_tx.c: #include "workers/vp_radio_tx.h" exists
+PASS: workers/vp_radio_tx.c: #include "core/vp_config.h" exists
+PASS: workers/vp_radio_tx.c -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.c: #include "core/vp_detect.h" exists
+PASS: workers/vp_radio_tx.c -> core/vp_detect.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.c: #include "core/vp_telemetry.h" exists
+PASS: workers/vp_radio_tx.c -> core/vp_telemetry.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.c: #include "core/vp_util.h" exists
+PASS: workers/vp_radio_tx.c -> core/vp_util.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.c: #include "core/vp_watchdog.h" exists
+PASS: workers/vp_radio_tx.c -> core/vp_watchdog.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.c: #include "platform/vp_alert.h" exists
+PASS: workers/vp_radio_tx.c -> platform/vp_alert.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_tx.c: #include "platform/vp_radio.h" exists
+PASS: workers/vp_radio_tx.c -> platform/vp_radio.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_tx.c: #include "platform/vp_radio_hal.h" exists
+PASS: workers/vp_radio_tx.c -> platform/vp_radio_hal.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_tx.c: #include "workers/vp_radio_log.h" exists
+PASS: workers/vp_radio_tx.c -> workers/vp_radio_log.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: workers/vp_radio_tx.h: #include "core/vp_channels.h" exists
+PASS: workers/vp_radio_tx.h -> core/vp_channels.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.h: #include "core/vp_txtrack.h" exists
+PASS: workers/vp_radio_tx.h -> core/vp_txtrack.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_tx.h: #include "platform/vp_state.h" exists
+PASS: workers/vp_radio_tx.h -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "workers/vp_radio_worker.h" exists
+PASS: workers/vp_radio_worker.c: #include "core/vp_channels.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_channels.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_config.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_config.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_detect.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_detect.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_profile.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_profile.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_telemetry.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_telemetry.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_util.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_util.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "core/vp_watchdog.h" exists
+PASS: workers/vp_radio_worker.c -> core/vp_watchdog.h: includes the same layer or below (2 -> 0)
+PASS: workers/vp_radio_worker.c: #include "platform/vp_diag.h" exists
+PASS: workers/vp_radio_worker.c -> platform/vp_diag.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "platform/vp_radio.h" exists
+PASS: workers/vp_radio_worker.c -> platform/vp_radio.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "platform/vp_radio_hal.h" exists
+PASS: workers/vp_radio_worker.c -> platform/vp_radio_hal.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "platform/vp_state.h" exists
+PASS: workers/vp_radio_worker.c -> platform/vp_state.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "platform/vp_storage.h" exists
+PASS: workers/vp_radio_worker.c -> platform/vp_storage.h: includes the same layer or below (2 -> 1)
+PASS: workers/vp_radio_worker.c: #include "workers/vp_calibration.h" exists
+PASS: workers/vp_radio_worker.c -> workers/vp_calibration.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: workers/vp_radio_worker.c: #include "workers/vp_radio_files.h" exists
+PASS: workers/vp_radio_worker.c -> workers/vp_radio_files.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: workers/vp_radio_worker.c: #include "workers/vp_radio_log.h" exists
+PASS: workers/vp_radio_worker.c -> workers/vp_radio_log.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: workers/vp_radio_worker.c: #include "workers/vp_radio_tx.h" exists
+PASS: workers/vp_radio_worker.c -> workers/vp_radio_tx.h: workers do not include each other, except the radio worker -> its calibration and file work
+PASS: the include graph has no cycle
+PASS: app/vp_app.h: has #pragma once
+PASS: core/vp_about.h: has #pragma once
+PASS: core/vp_cc1101.h: has #pragma once
+PASS: core/vp_cfgtext.h: has #pragma once
+PASS: core/vp_channels.h: has #pragma once
+PASS: core/vp_config.h: has #pragma once
+PASS: core/vp_csvlog.h: has #pragma once
+PASS: core/vp_datetime.h: has #pragma once
+PASS: core/vp_detect.h: has #pragma once
+PASS: core/vp_feedback.h: has #pragma once
+PASS: core/vp_keys.h: has #pragma once
+PASS: core/vp_lang.h: has #pragma once
+PASS: core/vp_lang_pack.h: has #pragma once
+PASS: core/vp_melody.h: has #pragma once
+PASS: core/vp_nmea.h: has #pragma once
+PASS: core/vp_prefs.h: has #pragma once
+PASS: core/vp_present.h: has #pragma once
+PASS: core/vp_profile.h: has #pragma once
+PASS: core/vp_safemode.h: has #pragma once
+PASS: core/vp_settings_nav.h: has #pragma once
+PASS: core/vp_settings_rows.h: has #pragma once
+PASS: core/vp_settings_text.h: has #pragma once
+PASS: core/vp_siren.h: has #pragma once
+PASS: core/vp_telemetry.h: has #pragma once
+PASS: core/vp_text.h: has #pragma once
+PASS: core/vp_trace.h: has #pragma once
+PASS: core/vp_txtrack.h: has #pragma once
+PASS: core/vp_util.h: has #pragma once
+PASS: core/vp_watchdog.h: has #pragma once
+PASS: platform/vp_alert.h: has #pragma once
+PASS: platform/vp_cc1101_spi.h: has #pragma once
+PASS: platform/vp_csvlog_file.h: has #pragma once
+PASS: platform/vp_diag.h: has #pragma once
+PASS: platform/vp_input.h: has #pragma once
+PASS: platform/vp_lang_store.h: has #pragma once
+PASS: platform/vp_melody_store.h: has #pragma once
+PASS: platform/vp_power.h: has #pragma once
+PASS: platform/vp_radio.h: has #pragma once
+PASS: platform/vp_radio_hal.h: has #pragma once
+PASS: platform/vp_sound.h: has #pragma once
+PASS: platform/vp_state.h: has #pragma once
+PASS: platform/vp_storage.h: has #pragma once
+PASS: platform/vp_sysinfo.h: has #pragma once
+PASS: ui/vp_radar_draw.h: has #pragma once
+PASS: ui/vp_settings_draw.h: has #pragma once
+PASS: ui/vp_settings_reset.h: has #pragma once
+PASS: ui/vp_view_radar.h: has #pragma once
+PASS: ui/vp_view_settings.h: has #pragma once
+PASS: ui/vp_widgets.h: has #pragma once
+PASS: workers/vp_calibration.h: has #pragma once
+PASS: workers/vp_gps.h: has #pragma once
+PASS: workers/vp_radio_files.h: has #pragma once
+PASS: workers/vp_radio_log.h: has #pragma once
+PASS: workers/vp_radio_tx.h: has #pragma once
+PASS: workers/vp_radio_worker.h: has #pragma once
+PASS: a C compiler is available for the header self-containment check
+PASS: app/vp_app.h: compiles on its own
+PASS: core/vp_about.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_cc1101.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_cfgtext.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_channels.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_config.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_csvlog.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_datetime.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_detect.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_feedback.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_keys.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_lang.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_lang_pack.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_melody.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_nmea.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_prefs.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_present.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_profile.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_safemode.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_settings_nav.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_settings_rows.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_settings_text.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_siren.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_telemetry.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_text.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_trace.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_txtrack.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_util.h: compiles on its own (no Furi header on the include path)
+PASS: core/vp_watchdog.h: compiles on its own (no Furi header on the include path)
+PASS: platform/vp_alert.h: compiles on its own
+PASS: platform/vp_cc1101_spi.h: compiles on its own
+PASS: platform/vp_csvlog_file.h: compiles on its own
+PASS: platform/vp_diag.h: compiles on its own
+PASS: platform/vp_input.h: compiles on its own
+PASS: platform/vp_lang_store.h: compiles on its own
+PASS: platform/vp_melody_store.h: compiles on its own
+PASS: platform/vp_power.h: compiles on its own
+PASS: platform/vp_radio.h: compiles on its own
+PASS: platform/vp_radio_hal.h: compiles on its own
+PASS: platform/vp_sound.h: compiles on its own
+PASS: platform/vp_state.h: compiles on its own
+PASS: platform/vp_storage.h: compiles on its own
+PASS: platform/vp_sysinfo.h: compiles on its own
+PASS: ui/vp_radar_draw.h: compiles on its own
+PASS: ui/vp_settings_draw.h: compiles on its own
+PASS: ui/vp_settings_reset.h: compiles on its own
+PASS: ui/vp_view_radar.h: compiles on its own
+PASS: ui/vp_view_settings.h: compiles on its own
+PASS: ui/vp_widgets.h: compiles on its own
+PASS: workers/vp_calibration.h: compiles on its own
+PASS: workers/vp_gps.h: compiles on its own
+PASS: workers/vp_radio_files.h: compiles on its own
+PASS: workers/vp_radio_log.h: compiles on its own
+PASS: workers/vp_radio_tx.h: compiles on its own
+PASS: workers/vp_radio_worker.h: compiles on its own
+PASS: law_enforcement_sniffer_app lives in law_enforcement_sniffer.c
+PASS: core/vp_about.c: exported vp_about_accordion_text() has the vp_ prefix
+PASS: vp_about_accordion_text() is declared in core/vp_about.h
+PASS: core/vp_about.c: exported vp_about_kilobytes() has the vp_ prefix
+PASS: vp_about_kilobytes() is declared in core/vp_about.h
+PASS: platform/vp_alert.c: exported vp_alert_apply_stealth() has the vp_ prefix
+PASS: vp_alert_apply_stealth() is declared in platform/vp_alert.h
+PASS: platform/vp_alert.c: exported vp_alert_confirm_beep() has the vp_ prefix
+PASS: vp_alert_confirm_beep() is declared in platform/vp_alert.h
+PASS: platform/vp_alert.c: exported vp_alert_play() has the vp_ prefix
+PASS: vp_alert_play() is declared in platform/vp_alert.h
+PASS: platform/vp_alert.c: exported vp_alert_siren_preview() has the vp_ prefix
+PASS: vp_alert_siren_preview() is declared in platform/vp_alert.h
+PASS: platform/vp_alert.c: exported vp_alert_sonar_pulse() has the vp_ prefix
+PASS: vp_alert_sonar_pulse() is declared in platform/vp_alert.h
+PASS: core/vp_detect.c: exported vp_alert_style() has the vp_ prefix
+PASS: vp_alert_style() is declared in core/vp_detect.h
+PASS: platform/vp_alert.c: exported vp_alert_vibrate_once() has the vp_ prefix
+PASS: vp_alert_vibrate_once() is declared in platform/vp_alert.h
+PASS: app/vp_app.c: exported vp_app_alloc() has the vp_ prefix
+PASS: vp_app_alloc() is declared in app/vp_app.h
+PASS: app/vp_app.c: exported vp_app_free() has the vp_ prefix
+PASS: vp_app_free() is declared in app/vp_app.h
+PASS: app/vp_app.c: exported vp_app_run() has the vp_ prefix
+PASS: vp_app_run() is declared in app/vp_app.h
+PASS: core/vp_text.c: exported vp_ascii_fold() has the vp_ prefix
+PASS: vp_ascii_fold() is declared in core/vp_text.h
+PASS: core/vp_prefs.c: exported vp_auto_scan_period_ms() has the vp_ prefix
+PASS: vp_auto_scan_period_ms() is declared in core/vp_prefs.h
+PASS: core/vp_detect.c: exported vp_baseline_update() has the vp_ prefix
+PASS: vp_baseline_update() is declared in core/vp_detect.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_cleared() has the vp_ prefix
+PASS: vp_breadcrumb_cleared() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_enter() has the vp_ prefix
+PASS: vp_breadcrumb_enter() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_format() has the vp_ prefix
+PASS: vp_breadcrumb_format() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_leave() has the vp_ prefix
+PASS: vp_breadcrumb_leave() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_parse() has the vp_ prefix
+PASS: vp_breadcrumb_parse() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_breadcrumb_recover() has the vp_ prefix
+PASS: vp_breadcrumb_recover() is declared in core/vp_safemode.h
+PASS: core/vp_datetime.c: exported vp_build_datetime() has the vp_ prefix
+PASS: vp_build_datetime() is declared in core/vp_datetime.h
+PASS: core/vp_feedback.c: exported vp_calibration_plan() has the vp_ prefix
+PASS: vp_calibration_plan() is declared in core/vp_feedback.h
+PASS: core/vp_feedback.c: exported vp_calibration_progress() has the vp_ prefix
+PASS: vp_calibration_progress() is declared in core/vp_feedback.h
+PASS: workers/vp_calibration.c: exported vp_calibration_run() has the vp_ prefix
+PASS: vp_calibration_run() is declared in workers/vp_calibration.h
+PASS: core/vp_detect.c: exported vp_calibration_samples() has the vp_ prefix
+PASS: vp_calibration_samples() is declared in core/vp_detect.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_frequency_regs() has the vp_ prefix
+PASS: vp_cc1101_frequency_regs() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_frequency_valid() has the vp_ prefix
+PASS: vp_cc1101_frequency_valid() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_header_read() has the vp_ prefix
+PASS: vp_cc1101_header_read() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_header_read_status() has the vp_ prefix
+PASS: vp_cc1101_header_read_status() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_header_write() has the vp_ prefix
+PASS: vp_cc1101_header_write() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_header_write_burst() has the vp_ prefix
+PASS: vp_cc1101_header_write_burst() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_link_lost() has the vp_ prefix
+PASS: vp_cc1101_link_lost() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_rssi_dbm() has the vp_ prefix
+PASS: vp_cc1101_rssi_dbm() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_rssi_preset() has the vp_ prefix
+PASS: vp_cc1101_rssi_preset() is declared in core/vp_cc1101.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_calibrate() has the vp_ prefix
+PASS: vp_cc1101_spi_calibrate() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_gdo0_selftest() has the vp_ prefix
+PASS: vp_cc1101_spi_gdo0_selftest() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_goto() has the vp_ prefix
+PASS: vp_cc1101_spi_goto() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_read() has the vp_ prefix
+PASS: vp_cc1101_spi_read() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_strobe() has the vp_ prefix
+PASS: vp_cc1101_spi_strobe() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_vco() has the vp_ prefix
+PASS: vp_cc1101_spi_vco() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_write_burst() has the vp_ prefix
+PASS: vp_cc1101_spi_write_burst() is declared in platform/vp_cc1101_spi.h
+PASS: platform/vp_cc1101_spi.c: exported vp_cc1101_spi_write_reg() has the vp_ prefix
+PASS: vp_cc1101_spi_write_reg() is declared in platform/vp_cc1101_spi.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_status_ready() has the vp_ prefix
+PASS: vp_cc1101_status_ready() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_status_state() has the vp_ prefix
+PASS: vp_cc1101_status_state() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_vco_high() has the vp_ prefix
+PASS: vp_cc1101_vco_high() is declared in core/vp_cc1101.h
+PASS: core/vp_cc1101.c: exported vp_cc1101_version_valid() has the vp_ prefix
+PASS: vp_cc1101_version_valid() is declared in core/vp_cc1101.h
+PASS: core/vp_channels.c: exported vp_channel_count() has the vp_ prefix
+PASS: vp_channel_count() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_channel_frequency() has the vp_ prefix
+PASS: vp_channel_frequency() is declared in core/vp_channels.h
+PASS: core/vp_detect.c: exported vp_channel_threshold_dbm() has the vp_ prefix
+PASS: vp_channel_threshold_dbm() is declared in core/vp_detect.h
+PASS: core/vp_util.c: exported vp_clamp_i32() has the vp_ prefix
+PASS: vp_clamp_i32() is declared in core/vp_util.h
+PASS: core/vp_cfgtext.c: exported vp_config_format() has the vp_ prefix
+PASS: vp_config_format() is declared in core/vp_cfgtext.h
+PASS: core/vp_cfgtext.c: exported vp_config_parse() has the vp_ prefix
+PASS: vp_config_parse() is declared in core/vp_cfgtext.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_band_name() has the vp_ prefix
+PASS: vp_csvlog_band_name() is declared in core/vp_csvlog.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_clock() has the vp_ prefix
+PASS: vp_csvlog_clock() is declared in platform/vp_csvlog_file.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_event_name() has the vp_ prefix
+PASS: vp_csvlog_event_name() is declared in core/vp_csvlog.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_field() has the vp_ prefix
+PASS: vp_csvlog_field() is declared in core/vp_csvlog.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_file_add() has the vp_ prefix
+PASS: vp_csvlog_file_add() is declared in platform/vp_csvlog_file.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_file_begin() has the vp_ prefix
+PASS: vp_csvlog_file_begin() is declared in platform/vp_csvlog_file.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_file_end() has the vp_ prefix
+PASS: vp_csvlog_file_end() is declared in platform/vp_csvlog_file.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_file_flush() has the vp_ prefix
+PASS: vp_csvlog_file_flush() is declared in platform/vp_csvlog_file.h
+PASS: platform/vp_csvlog_file.c: exported vp_csvlog_file_tick() has the vp_ prefix
+PASS: vp_csvlog_file_tick() is declared in platform/vp_csvlog_file.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_grid_channel() has the vp_ prefix
+PASS: vp_csvlog_grid_channel() is declared in core/vp_csvlog.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_header() has the vp_ prefix
+PASS: vp_csvlog_header() is declared in core/vp_csvlog.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_line() has the vp_ prefix
+PASS: vp_csvlog_line() is declared in core/vp_csvlog.h
+PASS: core/vp_csvlog.c: exported vp_csvlog_row_init() has the vp_ prefix
+PASS: vp_csvlog_row_init() is declared in core/vp_csvlog.h
+PASS: core/vp_datetime.c: exported vp_datetime_valid() has the vp_ prefix
+PASS: vp_datetime_valid() is declared in core/vp_datetime.h
+PASS: core/vp_profile.c: exported vp_detect_profile() has the vp_ prefix
+PASS: vp_detect_profile() is declared in core/vp_profile.h
+PASS: core/vp_detect.c: exported vp_detect_update() has the vp_ prefix
+PASS: vp_detect_update() is declared in core/vp_detect.h
+PASS: core/vp_detect.c: exported vp_detect_wants_dwell() has the vp_ prefix
+PASS: vp_detect_wants_dwell() is declared in core/vp_detect.h
+PASS: platform/vp_diag.c: exported vp_diag_clear_safe_mode() has the vp_ prefix
+PASS: vp_diag_clear_safe_mode() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_close() has the vp_ prefix
+PASS: vp_diag_close() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_enter() has the vp_ prefix
+PASS: vp_diag_enter() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_leave() has the vp_ prefix
+PASS: vp_diag_leave() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_log_stack() has the vp_ prefix
+PASS: vp_diag_log_stack() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_open() has the vp_ prefix
+PASS: vp_diag_open() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_quarantined() has the vp_ prefix
+PASS: vp_diag_quarantined() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_safe_mode() has the vp_ prefix
+PASS: vp_diag_safe_mode() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_set_trace_enabled() has the vp_ prefix
+PASS: vp_diag_set_trace_enabled() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_stage() has the vp_ prefix
+PASS: vp_diag_stage() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_start_trace() has the vp_ prefix
+PASS: vp_diag_start_trace() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_state() has the vp_ prefix
+PASS: vp_diag_state() is declared in platform/vp_diag.h
+PASS: platform/vp_diag.c: exported vp_diag_trace_enabled() has the vp_ prefix
+PASS: vp_diag_trace_enabled() is declared in platform/vp_diag.h
+PASS: core/vp_siren.c: exported vp_error_beep_frame() has the vp_ prefix
+PASS: vp_error_beep_frame() is declared in core/vp_siren.h
+PASS: core/vp_present.c: exported vp_freq_frac_5() has the vp_ prefix
+PASS: vp_freq_frac_5() is declared in core/vp_present.h
+PASS: core/vp_present.c: exported vp_freq_whole_mhz() has the vp_ prefix
+PASS: vp_freq_whole_mhz() is declared in core/vp_present.h
+PASS: core/vp_channels.c: exported vp_frequency_list_add() has the vp_ prefix
+PASS: vp_frequency_list_add() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_frequency_list_clear() has the vp_ prefix
+PASS: vp_frequency_list_clear() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_frequency_list_contains() has the vp_ prefix
+PASS: vp_frequency_list_contains() is declared in core/vp_channels.h
+PASS: core/vp_nmea.c: exported vp_gps_fix_fresh() has the vp_ prefix
+PASS: vp_gps_fix_fresh() is declared in core/vp_nmea.h
+PASS: workers/vp_gps.c: exported vp_gps_start() has the vp_ prefix
+PASS: vp_gps_start() is declared in workers/vp_gps.h
+PASS: workers/vp_gps.c: exported vp_gps_stop() has the vp_ prefix
+PASS: vp_gps_stop() is declared in workers/vp_gps.h
+PASS: platform/vp_sysinfo.c: exported vp_heap_allows() has the vp_ prefix
+PASS: vp_heap_allows() is declared in platform/vp_sysinfo.h
+PASS: core/vp_telemetry.c: exported vp_hit_band() has the vp_ prefix
+PASS: vp_hit_band() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_hit_band_name() has the vp_ prefix
+PASS: vp_hit_band_name() is declared in core/vp_telemetry.h
+PASS: platform/vp_input.c: exported vp_input_decode() has the vp_ prefix
+PASS: vp_input_decode() is declared in platform/vp_input.h
+PASS: core/vp_datetime.c: exported vp_iso_week() has the vp_ prefix
+PASS: vp_iso_week() is declared in core/vp_datetime.h
+PASS: core/vp_lang.c: exported vp_lang_antenna() has the vp_ prefix
+PASS: vp_lang_antenna() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_lang_build_text() has the vp_ prefix
+PASS: vp_lang_build_text() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_lang_mode() has the vp_ prefix
+PASS: vp_lang_mode() is declared in core/vp_lang.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_bytes() has the vp_ prefix
+PASS: vp_lang_pack_bytes() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_hash() has the vp_ prefix
+PASS: vp_lang_pack_hash() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_key() has the vp_ prefix
+PASS: vp_lang_pack_key() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_key_hash() has the vp_ prefix
+PASS: vp_lang_pack_key_hash() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_parse() has the vp_ prefix
+PASS: vp_lang_pack_parse() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang_pack.c: exported vp_lang_pack_text() has the vp_ prefix
+PASS: vp_lang_pack_text() is declared in core/vp_lang_pack.h
+PASS: core/vp_lang.c: exported vp_lang_siren_level() has the vp_ prefix
+PASS: vp_lang_siren_level() is declared in core/vp_lang.h
+PASS: platform/vp_lang_store.c: exported vp_lang_store_free() has the vp_ prefix
+PASS: vp_lang_store_free() is declared in platform/vp_lang_store.h
+PASS: platform/vp_lang_store.c: exported vp_lang_store_load() has the vp_ prefix
+PASS: vp_lang_store_load() is declared in platform/vp_lang_store.h
+PASS: core/vp_lang.c: exported vp_lang_use_pack() has the vp_ prefix
+PASS: vp_lang_use_pack() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_at() has the vp_ prefix
+PASS: vp_language_at() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_builtin() has the vp_ prefix
+PASS: vp_language_builtin() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_from_token() has the vp_ prefix
+PASS: vp_language_from_token() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_name() has the vp_ prefix
+PASS: vp_language_name() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_position() has the vp_ prefix
+PASS: vp_language_position() is declared in core/vp_lang.h
+PASS: core/vp_lang.c: exported vp_language_token() has the vp_ prefix
+PASS: vp_language_token() is declared in core/vp_lang.h
+PASS: core/vp_detect.c: exported vp_manual_threshold_step() has the vp_ prefix
+PASS: vp_manual_threshold_step() is declared in core/vp_detect.h
+PASS: core/vp_detect.c: exported vp_median_dbm() has the vp_ prefix
+PASS: vp_median_dbm() is declared in core/vp_detect.h
+PASS: core/vp_melody.c: exported vp_melody_error_name() has the vp_ prefix
+PASS: vp_melody_error_name() is declared in core/vp_melody.h
+PASS: core/vp_melody.c: exported vp_melody_frame() has the vp_ prefix
+PASS: vp_melody_frame() is declared in core/vp_melody.h
+PASS: core/vp_melody.c: exported vp_melody_name_len() has the vp_ prefix
+PASS: vp_melody_name_len() is declared in core/vp_melody.h
+PASS: core/vp_melody.c: exported vp_melody_name_ok() has the vp_ prefix
+PASS: vp_melody_name_ok() is declared in core/vp_melody.h
+PASS: core/vp_melody.c: exported vp_melody_parse() has the vp_ prefix
+PASS: vp_melody_parse() is declared in core/vp_melody.h
+PASS: platform/vp_melody_store.c: exported vp_melody_store_apply() has the vp_ prefix
+PASS: vp_melody_store_apply() is declared in platform/vp_melody_store.h
+PASS: platform/vp_melody_store.c: exported vp_melody_store_browse_end() has the vp_ prefix
+PASS: vp_melody_store_browse_end() is declared in platform/vp_melody_store.h
+PASS: platform/vp_melody_store.c: exported vp_melody_store_init() has the vp_ prefix
+PASS: vp_melody_store_init() is declared in platform/vp_melody_store.h
+PASS: platform/vp_melody_store.c: exported vp_melody_store_refresh() has the vp_ prefix
+PASS: vp_melody_store_refresh() is declared in platform/vp_melody_store.h
+PASS: platform/vp_melody_store.c: exported vp_melody_store_step() has the vp_ prefix
+PASS: vp_melody_store_step() is declared in platform/vp_melody_store.h
+PASS: core/vp_present.c: exported vp_meter_px() has the vp_ prefix
+PASS: vp_meter_px() is declared in core/vp_present.h
+PASS: core/vp_channels.c: exported vp_mode_from_token() has the vp_ prefix
+PASS: vp_mode_from_token() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_mode_name() has the vp_ prefix
+PASS: vp_mode_name() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_mode_next() has the vp_ prefix
+PASS: vp_mode_next() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_mode_prev() has the vp_ prefix
+PASS: vp_mode_prev() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_mode_token() has the vp_ prefix
+PASS: vp_mode_token() is declared in core/vp_channels.h
+PASS: core/vp_nmea.c: exported vp_nmea_feed() has the vp_ prefix
+PASS: vp_nmea_feed() is declared in core/vp_nmea.h
+PASS: core/vp_nmea.c: exported vp_nmea_gnss_talker() has the vp_ prefix
+PASS: vp_nmea_gnss_talker() is declared in core/vp_nmea.h
+PASS: core/vp_nmea.c: exported vp_nmea_parse() has the vp_ prefix
+PASS: vp_nmea_parse() is declared in core/vp_nmea.h
+PASS: core/vp_nmea.c: exported vp_nmea_reader_init() has the vp_ prefix
+PASS: vp_nmea_reader_init() is declared in core/vp_nmea.h
+PASS: core/vp_detect.c: exported vp_noise_floor_from_peaks() has the vp_ prefix
+PASS: vp_noise_floor_from_peaks() is declared in core/vp_detect.h
+PASS: core/vp_safemode.c: exported vp_op_name() has the vp_ prefix
+PASS: vp_op_name() is declared in core/vp_safemode.h
+PASS: core/vp_safemode.c: exported vp_ops_text() has the vp_ prefix
+PASS: vp_ops_text() is declared in core/vp_safemode.h
+PASS: core/vp_detect.c: exported vp_peaks_measured() has the vp_ prefix
+PASS: vp_peaks_measured() is declared in core/vp_detect.h
+PASS: core/vp_channels.c: exported vp_pmr_channel() has the vp_ prefix
+PASS: vp_pmr_channel() is declared in core/vp_channels.h
+PASS: platform/vp_power.c: exported vp_power_5v_acquire() has the vp_ prefix
+PASS: vp_power_5v_acquire() is declared in platform/vp_power.h
+PASS: platform/vp_power.c: exported vp_power_5v_deinit() has the vp_ prefix
+PASS: vp_power_5v_deinit() is declared in platform/vp_power.h
+PASS: platform/vp_power.c: exported vp_power_5v_init() has the vp_ prefix
+PASS: vp_power_5v_init() is declared in platform/vp_power.h
+PASS: platform/vp_power.c: exported vp_power_5v_release() has the vp_ prefix
+PASS: vp_power_5v_release() is declared in platform/vp_power.h
+PASS: core/vp_cc1101.c: exported vp_power_switch_is_ours() has the vp_ prefix
+PASS: vp_power_switch_is_ours() is declared in core/vp_cc1101.h
+PASS: core/vp_prefs.c: exported vp_prefs_default() has the vp_ prefix
+PASS: vp_prefs_default() is declared in core/vp_prefs.h
+PASS: core/vp_prefs.c: exported vp_prefs_format() has the vp_ prefix
+PASS: vp_prefs_format() is declared in core/vp_prefs.h
+PASS: core/vp_prefs.c: exported vp_prefs_parse() has the vp_ prefix
+PASS: vp_prefs_parse() is declared in core/vp_prefs.h
+PASS: core/vp_prefs.c: exported vp_prefs_start_mode() has the vp_ prefix
+PASS: vp_prefs_start_mode() is declared in core/vp_prefs.h
+PASS: core/vp_profile.c: exported vp_profile_window_above() has the vp_ prefix
+PASS: vp_profile_window_above() is declared in core/vp_profile.h
+PASS: core/vp_safemode.c: exported vp_quarantined() has the vp_ prefix
+PASS: vp_quarantined() is declared in core/vp_safemode.h
+PASS: ui/vp_view_radar.c: exported vp_radar_alloc() has the vp_ prefix
+PASS: vp_radar_alloc() is declared in ui/vp_view_radar.h
+PASS: ui/vp_radar_draw.c: exported vp_radar_draw() has the vp_ prefix
+PASS: vp_radar_draw() is declared in ui/vp_radar_draw.h
+PASS: ui/vp_view_radar.c: exported vp_radar_free() has the vp_ prefix
+PASS: vp_radar_free() is declared in ui/vp_view_radar.h
+PASS: core/vp_keys.c: exported vp_radar_key() has the vp_ prefix
+PASS: vp_radar_key() is declared in core/vp_keys.h
+PASS: ui/vp_view_radar.c: exported vp_radar_tick() has the vp_ prefix
+PASS: vp_radar_tick() is declared in ui/vp_view_radar.h
+PASS: workers/vp_radio_files.c: exported vp_radio_files_reset_uplinks() has the vp_ prefix
+PASS: vp_radio_files_reset_uplinks() is declared in workers/vp_radio_files.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_deinit() has the vp_ prefix
+PASS: vp_radio_hal_deinit() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_fail_over() has the vp_ prefix
+PASS: vp_radio_hal_fail_over() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_flush_rx() has the vp_ prefix
+PASS: vp_radio_hal_flush_rx() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_get_rssi() has the vp_ prefix
+PASS: vp_radio_hal_get_rssi() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_idle() has the vp_ prefix
+PASS: vp_radio_hal_idle() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_init() has the vp_ prefix
+PASS: vp_radio_hal_init() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_is_frequency_valid() has the vp_ prefix
+PASS: vp_radio_hal_is_frequency_valid() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_rx() has the vp_ prefix
+PASS: vp_radio_hal_rx() is declared in platform/vp_radio_hal.h
+PASS: platform/vp_radio_hal.c: exported vp_radio_hal_set_frequency() has the vp_ prefix
+PASS: vp_radio_hal_set_frequency() is declared in platform/vp_radio_hal.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_alert() has the vp_ prefix
+PASS: vp_radio_log_alert() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_base_station() has the vp_ prefix
+PASS: vp_radio_log_base_station() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_begin() has the vp_ prefix
+PASS: vp_radio_log_begin() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_context() has the vp_ prefix
+PASS: vp_radio_log_context() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_discovery() has the vp_ prefix
+PASS: vp_radio_log_discovery() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_end() has the vp_ prefix
+PASS: vp_radio_log_end() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_ended() has the vp_ prefix
+PASS: vp_radio_log_ended() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_failover() has the vp_ prefix
+PASS: vp_radio_log_failover() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_floor() has the vp_ prefix
+PASS: vp_radio_log_floor() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_position() has the vp_ prefix
+PASS: vp_radio_log_position() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_tick() has the vp_ prefix
+PASS: vp_radio_log_tick() is declared in workers/vp_radio_log.h
+PASS: workers/vp_radio_log.c: exported vp_radio_log_watchdog() has the vp_ prefix
+PASS: vp_radio_log_watchdog() is declared in workers/vp_radio_log.h
+PASS: platform/vp_radio.c: exported vp_radio_measure() has the vp_ prefix
+PASS: vp_radio_measure() is declared in platform/vp_radio.h
+PASS: workers/vp_radio_tx.c: exported vp_radio_tx_expire() has the vp_ prefix
+PASS: vp_radio_tx_expire() is declared in workers/vp_radio_tx.h
+PASS: workers/vp_radio_tx.c: exported vp_radio_tx_finish() has the vp_ prefix
+PASS: vp_radio_tx_finish() is declared in workers/vp_radio_tx.h
+PASS: workers/vp_radio_tx.c: exported vp_radio_tx_muted() has the vp_ prefix
+PASS: vp_radio_tx_muted() is declared in workers/vp_radio_tx.h
+PASS: workers/vp_radio_tx.c: exported vp_radio_tx_window() has the vp_ prefix
+PASS: vp_radio_tx_window() is declared in workers/vp_radio_tx.h
+PASS: workers/vp_radio_worker.c: exported vp_radio_worker() has the vp_ prefix
+PASS: vp_radio_worker() is declared in workers/vp_radio_worker.h
+PASS: core/vp_detect.c: exported vp_rssi_to_dbm() has the vp_ prefix
+PASS: vp_rssi_to_dbm() is declared in core/vp_detect.h
+PASS: core/vp_channels.c: exported vp_scan_channel_downlink() has the vp_ prefix
+PASS: vp_scan_channel_downlink() is declared in core/vp_channels.h
+PASS: core/vp_channels.c: exported vp_scheduler_next() has the vp_ prefix
+PASS: vp_scheduler_next() is declared in core/vp_channels.h
+PASS: core/vp_detect.c: exported vp_sensitivity_step() has the vp_ prefix
+PASS: vp_sensitivity_step() is declared in core/vp_detect.h
+PASS: core/vp_settings_rows.c: exported vp_settings_about_tap() has the vp_ prefix
+PASS: vp_settings_about_tap() is declared in core/vp_settings_rows.h
+PASS: ui/vp_view_settings.c: exported vp_settings_alloc() has the vp_ prefix
+PASS: vp_settings_alloc() is declared in ui/vp_view_settings.h
+PASS: core/vp_settings_nav.c: exported vp_settings_block_lines() has the vp_ prefix
+PASS: vp_settings_block_lines() is declared in core/vp_settings_nav.h
+PASS: core/vp_settings_rows.c: exported vp_settings_custom_browsing() has the vp_ prefix
+PASS: vp_settings_custom_browsing() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_custom_note() has the vp_ prefix
+PASS: vp_settings_custom_note() is declared in core/vp_settings_rows.h
+PASS: ui/vp_settings_draw.c: exported vp_settings_draw() has the vp_ prefix
+PASS: vp_settings_draw() is declared in ui/vp_settings_draw.h
+PASS: core/vp_settings_rows.c: exported vp_settings_effect() has the vp_ prefix
+PASS: vp_settings_effect() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_text.c: exported vp_settings_format_number() has the vp_ prefix
+PASS: vp_settings_format_number() is declared in core/vp_settings_text.h
+PASS: ui/vp_view_settings.c: exported vp_settings_free() has the vp_ prefix
+PASS: vp_settings_free() is declared in ui/vp_view_settings.h
+PASS: core/vp_settings_rows.c: exported vp_settings_gps_text() has the vp_ prefix
+PASS: vp_settings_gps_text() is declared in core/vp_settings_rows.h
+PASS: core/vp_keys.c: exported vp_settings_key() has the vp_ prefix
+PASS: vp_settings_key() is declared in core/vp_keys.h
+PASS: core/vp_settings_rows.c: exported vp_settings_kind() has the vp_ prefix
+PASS: vp_settings_kind() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_label() has the vp_ prefix
+PASS: vp_settings_label() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_nav.c: exported vp_settings_layout() has the vp_ prefix
+PASS: vp_settings_layout() is declared in core/vp_settings_nav.h
+PASS: core/vp_settings_rows.c: exported vp_settings_level_bars() has the vp_ prefix
+PASS: vp_settings_level_bars() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_nav.c: exported vp_settings_nav_move() has the vp_ prefix
+PASS: vp_settings_nav_move() is declared in core/vp_settings_nav.h
+PASS: core/vp_settings_nav.c: exported vp_settings_nav_position() has the vp_ prefix
+PASS: vp_settings_nav_position() is declared in core/vp_settings_nav.h
+PASS: ui/vp_view_settings.c: exported vp_settings_open() has the vp_ prefix
+PASS: vp_settings_open() is declared in ui/vp_view_settings.h
+PASS: ui/vp_settings_reset.c: exported vp_settings_reset_defaults() has the vp_ prefix
+PASS: vp_settings_reset_defaults() is declared in ui/vp_settings_reset.h
+PASS: core/vp_settings_rows.c: exported vp_settings_row_visible() has the vp_ prefix
+PASS: vp_settings_row_visible() is declared in core/vp_settings_rows.h
+PASS: ui/vp_view_settings.c: exported vp_settings_tick() has the vp_ prefix
+PASS: vp_settings_tick() is declared in ui/vp_view_settings.h
+PASS: core/vp_settings_rows.c: exported vp_settings_value_count() has the vp_ prefix
+PASS: vp_settings_value_count() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_value_index() has the vp_ prefix
+PASS: vp_settings_value_index() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_value_text() has the vp_ prefix
+PASS: vp_settings_value_text() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_value_text_at() has the vp_ prefix
+PASS: vp_settings_value_text_at() is declared in core/vp_settings_rows.h
+PASS: core/vp_settings_rows.c: exported vp_settings_visible_rows() has the vp_ prefix
+PASS: vp_settings_visible_rows() is declared in core/vp_settings_rows.h
+PASS: core/vp_channels.c: exported vp_signal_class() has the vp_ prefix
+PASS: vp_signal_class() is declared in core/vp_channels.h
+PASS: core/vp_detect.c: exported vp_signal_is_extreme() has the vp_ prefix
+PASS: vp_signal_is_extreme() is declared in core/vp_detect.h
+PASS: core/vp_detect.c: exported vp_siren_due() has the vp_ prefix
+PASS: vp_siren_due() is declared in core/vp_detect.h
+PASS: core/vp_siren.c: exported vp_siren_frame() has the vp_ prefix
+PASS: vp_siren_frame() is declared in core/vp_siren.h
+PASS: core/vp_siren.c: exported vp_siren_glide_hz() has the vp_ prefix
+PASS: vp_siren_glide_hz() is declared in core/vp_siren.h
+PASS: core/vp_siren.c: exported vp_siren_level_from_index() has the vp_ prefix
+PASS: vp_siren_level_from_index() is declared in core/vp_siren.h
+PASS: core/vp_siren.c: exported vp_siren_level_permille() has the vp_ prefix
+PASS: vp_siren_level_permille() is declared in core/vp_siren.h
+PASS: core/vp_siren.c: exported vp_siren_preview_frame() has the vp_ prefix
+PASS: vp_siren_preview_frame() is declared in core/vp_siren.h
+PASS: core/vp_feedback.c: exported vp_sonar_interval_ms() has the vp_ prefix
+PASS: vp_sonar_interval_ms() is declared in core/vp_feedback.h
+PASS: platform/vp_sound.c: exported vp_sound_deinit() has the vp_ prefix
+PASS: vp_sound_deinit() is declared in platform/vp_sound.h
+PASS: platform/vp_sound.c: exported vp_sound_init() has the vp_ prefix
+PASS: vp_sound_init() is declared in platform/vp_sound.h
+PASS: platform/vp_sound.c: exported vp_sound_request() has the vp_ prefix
+PASS: vp_sound_request() is declared in platform/vp_sound.h
+PASS: platform/vp_sound.c: exported vp_sound_set_melody() has the vp_ prefix
+PASS: vp_sound_set_melody() is declared in platform/vp_sound.h
+PASS: platform/vp_sound.c: exported vp_sound_tick() has the vp_ prefix
+PASS: vp_sound_tick() is declared in platform/vp_sound.h
+PASS: platform/vp_state.c: exported vp_state_add_uplink() has the vp_ prefix
+PASS: vp_state_add_uplink() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_choose_mode_locked() has the vp_ prefix
+PASS: vp_state_choose_mode_locked() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_finish_settings_reset() has the vp_ prefix
+PASS: vp_state_finish_settings_reset() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_gps_position() has the vp_ prefix
+PASS: vp_state_gps_position() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_is_running() has the vp_ prefix
+PASS: vp_state_is_running() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_keep_measuring() has the vp_ prefix
+PASS: vp_state_keep_measuring() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_record_hit() has the vp_ prefix
+PASS: vp_state_record_hit() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_auto_scan() has the vp_ prefix
+PASS: vp_state_set_auto_scan() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_csv_log() has the vp_ prefix
+PASS: vp_state_set_csv_log() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_custom_sound() has the vp_ prefix
+PASS: vp_state_set_custom_sound() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_debug_trace() has the vp_ prefix
+PASS: vp_state_set_debug_trace() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_gps() has the vp_ prefix
+PASS: vp_state_set_gps() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_set_language() has the vp_ prefix
+PASS: vp_state_set_language() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_sync_prefs_locked() has the vp_ prefix
+PASS: vp_state_sync_prefs_locked() is declared in platform/vp_state.h
+PASS: platform/vp_state.c: exported vp_state_take_snapshot() has the vp_ prefix
+PASS: vp_state_take_snapshot() is declared in platform/vp_state.h
+PASS: platform/vp_storage.c: exported vp_storage_load_config() has the vp_ prefix
+PASS: vp_storage_load_config() is declared in platform/vp_storage.h
+PASS: platform/vp_storage.c: exported vp_storage_load_prefs() has the vp_ prefix
+PASS: vp_storage_load_prefs() is declared in platform/vp_storage.h
+PASS: platform/vp_storage.c: exported vp_storage_migrate_legacy() has the vp_ prefix
+PASS: vp_storage_migrate_legacy() is declared in platform/vp_storage.h
+PASS: platform/vp_storage.c: exported vp_storage_remove_prefs() has the vp_ prefix
+PASS: vp_storage_remove_prefs() is declared in platform/vp_storage.h
+PASS: platform/vp_storage.c: exported vp_storage_save_config() has the vp_ prefix
+PASS: vp_storage_save_config() is declared in platform/vp_storage.h
+PASS: platform/vp_storage.c: exported vp_storage_save_prefs() has the vp_ prefix
+PASS: vp_storage_save_prefs() is declared in platform/vp_storage.h
+PASS: core/vp_lang.c: exported vp_str() has the vp_ prefix
+PASS: vp_str() is declared in core/vp_lang.h
+PASS: platform/vp_sysinfo.c: exported vp_sysinfo_read() has the vp_ prefix
+PASS: vp_sysinfo_read() is declared in platform/vp_sysinfo.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_count() has the vp_ prefix
+PASS: vp_telemetry_count() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_count_text() has the vp_ prefix
+PASS: vp_telemetry_count_text() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_hot() has the vp_ prefix
+PASS: vp_telemetry_hot() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_record() has the vp_ prefix
+PASS: vp_telemetry_record() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_reset() has the vp_ prefix
+PASS: vp_telemetry_reset() is declared in core/vp_telemetry.h
+PASS: core/vp_telemetry.c: exported vp_telemetry_touch() has the vp_ prefix
+PASS: vp_telemetry_touch() is declared in core/vp_telemetry.h
+PASS: core/vp_detect.c: exported vp_threshold_high_dbm() has the vp_ prefix
+PASS: vp_threshold_high_dbm() is declared in core/vp_detect.h
+PASS: core/vp_detect.c: exported vp_threshold_low_dbm() has the vp_ prefix
+PASS: vp_threshold_low_dbm() is declared in core/vp_detect.h
+PASS: core/vp_util.c: exported vp_ticks_elapsed() has the vp_ prefix
+PASS: vp_ticks_elapsed() is declared in core/vp_util.h
+PASS: core/vp_trace.c: exported vp_trace_next_line() has the vp_ prefix
+PASS: vp_trace_next_line() is declared in core/vp_trace.h
+PASS: core/vp_txtrack.c: exported vp_tx_end_channel() has the vp_ prefix
+PASS: vp_tx_end_channel() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_expire() has the vp_ prefix
+PASS: vp_tx_expire() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_finish() has the vp_ prefix
+PASS: vp_tx_finish() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_lane() has the vp_ prefix
+PASS: vp_tx_lane() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_move() has the vp_ prefix
+PASS: vp_tx_move() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_reset() has the vp_ prefix
+PASS: vp_tx_reset() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_session() has the vp_ prefix
+PASS: vp_tx_session() is declared in core/vp_txtrack.h
+PASS: core/vp_txtrack.c: exported vp_tx_window() has the vp_ prefix
+PASS: vp_tx_window() is declared in core/vp_txtrack.h
+PASS: core/vp_util.c: exported vp_u32_to_dec() has the vp_ prefix
+PASS: vp_u32_to_dec() is declared in core/vp_util.h
+PASS: core/vp_channels.c: exported vp_uplink_is_valid() has the vp_ prefix
+PASS: vp_uplink_is_valid() is declared in core/vp_channels.h
+PASS: core/vp_text.c: exported vp_utf8_step() has the vp_ prefix
+PASS: vp_utf8_step() is declared in core/vp_text.h
+PASS: core/vp_watchdog.c: exported vp_watchdog_is_muted() has the vp_ prefix
+PASS: vp_watchdog_is_muted() is declared in core/vp_watchdog.h
+PASS: core/vp_watchdog.c: exported vp_watchdog_reset() has the vp_ prefix
+PASS: vp_watchdog_reset() is declared in core/vp_watchdog.h
+PASS: core/vp_watchdog.c: exported vp_watchdog_visit() has the vp_ prefix
+PASS: vp_watchdog_visit() is declared in core/vp_watchdog.h
+PASS: core/vp_datetime.c: exported vp_weekday() has the vp_ prefix
+PASS: vp_weekday() is declared in core/vp_datetime.h
+PASS: ui/vp_widgets.c: exported vp_widget_badge() has the vp_ prefix
+PASS: vp_widget_badge() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_button() has the vp_ prefix
+PASS: vp_widget_button() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_chevron() has the vp_ prefix
+PASS: vp_widget_chevron() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_chevron_down() has the vp_ prefix
+PASS: vp_widget_chevron_down() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_counter() has the vp_ prefix
+PASS: vp_widget_counter() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_focus() has the vp_ prefix
+PASS: vp_widget_focus() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_header() has the vp_ prefix
+PASS: vp_widget_header() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_icon_text() has the vp_ prefix
+PASS: vp_widget_icon_text() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_level() has the vp_ prefix
+PASS: vp_widget_level() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_pill() has the vp_ prefix
+PASS: vp_widget_pill() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_pill_width() has the vp_ prefix
+PASS: vp_widget_pill_width() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_readout() has the vp_ prefix
+PASS: vp_widget_readout() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_scrollbar() has the vp_ prefix
+PASS: vp_widget_scrollbar() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_switch() has the vp_ prefix
+PASS: vp_widget_switch() is declared in ui/vp_widgets.h
+PASS: ui/vp_widgets.c: exported vp_widget_tag() has the vp_ prefix
+PASS: vp_widget_tag() is declared in ui/vp_widgets.h
+PASS: core/vp_detect.c: exported vp_window_above() has the vp_ prefix
+PASS: vp_window_above() is declared in core/vp_detect.h
+PASS: core/vp_channels.c: exported vp_window_ms_for_kind() has the vp_ prefix
+PASS: vp_window_ms_for_kind() is declared in core/vp_channels.h
+PASS: core/vp_text.c: exported vp_wrap_text() has the vp_ prefix
+PASS: vp_wrap_text() is declared in core/vp_text.h
+PASS: app/vp_app.h: declared vp_app_alloc() has a definition
+PASS: app/vp_app.h: declared vp_app_run() has a definition
+PASS: app/vp_app.h: declared vp_app_free() has a definition
+PASS: core/vp_about.h: declared vp_about_accordion_text() has a definition
+PASS: core/vp_about.h: declared vp_about_kilobytes() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_header_write() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_header_write_burst() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_header_read() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_header_read_status() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_vco_high() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_status_ready() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_status_state() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_version_valid() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_frequency_valid() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_link_lost() has a definition
+PASS: core/vp_cc1101.h: declared vp_power_switch_is_ours() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_frequency_regs() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_rssi_dbm() has a definition
+PASS: core/vp_cc1101.h: declared vp_cc1101_rssi_preset() has a definition
+PASS: core/vp_cfgtext.h: declared vp_config_format() has a definition
+PASS: core/vp_cfgtext.h: declared vp_config_parse() has a definition
+PASS: core/vp_channels.h: declared vp_scan_channel_downlink() has a definition
+PASS: core/vp_channels.h: declared vp_pmr_channel() has a definition
+PASS: core/vp_channels.h: declared vp_channel_count() has a definition
+PASS: core/vp_channels.h: declared vp_channel_frequency() has a definition
+PASS: core/vp_channels.h: declared vp_uplink_is_valid() has a definition
+PASS: core/vp_channels.h: declared vp_signal_class() has a definition
+PASS: core/vp_channels.h: declared vp_frequency_list_clear() has a definition
+PASS: core/vp_channels.h: declared vp_frequency_list_contains() has a definition
+PASS: core/vp_channels.h: declared vp_frequency_list_add() has a definition
+PASS: core/vp_channels.h: declared vp_mode_next() has a definition
+PASS: core/vp_channels.h: declared vp_mode_prev() has a definition
+PASS: core/vp_channels.h: declared vp_mode_name() has a definition
+PASS: core/vp_channels.h: declared vp_mode_token() has a definition
+PASS: core/vp_channels.h: declared vp_mode_from_token() has a definition
+PASS: core/vp_channels.h: declared vp_window_ms_for_kind() has a definition
+PASS: core/vp_channels.h: declared vp_scheduler_next() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_row_init() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_grid_channel() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_header() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_line() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_field() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_band_name() has a definition
+PASS: core/vp_csvlog.h: declared vp_csvlog_event_name() has a definition
+PASS: core/vp_datetime.h: declared vp_datetime_valid() has a definition
+PASS: core/vp_datetime.h: declared vp_build_datetime() has a definition
+PASS: core/vp_datetime.h: declared vp_weekday() has a definition
+PASS: core/vp_datetime.h: declared vp_iso_week() has a definition
+PASS: core/vp_detect.h: declared vp_rssi_to_dbm() has a definition
+PASS: core/vp_detect.h: declared vp_threshold_high_dbm() has a definition
+PASS: core/vp_detect.h: declared vp_threshold_low_dbm() has a definition
+PASS: core/vp_detect.h: declared vp_channel_threshold_dbm() has a definition
+PASS: core/vp_detect.h: declared vp_baseline_update() has a definition
+PASS: core/vp_detect.h: declared vp_sensitivity_step() has a definition
+PASS: core/vp_detect.h: declared vp_manual_threshold_step() has a definition
+PASS: core/vp_detect.h: declared vp_window_above() has a definition
+PASS: core/vp_detect.h: declared vp_detect_update() has a definition
+PASS: core/vp_detect.h: declared vp_detect_wants_dwell() has a definition
+PASS: core/vp_detect.h: declared vp_median_dbm() has a definition
+PASS: core/vp_detect.h: declared vp_peaks_measured() has a definition
+PASS: core/vp_detect.h: declared vp_noise_floor_from_peaks() has a definition
+PASS: core/vp_detect.h: declared vp_calibration_samples() has a definition
+PASS: core/vp_detect.h: declared vp_alert_style() has a definition
+PASS: core/vp_detect.h: declared vp_signal_is_extreme() has a definition
+PASS: core/vp_detect.h: declared vp_siren_due() has a definition
+PASS: core/vp_feedback.h: declared vp_sonar_interval_ms() has a definition
+PASS: core/vp_feedback.h: declared vp_calibration_plan() has a definition
+PASS: core/vp_feedback.h: declared vp_calibration_progress() has a definition
+PASS: core/vp_keys.h: declared vp_radar_key() has a definition
+PASS: core/vp_keys.h: declared vp_settings_key() has a definition
+PASS: core/vp_lang.h: declared vp_str() has a definition
+PASS: core/vp_lang.h: declared vp_language_at() has a definition
+PASS: core/vp_lang.h: declared vp_language_position() has a definition
+PASS: core/vp_lang.h: declared vp_language_name() has a definition
+PASS: core/vp_lang.h: declared vp_language_token() has a definition
+PASS: core/vp_lang.h: declared vp_language_builtin() has a definition
+PASS: core/vp_lang.h: declared vp_lang_use_pack() has a definition
+PASS: core/vp_lang.h: declared vp_language_from_token() has a definition
+PASS: core/vp_lang.h: declared vp_lang_mode() has a definition
+PASS: core/vp_lang.h: declared vp_lang_build_text() has a definition
+PASS: core/vp_lang.h: declared vp_lang_siren_level() has a definition
+PASS: core/vp_lang.h: declared vp_lang_antenna() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_bytes() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_parse() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_text() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_hash() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_key_hash() has a definition
+PASS: core/vp_lang_pack.h: declared vp_lang_pack_key() has a definition
+PASS: core/vp_melody.h: declared vp_melody_parse() has a definition
+PASS: core/vp_melody.h: declared vp_melody_error_name() has a definition
+PASS: core/vp_melody.h: declared vp_melody_name_ok() has a definition
+PASS: core/vp_melody.h: declared vp_melody_name_len() has a definition
+PASS: core/vp_melody.h: declared vp_melody_frame() has a definition
+PASS: core/vp_nmea.h: declared vp_nmea_reader_init() has a definition
+PASS: core/vp_nmea.h: declared vp_nmea_feed() has a definition
+PASS: core/vp_nmea.h: declared vp_nmea_gnss_talker() has a definition
+PASS: core/vp_nmea.h: declared vp_nmea_parse() has a definition
+PASS: core/vp_nmea.h: declared vp_gps_fix_fresh() has a definition
+PASS: core/vp_prefs.h: declared vp_prefs_default() has a definition
+PASS: core/vp_prefs.h: declared vp_prefs_format() has a definition
+PASS: core/vp_prefs.h: declared vp_prefs_parse() has a definition
+PASS: core/vp_prefs.h: declared vp_prefs_start_mode() has a definition
+PASS: core/vp_prefs.h: declared vp_auto_scan_period_ms() has a definition
+PASS: core/vp_present.h: declared vp_freq_whole_mhz() has a definition
+PASS: core/vp_present.h: declared vp_freq_frac_5() has a definition
+PASS: core/vp_present.h: declared vp_meter_px() has a definition
+PASS: core/vp_profile.h: declared vp_detect_profile() has a definition
+PASS: core/vp_profile.h: declared vp_profile_window_above() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_parse() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_format() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_recover() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_cleared() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_enter() has a definition
+PASS: core/vp_safemode.h: declared vp_breadcrumb_leave() has a definition
+PASS: core/vp_safemode.h: declared vp_quarantined() has a definition
+PASS: core/vp_safemode.h: declared vp_op_name() has a definition
+PASS: core/vp_safemode.h: declared vp_ops_text() has a definition
+PASS: core/vp_settings_nav.h: declared vp_settings_layout() has a definition
+PASS: core/vp_settings_nav.h: declared vp_settings_block_lines() has a definition
+PASS: core/vp_settings_nav.h: declared vp_settings_nav_move() has a definition
+PASS: core/vp_settings_nav.h: declared vp_settings_nav_position() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_label() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_kind() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_value_count() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_row_visible() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_visible_rows() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_value_index() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_value_text() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_value_text_at() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_custom_note() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_custom_browsing() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_gps_text() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_effect() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_about_tap() has a definition
+PASS: core/vp_settings_rows.h: declared vp_settings_level_bars() has a definition
+PASS: core/vp_settings_text.h: declared vp_settings_format_number() has a definition
+PASS: core/vp_siren.h: declared vp_siren_level_permille() has a definition
+PASS: core/vp_siren.h: declared vp_siren_level_from_index() has a definition
+PASS: core/vp_siren.h: declared vp_siren_glide_hz() has a definition
+PASS: core/vp_siren.h: declared vp_siren_frame() has a definition
+PASS: core/vp_siren.h: declared vp_siren_preview_frame() has a definition
+PASS: core/vp_siren.h: declared vp_error_beep_frame() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_reset() has a definition
+PASS: core/vp_telemetry.h: declared vp_hit_band() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_record() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_touch() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_count() has a definition
+PASS: core/vp_telemetry.h: declared vp_hit_band_name() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_count_text() has a definition
+PASS: core/vp_telemetry.h: declared vp_telemetry_hot() has a definition
+PASS: core/vp_text.h: declared vp_utf8_step() has a definition
+PASS: core/vp_text.h: declared vp_ascii_fold() has a definition
+PASS: core/vp_text.h: declared vp_wrap_text() has a definition
+PASS: core/vp_trace.h: declared vp_trace_next_line() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_reset() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_lane() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_window() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_move() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_expire() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_end_channel() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_finish() has a definition
+PASS: core/vp_txtrack.h: declared vp_tx_session() has a definition
+PASS: core/vp_util.h: declared vp_clamp_i32() has a definition
+PASS: core/vp_util.h: declared vp_ticks_elapsed() has a definition
+PASS: core/vp_util.h: declared vp_u32_to_dec() has a definition
+PASS: core/vp_watchdog.h: declared vp_watchdog_reset() has a definition
+PASS: core/vp_watchdog.h: declared vp_watchdog_visit() has a definition
+PASS: core/vp_watchdog.h: declared vp_watchdog_is_muted() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_play() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_siren_preview() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_confirm_beep() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_vibrate_once() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_sonar_pulse() has a definition
+PASS: platform/vp_alert.h: declared vp_alert_apply_stealth() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_strobe() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_write_reg() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_read() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_write_burst() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_goto() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_calibrate() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_vco() has a definition
+PASS: platform/vp_cc1101_spi.h: declared vp_cc1101_spi_gdo0_selftest() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_clock() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_file_begin() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_file_add() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_file_tick() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_file_flush() has a definition
+PASS: platform/vp_csvlog_file.h: declared vp_csvlog_file_end() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_stage() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_log_stack() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_set_trace_enabled() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_trace_enabled() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_open() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_start_trace() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_close() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_enter() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_leave() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_quarantined() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_state() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_safe_mode() has a definition
+PASS: platform/vp_diag.h: declared vp_diag_clear_safe_mode() has a definition
+PASS: platform/vp_input.h: declared vp_input_decode() has a definition
+PASS: platform/vp_lang_store.h: declared vp_lang_store_load() has a definition
+PASS: platform/vp_lang_store.h: declared vp_lang_store_free() has a definition
+PASS: platform/vp_melody_store.h: declared vp_melody_store_init() has a definition
+PASS: platform/vp_melody_store.h: declared vp_melody_store_step() has a definition
+PASS: platform/vp_melody_store.h: declared vp_melody_store_apply() has a definition
+PASS: platform/vp_melody_store.h: declared vp_melody_store_browse_end() has a definition
+PASS: platform/vp_melody_store.h: declared vp_melody_store_refresh() has a definition
+PASS: platform/vp_power.h: declared vp_power_5v_init() has a definition
+PASS: platform/vp_power.h: declared vp_power_5v_deinit() has a definition
+PASS: platform/vp_power.h: declared vp_power_5v_acquire() has a definition
+PASS: platform/vp_power.h: declared vp_power_5v_release() has a definition
+PASS: platform/vp_radio.h: declared vp_radio_measure() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_init() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_deinit() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_fail_over() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_is_frequency_valid() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_idle() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_set_frequency() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_flush_rx() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_rx() has a definition
+PASS: platform/vp_radio_hal.h: declared vp_radio_hal_get_rssi() has a definition
+PASS: platform/vp_sound.h: declared vp_sound_init() has a definition
+PASS: platform/vp_sound.h: declared vp_sound_deinit() has a definition
+PASS: platform/vp_sound.h: declared vp_sound_request() has a definition
+PASS: platform/vp_sound.h: declared vp_sound_tick() has a definition
+PASS: platform/vp_sound.h: declared vp_sound_set_melody() has a definition
+PASS: platform/vp_state.h: declared vp_state_add_uplink() has a definition
+PASS: platform/vp_state.h: declared vp_state_is_running() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_language() has a definition
+PASS: platform/vp_state.h: declared vp_state_keep_measuring() has a definition
+PASS: platform/vp_state.h: declared vp_state_record_hit() has a definition
+PASS: platform/vp_state.h: declared vp_state_finish_settings_reset() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_csv_log() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_debug_trace() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_gps() has a definition
+PASS: platform/vp_state.h: declared vp_state_gps_position() has a definition
+PASS: platform/vp_state.h: declared vp_state_choose_mode_locked() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_auto_scan() has a definition
+PASS: platform/vp_state.h: declared vp_state_sync_prefs_locked() has a definition
+PASS: platform/vp_state.h: declared vp_state_set_custom_sound() has a definition
+PASS: platform/vp_state.h: declared vp_state_take_snapshot() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_save_config() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_migrate_legacy() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_load_config() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_load_prefs() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_save_prefs() has a definition
+PASS: platform/vp_storage.h: declared vp_storage_remove_prefs() has a definition
+PASS: platform/vp_sysinfo.h: declared vp_sysinfo_read() has a definition
+PASS: platform/vp_sysinfo.h: declared vp_heap_allows() has a definition
+PASS: ui/vp_radar_draw.h: declared vp_radar_draw() has a definition
+PASS: ui/vp_settings_draw.h: declared vp_settings_draw() has a definition
+PASS: ui/vp_settings_reset.h: declared vp_settings_reset_defaults() has a definition
+PASS: ui/vp_view_radar.h: declared vp_radar_alloc() has a definition
+PASS: ui/vp_view_radar.h: declared vp_radar_free() has a definition
+PASS: ui/vp_view_radar.h: declared vp_radar_tick() has a definition
+PASS: ui/vp_view_settings.h: declared vp_settings_alloc() has a definition
+PASS: ui/vp_view_settings.h: declared vp_settings_free() has a definition
+PASS: ui/vp_view_settings.h: declared vp_settings_open() has a definition
+PASS: ui/vp_view_settings.h: declared vp_settings_tick() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_pill_width() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_switch() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_pill() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_button() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_level() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_readout() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_badge() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_icon_text() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_chevron() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_chevron_down() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_tag() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_counter() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_header() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_scrollbar() has a definition
+PASS: ui/vp_widgets.h: declared vp_widget_focus() has a definition
+PASS: workers/vp_calibration.h: declared vp_calibration_run() has a definition
+PASS: workers/vp_gps.h: declared vp_gps_start() has a definition
+PASS: workers/vp_gps.h: declared vp_gps_stop() has a definition
+PASS: workers/vp_radio_files.h: declared vp_radio_files_reset_uplinks() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_begin() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_context() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_position() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_alert() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_ended() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_watchdog() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_floor() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_base_station() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_discovery() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_failover() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_tick() has a definition
+PASS: workers/vp_radio_log.h: declared vp_radio_log_end() has a definition
+PASS: workers/vp_radio_tx.h: declared vp_radio_tx_window() has a definition
+PASS: workers/vp_radio_tx.h: declared vp_radio_tx_expire() has a definition
+PASS: workers/vp_radio_tx.h: declared vp_radio_tx_finish() has a definition
+PASS: workers/vp_radio_tx.h: declared vp_radio_tx_muted() has a definition
+PASS: workers/vp_radio_worker.h: declared vp_radio_worker() has a definition
+PASS: vp_about_accordion_text() is used (by ui/vp_view_settings.c)
+PASS: vp_about_kilobytes() is used (by the unit tests)
+PASS: vp_alert_apply_stealth() is used (by ui/vp_settings_reset.c, ui/vp_view_radar.c)
+PASS: vp_alert_confirm_beep() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_alert_play() is used (by workers/vp_radio_tx.c)
+PASS: vp_alert_siren_preview() is used (by ui/vp_view_settings.c)
+PASS: vp_alert_sonar_pulse() is used (by workers/vp_calibration.c)
+PASS: vp_alert_style() is used (by workers/vp_radio_tx.c)
+PASS: vp_alert_vibrate_once() is used (by ui/vp_view_settings.c)
+PASS: vp_app_alloc() is used (by law_enforcement_sniffer.c)
+PASS: vp_app_free() is used (by law_enforcement_sniffer.c)
+PASS: vp_app_run() is used (by law_enforcement_sniffer.c)
+PASS: vp_ascii_fold() is used (by core/vp_about.c)
+PASS: vp_auto_scan_period_ms() is used (by core/vp_settings_rows.c, workers/vp_radio_worker.c)
+PASS: vp_baseline_update() is used (by workers/vp_radio_worker.c)
+PASS: vp_breadcrumb_cleared() is used (by platform/vp_diag.c)
+PASS: vp_breadcrumb_enter() is used (by platform/vp_diag.c)
+PASS: vp_breadcrumb_format() is used (by platform/vp_diag.c)
+PASS: vp_breadcrumb_leave() is used (by platform/vp_diag.c)
+PASS: vp_breadcrumb_parse() is used (by platform/vp_diag.c)
+PASS: vp_breadcrumb_recover() is used (by platform/vp_diag.c)
+PASS: vp_build_datetime() is used (by core/vp_lang.c)
+PASS: vp_calibration_plan() is used (by workers/vp_calibration.c)
+PASS: vp_calibration_progress() is used (by workers/vp_calibration.c)
+PASS: vp_calibration_run() is used (by workers/vp_radio_worker.c)
+PASS: vp_calibration_samples() is used (by core/vp_feedback.c, workers/vp_calibration.c)
+PASS: vp_cc1101_frequency_regs() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_frequency_valid() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_header_read() is used (by platform/vp_cc1101_spi.c, platform/vp_radio_hal.c)
+PASS: vp_cc1101_header_read_status() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_header_write() is used (by platform/vp_cc1101_spi.c)
+PASS: vp_cc1101_header_write_burst() is used (by platform/vp_cc1101_spi.c)
+PASS: vp_cc1101_link_lost() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_rssi_dbm() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_rssi_preset() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_calibrate() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_gdo0_selftest() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_goto() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_read() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_strobe() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_vco() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_write_burst() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_spi_write_reg() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_status_ready() is used (by platform/vp_cc1101_spi.c)
+PASS: vp_cc1101_status_state() is used (by platform/vp_cc1101_spi.c, platform/vp_radio_hal.c)
+PASS: vp_cc1101_vco_high() is used (by platform/vp_radio_hal.c)
+PASS: vp_cc1101_version_valid() is used (by platform/vp_radio_hal.c)
+PASS: vp_channel_count() is used (by core/vp_feedback.c, workers/vp_calibration.c)
+PASS: vp_channel_frequency() is used (by workers/vp_calibration.c)
+PASS: vp_channel_threshold_dbm() is used (by workers/vp_radio_worker.c)
+PASS: vp_clamp_i32() is used (by core/vp_detect.c, core/vp_present.c)
+PASS: vp_config_format() is used (by platform/vp_storage.c)
+PASS: vp_config_parse() is used (by platform/vp_storage.c)
+PASS: vp_csvlog_band_name() is used (by the unit tests)
+PASS: vp_csvlog_clock() is used (by app/vp_app.c, workers/vp_radio_log.c)
+PASS: vp_csvlog_event_name() is used (by the unit tests)
+PASS: vp_csvlog_field() is used (by the unit tests)
+PASS: vp_csvlog_file_add() is used (by workers/vp_radio_log.c)
+PASS: vp_csvlog_file_begin() is used (by workers/vp_radio_log.c)
+PASS: vp_csvlog_file_end() is used (by workers/vp_radio_log.c)
+PASS: vp_csvlog_file_flush() is used (by its own file)
+PASS: vp_csvlog_file_tick() is used (by workers/vp_radio_log.c)
+PASS: vp_csvlog_grid_channel() is used (by workers/vp_radio_log.c)
+PASS: vp_csvlog_header() is used (by platform/vp_csvlog_file.c)
+PASS: vp_csvlog_line() is used (by platform/vp_csvlog_file.c)
+PASS: vp_csvlog_row_init() is used (by workers/vp_radio_log.c)
+PASS: vp_datetime_valid() is used (by core/vp_csvlog.c, platform/vp_csvlog_file.c)
+PASS: vp_detect_profile() is used (by workers/vp_radio_worker.c)
+PASS: vp_detect_update() is used (by workers/vp_radio_worker.c)
+PASS: vp_detect_wants_dwell() is used (by workers/vp_radio_worker.c)
+PASS: vp_diag_clear_safe_mode() is used (by ui/vp_view_settings.c)
+PASS: vp_diag_close() is used (by app/vp_app.c)
+PASS: vp_diag_enter() is used (by app/vp_app.c, platform/vp_csvlog_file.c)
+PASS: vp_diag_leave() is used (by app/vp_app.c, platform/vp_csvlog_file.c)
+PASS: vp_diag_log_stack() is used (by law_enforcement_sniffer.c, workers/vp_radio_worker.c)
+PASS: vp_diag_open() is used (by law_enforcement_sniffer.c)
+PASS: vp_diag_quarantined() is used (by platform/vp_sound.c, workers/vp_radio_log.c)
+PASS: vp_diag_safe_mode() is used (by app/vp_app.c, ui/vp_view_settings.c)
+PASS: vp_diag_set_trace_enabled() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_diag_stage() is used (by app/vp_app.c, law_enforcement_sniffer.c)
+PASS: vp_diag_start_trace() is used (by law_enforcement_sniffer.c)
+PASS: vp_diag_state() is used (by its own file)
+PASS: vp_diag_trace_enabled() is used (by ui/vp_view_settings.c)
+PASS: vp_error_beep_frame() is used (by platform/vp_sound.c)
+PASS: vp_freq_frac_5() is used (by ui/vp_radar_draw.c)
+PASS: vp_freq_whole_mhz() is used (by ui/vp_radar_draw.c)
+PASS: vp_frequency_list_add() is used (by core/vp_cfgtext.c, platform/vp_state.c)
+PASS: vp_frequency_list_clear() is used (by core/vp_cfgtext.c, platform/vp_storage.c)
+PASS: vp_frequency_list_contains() is used (by the unit tests)
+PASS: vp_gps_fix_fresh() is used (by platform/vp_state.c)
+PASS: vp_gps_start() is used (by app/vp_app.c)
+PASS: vp_gps_stop() is used (by app/vp_app.c)
+PASS: vp_heap_allows() is used (by platform/vp_csvlog_file.c, platform/vp_lang_store.c)
+PASS: vp_hit_band() is used (by platform/vp_state.c, workers/vp_radio_tx.c)
+PASS: vp_hit_band_name() is used (by workers/vp_radio_tx.c, workers/vp_radio_worker.c)
+PASS: vp_input_decode() is used (by ui/vp_view_radar.c, ui/vp_view_settings.c)
+PASS: vp_iso_week() is used (by core/vp_lang.c)
+PASS: vp_lang_antenna() is used (by core/vp_settings_rows.c)
+PASS: vp_lang_build_text() is used (by core/vp_about.c)
+PASS: vp_lang_mode() is used (by core/vp_settings_rows.c, ui/vp_radar_draw.c)
+PASS: vp_lang_pack_bytes() is used (by platform/vp_lang_store.c)
+PASS: vp_lang_pack_hash() is used (by the unit tests)
+PASS: vp_lang_pack_key() is used (by the unit tests)
+PASS: vp_lang_pack_key_hash() is used (by the unit tests)
+PASS: vp_lang_pack_parse() is used (by platform/vp_lang_store.c)
+PASS: vp_lang_pack_text() is used (by core/vp_lang.c)
+PASS: vp_lang_siren_level() is used (by core/vp_settings_rows.c)
+PASS: vp_lang_store_free() is used (by app/vp_app.c, ui/vp_view_settings.c)
+PASS: vp_lang_store_load() is used (by app/vp_app.c, ui/vp_view_settings.c)
+PASS: vp_lang_use_pack() is used (by app/vp_app.c, ui/vp_view_settings.c)
+PASS: vp_language_at() is used (by core/vp_settings_rows.c, ui/vp_view_settings.c)
+PASS: vp_language_builtin() is used (by core/vp_csvlog.c, platform/vp_lang_store.c)
+PASS: vp_language_from_token() is used (by core/vp_prefs.c)
+PASS: vp_language_name() is used (by core/vp_settings_rows.c, ui/vp_settings_draw.c)
+PASS: vp_language_position() is used (by core/vp_settings_rows.c, ui/vp_settings_draw.c)
+PASS: vp_language_token() is used (by core/vp_prefs.c, platform/vp_lang_store.c)
+PASS: vp_manual_threshold_step() is used (by ui/vp_view_radar.c)
+PASS: vp_median_dbm() is used (by the unit tests)
+PASS: vp_melody_error_name() is used (by platform/vp_melody_store.c)
+PASS: vp_melody_frame() is used (by platform/vp_sound.c)
+PASS: vp_melody_name_len() is used (by core/vp_prefs.c, core/vp_settings_rows.c)
+PASS: vp_melody_name_ok() is used (by core/vp_prefs.c, platform/vp_melody_store.c)
+PASS: vp_melody_parse() is used (by platform/vp_melody_store.c)
+PASS: vp_melody_store_apply() is used (by ui/vp_view_settings.c)
+PASS: vp_melody_store_browse_end() is used (by ui/vp_view_settings.c)
+PASS: vp_melody_store_init() is used (by app/vp_app.c)
+PASS: vp_melody_store_refresh() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_melody_store_step() is used (by ui/vp_view_settings.c)
+PASS: vp_meter_px() is used (by ui/vp_radar_draw.c)
+PASS: vp_mode_from_token() is used (by core/vp_prefs.c)
+PASS: vp_mode_name() is used (by app/vp_app.c)
+PASS: vp_mode_next() is used (by ui/vp_view_radar.c)
+PASS: vp_mode_prev() is used (by ui/vp_view_radar.c)
+PASS: vp_mode_token() is used (by core/vp_prefs.c)
+PASS: vp_nmea_feed() is used (by workers/vp_gps.c)
+PASS: vp_nmea_gnss_talker() is used (by workers/vp_gps.c)
+PASS: vp_nmea_parse() is used (by the unit tests)
+PASS: vp_nmea_reader_init() is used (by workers/vp_gps.c)
+PASS: vp_noise_floor_from_peaks() is used (by workers/vp_calibration.c)
+PASS: vp_op_name() is used (by platform/vp_diag.c)
+PASS: vp_ops_text() is used (by platform/vp_diag.c)
+PASS: vp_peaks_measured() is used (by workers/vp_calibration.c)
+PASS: vp_pmr_channel() is used (by workers/vp_radio_tx.c)
+PASS: vp_power_5v_acquire() is used (by platform/vp_radio_hal.c, workers/vp_gps.c)
+PASS: vp_power_5v_deinit() is used (by app/vp_app.c)
+PASS: vp_power_5v_init() is used (by app/vp_app.c)
+PASS: vp_power_5v_release() is used (by platform/vp_radio_hal.c, workers/vp_gps.c)
+PASS: vp_power_switch_is_ours() is used (by platform/vp_power.c)
+PASS: vp_prefs_default() is used (by platform/vp_storage.c)
+PASS: vp_prefs_format() is used (by platform/vp_storage.c)
+PASS: vp_prefs_parse() is used (by platform/vp_storage.c)
+PASS: vp_prefs_start_mode() is used (by app/vp_app.c)
+PASS: vp_profile_window_above() is used (by workers/vp_radio_worker.c)
+PASS: vp_quarantined() is used (by platform/vp_diag.c)
+PASS: vp_radar_alloc() is used (by app/vp_app.c)
+PASS: vp_radar_draw() is used (by ui/vp_view_radar.c)
+PASS: vp_radar_free() is used (by app/vp_app.c)
+PASS: vp_radar_key() is used (by ui/vp_view_radar.c)
+PASS: vp_radar_tick() is used (by app/vp_app.c)
+PASS: vp_radio_files_reset_uplinks() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_hal_deinit() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_hal_fail_over() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_hal_flush_rx() is used (by platform/vp_radio.c)
+PASS: vp_radio_hal_get_rssi() is used (by platform/vp_radio.c)
+PASS: vp_radio_hal_idle() is used (by platform/vp_radio.c)
+PASS: vp_radio_hal_init() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_hal_is_frequency_valid() is used (by platform/vp_radio.c, workers/vp_radio_tx.c)
+PASS: vp_radio_hal_rx() is used (by platform/vp_radio.c)
+PASS: vp_radio_hal_set_frequency() is used (by platform/vp_radio.c)
+PASS: vp_radio_log_alert() is used (by workers/vp_radio_tx.c)
+PASS: vp_radio_log_base_station() is used (by workers/vp_calibration.c)
+PASS: vp_radio_log_begin() is used (by app/vp_app.c)
+PASS: vp_radio_log_context() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_log_discovery() is used (by workers/vp_calibration.c)
+PASS: vp_radio_log_end() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_log_ended() is used (by workers/vp_radio_tx.c)
+PASS: vp_radio_log_failover() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_log_floor() is used (by workers/vp_calibration.c)
+PASS: vp_radio_log_position() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_log_tick() is used (by workers/vp_calibration.c, workers/vp_radio_worker.c)
+PASS: vp_radio_log_watchdog() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_measure() is used (by workers/vp_calibration.c, workers/vp_radio_tx.c)
+PASS: vp_radio_tx_expire() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_tx_finish() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_tx_muted() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_tx_window() is used (by workers/vp_radio_worker.c)
+PASS: vp_radio_worker() is used (by app/vp_app.c)
+PASS: vp_rssi_to_dbm() is used (by platform/vp_radio.c)
+PASS: vp_scan_channel_downlink() is used (by the unit tests)
+PASS: vp_scheduler_next() is used (by workers/vp_radio_worker.c)
+PASS: vp_sensitivity_step() is used (by ui/vp_view_radar.c)
+PASS: vp_settings_about_tap() is used (by ui/vp_view_settings.c)
+PASS: vp_settings_alloc() is used (by app/vp_app.c)
+PASS: vp_settings_block_lines() is used (by the unit tests)
+PASS: vp_settings_custom_browsing() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_custom_note() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_draw() is used (by ui/vp_view_settings.c)
+PASS: vp_settings_effect() is used (by ui/vp_view_settings.c)
+PASS: vp_settings_format_number() is used (by core/vp_settings_rows.c)
+PASS: vp_settings_free() is used (by app/vp_app.c)
+PASS: vp_settings_gps_text() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_key() is used (by ui/vp_view_settings.c)
+PASS: vp_settings_kind() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_label() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_layout() is used (by ui/vp_settings_draw.c, ui/vp_view_settings.c)
+PASS: vp_settings_level_bars() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_nav_move() is used (by ui/vp_settings_draw.c, ui/vp_view_settings.c)
+PASS: vp_settings_nav_position() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_open() is used (by ui/vp_view_radar.c)
+PASS: vp_settings_reset_defaults() is used (by ui/vp_view_settings.c)
+PASS: vp_settings_row_visible() is used (by the unit tests)
+PASS: vp_settings_tick() is used (by app/vp_app.c)
+PASS: vp_settings_value_count() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_value_index() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_value_text() is used (by ui/vp_settings_draw.c)
+PASS: vp_settings_value_text_at() is used (by the unit tests)
+PASS: vp_settings_visible_rows() is used (by core/vp_settings_nav.c)
+PASS: vp_signal_class() is used (by ui/vp_radar_draw.c)
+PASS: vp_signal_is_extreme() is used (by workers/vp_radio_tx.c)
+PASS: vp_siren_due() is used (by workers/vp_radio_tx.c)
+PASS: vp_siren_frame() is used (by platform/vp_sound.c)
+PASS: vp_siren_glide_hz() is used (by the unit tests)
+PASS: vp_siren_level_from_index() is used (by ui/vp_view_settings.c)
+PASS: vp_siren_level_permille() is used (by core/vp_melody.c, platform/vp_sound.c)
+PASS: vp_siren_preview_frame() is used (by platform/vp_sound.c)
+PASS: vp_sonar_interval_ms() is used (by workers/vp_calibration.c)
+PASS: vp_sound_deinit() is used (by app/vp_app.c)
+PASS: vp_sound_init() is used (by app/vp_app.c)
+PASS: vp_sound_request() is used (by platform/vp_alert.c, platform/vp_melody_store.c)
+PASS: vp_sound_set_melody() is used (by platform/vp_melody_store.c)
+PASS: vp_sound_tick() is used (by app/vp_app.c)
+PASS: vp_state_add_uplink() is used (by workers/vp_calibration.c)
+PASS: vp_state_choose_mode_locked() is used (by ui/vp_settings_reset.c, ui/vp_view_radar.c)
+PASS: vp_state_finish_settings_reset() is used (by ui/vp_settings_reset.c)
+PASS: vp_state_gps_position() is used (by workers/vp_radio_worker.c)
+PASS: vp_state_is_running() is used (by its own file)
+PASS: vp_state_keep_measuring() is used (by workers/vp_calibration.c)
+PASS: vp_state_record_hit() is used (by workers/vp_calibration.c, workers/vp_radio_tx.c)
+PASS: vp_state_set_auto_scan() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_state_set_csv_log() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_state_set_custom_sound() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_state_set_debug_trace() is used (by ui/vp_settings_reset.c, ui/vp_view_settings.c)
+PASS: vp_state_set_gps() is used (by app/vp_app.c, ui/vp_settings_reset.c)
+PASS: vp_state_set_language() is used (by ui/vp_view_settings.c)
+PASS: vp_state_sync_prefs_locked() is used (by workers/vp_radio_worker.c)
+PASS: vp_state_take_snapshot() is used (by ui/vp_view_radar.c, ui/vp_view_settings.c)
+PASS: vp_storage_load_config() is used (by app/vp_app.c)
+PASS: vp_storage_load_prefs() is used (by law_enforcement_sniffer.c)
+PASS: vp_storage_migrate_legacy() is used (by law_enforcement_sniffer.c)
+PASS: vp_storage_remove_prefs() is used (by workers/vp_radio_worker.c)
+PASS: vp_storage_save_config() is used (by workers/vp_calibration.c)
+PASS: vp_storage_save_prefs() is used (by workers/vp_radio_worker.c)
+PASS: vp_str() is used (by core/vp_about.c, core/vp_settings_rows.c)
+PASS: vp_sysinfo_read() is used (by ui/vp_view_settings.c)
+PASS: vp_telemetry_count() is used (by ui/vp_radar_draw.c)
+PASS: vp_telemetry_count_text() is used (by ui/vp_radar_draw.c)
+PASS: vp_telemetry_hot() is used (by ui/vp_view_radar.c)
+PASS: vp_telemetry_record() is used (by platform/vp_state.c)
+PASS: vp_telemetry_reset() is used (by app/vp_app.c)
+PASS: vp_telemetry_touch() is used (by platform/vp_state.c)
+PASS: vp_threshold_high_dbm() is used (by ui/vp_radar_draw.c, workers/vp_calibration.c)
+PASS: vp_threshold_low_dbm() is used (by workers/vp_radio_worker.c)
+PASS: vp_ticks_elapsed() is used (by app/vp_app.c, core/vp_detect.c)
+PASS: vp_trace_next_line() is used (by platform/vp_diag.c)
+PASS: vp_tx_end_channel() is used (by workers/vp_radio_tx.c)
+PASS: vp_tx_expire() is used (by workers/vp_radio_tx.c)
+PASS: vp_tx_finish() is used (by workers/vp_radio_tx.c)
+PASS: vp_tx_lane() is used (by workers/vp_radio_tx.c)
+PASS: vp_tx_move() is used (by workers/vp_radio_tx.c)
+PASS: vp_tx_reset() is used (by app/vp_app.c, workers/vp_radio_tx.c)
+PASS: vp_tx_session() is used (by workers/vp_radio_tx.c, workers/vp_radio_worker.c)
+PASS: vp_tx_window() is used (by workers/vp_radio_tx.c)
+PASS: vp_u32_to_dec() is used (by core/vp_cfgtext.c, core/vp_safemode.c)
+PASS: vp_uplink_is_valid() is used (by workers/vp_radio_tx.c)
+PASS: vp_utf8_step() is used (by the unit tests)
+PASS: vp_watchdog_is_muted() is used (by workers/vp_radio_tx.c)
+PASS: vp_watchdog_reset() is used (by workers/vp_radio_worker.c)
+PASS: vp_watchdog_visit() is used (by workers/vp_radio_worker.c)
+PASS: vp_weekday() is used (by core/vp_lang.c)
+PASS: vp_widget_badge() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_button() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_chevron() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_chevron_down() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_counter() is used (by ui/vp_radar_draw.c)
+PASS: vp_widget_focus() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_header() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_icon_text() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_level() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_pill() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_pill_width() is used (by its own file)
+PASS: vp_widget_readout() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_scrollbar() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_switch() is used (by ui/vp_settings_draw.c)
+PASS: vp_widget_tag() is used (by ui/vp_radar_draw.c)
+PASS: vp_window_above() is used (by workers/vp_calibration.c, workers/vp_radio_tx.c)
+PASS: vp_window_ms_for_kind() is used (by core/vp_profile.c, workers/vp_calibration.c)
+PASS: vp_wrap_text() is used (by ui/vp_settings_draw.c)
+PASS: core/vp_about.c: no GUI call below the ui layer
+PASS: core/vp_about.c: core code uses no Furi API and no heap
+PASS: core/vp_cc1101.c: no GUI call below the ui layer
+PASS: core/vp_cc1101.c: core code uses no Furi API and no heap
+PASS: core/vp_cfgtext.c: no GUI call below the ui layer
+PASS: core/vp_cfgtext.c: core code uses no Furi API and no heap
+PASS: core/vp_channels.c: no GUI call below the ui layer
+PASS: core/vp_channels.c: core code uses no Furi API and no heap
+PASS: core/vp_csvlog.c: no GUI call below the ui layer
+PASS: core/vp_csvlog.c: core code uses no Furi API and no heap
+PASS: core/vp_datetime.c: no GUI call below the ui layer
+PASS: core/vp_datetime.c: core code uses no Furi API and no heap
+PASS: core/vp_detect.c: no GUI call below the ui layer
+PASS: core/vp_detect.c: core code uses no Furi API and no heap
+PASS: core/vp_feedback.c: no GUI call below the ui layer
+PASS: core/vp_feedback.c: core code uses no Furi API and no heap
+PASS: core/vp_keys.c: no GUI call below the ui layer
+PASS: core/vp_keys.c: core code uses no Furi API and no heap
+PASS: core/vp_lang.c: no GUI call below the ui layer
+PASS: core/vp_lang.c: core code uses no Furi API and no heap
+PASS: core/vp_lang_pack.c: no GUI call below the ui layer
+PASS: core/vp_lang_pack.c: core code uses no Furi API and no heap
+PASS: core/vp_melody.c: no GUI call below the ui layer
+PASS: core/vp_melody.c: core code uses no Furi API and no heap
+PASS: core/vp_nmea.c: no GUI call below the ui layer
+PASS: core/vp_nmea.c: core code uses no Furi API and no heap
+PASS: core/vp_prefs.c: no GUI call below the ui layer
+PASS: core/vp_prefs.c: core code uses no Furi API and no heap
+PASS: core/vp_present.c: no GUI call below the ui layer
+PASS: core/vp_present.c: core code uses no Furi API and no heap
+PASS: core/vp_profile.c: no GUI call below the ui layer
+PASS: core/vp_profile.c: core code uses no Furi API and no heap
+PASS: core/vp_safemode.c: no GUI call below the ui layer
+PASS: core/vp_safemode.c: core code uses no Furi API and no heap
+PASS: core/vp_settings_nav.c: no GUI call below the ui layer
+PASS: core/vp_settings_nav.c: core code uses no Furi API and no heap
+PASS: core/vp_settings_rows.c: no GUI call below the ui layer
+PASS: core/vp_settings_rows.c: core code uses no Furi API and no heap
+PASS: core/vp_settings_text.c: no GUI call below the ui layer
+PASS: core/vp_settings_text.c: core code uses no Furi API and no heap
+PASS: core/vp_siren.c: no GUI call below the ui layer
+PASS: core/vp_siren.c: core code uses no Furi API and no heap
+PASS: core/vp_telemetry.c: no GUI call below the ui layer
+PASS: core/vp_telemetry.c: core code uses no Furi API and no heap
+PASS: core/vp_text.c: no GUI call below the ui layer
+PASS: core/vp_text.c: core code uses no Furi API and no heap
+PASS: core/vp_trace.c: no GUI call below the ui layer
+PASS: core/vp_trace.c: core code uses no Furi API and no heap
+PASS: core/vp_txtrack.c: no GUI call below the ui layer
+PASS: core/vp_txtrack.c: core code uses no Furi API and no heap
+PASS: core/vp_util.c: no GUI call below the ui layer
+PASS: core/vp_util.c: core code uses no Furi API and no heap
+PASS: core/vp_watchdog.c: no GUI call below the ui layer
+PASS: core/vp_watchdog.c: core code uses no Furi API and no heap
+PASS: platform/vp_alert.c: no GUI call below the ui layer
+PASS: platform/vp_cc1101_spi.c: no GUI call below the ui layer
+PASS: platform/vp_csvlog_file.c: no GUI call below the ui layer
+PASS: platform/vp_diag.c: no GUI call below the ui layer
+PASS: platform/vp_input.c: no GUI call below the ui layer
+PASS: platform/vp_lang_store.c: no GUI call below the ui layer
+PASS: platform/vp_melody_store.c: no GUI call below the ui layer
+PASS: platform/vp_power.c: no GUI call below the ui layer
+PASS: platform/vp_radio.c: no GUI call below the ui layer
+PASS: platform/vp_radio_hal.c: no GUI call below the ui layer
+PASS: platform/vp_sound.c: no GUI call below the ui layer
+PASS: platform/vp_state.c: no GUI call below the ui layer
+PASS: platform/vp_storage.c: no GUI call below the ui layer
+PASS: platform/vp_sysinfo.c: no GUI call below the ui layer
+PASS: ui/vp_radar_draw.c: no HAL / storage / thread call in a view
+PASS: ui/vp_settings_draw.c: no HAL / storage / thread call in a view
+PASS: ui/vp_settings_reset.c: no HAL / storage / thread call in a view
+PASS: ui/vp_view_radar.c: no HAL / storage / thread call in a view
+PASS: ui/vp_view_settings.c: no HAL / storage / thread call in a view
+PASS: ui/vp_widgets.c: no HAL / storage / thread call in a view
+PASS: workers/vp_calibration.c: no GUI call below the ui layer
+PASS: workers/vp_gps.c: no GUI call below the ui layer
+PASS: workers/vp_radio_files.c: no GUI call below the ui layer
+PASS: workers/vp_radio_log.c: no GUI call below the ui layer
+PASS: workers/vp_radio_tx.c: no GUI call below the ui layer
+PASS: workers/vp_radio_worker.c: no GUI call below the ui layer
+PASS: app/vp_app.c: 245 lines (limit 400)
+PASS: core/vp_about.c: 162 lines (limit 400)
+PASS: core/vp_cc1101.c: 122 lines (limit 400)
+PASS: core/vp_cfgtext.c: 91 lines (limit 400)
+PASS: core/vp_channels.c: 170 lines (limit 400)
+PASS: core/vp_csvlog.c: 343 lines (limit 400)
+PASS: core/vp_datetime.c: 75 lines (limit 400)
+PASS: core/vp_detect.c: 191 lines (limit 400)
+PASS: core/vp_feedback.c: 38 lines (limit 400)
+PASS: core/vp_keys.c: 95 lines (limit 400)
+PASS: core/vp_lang.c: 283 lines (limit 400)
+PASS: core/vp_lang_pack.c: 258 lines (limit 400)
+PASS: core/vp_melody.c: 249 lines (limit 400)
+PASS: core/vp_nmea.c: 213 lines (limit 400)
+PASS: core/vp_prefs.c: 257 lines (limit 400)
+PASS: core/vp_present.c: 22 lines (limit 400)
+PASS: core/vp_profile.c: 14 lines (limit 400)
+PASS: core/vp_safemode.c: 176 lines (limit 400)
+PASS: core/vp_settings_nav.c: 169 lines (limit 400)
+PASS: core/vp_settings_rows.c: 323 lines (limit 400)
+PASS: core/vp_settings_text.c: 30 lines (limit 400)
+PASS: core/vp_siren.c: 91 lines (limit 400)
+PASS: core/vp_telemetry.c: 100 lines (limit 400)
+PASS: core/vp_text.c: 175 lines (limit 400)
+PASS: core/vp_trace.c: 40 lines (limit 400)
+PASS: core/vp_txtrack.c: 120 lines (limit 400)
+PASS: core/vp_util.c: 27 lines (limit 400)
+PASS: core/vp_watchdog.c: 103 lines (limit 400)
+PASS: law_enforcement_sniffer.c: 139 lines (limit 400)
+PASS: platform/vp_alert.c: 167 lines (limit 400)
+PASS: platform/vp_cc1101_spi.c: 128 lines (limit 400)
+PASS: platform/vp_csvlog_file.c: 182 lines (limit 400)
+PASS: platform/vp_diag.c: 274 lines (limit 400)
+PASS: platform/vp_input.c: 46 lines (limit 400)
+PASS: platform/vp_lang_store.c: 65 lines (limit 400)
+PASS: platform/vp_melody_store.c: 231 lines (limit 400)
+PASS: platform/vp_power.c: 46 lines (limit 400)
+PASS: platform/vp_radio.c: 48 lines (limit 400)
+PASS: platform/vp_radio_hal.c: 393 lines (limit 400)
+PASS: platform/vp_sound.c: 317 lines (limit 400)
+PASS: platform/vp_state.c: 182 lines (limit 400)
+PASS: platform/vp_storage.c: 212 lines (limit 400)
+PASS: platform/vp_sysinfo.c: 55 lines (limit 400)
+PASS: ui/vp_radar_draw.c: 220 lines (limit 400)
+PASS: ui/vp_settings_draw.c: 335 lines (limit 400)
+PASS: ui/vp_settings_reset.c: 36 lines (limit 400)
+PASS: ui/vp_view_radar.c: 140 lines (limit 400)
+PASS: ui/vp_view_settings.c: 373 lines (limit 400)
+PASS: ui/vp_widgets.c: 217 lines (limit 400)
+PASS: workers/vp_calibration.c: 222 lines (limit 400)
+PASS: workers/vp_gps.c: 156 lines (limit 400)
+PASS: workers/vp_radio_files.c: 37 lines (limit 400)
+PASS: workers/vp_radio_log.c: 196 lines (limit 400)
+PASS: workers/vp_radio_tx.c: 168 lines (limit 400)
+PASS: workers/vp_radio_worker.c: 323 lines (limit 400)
+PASS: law_enforcement_sniffer.c contains the entry point only
+110 files, 302 project includes
+PASS: all architecture checks
+EXIT 0
+ELAPSED 5

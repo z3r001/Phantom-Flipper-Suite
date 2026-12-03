@@ -1,0 +1,21 @@
+TREE 469304d906b11966c65f519dd47546481b31af397de68834f9ce2dbd463d4086
+CMD /tmp/w/mom/toolchain/x86_64-linux/bin/python3 -I tests/check_melody_files.py
+START 2026-12-03 05:30:29
+PASS: custom_melody.csv: 7 steps, cycle 980 ms x 2, pause 200 ms, 2160 ms in all
+PASS: air_horn.csv: 5 steps, cycle 2040 ms x 1, pause 0 ms, 2040 ms in all
+PASS: alerta_minor.csv: 7 steps, cycle 1780 ms x 2, pause 200 ms, 3760 ms in all
+PASS: escalada_patrula.csv: 58 steps, cycle 5200 ms x 1, pause 0 ms, 5200 ms in all
+PASS: hilo_yelp_eu.csv: 18 steps, cycle 3840 ms x 1, pause 0 ms, 3840 ms in all
+PASS: jingle_patrula.csv: 17 steps, cycle 2860 ms x 1, pause 0 ms, 2860 ms in all
+PASS: martinshorn_de.csv: 6 steps, cycle 3840 ms x 2, pause 0 ms, 7680 ms in all
+PASS: morse_politie.csv: 33 steps, cycle 4130 ms x 1, pause 0 ms, 4130 ms in all
+PASS: nee_naw_uk.csv: 8 steps, cycle 4400 ms x 1, pause 0 ms, 4400 ms in all
+PASS: phaser_hyper.csv: 60 steps, cycle 1500 ms x 2, pause 300 ms, 3300 ms in all
+PASS: pin_pon_fr.csv: 8 steps, cycle 4000 ms x 1, pause 0 ms, 4000 ms in all
+PASS: radio_dispatch.csv: 11 steps, cycle 930 ms x 2, pause 400 ms, 2260 ms in all
+PASS: sound_of_da_police.csv: 29 steps, cycle 2580 ms x 2, pause 260 ms, 5420 ms in all
+PASS: wail_us.csv: 6 steps, cycle 7800 ms x 1, pause 0 ms, 7800 ms in all
+PASS: yelp_fast.csv: 30 steps, cycle 4800 ms x 1, pause 0 ms, 4800 ms in all
+PASS: all 15 melody files are accepted by the app's parser
+EXIT 0
+ELAPSED 0

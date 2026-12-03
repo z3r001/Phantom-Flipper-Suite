@@ -1,0 +1,27 @@
+CUSTOM MELODY + Custom File browser - verification of the current source tree (subset, run on 2026-12-03)
+Source tree digest (dist/SOURCES.sha256): 469304d906b11966c65f519dd47546481b31af397de68834f9ce2dbd463d4086
+Firmware: Momentum-Firmware d3f89dfe2ef6b01839201598e9be1590cba80322 (API 87.1), fbt toolchain arm-none-eabi-gcc 12.3
+
+[PASS] build release  : ./fbt fap_law_enforcement_sniffer (VP_BUILD_STAMP=202612021639: stamp and names unchanged), exit 0, no warning from the app
+[PASS] build debug    : ./fbt COMPACT=0 DEBUG=1 fap_law_enforcement_sniffer, exit 0
+[PASS] verify_fap     : image 63,715 B (.text 49,612 + .rodata 14,103) <= 74,000 B; 169 imports all exported; version 2.0.0
+                        (tree before the melody: 57,387 B)
+[PASS] logic          : 1,868,070 checks, 0 failures (ASan + UBSan): grammar, limits, frames, error beep, the owner's file, settings.cfg, rows
+[PASS] arch, contracts (307), api, static, stack (394 functions, 0 failures)
+[PASS] melody_files   : tests/check_melody_files.py: all 15 shipped .csv (docs_2_1/ and melodii_politie/) accepted by the app's parser
+[PASS] custom_sound   : melody_example_fallback, melody_custom, melody_missing under ASan: 743 checks, 0 failures
+[PASS] sim asan       : settings, settings_view, reset_settings, settings_head, lang_settings_fit, about_accordion + the 3 melody scenarios
+                        on this tree: 9 scenarios, 20,173 checks, 0 failures
+[PASS*] sim asan (all): 104 scenarios, 33,032 checks: 2 failures, both the old count of the German pack (59 -> 60 texts with the new
+                        "OK = use it"); test corrected, lang_packs re-run: 804 checks, 0 failures. That full run was on the tree just before
+                        the last fix (the browse end moved from the settings refresh into the UP / DOWN keys, found by the stack check);
+                        the scenarios that fix touches were re-run above. (sim_asan_custom_melody_full_run.log)
+[PASS] sim tsan       : 12 scenarios of the sound (melody x3, siren_* x6, diag_crash_siren, diag_live_siren, reset_settings): 2,478 checks,
+                        0 failures; melody_custom again on this tree: 478 checks, 0 failures
+[FOUND AND FIXED] check_stack_frames: vp_settings_alloc > settings_refresh > browse_end > refresh > store_lookup was 636 B on a 512 B
+                        budget: the card was read from the settings refresh (alloc and every tick). Root cause fixed: only a key that moves
+                        the selection off the row reads the card.
+[NOT RUN] sim tsan (all), sim_noprobe, sim_ext_pa4, sim_ext_pc3, mut_fast, mut_sim, kb (all), cc1101, fw_facts, icons, decode_fault:
+          left out on purpose (owner's time and token budget); their logs here belong to the previous tree (their TREE line says so).
+[FAIL, expected] check_docs.py: 13 checks on the digest, release SHA-256 and counts quoted from the previous tree's full chain.
+[HARDWARE REQUIRED] every sound on the piezo (melodies, the error beep, the cut of a sound by the next key), the timing on the device.

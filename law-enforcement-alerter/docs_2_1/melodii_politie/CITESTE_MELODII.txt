@@ -1,0 +1,22 @@
+MELODII PENTRU SIRENA (Setari -> Custom / Fisier CSV)
+=====================================================
+Copiaza fisierele .csv dorite in /ext/apps_data/law_enforcement_sniffer/sounds/ (qFlipper sau cardul in PC).
+In Setari, pe randul "Fisier CSV": Stanga / Dreapta le canta pe rand, OK alege melodia sirenei.
+
+  martinshorn_de.csv     doua tonuri la o cvarta (stil "tatu-tata" german)          7,7 s
+  pin_pon_fr.csv         doua tonuri apropiate (stil "pin-pon" francez)              4,0 s
+  nee_naw_uk.csv         hi-lo (stil britanic "nee-naw")                             4,4 s
+  wail_us.csv            urcare-coborare lenta (wail)                                7,8 s
+  yelp_fast.csv          urcari-coborari rapide (yelp)                               4,8 s
+  phaser_hyper.csv       baleiaj foarte rapid (phaser)                               3,3 s
+  escalada_patrula.csv   wail -> yelp -> phaser, aranjament original                 5,2 s
+  hilo_yelp_eu.csv       hi-lo cu rafale de yelp (stil patrula europeana)            3,8 s
+  air_horn.csv           trei claxoane joase                                         2,0 s
+  morse_politie.csv      POLITIE in cod Morse, 800 Hz                                4,1 s
+  jingle_patrula.csv     jingle original "Patrula" (scris pentru aplicatie)          2,9 s
+  radio_dispatch.csv     ciripituri de statie radio, original                        2,3 s
+  alerta_minor.csv       arpegiu minor + coada de sirena, original                   3,8 s
+  sound_of_da_police.csv melodia autorului                                           5,4 s
+
+Toate respecta limitele: 100-5000 Hz, pasi de 10-5000 ms (din 10 in 10), cel mult 64 de pasi, cel mult 10 s.
+Sirenele sunt tipare functionale (nu opere protejate); jingle-urile sunt originale. Generatorul: tools/make_melodies.py.

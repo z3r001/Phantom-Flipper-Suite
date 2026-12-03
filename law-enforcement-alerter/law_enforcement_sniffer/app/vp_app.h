@@ -1,0 +1,20 @@
+/**
+ * vp_app.h - application lifecycle (allocate, run, free)
+ *
+ * Layer: 4 (app)
+ * The only place that knows every module. Teardown order is a contract (checked by
+ * tests/check_source_contracts.py): stop request -> join / free radio worker -> join / free
+ * motion worker -> remove views -> free dispatcher -> close GUI -> free views -> close
+ * notification -> free locks -> free app.
+ */
+#pragma once
+
+#include "platform/vp_state.h"
+
+// `prefs` = settings.cfg as the entry point read it (`prefs_found` = the file was there: a first start writes the defaults).
+VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found);
+
+// Starts both workers, then blocks in the ViewDispatcher event loop until Back leaves the app.
+void vp_app_run(VineApp* app);
+
+void vp_app_free(VineApp* app);

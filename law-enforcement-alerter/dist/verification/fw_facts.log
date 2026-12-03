@@ -1,0 +1,11 @@
+TREE e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02
+CMD /usr/local/bin/python3 -I tests/check_firmware_facts.py
+START 2026-12-02 13:20:42
+u8g2, measured: 810 rounded shapes at or above 2 * (r + 1) are exact and symmetric (810); the library is exact from r=1: 3, r=2: 4, r=3: 6, r=4: 8, r=5: 10 px on; 872 smaller ones are not
+FontSecondary at a baseline of 8 px: capitals on rows 1 .. 7, descenders to row 9, every printable glyph on 0 .. 9 of 11; the glyphs on row 0: $()@[]{|}
+FontPrimary at the baseline of the header (10 px): capitals on rows 2 .. 9, every printable glyph on rows 1 .. 11 of the 12 px bar
+240 string literals of the text tables and value words hold none of $()@[]{|}
+the view models and everything they hold: AboutAccordionText, RadarModel, SettingsAccordion, SettingsBlocks, SettingsModel, SettingsNav, SettingsNote, SettingsValues, UiSnapshot, VpSysInfo, VpTelemetry, VpWrapLine
+1319 checks, 0 failures
+EXIT 0
+ELAPSED 1

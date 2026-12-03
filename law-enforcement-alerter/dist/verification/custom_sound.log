@@ -1,0 +1,14 @@
+TREE 469304d906b11966c65f519dd47546481b31af397de68834f9ce2dbd463d4086
+CMD SIM_SCENARIO=melody_example_fallback melody_custom melody_missing /tmp/w/mom/toolchain/x86_64-linux/bin/python3 -I tests/run_simulation.py asan
+START 2026-12-03 05:30:30
+== running asan simulation ==
+== melody_example_fallback
+   -> ok
+== melody_custom
+   -> ok
+== melody_missing
+   -> ok
+3 scenarios, 743 checks, 0 failures
+== asan: exit code 0 ==
+EXIT 0
+ELAPSED 41
