@@ -1,0 +1,14 @@
+# Build outputs: the .fap is published as a GitHub Release asset, never committed
+*.fap
+*.elf
+*.map
+law-enforcement-sniffer/dist/debug/
+# Local run logs of the verification suite (kept: SUMMARY.txt and CUSTOM_MELODY_VERIFICATION.txt)
+law-enforcement-sniffer/dist/verification/*.log
+# Local working files
+*_sursa_consolidata.txt
+COMENZI_TERMUX*.txt
+GITHUB_UPLOAD.md
+__pycache__/
+*.pyc
+.DS_Store

@@ -23,7 +23,7 @@ App(
     cdefines=[("VP_BUILD_STAMP", _vp_stamp)],
     targets=["f7"],
     fap_category="Sub-GHz",
-    fap_description="Law Enforcement Sniffer: TETRA 380-400 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
+    fap_description="LE Sniffer: TETRA 380-395 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
     fap_author="Călin Cătălin Alexandru",
     fap_weburl="https://github.com/z3r001/Phantom-Flipper-Suite",
     fap_version="2.0.0",

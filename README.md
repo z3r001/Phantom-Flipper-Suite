@@ -1,20 +1,19 @@
 # Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
 
 **Phantom Flipper Suite** is a set of receive-only Sub-GHz tools for the **Flipper Zero** on **Momentum firmware**. Its main app,
-**LE Sniffer (Law Enforcement Sniffer)**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
+**LE Sniffer**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
 and a siren. It never decodes, records audio or transmits.
 
-## Video: Black Flipper presentation
+## Presentation video
 
-[![Black Flipper presentation, 10 s video: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video)
+[![Presentation video, 10 s: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video)
 
-*Black Flipper: „Spectrul radio are un nou arhitect.”* Click the picture to play the video on the
-[project website](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video), or open the file itself:
-[`docs/media/prezentare-black-flipper.mp4`](docs/media/prezentare-black-flipper.mp4) (10 s, 1280×720, 2.6 MB).
+Click the picture to play it on the [project website](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video),
+or open the file: [`docs/media/prezentare-black-flipper.mp4`](docs/media/prezentare-black-flipper.mp4) (10 s, 1280×720, 2.6 MB).
 
 | App | What it does | Firmware | Folder |
 |---|---|---|---|
-| **LE Sniffer** (Vine Poliția PRO) | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-sniffer/`](law-enforcement-sniffer/) |
+| **LE Sniffer** | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-sniffer/`](law-enforcement-sniffer/) |
 
 Website: [z3r001.github.io/Phantom-Flipper-Suite](https://z3r001.github.io/Phantom-Flipper-Suite/)
 
@@ -43,7 +42,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download `law-enforcement-sniffer/dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`.
+1. Download [`law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`](https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.0.0/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap) from the [v2.0.0 release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.0.0) (SHA-256 in the release notes).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC).
 3. Start **Apps → Sub-GHz → LE Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 16 s plus the discovery).
 
@@ -62,19 +61,23 @@ On a host, not on a radio bench. The verification suite of the project runs 1,86
 UndefinedBehaviorSanitizer, 104 simulator scenarios of the whole app against modelled firmware services, 307 source contracts, a
 stack-frame check of 394 functions and a structural check of the `.fap`. What still needs real hardware is listed in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md) and
-[`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-sniffer/dist/verification/CUSTOM_MELODY_VERIFICATION.txt).
+[`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-sniffer/dist/verification/CUSTOM_MELODY_VERIFICATION.txt). No RF figure was
+measured on a bench: the uplink band 380–385 MHz is below the range Texas Instruments specifies for the CC1101.
 
 ## Is it legal?
 
-It only receives and never decodes or transmits. Rules on monitoring radio services differ by country; check your local law
-before you use it.
+LE Sniffer only receives. It never demodulates, decodes, records or transmits: it shows that a channel is busy, not what is said.
+That is not a licence to use it for anything. Intercepting the content of communications is a criminal offence in Romania and in
+most countries, and rules on monitoring radio services differ. Do not use the app to obstruct, evade or follow police or emergency
+services; check your local law and use it at your own risk.
 
 ## Pe scurt, în română
 
-**LE Sniffer (Vine Poliția PRO)** este o aplicație pentru **Flipper Zero** cu firmware **Momentum** care detectează activitatea
+**LE Sniffer** este o aplicație pentru **Flipper Zero** cu firmware **Momentum** care detectează activitatea
 radio **TETRA** (380–395 MHz) și **PMR446** după puterea semnalului (RSSI) și te avertizează prin vibrație, LED și sirenă. Nu
 decodează și nu emite. Interfață în 14 limbi, inclusiv română; sirena poate cânta melodii proprii din fișiere `.csv`.
-Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement-sniffer/docs_2_1/Documentatie_Setari_Aplicatie.md).
+Interceptarea conținutului comunicațiilor este infracțiune; aplicația arată doar că un canal e ocupat. Nu o folosi ca să
+împiedici, eviți sau urmărești echipajele de poliție sau de urgență. Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement-sniffer/docs_2_1/Documentatie_Setari_Aplicatie.md).
 
 ## Project documents
 
@@ -86,4 +89,5 @@ Ghid complet al setărilor: [`Documentatie_Setari_Aplicatie.md`](law-enforcement
 | [KNOWN_ISSUES](law-enforcement-sniffer/KNOWN_ISSUES.md) | honest limits (RF below 387 MHz, RSSI timing, what needs hardware) |
 
 Author: **Călin Cătălin Alexandru** (Ciocanul lui Călin, [tulceni.ro](https://tulceni.ro)), Tulcea, Romania.
-License: [Vine Poliția PRO Non-Commercial Copyleft License 1.0](LICENSE). To cite this project, see [`CITATION.cff`](CITATION.cff).
+License: [Vine Poliția PRO Non-Commercial Copyleft License 1.0](LICENSE): free of charge for non-commercial use, source must be
+shared, no sale. It is **not** an OSI open-source licence and **not** a GPL. To cite this project, see [`CITATION.cff`](CITATION.cff).
