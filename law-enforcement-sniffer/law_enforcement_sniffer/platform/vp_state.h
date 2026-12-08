@@ -89,8 +89,12 @@ struct VineApp {
     DetectState pmr_detect[PMR_CHANNEL_COUNT];
     FreqWatchdog watchdog; // 1.2: the carriers that never go away (core/vp_watchdog.h): a fixed table, no allocation
     VpTxTrack tx; // 2.1: the transmissions the scan follows, one per band (core/vp_txtrack.h); radio worker only, no lock
-    bool settings_reset_request; // 2.1 state_lock: settings.cfg is to be deleted (Reset Settings; consumed by the worker)
-    uint32_t settings_reset_tick; // 2.1 state_lock: when Reset Settings ran (0: not yet); its button says "Reset" for SETTINGS_RESET_DONE_MS
+    // 2.2 state_lock: Reset Settings: the app ends, settings.cfg is deleted after every thread stopped and the app starts again
+    // (app/vp_relaunch.c). From the moment it is set no choice is written to settings.cfg any more (vp_state_request_restart).
+    bool restart_requested;
+    bool reports_clear_request; // 2.2 state_lock: Clear Reports (consumed by the radio worker, which owns the session log)
+    int32_t reports_cleared; // 2.2 state_lock: the reports the last Clear Reports deleted (-1: not run yet)
+    uint32_t reports_cleared_tick; // 2.2 state_lock: when it ran; its button shows the count for SETTINGS_RESET_DONE_MS
     uint32_t last_notify_tick;
     uint32_t last_siren_tick; // start of the last siren (valid only when siren_played)
     bool siren_played; // false until the first siren: it must never be held back by the cooldown
@@ -140,6 +144,8 @@ struct VineApp {
     VpGpsFix gps_fix;
     VpMelodyChoice custom; // the custom melody (state_lock): the chosen file and the folder around it (platform/vp_melody_store.c);
     // `on` is not used here: prefs.custom_sound is the switch
+    char melody_dir[MELODY_PATH_CHARS]; // 2.2 (state_lock): the folder the Custom File row shows, relative to MELODY_DIR ("" = sounds/)
+    char melody_active[MELODY_PATH_CHARS]; // 2.2 (state_lock): the path of the file in use, relative to MELODY_DIR ("" = none)
     SettingsTaps about_taps; // 2.0, main thread only: the short OK presses on the About row (three open or close the accordion)
     // 2.0, main thread only: the pack of a language that is not built in (NULL otherwise), and the language the Language row shows
     // while LEFT / RIGHT move it (OK applies it)
@@ -185,7 +191,8 @@ typedef struct {
     bool dev_board; // 2.0: the dev board answered at the start (the GPS row is locked without it)
     VpRadioSource antenna;
     VpTelemetry telemetry; // 1.2: the counters and the last hit of the radar
-    bool settings_reset_done; // 2.1: Reset Settings ran less than SETTINGS_RESET_DONE_MS ago
+    int32_t reports_cleared; // 2.2: the count of the last Clear Reports while its button shows it, -1 otherwise
+    VpAutoCal auto_calibration; // prefs.auto_calibration (2.2)
     VpMelodyChoice custom; // the Custom rows (`on` = prefs.custom_sound)
 } UiSnapshot;
 
@@ -211,10 +218,13 @@ bool vp_state_keep_measuring(VineApp* app);
 // LAST bar (and the banner of its alert) follow it, no counter moves (2.1).
 void vp_state_record_hit(VineApp* app, ChannelKind kind, uint32_t freq_hz, int32_t rssi_dbm, bool count);
 
-// 2.1: the last step of Reset Settings (every choice already went back to its default through its own setter): queues the deletion
-// of settings.cfg for the radio worker, drops the write that those setters queued (the file is to be gone, not rewritten) and
-// starts the "Reset" moment of the button.
-void vp_state_finish_settings_reset(VineApp* app);
+// 2.2: Reset Settings (main thread, takes state_lock): the app is to end and start again with settings.cfg deleted. Nothing is written
+// to settings.cfg from now on (a write queued or a choice changed while the app winds down is dropped).
+void vp_state_request_restart(VineApp* app);
+// 2.2: true once Reset Settings asked for the restart (state_lock taken).
+bool vp_state_restart_requested(VineApp* app);
+// 2.2: Clear Reports (main thread, takes state_lock): the radio worker deletes the reports in its next pass.
+void vp_state_request_reports_clear(VineApp* app);
 // 2.0: the switches of settings.cfg that are not the language (main thread, state_lock): the session
 // log, the debug trace. A real change asks the radio worker to write settings.cfg.
 void vp_state_set_csv_log(VineApp* app, bool on);
@@ -229,6 +239,8 @@ bool vp_state_gps_position(VineApp* app, VpGpsFix* fix);
 void vp_state_choose_mode_locked(VineApp* app, AppMode mode);
 // 2.1: the Auto Scan row (main thread, takes state_lock): a real change asks the radio worker to write settings.cfg.
 void vp_state_set_auto_scan(VineApp* app, VpAutoScan period);
+// 2.2: the Auto Calibration row, the same way.
+void vp_state_set_auto_calibration(VineApp* app, VpAutoCal period);
 // 2.1: every setting is persistent. The live fields (mode, threshold, sensitivity, manual level, mute, stealth, siren volume) are copied
 // into `prefs` and settings.cfg is queued when one differs: state_lock HELD by the caller, called once per pass of the radio worker
 // (whoever changed a field, a view or an alert, needs no setter of its own) and by the end of Reset Settings.

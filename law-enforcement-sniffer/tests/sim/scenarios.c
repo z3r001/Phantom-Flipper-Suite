@@ -791,42 +791,44 @@ static void s_settings(void) {
     app_start();
     CHECK(start_in_tetra(7000), "start");
     open_settings();
-    // 2.1: 22 rows (the Custom band, the siren tone and the Custom sound are gone): the switch of the session log follows the
-    // calibrations, the GPS follows it, Auto Scan follows Mode, the About accordion is the last row
-    CHECK(sim_list_count() == 24, "24 rows expected, got %d", sim_list_count());
+    // 2.2: 26 rows in five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows
+    CHECK(sim_list_count() == 26, "26 rows expected, got %d", sim_list_count());
     {   // every row in the order of the enum, with its English label (Title Case but the brand) and the number of its values
         static const struct { const char* label; int values; } want[] = {
-            {"Mode", 3}, {"Auto Scan", 4}, {"Threshold", 2}, {"Sensitivity", 18}, {"Mute Alerts", 2}, {"Stealth Mode", 2},
-            {"Siren Volume", 4}, {"Custom", 2}, {"Custom File", 1}, {"Quick Calibration", 1}, {"Full Calibration", 1}, {"CSV Log", 2}, {"GPS", 2},
-            {"Manual Level", 31}, {"Clear Uplink List", 1}, {"Language", 14}, {"Debug Trace", 2}, {"Safe Mode", 2},
-            {"Noise DL", 1}, {"Noise UL", 1}, {"Noise PMR", 1}, {"Antenna", 1}, {"Reset Settings", 1}, {"By Ciocanul lui Calin", 1}};
-        for(int i = 0; i < 24 && i < sim_list_count(); i++)
+            {"Mode", 3}, {"Threshold", 2}, {"Sensitivity", 18}, {"Manual Level", 31}, {"Antenna", 1}, {"Auto Scan", 4}, {"Auto Calib.", 7},
+            {"Mute Alerts", 2}, {"Stealth Mode", 2}, {"Siren Volume", 4}, {"Custom", 2}, {"Custom File", 1},
+            {"Quick Calibration", 1}, {"Full Calibration", 1}, {"Clear Uplink List", 1}, {"Clear Reports", 1},
+            {"CSV Log", 2}, {"GPS", 2}, {"Debug Trace", 2}, {"Safe Mode", 2}, {"Language", 14}, {"Reset Settings", 1},
+            {"Noise DL", 1}, {"Noise UL", 1}, {"Noise PMR", 1}, {"By Ciocanul lui Calin", 1}};
+        for(int i = 0; i < 26 && i < sim_list_count(); i++)
             CHECK(!strcmp(sim_list_label(i), want[i].label) && sim_list_values(i) == want[i].values, "row %d must be '%s' with %d values ('%s' / %d)", i, want[i].label, want[i].values, sim_list_label(i), sim_list_values(i));
     }
-    {   // 2.0: the switch of the session log, right after the list actions, On by default; Shake to Mute is gone (2.0)
+    {   // 2.0: the switch of the session log opens group 4, On by default; Shake to Mute is gone (2.0)
         const int log = row_of_item(SettingsItemCsvLog);
-        CHECK(log >= 0 && row_of_item(SettingsItemCalibrateFull) + 1 == log, "2.1: 'CSV Log' follows 'Full Calibration'");
+        CHECK(log >= 0 && row_of_item(SettingsItemClearReports) + 1 == log, "2.2: 'CSV Log' follows 'Clear Reports'");
         CHECK(log >= 0 && sim_list_values(log) == 2 && !strcmp(sim_list_text(log), "On"), "'CSV Log' must be a switch, On by default ('%s')", log >= 0 ? sim_list_text(log) : "-");
         bool any_shake = false;
         for(int i = 0; i < sim_list_count(); i++) any_shake = any_shake || strstr(sim_list_label(i), "Shake") != NULL;
         CHECK(!any_shake, "2.0: no 'Shake to Mute' row");
     }
-    {   // 2.1: the read-only rows close the list (noise floors, the antenna), the About accordion is the LAST row; the application rows come before them
+    {   // 2.2: the read-only rows close the list (the noise floors, then the About accordion, the LAST row); the antenna is in group 1
         const int n = sim_list_count();
-        CHECK(!strcmp(sim_list_label(n - 6), "Noise DL") && !strcmp(sim_list_label(n - 4), "Noise PMR"), "the noise rows must come right before the antenna row");
+        CHECK(!strcmp(sim_list_label(n - 4), "Noise DL") && !strcmp(sim_list_label(n - 2), "Noise PMR"), "the noise rows must come right before the About row");
         const char* expected_antenna = vp_lang_antenna(g_lang, sim_ext.present ? VpRadioExternal : VpRadioInternal);
-        CHECK(!strcmp(sim_list_label(n - 3), "Antenna") && sim_list_values(n - 3) == 1 && !strcmp(sim_list_text(n - 3), expected_antenna), "the antenna row must read '%s' and have a single value (got '%s' / %d)", expected_antenna, sim_list_text(n - 3), sim_list_values(n - 3));
-        CHECK(!strcmp(sim_list_label(n - 2), "Reset Settings") && sim_list_values(n - 2) == 1 && !strcmp(sim_list_text(n - 2), ""), "2.1: Reset Settings is the row above About, a button at rest");
+        const int ant = row_of_item(SettingsItemAntenna);
+        CHECK(ant == 4 && !strcmp(sim_list_label(ant), "Antenna") && sim_list_values(ant) == 1 && !strcmp(sim_list_text(ant), expected_antenna), "the antenna row must read '%s' and have a single value (got '%s' / %d)", expected_antenna, ant >= 0 ? sim_list_text(ant) : "-", ant >= 0 ? sim_list_values(ant) : -1);
+        CHECK(!strcmp(sim_list_label(n - 5), "Reset Settings") && sim_list_values(n - 5) == 1 && !strcmp(sim_list_text(n - 5), ""), "2.2: Reset Settings closes group 4, a button at rest");
         const int dbg = row_of_item(SettingsItemDebug), safe = row_of_item(SettingsItemSafeMode), lang = row_of_item(SettingsItemLanguage);
         CHECK(dbg >= 0 && !strcmp(sim_list_text(dbg), "Off"), "2.0: the debug trace is off by default");
         CHECK(safe == dbg + 1 && !strcmp(sim_list_text(safe), "Off"), "the Safe Mode row must read 'Off' on a clean card ('%s')", safe >= 0 ? sim_list_text(safe) : "-");
-        CHECK(lang >= 0 && lang < dbg && sim_list_values(lang) == 14 && sim_list_value(lang) == 0 && !strcmp(sim_list_text(lang), "English"), "the Language row must be on EN ('%s' / %d)", lang >= 0 ? sim_list_text(lang) : "-", sim_list_value(lang));
+        CHECK(lang == safe + 1 && sim_list_values(lang) == 14 && sim_list_value(lang) == 0 && !strcmp(sim_list_text(lang), "English"), "the Language row must be on EN ('%s' / %d)", lang >= 0 ? sim_list_text(lang) : "-", sim_list_value(lang));
         CHECK(!strcmp(sim_list_label(n - 1), "By Ciocanul lui Calin") && sim_list_values(n - 1) == 1, "2.1: the About accordion must be the LAST row");
-        CHECK(!strcmp(sim_list_label(1), "Auto Scan") && !strcmp(sim_list_text(1), "Off"), "Auto Scan follows Mode, Off by default");
+        CHECK(!strcmp(sim_list_label(5), "Auto Scan") && !strcmp(sim_list_text(5), "Off"), "Auto Scan in group 1, Off by default");
+        CHECK(!strcmp(sim_list_label(6), "Auto Calib.") && !strcmp(sim_list_text(6), "Off"), "2.2: Auto Calibration follows Auto Scan, Off by default");
     }
     for(int i = 0; i < sim_list_count(); i++) NOTE("row %2d  %-22s values=%2d idx=%2d text=\"%s\"", i, sim_list_label(i), sim_list_values(i), sim_list_value(i), sim_list_text(i));
     const int mode_row = row_of_item(SettingsItemMode), thr_row = row_of_item(SettingsItemThreshold), sens_row = row_of_item(SettingsItemSensitivity), man_row = row_of_item(SettingsItemManual);
-    CHECK(mode_row == 0 && thr_row == 2 && sens_row == 3 && man_row == 13, "the rows of the radar's settings: %d %d %d %d", mode_row, thr_row, sens_row, man_row);
+    CHECK(mode_row == 0 && thr_row == 1 && sens_row == 2 && man_row == 3, "the rows of the radar's settings: %d %d %d %d", mode_row, thr_row, sens_row, man_row);
     CHECK(sim_list_value(mode_row) == 1 && !strcmp(sim_list_text(mode_row), "TETRA"), "mode row not synced");
     CHECK(!strcmp(sim_list_text(thr_row), "Auto") && sim_list_value(sens_row) == 14 && !strcmp(sim_list_text(sens_row), "+6 dB"), "sensitivity rows not synced");
     CHECK(sim_list_value(man_row) == 10 && !strcmp(sim_list_text(man_row), "-80"), "manual row not synced");
@@ -1511,6 +1513,7 @@ static const Scenario scenarios[] = {
     {"siren_volume", s_siren_volume}, {"sonar_startup", s_sonar_startup}, {"sonar_policy", s_sonar_policy},
     {"about_accordion", s_about_accordion},
     {"melody_example_fallback", s_melody_example_fallback}, {"melody_custom", s_melody_custom}, {"melody_missing", s_melody_missing},
+    {"melody_folders", s_melody_folders}, {"clear_reports", s_clear_reports}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
     // 2.0: the session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)
     {"csvlog_session", s_csvlog_session}, {"csvlog_toggle", s_csvlog_toggle}, {"csvlog_names", s_csvlog_names},
     {"csvlog_no_clock", s_csvlog_no_clock}, {"csvlog_card_failures", s_csvlog_card_failures}, {"csvlog_session_ro", s_csvlog_session_ro},

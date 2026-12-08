@@ -109,10 +109,13 @@ static void test_lang_settings_rows(void) {
     /* 2.1: the order of the importance: what the radar listens to, how it warns, the measurements, the log, the application, then the
        read-only rows, and the About accordion is the LAST row (the disclaimer of the head stays above the first). 24 rows: the Custom
        band, the siren tone and the WAV sound are gone; the custom melody (Custom, Custom File) follows Siren Volume. */
-    CHECK(SettingsItemCount == 24 && SettingsItemMode == 0 && SettingsItemAbout + 1 == SettingsItemCount && SettingsItemResetSettings + 1 == SettingsItemAbout && SettingsItemAutoScan == SettingsItemMode + 1 && SettingsItemThreshold == SettingsItemAutoScan + 1);
-    CHECK(SettingsItemSensitivity + 1 == SettingsItemMute && SettingsItemStealth == SettingsItemMute + 1 && SettingsItemSiren == SettingsItemStealth + 1 && SettingsItemCustom == SettingsItemSiren + 1 && SettingsItemCustomFile == SettingsItemCustom + 1 && SettingsItemCalibrateQuick == SettingsItemCustomFile + 1 && SettingsItemCalibrateFull == SettingsItemCalibrateQuick + 1 && SettingsItemCsvLog == SettingsItemCalibrateFull + 1);
-    CHECK(SettingsItemGps == SettingsItemCsvLog + 1 && SettingsItemManual == SettingsItemGps + 1 && SettingsItemClearList == SettingsItemManual + 1 && SettingsItemLanguage == SettingsItemClearList + 1);
-    CHECK(SettingsItemDebug == SettingsItemLanguage + 1 && SettingsItemSafeMode == SettingsItemDebug + 1 && SettingsItemNoiseDl == SettingsItemSafeMode + 1 && SettingsItemAntenna == SettingsItemNoisePmr + 1 && SettingsItemResetSettings == SettingsItemAntenna + 1);
+    /* 2.2: five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows (About last) */
+    CHECK(SettingsItemCount == 26 && SettingsItemMode == 0 && SettingsItemAbout + 1 == SettingsItemCount && SettingsItemThreshold == SettingsItemMode + 1 && SettingsItemSensitivity == SettingsItemThreshold + 1);
+    CHECK(SettingsItemManual == SettingsItemSensitivity + 1 && SettingsItemAntenna == SettingsItemManual + 1 && SettingsItemAutoScan == SettingsItemAntenna + 1 && SettingsItemAutoCal == SettingsItemAutoScan + 1);
+    CHECK(SettingsItemMute == SettingsItemAutoCal + 1 && SettingsItemStealth == SettingsItemMute + 1 && SettingsItemSiren == SettingsItemStealth + 1 && SettingsItemCustom == SettingsItemSiren + 1 && SettingsItemCustomFile == SettingsItemCustom + 1);
+    CHECK(SettingsItemCalibrateQuick == SettingsItemCustomFile + 1 && SettingsItemCalibrateFull == SettingsItemCalibrateQuick + 1 && SettingsItemClearList == SettingsItemCalibrateFull + 1 && SettingsItemClearReports == SettingsItemClearList + 1);
+    CHECK(SettingsItemCsvLog == SettingsItemClearReports + 1 && SettingsItemGps == SettingsItemCsvLog + 1 && SettingsItemDebug == SettingsItemGps + 1 && SettingsItemSafeMode == SettingsItemDebug + 1 && SettingsItemLanguage == SettingsItemSafeMode + 1 && SettingsItemResetSettings == SettingsItemLanguage + 1);
+    CHECK(SettingsItemNoiseDl == SettingsItemResetSettings + 1 && SettingsItemNoiseUl == SettingsItemNoiseDl + 1 && SettingsItemNoisePmr == SettingsItemNoiseUl + 1 && SettingsItemAbout == SettingsItemNoisePmr + 1);
     for(int lang = 0; lang < (int)VpLanguageCount; lang++) {
         for(int a = 0; a < (int)SettingsItemCount; a++) {
             const char* label = vp_settings_label((SettingsItem)a, (VpLanguage)lang);
@@ -150,7 +153,20 @@ static bool lang_prefs_valid(const VpPrefs* prefs) {
 static bool lang_prefs_default(const VpPrefs* prefs) {
     return prefs->language == VpLanguageEn && prefs->csv_log && !prefs->debug_trace && !prefs->gps && /* 2.0: the log on, the trace and the GPS off */
            prefs->mode == ModeHybrid && prefs->threshold_mode == ThresholdAuto && prefs->sensitivity == SENSITIVITY_DEFAULT && /* 2.1: every start in Hybrid, Auto, the defaults */
-           prefs->manual_dbm == MANUAL_THRESHOLD_DEFAULT && !prefs->muted && !prefs->stealth && prefs->siren_level == SIREN_LEVEL_DEFAULT && prefs->auto_scan == AutoScanOff;
+           prefs->manual_dbm == MANUAL_THRESHOLD_DEFAULT && !prefs->muted && !prefs->stealth && prefs->siren_level == SIREN_LEVEL_DEFAULT && prefs->auto_scan == AutoScanOff &&
+           prefs->auto_calibration == AutoCalOff && !prefs->custom_sound && (prefs->custom_file[0] == '\0'); /* 2.2 */
+}
+
+/* 2.2: the "key=value" lines of an image, comments and empty lines left out */
+static int lang_key_lines(const char* text, size_t n) {
+    int keys = 0;
+    for(size_t k = 0; k < n;) {
+        const char* end = memchr(&text[k], '\n', n - k);
+        const size_t len = end ? (size_t)(end - &text[k]) : (n - k);
+        if((len > 0U) && (text[k] != '#') && (memchr(&text[k], '=', len) != NULL)) keys++;
+        k += len + 1U;
+    }
+    return keys;
 }
 
 static void test_lang_prefs(void) {
@@ -172,25 +188,40 @@ static void test_lang_prefs(void) {
         prefs.manual_dbm = (int8_t)(MANUAL_THRESHOLD_MIN + ((lang * 5 + switches) % (MANUAL_THRESHOLD_MAX - MANUAL_THRESHOLD_MIN + 1)));
         prefs.siren_level = (SirenLevel)((lang + switches) % (int)SirenLevelCount);
         prefs.auto_scan = (VpAutoScan)((mode + switches) % (int)AutoScanCount);
+        prefs.auto_calibration = (VpAutoCal)((lang + switches) % (int)AutoCalCount);
+        prefs.custom_sound = (switches & 8) != 0;
+        static const char* const paths[] = {"", "a.csv", "sirene/ro/yelp 2.csv", "x/y/z/Sound_Of-Da.Police.CSV"};
+        snprintf(prefs.custom_file, sizeof prefs.custom_file, "%s", paths[(lang + mode + switches) % 4]);
         const size_t n = vp_prefs_format(&prefs, text, sizeof text);
-        CHECK(n > 0U && n < sizeof text && strlen(text) == n && text[n - 1U] == '\n');
-        int lines = 0; for(size_t k = 0; k < n; k++) lines += (text[k] == '\n');
-        CHECK(lines == 14);
-        CHECK(strstr(text, "sound_type=builtin\n") != NULL && strstr(text, "custom") == NULL && strstr(text, "wav") == NULL && strstr(text, "siren_tone") == NULL && strstr(text, "sound_mode") == NULL && strstr(text, "remember") == NULL);
+        CHECK(n > 0U && n < sizeof text && strlen(text) == n && text[n - 1U] == '\n' && !strncmp(text, "VPS1\n#", 6U));
+        CHECK(lang_key_lines(text, n) == 15);   /* 2.2: EVERY key, each under its comment */
+        CHECK(strstr(text, prefs.custom_sound ? "sound_type=custom\n" : "sound_type=builtin\n") != NULL && strstr(text, "\nauto_calibration=") != NULL);
+        CHECK(strstr(text, "wav_") == NULL && strstr(text, "siren_tone") == NULL && strstr(text, "sound_mode") == NULL && strstr(text, "remember") == NULL);
         const VpPrefsParse rp = vp_prefs_parse(text, n, &back);
-        CHECK(rp.header_ok && rp.accepted == 13U && rp.skipped == 0U && back.language == prefs.language);
+        CHECK(rp.header_ok && rp.accepted == 15U && rp.skipped == 0U && back.language == prefs.language);
+        CHECK(back.auto_calibration == prefs.auto_calibration && back.custom_sound == prefs.custom_sound && !strcmp(back.custom_file, prefs.custom_file));
         CHECK(back.mode == prefs.mode && back.gps == prefs.gps && back.threshold_mode == prefs.threshold_mode && back.sensitivity == prefs.sensitivity);
         CHECK(back.manual_dbm == prefs.manual_dbm && back.muted == prefs.muted && back.stealth == prefs.stealth && back.siren_level == prefs.siren_level && back.auto_scan == prefs.auto_scan);
         CHECK(back.csv_log == prefs.csv_log && back.debug_trace == prefs.debug_trace);
     }
     vp_prefs_default(&prefs);
     prefs.mode = ModePmr; prefs.gps = true; prefs.threshold_mode = ThresholdManual; prefs.sensitivity = 3U; prefs.manual_dbm = -72; prefs.muted = true; prefs.siren_level = SirenHigh; prefs.auto_scan = AutoScan60;
-    {   static const char want[] = "VPS1\nlanguage=en\ncsv_log=on\ndebug_trace=off\ngps=on\nmode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-72\nmute=on\nstealth=off\nsiren=high\nauto_scan=60\nsound_type=builtin\n";
-        CHECK(vp_prefs_format(&prefs, text, sizeof text) == strlen(want) && !strcmp(text, want));
-        const size_t need = strlen(text);
+    {   const size_t need = vp_prefs_format(&prefs, text, sizeof text);
+        CHECK(need > 0U && strstr(text, "\nlanguage=en\n") && strstr(text, "\ngps=on\n") && strstr(text, "\nmode=pmr\n") && strstr(text, "\nthreshold=manual\n"));
+        CHECK(strstr(text, "\nsensitivity=3\n") && strstr(text, "\nmanual_dbm=-72\n") && strstr(text, "\nmute=on\n") && strstr(text, "\nsiren=high\n") && strstr(text, "\nauto_scan=60\n"));
+        CHECK(strstr(text, "\nauto_calibration=off\n") && strstr(text, "\nsound_type=builtin\n") && strstr(text, "\ncustom_file=\n"));
+        CHECK(strstr(text, "\n# auto_calibration: off | 5 | 20 | 40 | 60 | 120 | 180") != NULL && strstr(text, "\n# language: ") != NULL);
         for(size_t cap = 0; cap <= need; cap++) CHECK(vp_prefs_format(&prefs, text, cap) == 0U);   /* no room for the NUL: refused, never cut */
         CHECK(vp_prefs_format(&prefs, text, need + 1U) == need);
-        CHECK(need + 64U <= PREFS_TEXT_MAX && PREFS_FILE_MAX >= PREFS_TEXT_MAX); }
+        /* the longest image (the longest language token, the longest path) still fits, with room to spare */
+        prefs.custom_sound = true;
+        memset(prefs.custom_file, 'a', sizeof prefs.custom_file);
+        memcpy(prefs.custom_file, "abcdefghijklmnopqrstuvwxyz01234/abcdefghijklmnopqrstuvwxyz01234/abcdefghijklmnopqrstuvwxyz.csv", 94U);
+        prefs.custom_file[94] = '\0';
+        CHECK(vp_melody_path_ok(prefs.custom_file, 94U));
+        const size_t longest = vp_prefs_format(&prefs, text, sizeof text);
+        CHECK(longest > need && longest + 128U <= PREFS_TEXT_MAX && PREFS_FILE_MAX >= 2U * PREFS_TEXT_MAX && strstr(text, prefs.custom_file) != NULL);
+        vp_prefs_default(&prefs); }
     /* 2.0, Remember Mode: the three modes by name, nothing else; Off by default, and then the start is Hybrid whatever was saved */
     {   static const struct { const char* token; AppMode mode; } modes[] = {{"hybrid", ModeHybrid}, {"tetra", ModeMonitorUl}, {"pmr", ModePmr}};
         for(size_t i = 0; i < sizeof modes / sizeof modes[0]; i++) {
@@ -201,7 +232,7 @@ static void test_lang_prefs(void) {
         for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) { AppMode m = ModePmr; CHECK(!vp_mode_from_token(bad[i], strlen(bad[i]), &m) && m == ModePmr); }
         CHECK(!strcmp(vp_mode_token(ModeCount), "?") && !strcmp(vp_mode_token((AppMode)200), "?"));
         /* 2.1: remember_mode is retired (read and dropped), "saved_mode" of 2.0 is "mode", a later line wins */
-        const char* file = "VPS1\nremember_mode=on\nsaved_mode=tetra\nsaved_mode=TETRA\nremember_mode=yes\nsaved_mode=\n";
+        const char* file = "VPS1\nremember_mode=on\nsaved_mode=tetra\nsaved_mode=TETRAx\nremember_mode=yes\nsaved_mode=\n";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.header_ok && r.accepted == 3U && r.skipped == 2U && back.mode == ModeMonitorUl);
         CHECK(vp_prefs_start_mode(&back) == ModeMonitorUl);
@@ -215,9 +246,12 @@ static void test_lang_prefs(void) {
         CHECK(r.header_ok && r.accepted == 7U && r.skipped == 0U && back.threshold_mode == ThresholdManual && back.sensitivity == 17U && back.manual_dbm == -90);
         CHECK(back.muted && back.stealth && back.siren_level == SirenOff && back.auto_scan == AutoScan90);
         file = "VPS1\nsensitivity=18\nsensitivity=-1\nsensitivity=\nsensitivity=1x\nsensitivity=00005\nmanual_dbm=-91\nmanual_dbm=-59\nmanual_dbm=--70\nmanual_dbm=-\n"
-               "threshold=Manual\nsiren=loud\nsiren=\nauto_scan=20\nauto_scan=30min\nauto_scan=\nmute=1\nstealth=yes\n";
+               "threshold=Mnual\nsiren=loud\nsiren=\nauto_scan=20\nauto_scan=30min\nauto_scan=\nmute=1\nstealth=yes\n";
         r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 0U && r.skipped == 17U && lang_prefs_default(&back));
+        CHECK(r.header_ok && r.accepted == 0U && r.skipped == 17U && lang_prefs_default(&back));   /* the magic line: a settings file, nothing in it understood */
+        file = "VPS1\nauto_calibration=5\nauto_calibration=7\nauto_calibration=180\nauto_calibration=0\nAUTO_CALIBRATION = 20 # every 20 min\n";
+        r = vp_prefs_parse(file, strlen(file), &back);
+        CHECK(r.header_ok && r.accepted == 3U && r.skipped == 2U && back.auto_calibration == AutoCal20);
         file = "VPS1\nsensitivity=5\nmanual_dbm=-75\nauto_scan=30\nsiren=high\n";
         r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.accepted == 4U && back.sensitivity == 5U && back.manual_dbm == -75 && back.auto_scan == AutoScan30 && back.siren_level == SirenHigh);
@@ -225,9 +259,9 @@ static void test_lang_prefs(void) {
               vp_auto_scan_period_ms(AutoScan90) == 5400000U && vp_auto_scan_period_ms(AutoScanCount) == 0U && vp_auto_scan_period_ms((VpAutoScan)99) == 0U); }
     /* 2.0: the switches take "on" and "off" only; a file of 1.2 (without them) gets their defaults; the "shake" line of a 2.0
        beta file (Shake to Mute, removed) is skipped like any unknown key */
-    {   const char* file = "VPS1\ncsv_log=off\nshake=on\ndebug_trace=on\ncsv_log=yes\nshake=1\ndebug_trace=ON\n";
+    {   const char* file = "VPS1\ncsv_log=off\nshake=on\ndebug_trace=on\ncsv_log=yes\nshake=1\ndebug_trace=OFF\n";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 2U && r.skipped == 4U && !back.csv_log && back.debug_trace); }
+        CHECK(r.header_ok && r.accepted == 3U && r.skipped == 3U && !back.csv_log && !back.debug_trace); }   /* 2.2: OFF is off */
     /* 2.1: a settings.cfg of 1.1 .. 2.0 that still holds the Custom band and the siren sound loads WITHOUT a complaint: every retired
        key is read and dropped (accepted, nothing skipped), the choices that remain are kept, saved_mode=custom reads as Hybrid, and
        the next save does not write any of them */
@@ -237,7 +271,8 @@ static void test_lang_prefs(void) {
         CHECK(r.header_ok && r.accepted == 11U && r.skipped == 0U && back.language == VpLanguageRo && back.mode == ModeHybrid && back.csv_log && !back.debug_trace);
         CHECK(vp_prefs_start_mode(&back) == ModeHybrid);
         const size_t n = vp_prefs_format(&back, text, sizeof text);
-        CHECK(n > 0U && strstr(text, "custom") == NULL && strstr(text, "wav") == NULL && strstr(text, "siren_tone") == NULL && strstr(text, "sound_mode") == NULL && strstr(text, "mode=hybrid\n") != NULL && strstr(text, "remember") == NULL); }
+        CHECK(n > 0U && strstr(text, "custom_source") == NULL && strstr(text, "custom_start") == NULL && strstr(text, "wav_") == NULL && strstr(text, "siren_tone") == NULL);
+        CHECK(strstr(text, "sound_mode") == NULL && strstr(text, "\nmode=hybrid\n") != NULL && strstr(text, "remember") == NULL && strstr(text, "\ncustom=") == NULL); }
     {   const char* file = "VPS1\nlanguage=ro\nsiren_tone=orga\n";   /* a file of 1.1 */
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.header_ok && r.accepted == 2U && r.skipped == 0U && back.language == VpLanguageRo && back.csv_log && !back.debug_trace); }
@@ -249,11 +284,42 @@ static void test_lang_prefs(void) {
     {   const char* file = "# written by hand\r\n  VPS1  \r\n\r\nlanguage = en \r\nvolume=11\nvolume=bagpipe\nlanguage=ro\nlanguage=en";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.header_ok && r.accepted == 3U && r.skipped == 2U && back.language == VpLanguageEn); }
-    {   const char* file = "VPS1\nlanguage\n=en\nlanguage=\nlanguage=EN\nvolume=1\n";
+    {   const char* file = "VPS1\nlanguage\n=en\nlanguage=\nlanguage=EX\nvolume=1\n";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.header_ok && r.accepted == 0U && r.skipped == 5U && lang_prefs_default(&back)); }
-    /* not this file: the defaults, nothing accepted (a line before the magic one is not read either) */
-    {   static const char* const files[] = {"", "\n\n", "VPL3\n381012500\n", "language=ro\nVPS1\ngps=on\n", "VPS2\nlanguage=ro\n", "vps1\nlanguage=ro\n"};
+    /* 2.2: a file edited on a phone or in Windows: a byte order mark, CR LF, any case, a comment after a value, blanks around "=" */
+    {   const char* file = "\xEF\xBB\xBFVPS1\r\n# my notes\r\nLanguage = RO   # romana\r\n  GPS=On\r\nmode = TETRA\r\nThreshold=Manual\r\nSiren=HIGH\r\n"
+                           "sound_type = Custom\r\ncustom_file = Sirene RO/Yelp Rapid.csv # the one\r\nauto_scan=90\r\n";
+        const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+        CHECK(r.header_ok && r.accepted == 8U && r.skipped == 0U && back.language == VpLanguageRo && back.gps && back.mode == ModeMonitorUl && back.threshold_mode == ThresholdManual);
+        CHECK(back.siren_level == SirenHigh && back.custom_sound && !strcmp(back.custom_file, "Sirene RO/Yelp Rapid.csv") && back.auto_scan == AutoScan90); }
+    /* 2.2: a file without its magic line (deleted by hand) is read all the same; its magic line may be anywhere */
+    {   const char* file = "language=ro\nmute=on\n";
+        VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+        CHECK(r.header_ok && r.accepted == 2U && back.language == VpLanguageRo && back.muted);
+        file = "language=ro\nVPS1\ngps=on\n";
+        r = vp_prefs_parse(file, strlen(file), &back);
+        CHECK(r.header_ok && r.accepted == 2U && back.language == VpLanguageRo && back.gps); }
+    /* 2.2: custom_file: a path relative to sounds/, at most three folders deep; an absolute path, "..", a wrong name is skipped */
+    {   static const char* const good[] = {"a.csv", "sirene/yelp.csv", "a/b/c/d.csv", "Folder Cu Spatii/x y.CSV"};
+        for(size_t i = 0; i < sizeof good / sizeof good[0]; i++) {
+            char file[160];
+            snprintf(file, sizeof file, "VPS1\ncustom_file=%s\n", good[i]);
+            const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+            CHECK(r.accepted == 1U && !strcmp(back.custom_file, good[i]));
+        }
+        static const char* const bad[] = {"/ext/x.csv", "../x.csv", "a/../x.csv", "a//x.csv", "a/b/c/d/e.csv", "a/", "a/x.wav", "x.csv/", "a /x.csv", ".a/x.csv"};
+        for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+            char file[160];
+            snprintf(file, sizeof file, "VPS1\ncustom_file=keep.csv\ncustom_file=%s\n", bad[i]);
+            const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+            CHECK(r.accepted == 1U && r.skipped == 1U && !strcmp(back.custom_file, "keep.csv"));
+        }
+        const char* file = "VPS1\ncustom_file=keep.csv\ncustom_file=\n";   /* empty: no file chosen */
+        const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+        CHECK(r.accepted == 2U && back.custom_file[0] == '\0'); }
+    /* not a settings file: the defaults, nothing accepted */
+    {   static const char* const files[] = {"", "\n\n", "VPL3\n381012500\n", "VPS2\nlanguages=ro\n", "# only a comment\n", "\xEF\xBB\xBF\r\n"};
         for(size_t i = 0; i < sizeof files / sizeof files[0]; i++) {
             back.language = VpLanguageRo; back.gps = true; back.muted = true;
             const VpPrefsParse r = vp_prefs_parse(files[i], strlen(files[i]), &back);

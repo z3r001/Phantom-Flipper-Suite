@@ -56,4 +56,7 @@ void vp_radio_log_failover(VpSessionLog* log);
 void vp_radio_log_tick(VpSessionLog* log);
 
 // The last line of the session (its totals), then everything is written and the buffer freed.
+// 2.2: Clear Reports: the log of the session starts over (nothing written yet; its first line waits for the next alert).
+void vp_radio_log_restart(VpSessionLog* log);
+
 void vp_radio_log_end(VpSessionLog* log);

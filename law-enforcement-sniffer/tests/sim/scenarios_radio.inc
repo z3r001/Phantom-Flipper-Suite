@@ -102,7 +102,9 @@ static void s_ext_pa4(void) {
     radio_pins_released("ext_pa4");
     radio_check_module_registers("ext_pa4");
     CHECK(sim_ext_stats.power_downs == 1 && sim_ext_stats.cs_conflicts == 0 && sim_ext_stats.pc3_driven == 0, "ext_pa4: power-downs %d, conflicts %d, PC3 driven %d", sim_ext_stats.power_downs, sim_ext_stats.cs_conflicts, sim_ext_stats.pc3_driven);
-    if(log_load("ext_pa4", NAME_2026 ".csv", "2026-11-05")) {
+    // 2.2: a report exists only when the session had an alert; without one, no file at all
+    if(!file_exists(LOG_REL "/" NAME_2026 ".csv")) { CHECK(log_entries() <= 0, "ext_pa4: no alert, no report (%d entries)", log_entries()); }
+    else if(log_load("ext_pa4", NAME_2026 ".csv", "2026-11-05")) {
         int external = 0;
         for(int i = 0; i < g_log_rows; i++) external += !strcmp(g_log[i].f[COL_RADIO], log_radio(VpRadioExternal));
         CHECK(g_log_rows >= 3 && external == g_log_rows, "every line of the module's session names the external radio (%d of %d)", external, g_log_rows);
@@ -290,7 +292,9 @@ static void s_ext_dies_mid_window(void) {
     sim_log_errors = 0; // the single line is the expected one (asserted above); the exit check wants a clean log
     app_quit_ms("ext_dies_mid_window", 3000U);
     radio_pins_released("ext_dies_mid_window");
-    if(log_load("ext_dies_mid_window", NAME_2026 ".csv", "2026-11-05")) {
+    // 2.2: the dead module's zeros raised no alert, so no report was made at all (the strongest form of the check)
+    CHECK(!file_exists(LOG_REL "/" NAME_2026 ".csv") && log_entries() <= 0, "ext_dies_mid_window: a report exists, so something alerted");
+    if(file_exists(LOG_REL "/" NAME_2026 ".csv") && log_load("ext_dies_mid_window", NAME_2026 ".csv", "2026-11-05")) {
         int loudest = -127;
         for(int i = 0; i < g_log_rows; i++) if(g_log[i].f[COL_RSSI][0] && atoi(g_log[i].f[COL_RSSI]) > loudest) loudest = atoi(g_log[i].f[COL_RSSI]);
         CHECK(log_count(VpLogAlert, NULL) == 0 && loudest <= -85, "a line reaches %d dBm (%d alerts): the dead module's zeros were taken for a measurement", loudest, log_count(VpLogAlert, NULL));

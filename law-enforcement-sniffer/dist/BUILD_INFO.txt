@@ -1,9 +1,9 @@
 version=2.0.0
 build_stamp=202612021639
 version_full=2.0.0.202612021639
-release_size=155784
-release_sha256=30c4fc5098c9d4b4e3970a61eb08c90f9e61fab2bcc67249d23ca526b46163b7
-debug_size=176612
-debug_sha256=b2ceaab2cb806ed640d4fd2b5b953785601884e3b1638d25fb4e8161c1a985fc
+release_size=166736
+release_sha256=1258d36725a7aae16c41102fc85b82ca575847a1f81940b507219a8a510b4acc
+debug_size=189196
+debug_sha256=660d72e1a5f7e362523e83d2a966a7e81cdc04a55ff5ba7b3733118510bcd259
 build_status=both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed
-build_controls=(checked on the previous source tree, not re-run for the custom melody) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2); a fresh extraction of the frozen tree rebuilt from scratch gives byte-identical release and debug .fap files
+build_controls=(checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2)

@@ -107,6 +107,7 @@
 #include "app/vp_app.h"
 #include "core/vp_prefs.h"
 #include "platform/vp_diag.h"
+#include "platform/vp_state.h"
 #include "platform/vp_storage.h"
 
 // Entry point named in application.fam (entry_point="law_enforcement_sniffer_app"). Everything else lives in
@@ -133,7 +134,9 @@ int32_t law_enforcement_sniffer_app(void* p) {
     VP_STACK("S01", "main after alloc");
     vp_app_run(app);
     VP_BOOT("100", "the dispatcher returned");
+    const bool restart = vp_state_restart_requested(app); // 2.2: Reset Settings
     vp_app_free(app);
     VP_BOOT("101", "the application is freed");
+    if(restart) vp_app_relaunch(); // settings.cfg deleted, the app starts again with the defaults (the heap of this run is all returned)
     return 0;
 }

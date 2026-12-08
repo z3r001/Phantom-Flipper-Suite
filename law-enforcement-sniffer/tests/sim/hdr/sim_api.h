@@ -291,6 +291,14 @@ size_t furi_stream_buffer_receive(FuriStreamBuffer* stream_buffer, void* data, s
 #define RECORD_LOADER "loader"
 typedef struct Loader Loader;
 bool loader_get_application_launch_path(Loader* instance, FuriString* name);
+// 2.2: Reset Settings starts the app again through the loader's queue: the simulator records the request
+typedef enum {
+    LoaderDeferredLaunchFlagNone = 0,
+    LoaderDeferredLaunchFlagGui = (1 << 1),
+} LoaderDeferredLaunchFlag;
+void loader_enqueue_launch(Loader* instance, const char* name, const char* args, LoaderDeferredLaunchFlag flags);
+extern char sim_enqueued_launch[128]; // the path the app asked the loader to start after it ("" = none)
+extern int sim_enqueued_launches;
 typedef struct Version Version;
 const char* version_get_version(const Version* v);
 void furi_hal_info_get_api_version(uint16_t* major, uint16_t* minor);

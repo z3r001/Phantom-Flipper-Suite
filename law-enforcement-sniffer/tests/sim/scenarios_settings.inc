@@ -26,7 +26,7 @@ static void s_settings_view(void) {
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "start");
     open_settings();
-    CHECK(wait_settings_header("1/24", 800), "the header: 'SETTINGS' and the position '1/24'");
+    CHECK(wait_settings_header("1/26", 800), "the header: 'SETTINGS' and the position '1/24'");
     SimFrame f; sleep_ms(120); CHECK(sim_get_frame(&f) && f.violations == 0, "the first page: %s", f.violation_text);
     dump_frame("settings_top");
     // 2.0: the disclaimer is the head of the list (three lines, x 3), the first row (Mode, 2.1) under it: one label at x 18,
@@ -40,12 +40,12 @@ static void s_settings_view(void) {
     bool thumb = false; for(int y = 13; y < 63; y++) if(f.px[y][125] && f.px[y][126] && f.px[y][127]) thumb = true;
     CHECK(thumb, "the scroll bar's thumb at x 125 .. 127");
     // DOWN short moves one row; a held DOWN moves and stops at the last row (no wrap); a short DOWN there wraps to the first
-    sim_tap(KDown); CHECK(wait_settings_header("2/24", 800), "DOWN: 2/24");
-    sim_hold(KDown, 40); CHECK(wait_settings_header("24/24", 1500), "a held DOWN stops at the last row (24/24)");
-    sleep_ms(100); CHECK(settings_position() == 23 && !strcmp(sim_list_label(23), "By Ciocanul lui Calin"), "2.1: the last row is the About accordion");
-    sim_tap(KDown); CHECK(wait_settings_header("1/24", 800), "a short DOWN on the last row wraps to the first");
-    sim_tap(KUp); CHECK(wait_settings_header("24/24", 800), "a short UP on the first row wraps to the last");
-    sim_hold(KUp, 40); CHECK(wait_settings_header("1/24", 1500), "a held UP stops at the first row");
+    sim_tap(KDown); CHECK(wait_settings_header("2/26", 800), "DOWN: 2/26");
+    sim_hold(KDown, 40); CHECK(wait_settings_header("26/26", 1500), "a held DOWN stops at the last row (26/26)");
+    sleep_ms(100); CHECK(settings_position() == 25 && !strcmp(sim_list_label(25), "By Ciocanul lui Calin"), "2.1: the last row is the About accordion");
+    sim_tap(KDown); CHECK(wait_settings_header("1/26", 800), "a short DOWN on the last row wraps to the first");
+    sim_tap(KUp); CHECK(wait_settings_header("26/26", 800), "a short UP on the first row wraps to the last");
+    sim_hold(KUp, 40); CHECK(wait_settings_header("1/26", 1500), "a held UP stops at the first row");
     // the window follows the selection: the selected row is always one of the three on the screen
     for(int pos = 0; pos < 22; pos++) {
         sim_list_select(pos);
@@ -272,7 +272,7 @@ static void s_about_accordion(void) {
     // OK long closes it; the list is the list again
     sim_hold(KOk, 2);
     CHECK(wait_accordion(false, 1000), "OK long closes the accordion");
-    CHECK(wait_settings_header("24/24", 800), "closed: About is the last row of 24");
+    CHECK(wait_settings_header("26/26", 800), "closed: About is the last row of 26");
     // OK long opens it, Back closes it (the settings stay), Back again returns to the radar
     sim_hold(KOk, 2); CHECK(wait_accordion(true, 1000), "OK long opens the accordion");
     sim_tap(KBack); CHECK(wait_accordion(false, 1000) && sim_current_view() == VIEW_SETTINGS, "Back closes the accordion and stays in the settings");
@@ -316,7 +316,21 @@ static void s_about_accordion(void) {
 
 
 // ---- 2.1, Reset Settings: the row above About; OK deletes settings.cfg and every choice goes back to its default ----
-static bool wait_gone_file(const char* rel, int ms) {
+// 2.2: settings.cfg holds every one of `lines` ("key=value\n" ...), each as a line of its own (the keys sit under their comments now)
+static bool wait_file_keys(const char* rel, const char* lines, int ms) {
+    const char* at = lines;
+    while(*at) {
+        const char* end = strchr(at, '\n');
+        const size_t len = end ? (size_t)(end - at) : strlen(at);
+        char needle[96];
+        snprintf(needle, sizeof needle, "\n%.*s\n", (int)len, at);
+        if(!wait_file_contains(rel, needle, ms)) return false;
+        at += len + (end ? 1U : 0U);
+    }
+    return true;
+}
+
+static __attribute__((unused)) bool wait_gone_file(const char* rel, int ms) {
     const uint32_t t = sim_now_ms();
     while(sim_now_ms() - t < (uint32_t)ms) { if(!file_exists(rel)) return true; usleep(20000); }
     return !file_exists(rel);
@@ -326,12 +340,12 @@ static void s_reset_settings(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "start");
-    CHECK(wait_file_contains(PREFS_REL, "language=en", 3000), "the defaults are in settings.cfg at the first start");
+    CHECK(wait_file_contains(PREFS_REL, "\nlanguage=en\n", 3000), "the defaults are in settings.cfg at the first start");
     open_settings();
-    const int reset_row = row_of_item(SettingsItemResetSettings);
-    CHECK(sim_list_count() == 24 && reset_row == 22 && row_of_item(SettingsItemAbout) == 23, "24 rows: Reset Settings (23/24) right above About (24/24)");
+    CHECK(sim_list_count() == 26 && row_of_item(SettingsItemResetSettings) == 21 && row_of_item(SettingsItemAbout) == 25, "2.2: Reset Settings (22/26) closes group 4");
     // change a choice of every kind
     item_set(SettingsItemAutoScan, 2);
+    item_set(SettingsItemAutoCal, 3);
     item_set(SettingsItemThreshold, 1);
     item_set(SettingsItemSensitivity, 3);
     item_set(SettingsItemManual, 5);
@@ -340,32 +354,97 @@ static void s_reset_settings(void) {
     item_set(SettingsItemCsvLog, 0);
     item_set(SettingsItemDebug, 1);
     item_set(SettingsItemMode, 2);
-    CHECK(sim_list_count() == 24 && wait_file_contains(PREFS_REL, "csv_log=off", 3000), "the choices are kept in settings.cfg");
-    CHECK(wait_file_contains(PREFS_REL, "debug_trace=on", 3000), "the debug trace is kept too");
-    CHECK(wait_file_contains(PREFS_REL, "mode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-85\nmute=on\nstealth=off\nsiren=low\nauto_scan=60\n", 3000),
-          "2.1: the mode, the threshold, the levels, mute, the siren volume and Auto Scan are kept too");
+    static const char* const kept[] = {"\ncsv_log=off\n", "\ndebug_trace=on\n", "\nmode=pmr\n", "\nthreshold=manual\n", "\nsensitivity=3\n", "\nmanual_dbm=-85\n",
+                                       "\nmute=on\n", "\nstealth=off\n", "\nsiren=low\n", "\nauto_scan=60\n", "\nauto_calibration=40\n"};
+    for(size_t i = 0; i < sizeof kept / sizeof kept[0]; i++) CHECK(wait_file_contains(PREFS_REL, kept[i], 3000), "kept in settings.cfg: %s", kept[i] + 1);
     lang_apply(VpLanguageDe); g_lang = VpLanguageDe;
-    CHECK(wait_file_contains(PREFS_REL, "language=de", 3000), "German is kept");
-    // OK on Reset Settings
+    CHECK(wait_file_contains(PREFS_REL, "\nlanguage=de\n", 3000), "German is kept");
+    // OK on Reset Settings: the app ends by itself, settings.cfg is deleted after every thread stopped, the loader is asked to start
+    // the app again from the path it was started from
+    const int launches = sim_enqueued_launches;
+    sim_enqueued_launch[0] = 0;
     sim_list_select(row_of_item(SettingsItemResetSettings));
+    mon_run = false; pthread_join(mon_th, NULL);
+    const uint32_t t = sim_now_ms();
     sim_tap(KOk);
-    CHECK(wait_gone_file(PREFS_REL, 3000), "settings.cfg is deleted");
-    g_lang = VpLanguageEn; // the reset put English back (the labels below are English)
-    CHECK(wait_item_text(SettingsItemResetSettings, "Reset", 2000), "the button says Reset for a moment ('%s')", item_text(SettingsItemResetSettings));
-    CHECK(sim_list_count() == 24 && sim_current_view() == VIEW_SETTINGS, "back to 24 rows, the settings stay open");
-    CHECK(settings_position() == 22 && !strcmp(sim_list_label(22), vp_settings_label(SettingsItemResetSettings, VpLanguageEn)), "the cursor stays on Reset Settings (23/24)");
+    app_finish("reset_settings", t, 3000U);
+    CHECK(!file_exists(PREFS_REL) && !file_exists(PREFS_TMP_REL), "settings.cfg (and its .tmp) deleted once the app ended");
+    CHECK(sim_enqueued_launches == launches + 1 && !strcmp(sim_enqueued_launch, sim_launch_path), "the loader starts the app again from its own path ('%s')", sim_enqueued_launch);
+    CHECK(file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the uplink list stays");
+    // the start the loader makes: every choice at its default (the first start of a world without settings.cfg)
+    g_lang = VpLanguageEn;
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 7000), "the app starts again in Hybrid");
+    open_settings();
     CHECK(!strcmp(item_text(SettingsItemLanguage), "English") && item_value(SettingsItemMode) == 0 && !strcmp(item_text(SettingsItemMode), "Hybrid"), "English, Hybrid");
-    CHECK(item_value(SettingsItemAutoScan) == 0 && !strcmp(item_text(SettingsItemAutoScan), "Off") && !strcmp(item_text(SettingsItemThreshold), "Auto") && !strcmp(item_text(SettingsItemSensitivity), "+6 dB") && !strcmp(item_text(SettingsItemManual), "-80"), "Auto Scan Off, Auto, +6 dB, -80 dBm");
+    CHECK(item_value(SettingsItemAutoScan) == 0 && item_value(SettingsItemAutoCal) == 0 && !strcmp(item_text(SettingsItemThreshold), "Auto") &&
+          !strcmp(item_text(SettingsItemSensitivity), "+6 dB") && !strcmp(item_text(SettingsItemManual), "-80"), "Auto Scan Off, Auto Calibration Off, Auto, +6 dB, -80 dBm");
     CHECK(item_value(SettingsItemMute) == 0 && item_value(SettingsItemStealth) == 0 && !strcmp(item_text(SettingsItemSiren), "Mid"), "Mute Off, Stealth Off, Siren Mid");
     CHECK(item_value(SettingsItemCsvLog) == 1 && item_value(SettingsItemDebug) == 0 && item_value(SettingsItemGps) == 0, "CSV Log On, Debug Off, GPS Off");
-    sleep_ms(SETTINGS_RESET_DONE_MS + 600);
-    CHECK(!strcmp(item_text(SettingsItemResetSettings), ""), "the button is at rest again ('%s')", item_text(SettingsItemResetSettings));
-    // the next change writes settings.cfg again, with the defaults for the rest
     item_set(SettingsItemCsvLog, 0);
-    CHECK(wait_file_contains(PREFS_REL, "csv_log=off", 3000) && wait_file_contains(PREFS_REL, "language=en", 3000) && wait_file_contains(PREFS_REL, "gps=off", 3000), "a later change writes the file again");
+    CHECK(wait_file_contains(PREFS_REL, "\ncsv_log=off\n", 3000) && wait_file_contains(PREFS_REL, "\nlanguage=en\n", 3000) && wait_file_contains(PREFS_REL, "\ngps=off\n", 3000),
+          "a later change writes the file again, every key in it");
     close_settings();
-    CHECK(wait_mode(ModeHybrid, 1500), "the radar is in Hybrid");
-    app_quit("reset_settings");
+    app_quit("reset_settings_2");
+}
+
+// ---- 2.2: Clear Reports: every report of reports/ deleted (the folder and any other file stay), the count on the button ----
+static void s_clear_reports(void) {
+    set_rtc(2026, 11, 5, 14, 7, 9);
+    write_log_dir_file("2026-01-01_10-00-00.csv", "old\r\n");
+    write_log_dir_file("2026-01-02_10-00-00.CSV", "old\r\n");
+    write_log_dir_file("half.tmp", "x");
+    write_log_dir_file("notes.txt", "the owner's own file\n");
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 9000), "start");
+    log_one_alert("clear_reports");
+    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the alert created the report of this session");
+    open_settings();
+    const int row = row_of_item(SettingsItemClearReports);
+    CHECK(row == 15 && !strcmp(sim_list_label(row), "Clear Reports") && !strcmp(sim_list_text(row), ""), "Clear Reports (16/26), a button at rest");
+    sim_list_select(row);
+    sim_tap(KOk);
+    CHECK(wait_item_text(SettingsItemClearReports, "4", 3000), "the button shows the reports deleted ('%s')", item_text(SettingsItemClearReports));
+    CHECK(sim_current_view() == VIEW_SETTINGS, "the settings stay open");
+    char names[8][128];
+    CHECK(log_names(names, 8) == 0 && log_entries() == 1 && file_exists(LOG_REL "/notes.txt"), "the .csv and .tmp files are gone, notes.txt and the folder stay (%d)", log_entries());
+    sleep_ms(SETTINGS_RESET_DONE_MS + 600);
+    CHECK(!strcmp(item_text(SettingsItemClearReports), ""), "the button is at rest again");
+    close_settings();
+    // the log starts over: the next alert creates a new report, from its start line
+    log_one_alert("clear_reports (after)");
+    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the next alert creates the report again");
+    app_quit_ms("clear_reports", 3000U);
+    if(!log_load("clear_reports", NAME_2026 ".csv", "2026-11-05")) return;
+    CHECK(!strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)) && log_count(VpLogSessionStart, NULL) == 1 && log_count(VpLogAlert, NULL) == 1,
+          "the new report: one start, the one alert after the clearing (%d alerts)", log_count(VpLogAlert, NULL));
+}
+
+// ---- 2.2: a settings.cfg edited by hand on a phone: a byte order mark, CR LF, any case, comments, no magic line, longer than 640 B ----
+static void s_prefs_hand_edit(void) {
+    char file[2600];
+    int at = snprintf(file, sizeof file, "\xEF\xBB\xBF# my settings, edited on the phone\r\n");
+    for(int i = 0; i < 20; i++) at += snprintf(file + at, sizeof file - (size_t)at, "# a long note of the owner, line %02d, about nothing in particular\r\n", i);
+    at += snprintf(file + at, sizeof file - (size_t)at, "Language = EN   # English\r\nMODE=TETRA\r\nthreshold = Manual\r\nmanual_dbm = -70 # in dBm\r\n"
+                                                      "Mute=ON\r\nsiren = High\r\nauto_calibration = 20\r\nunknown_key=1\r\nsensitivity=99\r\n");
+    CHECK(at > 1000 && at < (int)sizeof file, "the file is longer than the 640 B of 2.1 (%d B)", at);
+    write_named(PREFS_REL, file);
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(start_in_tetra(9000), "mode=TETRA is taken: the radar starts in TETRA");
+    open_settings();
+    CHECK(!strcmp(item_text(SettingsItemThreshold), "Manual") && !strcmp(item_text(SettingsItemManual), "-70") && item_value(SettingsItemMute) == 1, "Manual, -70 dBm, Mute On");
+    CHECK(!strcmp(item_text(SettingsItemSiren), "High") && item_value(SettingsItemAutoCal) == 2 && !strcmp(item_text(SettingsItemAutoCal), "20 m"), "Siren High, Auto Calibration 20 m");
+    CHECK(!strcmp(item_text(SettingsItemSensitivity), "+6 dB"), "a value out of its range keeps the default (+6 dB)");
+    CHECK(sim_log_contains("settings.cfg: 7 accepted, 2 skipped"), "the log counts the lines understood and skipped");
+    // the next change writes the whole file back, every key under its comment
+    item_set(SettingsItemStealth, 1);
+    CHECK(wait_file_contains(PREFS_REL, "VPS1\n# ", 3000) && wait_file_contains(PREFS_REL, "\nmode=tetra\n", 3000) && wait_file_contains(PREFS_REL, "\nstealth=on\n", 3000) &&
+          wait_file_contains(PREFS_REL, "\nauto_calibration=20\n", 3000) && wait_file_contains(PREFS_REL, "\n# custom_file: ", 3000), "written back whole, with its comments");
+    item_set(SettingsItemStealth, 0);
+    close_settings();
+    app_quit("prefs_hand_edit");
 }
 
 // ---- 2.1: every setting is persistent: kept in settings.cfg at every change, and back at the next start ----
@@ -374,9 +453,9 @@ static void s_settings_persist(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "the first start is in Hybrid");
-    CHECK(wait_file_contains(PREFS_REL, "mode=hybrid\nthreshold=auto\nsensitivity=14\nmanual_dbm=-80\nmute=off\nstealth=off\nsiren=mid\nauto_scan=off\n", 3000), "the defaults are in settings.cfg at the first start");
+    CHECK(wait_file_keys(PREFS_REL, "mode=hybrid\nthreshold=auto\nsensitivity=14\nmanual_dbm=-80\nmute=off\nstealth=off\nsiren=mid\nauto_scan=off\nauto_calibration=off\n", 3000), "the defaults are in settings.cfg at the first start");
     open_settings();
-    CHECK(!strcmp(item_text(SettingsItemAutoScan), "Off") && item_row(SettingsItemAutoScan) == item_row(SettingsItemMode) + 1, "Auto Scan follows Mode, Off");
+    CHECK(!strcmp(item_text(SettingsItemAutoScan), "Off") && item_row(SettingsItemAutoScan) == item_row(SettingsItemAntenna) + 1, "2.2: Auto Scan follows Antenna in group 1, Off");
     item_set(SettingsItemMode, 2);
     item_set(SettingsItemThreshold, 1);
     item_set(SettingsItemSensitivity, 3);
@@ -386,7 +465,7 @@ static void s_settings_persist(void) {
     item_set(SettingsItemSiren, 1);
     item_set(SettingsItemAutoScan, 3);
     CHECK(!strcmp(item_text(SettingsItemAutoScan), "90 m"), "Auto Scan 90 m");
-    CHECK(wait_file_contains(PREFS_REL, "mode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-85\nmute=on\nstealth=on\nsiren=low\nauto_scan=90\n", 3000), "every change is in the file");
+    CHECK(wait_file_keys(PREFS_REL, "mode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-85\nmute=on\nstealth=on\nsiren=low\nauto_scan=90\n", 3000), "every change is in the file");
     close_settings();
     CHECK(wait_mode(ModePmr, 6000), "the radar in PMR");
     // a mode chosen on the radar is kept too
@@ -538,4 +617,53 @@ static void s_legacy_migration(void) {
     CHECK(file_exists(LEGACY_DIR_REL "/uplink.cfg") && read_named(LEGACY_DIR_REL "/uplink.cfg", b, sizeof b) && !strcmp(b, "VPL3\n385012500\n"), "the old folder is untouched");
     app_quit("legacy_migration (both)");
     g_lang = VpLanguageEn;
+}
+
+// ---- 2.2: Auto Calibration: a quick calibration by itself (the floors, the uplink list kept), the clock shared with every calibration ----
+static void s_auto_calibration(void) {
+    world_first_start();
+    write_cfg("VPL3\n381012500\n");
+    world_prefs("auto_calibration=5\n");
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 7000), "start (the quick calibration of every start ran)");
+    open_settings();
+    CHECK(item_value(SettingsItemAutoCal) == 1 && !strcmp(item_text(SettingsItemAutoCal), "5 m"), "settings.cfg gave 5 m ('%s')", item_text(SettingsItemAutoCal));
+    close_settings();
+    sim_log_clear();
+    sim_tick_jump(4U * MIN_MS);
+    sleep_ms(1500);
+    CHECK(!sim_log_contains("Auto quick calibration"), "4 minutes after the start: nothing yet");
+    sim_tick_jump(2U * MIN_MS);
+    CHECK(wait_log("Auto quick calibration", 3000), "6 minutes: the quick calibration starts by itself");
+    CHECK(scan_done(), "it ran to its end, the radar is back");
+    CHECK(!sim_log_contains("Auto full scan"), "a quick calibration, not the full scan");
+    char cfg[512];
+    CHECK(read_cfg(cfg, sizeof cfg) && strstr(cfg, "381012500"), "the uplink list is kept");
+    // the clock restarted with it: nothing 4 minutes later, then the next one
+    sim_log_clear();
+    sim_tick_jump(4U * MIN_MS);
+    sleep_ms(1500);
+    CHECK(!sim_log_contains("Auto quick calibration"), "the clock restarted at its end");
+    sim_tick_jump(2U * MIN_MS);
+    CHECK(wait_log("Auto quick calibration", 3000) && scan_done(), "and the next one comes");
+    // 180 m: not before its time; Off: never
+    open_settings();
+    item_set(SettingsItemAutoCal, 6);
+    close_settings();
+    CHECK(wait_file_contains(PREFS_REL, "\nauto_calibration=180\n", 3000), "180 m kept in settings.cfg");
+    sim_log_clear();
+    sim_tick_jump(170U * MIN_MS);
+    sleep_ms(1500);
+    CHECK(!sim_log_contains("Auto quick calibration"), "180 m: nothing after 170 minutes");
+    sim_tick_jump(12U * MIN_MS);
+    CHECK(wait_log("Auto quick calibration", 3000) && scan_done(), "182 minutes: the quick calibration");
+    open_settings();
+    item_set(SettingsItemAutoCal, 0);
+    close_settings();
+    sleep_ms(600);
+    sim_log_clear();
+    sim_tick_jump(400U * MIN_MS);
+    sleep_ms(1500);
+    CHECK(!sim_log_contains("Auto quick calibration"), "Off: never");
+    app_quit("auto_calibration");
 }

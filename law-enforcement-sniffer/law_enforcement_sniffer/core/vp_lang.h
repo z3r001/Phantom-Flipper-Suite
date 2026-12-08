@@ -54,6 +54,7 @@ typedef enum {
     // ---- the labels of the settings list (one per row of SettingsItem that has a translated label) ----
     VpStrRowMode = 0,
     VpStrRowAutoScan, // 2.1: the full calibration of BACK long, repeated by itself (Off / 20 / 45 / 90 min)
+    VpStrRowAutoCal, // 2.2: a quick calibration, repeated by itself (Off / 5 .. 180 min)
     VpStrRowThreshold,
     VpStrRowSensitivity,
     VpStrRowManual,
@@ -65,9 +66,12 @@ typedef enum {
     VpStrCustomNoFile, // the note under Custom File when the folder holds no file
     VpStrCustomInvalid, // ... after the name of a file that is not played
     VpStrCustomOkHint, // ... after the name of a file shown while browsing: OK makes it the siren's melody
+    VpStrCustomOpenHint, // 2.2: after the name of a folder: OK opens it
+    VpStrCustomUpHint, // 2.2: after "..": OK or Back goes up one folder
     VpStrRowCalibrateQuick,
     VpStrRowCalibrateFull,
     VpStrRowClearList,
+    VpStrRowClearReports, // 2.2: OK deletes every report of reports/
     VpStrRowCsvLog, // 2.0: the session log on the card (it replaces Report on Exit and Export Report)
     VpStrRowNoiseDl,
     VpStrRowNoiseUl,
@@ -129,7 +133,6 @@ typedef enum {
     VpStrBuildNone, // a build without a stamp
     // ---- 2.1: Reset Settings (the row above About) ----
     VpStrRowResetSettings, // OK: settings.cfg is deleted and every choice goes back to its default
-    VpStrResetDone, // on the button of the row, for a moment, once it was done
     VpStrCount,
 } VpStr;
 

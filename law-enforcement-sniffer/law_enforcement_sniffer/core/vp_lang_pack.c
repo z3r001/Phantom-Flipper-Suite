@@ -9,6 +9,7 @@
 static const uint16_t key_hashes[VpStrCount] = {
     [VpStrRowMode] = 0x7C0FU, // row_mode
     [VpStrRowAutoScan] = 0x64B7U, // row_auto_scan
+    [VpStrRowAutoCal] = 0x7868U, // row_auto_calibration
     [VpStrRowThreshold] = 0xD270U, // row_threshold
     [VpStrRowSensitivity] = 0x6E68U, // row_sensitivity
     [VpStrRowManual] = 0xCFA5U, // row_manual
@@ -20,9 +21,12 @@ static const uint16_t key_hashes[VpStrCount] = {
     [VpStrCustomNoFile] = 0x23D1U, // custom_no_file
     [VpStrCustomInvalid] = 0x61BAU, // custom_invalid
     [VpStrCustomOkHint] = 0x77F0U, // custom_ok_hint
+    [VpStrCustomOpenHint] = 0xE83FU, // custom_open_hint
+    [VpStrCustomUpHint] = 0x8BF1U, // custom_up_hint
     [VpStrRowCalibrateQuick] = 0x8FC0U, // row_calibrate_quick
     [VpStrRowCalibrateFull] = 0xBC57U, // row_calibrate_full
     [VpStrRowClearList] = 0x7815U, // row_clear_list
+    [VpStrRowClearReports] = 0x7342U, // row_clear_reports
     [VpStrRowCsvLog] = 0x7CF4U, // row_csv_log
     [VpStrRowNoiseDl] = 0x3351U, // row_noise_dl
     [VpStrRowNoiseUl] = 0xFA1BU, // row_noise_ul
@@ -78,13 +82,13 @@ static const uint16_t key_hashes[VpStrCount] = {
     [VpStrBuildWeek] = 0x85D8U, // build_week
     [VpStrBuildNone] = 0xFC4AU, // build_none
     [VpStrRowResetSettings] = 0xE03CU, // row_reset_settings
-    [VpStrResetDone] = 0x9EF4U, // reset_done
 };
 
 #ifdef VP_HOST_TESTS
 static const char* const keys[VpStrCount] = {
     [VpStrRowMode] = "row_mode",
     [VpStrRowAutoScan] = "row_auto_scan",
+    [VpStrRowAutoCal] = "row_auto_calibration",
     [VpStrRowThreshold] = "row_threshold",
     [VpStrRowSensitivity] = "row_sensitivity",
     [VpStrRowManual] = "row_manual",
@@ -96,9 +100,12 @@ static const char* const keys[VpStrCount] = {
     [VpStrCustomNoFile] = "custom_no_file",
     [VpStrCustomInvalid] = "custom_invalid",
     [VpStrCustomOkHint] = "custom_ok_hint",
+    [VpStrCustomOpenHint] = "custom_open_hint",
+    [VpStrCustomUpHint] = "custom_up_hint",
     [VpStrRowCalibrateQuick] = "row_calibrate_quick",
     [VpStrRowCalibrateFull] = "row_calibrate_full",
     [VpStrRowClearList] = "row_clear_list",
+    [VpStrRowClearReports] = "row_clear_reports",
     [VpStrRowCsvLog] = "row_csv_log",
     [VpStrRowNoiseDl] = "row_noise_dl",
     [VpStrRowNoiseUl] = "row_noise_ul",
@@ -154,7 +161,6 @@ static const char* const keys[VpStrCount] = {
     [VpStrBuildWeek] = "build_week",
     [VpStrBuildNone] = "build_none",
     [VpStrRowResetSettings] = "row_reset_settings",
-    [VpStrResetDone] = "reset_done",
 };
 #endif
 

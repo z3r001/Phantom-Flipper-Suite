@@ -42,6 +42,7 @@ static const Icon* const row_icons[SettingsItemCount] = {
     [SettingsItemAbout] = &I_s_about,
     [SettingsItemMode] = &I_s_mode,
     [SettingsItemAutoScan] = &I_s_autoscan,
+    [SettingsItemAutoCal] = &I_s_cal_quick, // 2.2: the quick calibration, repeated
     [SettingsItemThreshold] = &I_s_threshold,
     [SettingsItemSensitivity] = &I_s_sens,
     [SettingsItemManual] = &I_s_manual,
@@ -53,6 +54,7 @@ static const Icon* const row_icons[SettingsItemCount] = {
     [SettingsItemCalibrateQuick] = &I_s_cal_quick,
     [SettingsItemCalibrateFull] = &I_s_cal_full,
     [SettingsItemClearList] = &I_s_list,
+    [SettingsItemClearReports] = &I_s_report, // 2.2: the reports
     [SettingsItemCsvLog] = &I_s_report,
     [SettingsItemGps] = &I_s_gps,
     [SettingsItemNoiseDl] = &I_s_noise,
@@ -83,6 +85,7 @@ static const Icon* settings_action_glyph(SettingsItem item) {
     case SettingsItemCalibrateFull:
         return &I_g_radar;
     case SettingsItemClearList:
+    case SettingsItemClearReports:
     case SettingsItemResetSettings:
         return &I_g_trash;
     default: // Calibrate quick (the only other action row)

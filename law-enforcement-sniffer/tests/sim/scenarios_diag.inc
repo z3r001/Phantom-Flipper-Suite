@@ -425,7 +425,7 @@ static void s_trace_debug_row(void) {
     sim_list_set(row, 1);
     CHECK(!strcmp(sim_list_text(row), "On"), "the row must show On");
     CHECK(read_named(TRACE_REL, trace_a, sizeof trace_a) && strstr(trace_a, "] " APP_NAME_ASCII " " APP_VERSION_FULL " TRACE ON\n") != NULL, "switched on: a new trace.txt from here");
-    char prefs[512];
+    char prefs[4096];
     {   const uint32_t t = sim_now_ms(); bool saved = false;
         while(!saved && sim_now_ms() - t < 3000U) { saved = read_named(PREFS_REL, prefs, sizeof prefs) && strstr(prefs, "\ndebug_trace=on\n"); usleep(20000); }
         CHECK(saved, "switching the trace on is kept in settings.cfg"); }

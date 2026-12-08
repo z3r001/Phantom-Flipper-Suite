@@ -37,7 +37,7 @@ typedef struct {
     CalibrateRequest calibrate;
     bool reset;
     bool external_radio; // 2.0: the radio that measures (the Radio column of the session log)
-    bool reset_settings; // 2.1: Reset Settings: settings.cfg is deleted in this pass (consumed here)
+    bool clear_reports; // 2.2: Clear Reports: the reports are deleted in this pass (consumed here)
     bool save_prefs; // the owner changed one of the choices of settings.cfg: it is written in this pass (consumed here)
     VpPrefs prefs; // what to write
 } WorkerSnapshot;
@@ -52,11 +52,12 @@ static void worker_snapshot(VineApp* app, WorkerSnapshot* snap) {
     memcpy(snap->floors, app->noise_floor_dbm, sizeof(snap->floors));
     snap->external_radio = (app->active_radio == VpRadioExternal);
     vp_state_sync_prefs_locked(app); // 2.1: every setting is kept: a changed one queues the write below
-    snap->save_prefs = app->prefs_save_request; // always consumed, whatever else is queued: it is short and must not wait
+    // always consumed, whatever else is queued: it is short and must not wait. 2.2: never once Reset Settings asked for the restart
+    snap->save_prefs = app->prefs_save_request && !app->restart_requested;
     snap->prefs = app->prefs;
     app->prefs_save_request = false;
-    snap->reset_settings = app->settings_reset_request;
-    app->settings_reset_request = false;
+    snap->clear_reports = app->reports_clear_request;
+    app->reports_clear_request = false;
     snap->calibrate = app->calibrate_request;
     snap->reset = app->reset_requested;
     app->calibrate_request = CalibrateNone;
@@ -174,28 +175,39 @@ static void worker_requeue_calibration(VineApp* app, CalibrateRequest request) {
     furi_mutex_release(app->state_lock);
 }
 
-// 2.1: Auto Scan. The clock of the automatic full scan: it starts with the worker, restarts when the owner picks another period and
-// whenever a calibration ends (the one of BACK long, the one of a start, an automatic one).
+// 2.1: Auto Scan, 2.2: Auto Calibration. The clock of an automatic calibration (a full scan, a quick one): it starts with the worker,
+// restarts when the owner picks another period and whenever a calibration ends (the one of BACK long, the one of a start, the one of a
+// row, an automatic one).
 typedef struct {
     uint32_t since_tick;
-    VpAutoScan period;
-} AutoScanClock;
+    uint32_t period_ms;
+} AutoClock;
 
-// True when a full scan is due now: the period has passed and nothing is going on that a scan would spoil: no transmission that is
-// being followed, no alert or siren, no calibration running or asked for. A scan that is due but held back is run in the first pass
-// after that.
-static bool worker_auto_scan_due(VineApp* app, AutoScanClock* clock, VpAutoScan period, uint32_t now) {
-    if(period != clock->period) {
-        clock->period = period;
+// True when an automatic calibration is due now: its period has passed and nothing is going on that a calibration would spoil: no
+// transmission that is being followed, no alert or siren, no calibration running or asked for. One that is due but held back runs in
+// the first pass after that.
+static bool worker_auto_due(VineApp* app, AutoClock* clock, uint32_t period_ms, uint32_t now) {
+    if(period_ms != clock->period_ms) {
+        clock->period_ms = period_ms;
         clock->since_tick = now;
     }
-    const uint32_t interval = vp_auto_scan_period_ms(period);
-    if((interval == 0U) || ((uint32_t)(now - clock->since_tick) < interval)) return false; // wraps after 49.7 days: the unsigned difference holds
+    if((period_ms == 0U) || ((uint32_t)(now - clock->since_tick) < period_ms)) return false; // wraps after 49.7 days: the unsigned difference holds
     if((vp_tx_session(&app->tx, VpTxLaneTetra) != NULL) || (vp_tx_session(&app->tx, VpTxLanePmr) != NULL)) return false;
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->alert_active || app->calibrating || (app->calibrate_request != CalibrateNone);
     furi_mutex_release(app->state_lock);
     return !busy;
+}
+
+// 2.2: Clear Reports: the session log starts over (what waits is dropped, its file is one of those deleted), the reports are deleted and
+// the count is shown on the button.
+static void worker_clear_reports(VineApp* app) {
+    vp_radio_log_restart(&app->session_log);
+    const int32_t cleared = vp_csvlog_reports_clear();
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    app->reports_cleared = cleared;
+    app->reports_cleared_tick = furi_get_tick();
+    furi_mutex_release(app->state_lock);
 }
 
 // The external module stopped answering for good (a contact lost on the road, a module pulled out): the Flipper's own chip
@@ -242,12 +254,13 @@ int32_t vp_radio_worker(void* context) {
 
     AppMode scanned_mode = ModeCount; // the mode the watchdog has been learning in (none yet)
     bool log_failed = false; // what csvlog_failed says now
-    AutoScanClock auto_scan = {.since_tick = furi_get_tick(), .period = AutoScanOff};
+    AutoClock auto_scan = {.since_tick = furi_get_tick(), .period_ms = 0U};
+    AutoClock auto_cal = {.since_tick = furi_get_tick(), .period_ms = 0U}; // 2.2
     while(true) {
         if(worker_fail_over(app)) continue;
         WorkerSnapshot snap;
         worker_snapshot(app, &snap);
-        if(snap.reset_settings) (void)vp_storage_remove_prefs(); // 2.1: before a write of a choice made right after it
+        if(snap.clear_reports) worker_clear_reports(app); // 2.2
         if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs); // before the exit test: a choice made just before Back is kept
         // 2.0: the session log follows the switch, the mode, the language and the radio; its first call writes the first line.
         vp_radio_log_context(&app->session_log, snap.prefs.csv_log, snap.mode, snap.prefs.language, snap.external_radio);
@@ -286,13 +299,20 @@ int32_t vp_radio_worker(void* context) {
             };
             memcpy(params.floors, snap.floors, sizeof(params.floors));
             vp_calibration_run(app, &params, snap.calibrate == CalibrateFull);
-            auto_scan.since_tick = furi_get_tick(); // every calibration restarts the clock of the automatic scan
+            auto_scan.since_tick = furi_get_tick(); // every calibration restarts the clocks of the automatic ones
+            auto_cal.since_tick = auto_scan.since_tick;
             continue;
         }
-        if(worker_auto_scan_due(app, &auto_scan, snap.prefs.auto_scan, furi_get_tick())) {
+        if(worker_auto_due(app, &auto_scan, vp_auto_scan_period_ms(snap.prefs.auto_scan), furi_get_tick())) {
             FURI_LOG_I(TAG, "Auto full scan");
             auto_scan.since_tick = furi_get_tick();
             worker_requeue_calibration(app, CalibrateFull); // exactly what BACK long asks for
+            continue;
+        }
+        if(worker_auto_due(app, &auto_cal, vp_auto_cal_period_ms(snap.prefs.auto_calibration), furi_get_tick())) {
+            FURI_LOG_I(TAG, "Auto quick calibration");
+            auto_cal.since_tick = furi_get_tick();
+            worker_requeue_calibration(app, CalibrateQuick); // the noise floors again, the uplink list kept
             continue;
         }
         ChannelPick pick = {.freq = 0U, .kind = KindDownlink, .index = 0U};

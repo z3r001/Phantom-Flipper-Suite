@@ -2,6 +2,7 @@ VPT1
 # Law Enforcement Sniffer 2.0, the screens in Norsk (core/vp_lang_pack.h). ASCII only; a key left out shows the English text.
 row_mode=Modus
 row_auto_scan=Autoskann
+row_auto_calibration=Autokalibr.
 row_threshold=Terskel
 row_sensitivity=Folsomhet
 row_manual=Manuelt niva
@@ -13,9 +14,12 @@ row_custom_file=Fil
 custom_no_file=Ingen gyldig CSV i sounds/
 custom_invalid=ugyldig, standardsirene
 custom_ok_hint=OK = bruk den
+custom_open_hint=OK = aapne
+custom_up_hint=OK/Back = opp
 row_calibrate_quick=Rask kalibrering
 row_calibrate_full=Full kalibrering
 row_clear_list=Tom uplink-liste
+row_clear_reports=Slett rapporter
 row_csv_log=CSV-logg
 row_noise_dl=Stoy DL
 row_noise_ul=Stoy UL
@@ -59,4 +63,3 @@ decimal_separator=,
 gps_note=Krever eksternt kort med GPS-modul.
 gps_busy=Opptatt
 row_reset_settings=Nullstill
-reset_done=Nullstilt

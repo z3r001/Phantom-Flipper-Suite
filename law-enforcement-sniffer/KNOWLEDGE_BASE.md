@@ -238,6 +238,82 @@ REQUIRED: the sound itself on the piezo (above about 2.5 kHz the HAL clips loud 
 
 ---
 
+### Q92. 2.2: a settings.cfg edited by hand was ignored at the start
+
+**Problem**
+The owner edited settings.cfg on his phone (a few notes, `mode=TETRA`, `mute=ON`) and the app started with every default, as if the
+file were not there; when it saved, it wrote the file back without his lines.
+
+**Symptoms & Logs**
+`settings.cfg: 0 accepted, 0 skipped (no VPS1 line: ignored)` or `settings.cfg has an unusable size` in the log of the firmware; the
+Settings rows show the defaults; the file on the card is overwritten by the next change with fourteen bare keys.
+
+**Root Cause**
+Three causes, each enough alone. (1) `PREFS_FILE_MAX` was 640 B and `storage_read_whole()` refused a larger file WHOLE: a few comment
+lines pushed an edited file over it. (2) Editors on Android and Windows write a UTF-8 byte order mark: the first line read `\xEF\xBB\xBFVPS1`,
+the magic line was not recognised, and a file without it gave the defaults. (3) The parser compared words byte for byte: `ON`, `Auto`,
+`TETRA` and a value followed by `# note` were skipped lines.
+
+**Code Solution**
+```c
+// platform/vp_storage.c: up to PREFS_FILE_MAX (4096 B) is read; a larger file up to its last whole line, never refused whole
+static size_t storage_read_head(Storage* storage, const char* path, char* buffer, size_t cap);
+// core/vp_prefs.c vp_prefs_parse(): a BOM skipped; "#" ends the value (no valid value holds one); keys and words in any case (equals()
+// lowers the text); the language and the mode matched on a lower-case copy; VPS1 anywhere, in any case; the file is a settings file
+// when VPS1 is in it OR one line was understood (header_ok), so a file whose magic line was deleted by hand is still read.
+// core/vp_prefs.c vp_prefs_format(): every key, each under a comment with its valid values (PrefsWriter refuses an image that does not
+// fit, never cuts it); written as before through settings.cfg.tmp + sync + rename.
+```
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "\xEF\xBB\xBFLanguage = RO # ro\r\nMODE=TETRA\r\nmute=ON\r\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 3U && p.language == VpLanguageRo && p.mode == ModeMonitorUl && p.muted);' && echo "PASS: a BOM, CRLF, capitals, a comment after a value, no magic line"
+MOMENTUM_DIR=$HOME/Momentum-Firmware SIM_SCENARIO=prefs_hand_edit python3 tests/run_simulation.py asan   # a 1.6 KB file from a phone, read at the start
+```
+**Honest scope**: host tests and the simulator; the FAT driver of the Flipper and the editors of the owner's phone are not modelled
+beyond their bytes (HARDWARE REQUIRED: one edit on the real card).
+
+---
+
+### Q93. 2.2: hundreds of melodies in folders, Clear Reports, the report for an AI, the restart of Reset Settings
+
+**Problem**
+Four requests of the owner (2026-12-08): browse sounds/ by folders (13+ folders, 250-500 files) without a flat list; delete the
+reports from the settings; a report that an AI can read in the user's language, without the name of the app and of the API, and no
+report for a quiet session; Reset Settings that really starts the app again.
+
+**Symptoms & Logs**
+Before: the Custom File row walked every file of one flat folder; a report was created at the start of every session (an empty one for
+a session without any alert); its first row named "Law Enforcement Sniffer 2.0.0..., Momentum API 87.1"; Reset Settings put the values
+back in place and left the app running.
+
+**Root Cause**
+The browser knew one folder and base names only (`custom_file` could not name a melody in a folder); the log opened its file with its
+first line; Reset had no way to free the heap and run the start-up again from inside the app.
+
+**Code Solution**
+```c
+// platform/vp_melody_store.c: one folder at a time, ".." < folders < files, by the bytes of the names; one pass per key into a heap
+// block of that key (Work), nothing kept: the RAM does not grow with the files. custom_file = a path relative to sounds/
+// (vp_melody_path_ok: <= 3 folders, no "..", no leading "/"); VineApp.melody_dir / melody_active outside the copy of the rows.
+// platform/vp_csvlog_file.c: armed by the first alert (vp_csvlog_file_arm), before it the lines wait; line 1 CSVLOG_AI_NOTE, line 2
+// the English header; vp_csvlog_reports_clear(): one report per pass with the folder closed, stops on a file the card keeps.
+// law_enforcement_sniffer.c: restart = vp_state_restart_requested(app) before vp_app_free(); then vp_app_relaunch():
+//   vp_storage_remove_prefs(); loader_get_application_launch_path(loader, path); loader_enqueue_launch(loader, path, NULL, ...);
+```
+
+**Verification & Debugging Loop**
+```bash
+MOMENTUM_DIR=$HOME/Momentum-Firmware SIM_SCENARIO=melody_folders,clear_reports,reset_settings,auto_calibration,csvlog_session python3 tests/run_simulation.py asan
+python3 -I tests/check_source_contracts.py | grep -E "2.2: (Reset Settings ends|Clear Reports deletes|the report is created)"
+python3 tests/check_stack_frames.py   # the paths of 96 B live on the heap block of a key, not on the stacks of the settings view
+```
+**Honest scope**: the loader's queue is modelled in the simulator (the request and its path are checked; the real relaunch is
+HARDWARE REQUIRED); a folder pass on a card with 500 files is real-time in the simulator but its duration on the Flipper's SD bus is
+not measured (HARDWARE REQUIRED).
+
+---
+
 ### Q85. 2.0 (request B): what was removed (the accelerometer, the splash, the buzzer thread) and why old files still work
 
 **Problem**

@@ -51,7 +51,12 @@
 #define MELODY_REPEAT_MAX   10U
 #define MELODY_PAUSE_MAX_MS 5000U
 // A file name, the extension and the NUL included (the room of the settings note under the Custom File row: 3 lines of 100 px).
+// A folder name of sounds/ has the same room.
 #define MELODY_NAME_CHARS   32U
+// 2.2: the folders of sounds/: a melody may lie up to MELODY_DEPTH_MAX folders deep; custom_file keeps its path relative to MELODY_DIR
+// ("sirens/ro/yelp.csv"), the NUL included. A deeper folder or a longer path is not listed.
+#define MELODY_DEPTH_MAX    3U
+#define MELODY_PATH_CHARS   96U
 // The files the Custom File row counts: more are reachable with LEFT / RIGHT, the row shows "99+".
 #define MELODY_FILES_MAX    99U
 
@@ -61,6 +66,7 @@ _Static_assert(MELODY_TOTAL_MAX_MS <= UINT16_MAX, "The times of a melody are kep
 _Static_assert((MELODY_STEP_MAX_MS % SIREN_FRAME_MS) == 0U && (MELODY_PAUSE_MAX_MS % SIREN_FRAME_MS) == 0U, "Whole frames");
 _Static_assert(MELODY_FREQ_MAX_HZ <= UINT16_MAX && MELODY_STEP_MAX_MS <= MELODY_TOTAL_MAX_MS, "A step fits its fields");
 _Static_assert(MELODY_FILES_MAX <= UINT8_MAX, "The count of the files is a value count of a settings row");
+_Static_assert(MELODY_PATH_CHARS > MELODY_NAME_CHARS, "A path holds at least a name");
 
 typedef struct {
     uint16_t freq_hz; // 0 = a pause (then freq_end_hz is 0 too)
@@ -102,20 +108,33 @@ typedef struct {
     uint32_t line; // the line of the error (1-based), 0 when it is about the whole file
 } VpMelodyParse;
 
+// 2.2: what the Custom File row shows in the folder it browses: "..", the parent (first, in every folder but sounds/ itself), then the
+// subfolders, then the .csv files, each group in the byte order of the names (strcmp).
+typedef enum {
+    MelodyEntryNone = 0, // an empty folder
+    MelodyEntryUp, // ".." : OK (or Back) goes up one folder
+    MelodyEntryFolder, // a subfolder: OK opens it
+    MelodyEntryFile, // a .csv: LEFT / RIGHT play it, OK makes it the siren's melody
+} VpMelodyEntry;
+
 // What the Custom rows of the settings show (a copy in the shared state, under state_lock, and in the settings view's values).
-// The Custom File row SHOWS a file (`name`) and the siren USES one (`active`): LEFT / RIGHT move the shown file and audition it, OK
-// makes it the one in use. They differ only while the owner browses; leaving the row shows the one in use again.
+// The Custom File row SHOWS an entry of a folder and the siren USES one file: LEFT / RIGHT move the shown entry (a file is auditioned),
+// OK opens a folder or makes the shown file the one in use. They differ only while the owner browses (`browsing`); leaving the row
+// shows the one in use again (in its own folder). 2.2: the folder shown and the path of the file in use are kept next to this copy in
+// the shared state (VineApp.melody_dir, melody_active), not in it: the copy stays small on the stacks of the settings view.
 typedef struct {
     bool on; // Custom is On (sound_type=custom)
-    bool valid; // the SHOWN file was read and passed every check
+    bool valid; // the SHOWN entry is a file that was read and passed every check
     bool active_valid; // the file in use passed every check: it is the melody of the siren while `on`
-    bool more; // more than MELODY_FILES_MAX files: the count shows "99+"
-    bool has_prev; // a file sorts before the shown one (LEFT can move)
-    bool has_next; // a file sorts after it (RIGHT can move)
-    uint8_t rank; // the position of the shown file among the files, 0-based (at most MELODY_FILES_MAX - 1 shown)
-    uint8_t count; // the files counted (0 = none), at most MELODY_FILES_MAX
-    char name[MELODY_NAME_CHARS]; // the shown file ("" when there is none)
-    char active[MELODY_NAME_CHARS]; // the file in use ("" when there is none)
+    bool more; // more than MELODY_FILES_MAX entries: the count shows "99+"
+    bool has_prev; // an entry sorts before the shown one (LEFT can move)
+    bool has_next; // an entry sorts after it (RIGHT can move)
+    uint8_t rank; // the position of the shown entry in its folder, 0-based (at most MELODY_FILES_MAX - 1 shown)
+    uint8_t count; // the entries counted (0 = none), at most MELODY_FILES_MAX
+    uint8_t kind; // VpMelodyEntry of the shown entry
+    bool browsing; // anything but the file in use is shown (another file, a folder, "..", another folder)
+    bool in_folder; // the folder shown is not sounds/ itself (".." is in it, Back goes up)
+    char name[MELODY_NAME_CHARS]; // the shown entry: a file, a folder or ".." ("" when the folder is empty)
 } VpMelodyChoice;
 
 // Parses a file image into `out`. On an error `out` holds no step (steps = 0: it plays nothing) and the result names the line.
@@ -124,11 +143,22 @@ VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out);
 // A short English name of an error, for the log ("bad row").
 const char* vp_melody_error_name(VpMelodyError error);
 
-// True when `name` (`len` bytes, no NUL needed) may be a melody file: 5 .. MELODY_NAME_CHARS - 1 characters of A-Z a-z 0-9 _ - . ,
-// ending in ".csv" (any case), not starting with "." and without "..": no path, nothing outside MELODY_DIR can be named.
+// True when `name` (`len` bytes, no NUL needed) may be a melody file: 5 .. MELODY_NAME_CHARS - 1 characters of A-Z a-z 0-9 _ - . , and
+// (2.2) inner spaces, ending in ".csv" (any case), not starting with "." and without "..": nothing outside MELODY_DIR can be named.
 bool vp_melody_name_ok(const char* name, size_t len);
+// 2.2: true when `name` may be a folder of sounds/: 1 .. MELODY_NAME_CHARS - 1 characters of the same set, not starting with ".", no "..".
+bool vp_melody_dir_ok(const char* name, size_t len);
+// 2.2: true when `path` is a melody relative to MELODY_DIR: at most MELODY_DEPTH_MAX folders that vp_melody_dir_ok accepts, then a
+// name that vp_melody_name_ok accepts, joined by single "/" (none at either end), shorter than MELODY_PATH_CHARS.
+bool vp_melody_path_ok(const char* path, size_t len);
+// 2.2: the length of the folder part of a path ("a/b/x.csv" -> 3, the length of "a/b"; 0 for a name in sounds/ itself).
+size_t vp_melody_path_dir_len(const char* path, size_t len);
+// 2.2: `dir` and `name` joined ("a" + "x.csv" -> "a/x.csv", "" + "x.csv" -> "x.csv") into `out`; false when it does not fit `cap`.
+bool vp_melody_join(const char* dir, const char* name, char* out, size_t cap);
 // The length of a name kept in a MELODY_NAME_CHARS array: MELODY_NAME_CHARS when the array holds no NUL (never a valid name).
 size_t vp_melody_name_len(const char* name);
+// 2.2: the same for a path kept in a MELODY_PATH_CHARS array.
+size_t vp_melody_path_len(const char* path);
 
 // The sound `t_ms` after the start: the frame (silent in a pause, at volume 0, past the end) and false once `t_ms` is past the end.
 // `preview`: one cycle (the Siren Volume row and the Custom rows), otherwise every cycle with the pauses between them.

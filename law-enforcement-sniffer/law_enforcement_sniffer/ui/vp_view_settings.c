@@ -18,7 +18,6 @@
 #include "platform/vp_state.h"
 #include "platform/vp_sysinfo.h"
 #include "ui/vp_settings_draw.h"
-#include "ui/vp_settings_reset.h"
 #include "platform/vp_lang_store.h" // 2.0: the packs of the languages that are not built in
 
 // ============================================================================
@@ -50,6 +49,7 @@ static void settings_read_values(VineApp* app, SettingsValues* values) {
     values->muted = snap.muted;
     values->stealth = snap.stealth;
     values->auto_scan = snap.auto_scan;
+    values->auto_calibration = snap.auto_calibration;
     values->siren_level = snap.siren_level;
     values->csv_log = snap.csv_log;
     values->csvlog_failed = snap.csv_log && snap.csvlog_failed;
@@ -61,7 +61,7 @@ static void settings_read_values(VineApp* app, SettingsValues* values) {
     values->antenna = snap.antenna;
     values->trace_enabled = vp_diag_trace_enabled();
     values->safe_mode = vp_diag_safe_mode();
-    values->reset_done = snap.settings_reset_done;
+    values->reports_cleared = snap.reports_cleared;
     values->custom = snap.custom;
 }
 
@@ -165,6 +165,9 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
     case SettingsItemAutoScan:
         vp_state_set_auto_scan(app, (VpAutoScan)vp_clamp_i32(index, 0, (int32_t)AutoScanCount - 1)); // 2.1: kept in settings.cfg; the radio worker runs the scans
         return;
+    case SettingsItemAutoCal: // 2.2: the same way: the radio worker runs the quick calibrations
+        vp_state_set_auto_calibration(app, (VpAutoCal)vp_clamp_i32(index, 0, (int32_t)AutoCalCount - 1));
+        return;
     case SettingsItemGps:
         vp_state_set_gps(app, on); // 2.0: the main thread's tick starts or stops the GPS (workers/vp_gps.c)
         return;
@@ -211,8 +214,22 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
 }
 
 // OK on an action row. A calibration and Clear list queue a request for the radio worker (none while one is queued or runs)
-// and return true: the radar shows the progress.
+// and return true: the radar shows the progress. 2.2: Clear Reports queues its request and stays (its button shows the count);
+// Reset Settings ends the app, which starts again with settings.cfg deleted (app/vp_app.c, vp_app_relaunch).
 static bool settings_run(VineApp* app, SettingsItem item) {
+    if(item == SettingsItemClearReports) {
+        vp_state_request_reports_clear(app);
+        furi_mutex_acquire(app->state_lock, FuriWaitForever);
+        const bool quiet = app->muted || app->stealth;
+        furi_mutex_release(app->state_lock);
+        if(!quiet) vp_alert_confirm_beep(app);
+        return false;
+    }
+    if(item == SettingsItemResetSettings) {
+        vp_state_request_restart(app); // from here nothing is written to settings.cfg
+        view_dispatcher_stop(app->view_dispatcher); // the app ends cleanly: every thread stops, the session log is closed
+        return false;
+    }
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->calibrating || (app->calibrate_request != CalibrateNone);
     if(!busy) {
@@ -255,11 +272,6 @@ static void settings_act(VineApp* app, SettingsAction action) {
         settings_apply(app, item, effect.index);
         break;
     case SettingsEffectRun:
-        if(item == SettingsItemResetSettings) { // 2.1: the language first (it swaps the pack), then everything else
-            if(app->prefs.language != VP_LANGUAGE_DEFAULT) settings_language_apply(app, VP_LANGUAGE_DEFAULT);
-            vp_settings_reset_defaults(app);
-            break;
-        }
         if(settings_run(app, item)) {
             view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar);
             return;
@@ -320,6 +332,14 @@ static bool settings_input_callback(InputEvent* event, void* context) {
         // 2.0: Back closes an open accordion first (consumed); otherwise the dispatcher returns to the radar.
         if(settings_accordion_is_open(app)) {
             settings_accordion_close(app);
+            return true;
+        }
+        // 2.2: on the Custom File row in a folder of sounds/, Back goes up one folder first (consumed)
+        SettingsModel* model = view_get_model(app->settings_view);
+        const bool on_file_row = (model->nav.selected == SettingsItemCustomFile);
+        view_commit_model(app->settings_view, false);
+        if(on_file_row && !result.repeat && vp_melody_store_back(app)) {
+            settings_refresh(app, true);
             return true;
         }
     } else if(result.action != SettingsActionNone) {

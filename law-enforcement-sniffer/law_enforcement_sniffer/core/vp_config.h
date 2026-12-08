@@ -271,7 +271,8 @@ _Static_assert(LAST_HIT_HOT_MS >= ALERT_BANNER_MS, "A fresh hit stays marked at 
 // The language and the other settings (1.1, core/vp_prefs.h): a file of their own, so clearing the uplink list keeps them.
 #define PREFS_FULL_PATH STORAGE_PATH "/settings.cfg"
 #define PREFS_TEMP_PATH STORAGE_PATH "/settings.cfg.tmp"
-#define PREFS_FILE_MAX  640U // the largest settings.cfg that is read (a hand-edited one may carry comments); a larger one is ignored
+#define PREFS_FILE_MAX  4096U // 2.2: the largest settings.cfg that is read whole (the app writes about 1.6 KB with its comments); a larger one
+                              // (a hand-edited file full of notes) is read up to its last whole line within this size, never ignored
 #define CONFIG_BUFFER_SIZE  4096U
 #define CONFIG_MAGIC_LINE   "VPL3"
 

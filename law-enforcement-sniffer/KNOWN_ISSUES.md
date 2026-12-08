@@ -1,8 +1,5 @@
 # Law Enforcement Sniffer 2.0.0 — Known Issues and Limits
 
-> **Versions.** The app reports **2.0.0**. "2.1" in these notes names the second batch of changes made inside 2.0.0
-> (Auto Scan, persistent settings, one alert per transmission, the custom melody); it is not a separate release.
-
 Every item below is a limit that is known, measured or reasoned from a primary source, with what the app does about it.
 Nothing here was measured on a radio bench: the app was built, run on the host simulator (ASan + UBSan, TSan) and checked
 against the firmware sources (Momentum API 87.1); the owner's Flipper is the only real device it ran on.
@@ -149,3 +146,19 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
 * The settings are mirrored into `settings.cfg` by the radio worker once per pass (a pass during a calibration waits for the
   calibration), so a change made in the last seconds of a scan is written when the scan ends; a power cut inside that window loses it.
 * The mode is always kept now: the Remember Mode row is gone and a 2.0 file with `remember_mode=off` and a `saved_mode` starts in that mode.
+
+## KI-15 — 2.2: the restart of Reset Settings, the folders of sounds/, the report rule: tested in the simulator, not on a Flipper
+
+- **Reset Settings** ends the app and asks Momentum's loader to start the same `.fap` again (`loader_enqueue_launch`, path from
+  `loader_get_application_launch_path`, flag `LoaderDeferredLaunchFlagGui`: a launch error is shown by the firmware). The simulator
+  models the loader's queue and checks the request and its path; the real relaunch on a Flipper is **HARDWARE REQUIRED**. If the loader
+  cannot give the launch path, the log says so and the app simply ends with `settings.cfg` deleted (start it again by hand).
+- **Folders of sounds/**: one pass over the shown folder per key, nothing kept in RAM. The pass costs time on the SD bus: a folder of a
+  few hundred files was not timed on a Flipper (**HARDWARE REQUIRED**); keeping 50-100 files per folder keeps each key short. Names in
+  UTF-8 (diacritics) are not listed (the Flipper's fonts cannot draw them); spaces inside a name are accepted.
+- **Reports**: created by the first alert only. A session that sees no alert writes nothing, so a quiet session cannot prove that the
+  card works; the "SD!" mark of the CSV Log row appears only once a write was tried. Before the first alert at most `CSVLOG_BUFFER`
+  (1,024 B) of lines wait: the first lines (start, calibrations) are kept, later ones are dropped (not counted as lost).
+- **Auto Calibration** runs a quick calibration every N minutes; its clock was moved forward in the simulator, not run for hours on a
+  Flipper (**HARDWARE REQUIRED**). During a calibration the radar does not alert (a few seconds).
+

@@ -26,8 +26,9 @@ It runs on the internal CC1101 or on an external CC1101 module.
 - **Bands:** TETRA uplink 380–385 MHz, TETRA downlink 390–395 MHz, PMR446 (446.00625–446.19375 MHz, 16 channels).
 - **Detection:** one press of a handset's PTT gives one alert, centred on the strongest channel; a continuous carrier is muted after 12 s.
 - **Alerts:** vibration, LED, an on-screen banner and, for a very strong TETRA signal, a siren (built-in or your own `.csv` melody).
-- **Extras:** session log as CSV on the SD card, optional GPS position, 14 interface languages, automatic recalibration every 30 / 60 / 90 min.
-- **Footprint:** a 63,715-byte program image (limit 74,000 B), no thread of its own for sound.
+- **Extras:** a CSV report on the SD card for every session with an alert (its first line tells an AI how to explain it in your language),
+  optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
+- **Footprint:** a 69,919-byte program image (limit 74,000 B), no thread of its own for sound.
 
 ## Is it a police scanner?
 
@@ -50,16 +51,17 @@ Build from source: [`law-enforcement-sniffer/README.md`](law-enforcement-sniffer
 
 ## Can I use my own siren sound?
 
-Yes. Put `.csv` melodies (frequency, end frequency, duration, volume per step) in `/ext/apps_data/law_enforcement_sniffer/sounds/`.
-In **Settings → Custom File**, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it.
+Yes. Put `.csv` melodies (frequency, end frequency, duration, volume per step) in `/ext/apps_data/law_enforcement_sniffer/sounds/`,
+also in folders up to three deep. In **Settings → Custom File**, LEFT / RIGHT play each file at once (an invalid file gives a low
+error beep), OK opens a folder or picks a file, Back goes up a folder.
 Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", original jingles) are in
 [`law-enforcement-sniffer/docs_2_1/melodii_politie/`](law-enforcement-sniffer/docs_2_1/melodii_politie/).
 
 ## How was it tested?
 
-On a host, not on a radio bench. The verification suite of the project runs 1,868,070 logic checks under AddressSanitizer and
-UndefinedBehaviorSanitizer, 104 simulator scenarios of the whole app against modelled firmware services, 307 source contracts, a
-stack-frame check of 394 functions and a structural check of the `.fap`. What still needs real hardware is listed in
+On a host, not on a radio bench. The verification suite of the project runs 1,873,407 logic checks under AddressSanitizer and
+UndefinedBehaviorSanitizer, 108 simulator scenarios of the whole app against modelled firmware services, 312 source contracts, a
+stack-frame check of 417 functions and a structural check of the `.fap`. What still needs real hardware is listed in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md) and
 [`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-sniffer/dist/verification/CUSTOM_MELODY_VERIFICATION.txt). No RF figure was
 measured on a bench: the uplink band 380–385 MHz is below the range Texas Instruments specifies for the CC1101.

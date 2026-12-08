@@ -187,20 +187,76 @@ static char lower(char c) {
     return ((c >= 'A') && (c <= 'Z')) ? (char)(c - 'A' + 'a') : c;
 }
 
-bool vp_melody_name_ok(const char* name, size_t len) {
-    if((name == NULL) || (len < 5U) || (len >= MELODY_NAME_CHARS) || (name[0] == '.')) return false;
+// The characters of a name (2.2: an inner space too: "sound of da police.csv"); "#" never, so a comment after a value cuts nothing.
+static bool name_char_ok(char c) {
+    return is_digit(c) || ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || (c == '-') || (c == '.') || (c == ' ');
+}
+
+// A name of the folder of `min` .. MELODY_NAME_CHARS - 1 characters: the set above, not starting with "." or a space, not ending in a
+// space, no "..".
+static bool component_ok(const char* name, size_t len, size_t min) {
+    if((name == NULL) || (len < min) || (len >= MELODY_NAME_CHARS) || (name[0] == '.') || (name[0] == ' ') || (name[len - 1U] == ' ')) return false;
     for(size_t i = 0; i < len; i++) {
-        const char c = name[i];
-        const bool ok = is_digit(c) || ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || (c == '-') || (c == '.');
-        if(!ok) return false;
-        if((c == '.') && ((i + 1U) < len) && (name[i + 1U] == '.')) return false;
+        if(!name_char_ok(name[i])) return false;
+        if((name[i] == '.') && ((i + 1U) < len) && (name[i + 1U] == '.')) return false;
     }
+    return true;
+}
+
+bool vp_melody_name_ok(const char* name, size_t len) {
+    if(!component_ok(name, len, 5U)) return false;
     return (name[len - 4U] == '.') && (lower(name[len - 3U]) == 'c') && (lower(name[len - 2U]) == 's') && (lower(name[len - 1U]) == 'v');
+}
+
+bool vp_melody_dir_ok(const char* name, size_t len) {
+    return component_ok(name, len, 1U);
+}
+
+bool vp_melody_path_ok(const char* path, size_t len) {
+    if((path == NULL) || (len == 0U) || (len >= MELODY_PATH_CHARS)) return false;
+    size_t start = 0U;
+    uint32_t dirs = 0U;
+    for(size_t i = 0; i < len; i++) {
+        if(path[i] != '/') continue;
+        if((++dirs > MELODY_DEPTH_MAX) || !vp_melody_dir_ok(&path[start], i - start)) return false;
+        start = i + 1U;
+    }
+    return vp_melody_name_ok(&path[start], len - start);
+}
+
+size_t vp_melody_path_dir_len(const char* path, size_t len) {
+    size_t dir = 0U;
+    for(size_t i = 0; i < len; i++) {
+        if(path[i] == '/') dir = i;
+    }
+    return dir;
+}
+
+bool vp_melody_join(const char* dir, const char* name, char* out, size_t cap) {
+    const size_t dir_len = strlen(dir);
+    const size_t name_len = strlen(name);
+    const size_t total = dir_len + ((dir_len > 0U) ? 1U : 0U) + name_len;
+    if((cap == 0U) || (total >= cap)) {
+        if(cap > 0U) out[0] = '\0';
+        return false;
+    }
+    memmove(out, dir, dir_len);
+    size_t at = dir_len;
+    if(dir_len > 0U) out[at++] = '/';
+    memmove(&out[at], name, name_len);
+    out[total] = '\0';
+    return true;
 }
 
 size_t vp_melody_name_len(const char* name) {
     size_t len = 0U;
     while((len < MELODY_NAME_CHARS) && (name[len] != '\0')) len++;
+    return len;
+}
+
+size_t vp_melody_path_len(const char* path) {
+    size_t len = 0U;
+    while((len < MELODY_PATH_CHARS) && (path[len] != '\0')) len++;
     return len;
 }
 

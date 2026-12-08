@@ -4,9 +4,20 @@
 // writes settings.cfg, and the start-up that reads it.
 
 static bool wait_file_contains(const char* rel, const char* needle, int ms) {
-    const uint32_t t = sim_now_ms(); char b[1024];
+    const uint32_t t = sim_now_ms(); char b[4096];
     while(sim_now_ms() - t < (uint32_t)ms) { if(read_named(rel, b, sizeof b) && strstr(b, needle)) return true; usleep(20000); }
     return false;
+}
+
+// 2.2: settings.cfg holds the defaults in `language`, every key under its comment (the image of vp_prefs_format, checked key by key by
+// the logic tests): byte for byte.
+static bool prefs_file_is_default(const char* b, VpLanguage language) {
+    VpPrefs p;
+    vp_prefs_default(&p);
+    p.language = language;
+    char want[PREFS_TEXT_MAX];
+    const size_t n = vp_prefs_format(&p, want, sizeof want);
+    return (n > 0U) && !strcmp(b, want) && strstr(b, "\ncsv_log=on\n") && strstr(b, "\nauto_calibration=off\n") && strstr(b, "\nsound_type=builtin\n");
 }
 
 // The rows of the screen, in order (2.1: all of them, always).
@@ -73,7 +84,6 @@ static bool settings_wait_fit(const char* what) {
 }
 
 // The keys of settings.cfg after the language (2.0: the session log, the trace, the GPS, the mode and every other setting), all at their defaults.
-#define PREFS_TAIL_DEFAULT "csv_log=on\ndebug_trace=off\ngps=off\nmode=hybrid\nthreshold=auto\nsensitivity=14\nmanual_dbm=-80\nmute=off\nstealth=off\nsiren=mid\nauto_scan=off\nsound_type=builtin\n"
 
 // 2.0: the Language row lists fourteen languages: LEFT / RIGHT move the one it shows (nothing is applied), OK applies it.
 static bool language_is(const SimSettingsModel* m, int language, int unused) { (void)unused; return (int)m->values.language == language; }
@@ -105,7 +115,7 @@ static void s_lang_first_start_en(void) {
     CHECK(!strcmp(item_text(SettingsItemMode), "Hybrid") && !strcmp(item_text(SettingsItemMute), "Off") && !strcmp(item_text(SettingsItemSiren), "Mid") &&
           !strcmp(item_text(SettingsItemLanguage), "English") && item_value(SettingsItemLanguage) == 0,
           "the values in English: '%s' '%s' '%s' '%s'", item_text(SettingsItemMode), item_text(SettingsItemMute), item_text(SettingsItemSiren), item_text(SettingsItemLanguage));
-    CHECK(row_of("By Ciocanul lui Calin") == sim_list_count() - 1 && row_of("Language") == row_of("Clear Uplink List") + 1, "2.1: the About accordion is the last row, Language follows Clear Uplink List");
+    CHECK(row_of("By Ciocanul lui Calin") == sim_list_count() - 1 && row_of("Language") == row_of("Safe Mode") + 1, "2.2: the About accordion is the last row, Language follows Safe Mode");
     settings_wait_fit("the first start's settings");
     dump_frame("settings_en_first_start");
     close_settings();
@@ -113,8 +123,8 @@ static void s_lang_first_start_en(void) {
     sim_tap(KOk); CHECK(sim_wait_frame_text("LIVE", 800), "live again: LIVE");
     app_quit("lang_first_start_en");
     // 2.0: the first start writes settings.cfg with the defaults, so the owner finds every choice in the file
-    {   char b[512];
-        CHECK(read_named(PREFS_REL, b, sizeof b) && !strcmp(b, "VPS1\nlanguage=en\n" PREFS_TAIL_DEFAULT) && !file_exists(PREFS_TMP_REL),
+    {   char b[4096];
+        CHECK(read_named(PREFS_REL, b, sizeof b) && prefs_file_is_default(b, VpLanguageEn) && !file_exists(PREFS_TMP_REL),
               "the first start writes settings.cfg with the defaults: '%s'", b); }
 }
 
@@ -137,7 +147,7 @@ static void s_lang_switch_persist(void) {
     close_settings();
     CHECK(wait_mode(ModeHybrid, 800) && !strcmp(mode_line(ModeHybrid), "Hibrid") && frame_has("ACTIV"), "the radar must follow the language");
     open_settings();
-    { char b[512]; CHECK(read_named(PREFS_REL, b, sizeof b) && !strcmp(b, "VPS1\nlanguage=ro\n" PREFS_TAIL_DEFAULT), "settings.cfg: '%s'", b); }
+    { char b[4096]; CHECK(read_named(PREFS_REL, b, sizeof b) && prefs_file_is_default(b, VpLanguageRo), "settings.cfg: '%s'", b); }
     CHECK(!file_exists(PREFS_TMP_REL), "no temporary file after a save");
     close_settings();
     app_quit("lang_switch_persist (first run)");
@@ -162,7 +172,7 @@ static void s_lang_switch_persist(void) {
     CHECK(!file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg") && file_exists(PREFS_REL), "clearing the list must keep settings.cfg");
     CHECK(wait_mode(ModeHybrid, 800) && !strcmp(mode_line(ModeHybrid), "Hybrid"), "the radar in English again");
     app_quit("lang_switch_persist");
-    { char b[512]; CHECK(read_named(PREFS_REL, b, sizeof b) && !strcmp(b, "VPS1\nlanguage=en\n" PREFS_TAIL_DEFAULT), "settings.cfg at the end: '%s'", b); }
+    { char b[4096]; CHECK(read_named(PREFS_REL, b, sizeof b) && prefs_file_is_default(b, VpLanguageEn), "settings.cfg at the end: '%s'", b); }
 }
 
 // ---- every row of the screen, drawn by the app in both languages, ----
@@ -187,7 +197,7 @@ static void lang_settings_fit_one(VpLanguage language) {
     snprintf(what, sizeof what, "fit %s", vp_language_token(language)); lang_check_labels(what);
     snprintf(what, sizeof what, "%s, every row", vp_language_token(language)); lang_walk_rows(what);
     // every value of the rows that have a few (the previews of the siren end before the next row)
-    static const SettingsItem rows[] = {SettingsItemMode, SettingsItemAutoScan, SettingsItemThreshold, SettingsItemSiren, SettingsItemMute, SettingsItemCsvLog};
+    static const SettingsItem rows[] = {SettingsItemMode, SettingsItemAutoScan, SettingsItemAutoCal, SettingsItemThreshold, SettingsItemSiren, SettingsItemMute, SettingsItemCsvLog};
     for(size_t r = 0; r < sizeof rows / sizeof rows[0]; r++) {
         const int row = item_row(rows[r]), start = sim_list_value(row);
         for(int v = 0; v < sim_list_values(row); v++) {
@@ -198,7 +208,7 @@ static void lang_settings_fit_one(VpLanguage language) {
         sim_list_set(row, start);
         sleep_ms(rows[r] == SettingsItemSiren ? 2800 : 60);
     }
-    CHECK(sim_list_count() == 24, "%s: 24 rows", vp_language_token(language));
+    CHECK(sim_list_count() == 26, "%s: 26 rows", vp_language_token(language));
     sim_list_select(0);
     close_settings();
     snprintf(what, sizeof what, "lang_settings_fit (%s)", vp_language_token(language)); app_quit(what);
@@ -265,14 +275,22 @@ static void s_lang_radar_ro(void) {
 
 // ---- settings.cfg damaged, cut or partly understood: the app starts with what it can read, never stops ----
 static void s_prefs_damaged(void) {
-    // not this file (another magic line): the defaults, the file is ignored and left as it is
-    write_named(PREFS_REL, "VPX9\nlanguage=ro\n");
+    // nothing in it is a setting: the defaults, the file is ignored and left as it is
+    write_named(PREFS_REL, "VPX9\nhello world\n");
     g_lang = VpLanguageEn;
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "a foreign settings.cfg: English (the default, 1.2)");
-    CHECK(sim_log_contains("settings.cfg: 0 accepted, 0 skipped (no VPS1 line: ignored)") && sim_log_contains("Preferences: language en (defaults)"), "the ignored file must be logged");
+    CHECK(sim_log_contains("settings.cfg: 0 accepted, 2 skipped (no setting in it: ignored)") && sim_log_contains("Preferences: language en (defaults)"), "the ignored file must be logged");
     app_quit("prefs_damaged (foreign)");
+    // 2.2: its magic line damaged by hand, its settings whole: they are applied (the line that is not one is skipped)
+    write_named(PREFS_REL, "VPX9\nlanguage=ro\n");
+    g_lang = VpLanguageRo;
+    sim_log_clear();
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 7000), "a damaged magic line: the language is read all the same");
+    CHECK(sim_log_contains("settings.cfg: 1 accepted, 1 skipped") && sim_log_contains("Preferences: language ro (settings.cfg)"), "the partly understood file must be logged");
+    app_quit("prefs_damaged (no magic)");
     // a save cut between the delete and the rename: only settings.cfg.tmp, complete -> recovered and moved back
     remove_rel(PREFS_REL);
     write_named(PREFS_TMP_REL, "VPS1\nlanguage=ro\nsiren_tone=orga\n");
@@ -291,13 +309,14 @@ static void s_prefs_damaged(void) {
     CHECK(wait_mode(ModeHybrid, 7000), "a wrong language: the default one");
     CHECK(sim_log_contains("settings.cfg: 3 accepted, 2 skipped") && sim_log_contains("Preferences: language en (settings.cfg)"), "the partly understood file must be logged (2.1: the retired keys are accepted and dropped)");
     app_quit("prefs_damaged (by hand)");
-    // larger than PREFS_FILE_MAX: not read at all
+    // 2.2: larger than PREFS_FILE_MAX: read up to its last whole line within it, never refused whole
     char big[PREFS_FILE_MAX + 64U]; memset(big, '#', sizeof big - 1U); big[sizeof big - 1U] = 0; memcpy(big, "VPS1\nlanguage=ro\n", 17U);
     write_named(PREFS_REL, big);
-    g_lang = VpLanguageEn;
+    g_lang = VpLanguageRo;
     sim_log_clear();
     app_start();
-    CHECK(wait_mode(ModeHybrid, 7000) && sim_log_contains("settings.cfg has an unusable size"), "an oversized settings.cfg is ignored");
+    CHECK(wait_mode(ModeHybrid, 7000) && sim_log_contains("B, the first 17 read") && sim_log_contains("Preferences: language ro (settings.cfg)"),
+          "an oversized settings.cfg is read up to its last whole line");
     app_quit("prefs_damaged (oversized)");
 }
 
@@ -316,7 +335,7 @@ static void s_prefs_save_fails(void) {
     sim_fail_write = 0;
     sim_log_errors = 0; // the refused save is the expected error line
     app_quit("prefs_save_fails");
-    { char b[256]; CHECK(read_named(PREFS_REL, b, sizeof b) && strstr(b, "language=en") && !file_exists(PREFS_TMP_REL), "the old settings.cfg stays, no temporary file: '%s'", b); }
+    { char b[4096]; CHECK(read_named(PREFS_REL, b, sizeof b) && strstr(b, "language=en") && !file_exists(PREFS_TMP_REL), "the old settings.cfg stays, no temporary file: '%s'", b); }
     g_lang = VpLanguageEn;
     sim_log_clear();
     app_start();

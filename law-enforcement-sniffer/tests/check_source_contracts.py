@@ -132,8 +132,11 @@ def main() -> int:
     require('#define APP_VERSION_FULL  APP_VERSION "." APP_BUILD_STAMP' in FILES["core/vp_config.h"] and "#ifndef VP_BUILD_STAMP" in FILES["core/vp_config.h"],
             "APP_VERSION_FULL is the release, a dot and the build stamp")
     shown = [n for n, t in FILES.items() if re.search(r"\bAPP_VERSION\b(?!_FULL)", re.sub(r"//[^\n]*", "", t)) and n != "core/vp_config.h"]
-    require(not shown and all("APP_VERSION_FULL" in FILES[n] for n in ("ui/vp_view_settings.c", "app/vp_app.c", "platform/vp_diag.c", "workers/vp_radio_log.c")),
-            f"the About accordion, the start log, the trace and the session log show the stamped version, nothing shows the release alone ({shown})")
+    require(not shown and all("APP_VERSION_FULL" in FILES[n] for n in ("ui/vp_view_settings.c", "app/vp_app.c", "platform/vp_diag.c")),
+            f"the About accordion, the start log and the trace show the stamped version, nothing shows the release alone ({shown})")
+    # 2.2: the report names neither the app nor the firmware API (the owner's choice): its first line is the note for an AI
+    require(all(w not in FILES["workers/vp_radio_log.c"] for w in ("APP_VERSION_FULL", "REPORT_FIRMWARE_API", "APP_NAME")),
+            "2.2: the session log names neither the app, its version nor the firmware API")
     icon_name = ast.literal_eval(args["fap_icon"])
     width, height, depth, color_type = png_info(APP / icon_name)
     require((width, height, depth, color_type) == (10, 10, 1, 0), "icon is 10x10, 1-bit grayscale")
@@ -414,17 +417,29 @@ def main() -> int:
         and "storage_simply_remove(storage, CONFIG_TEMP_PATH)" in reset_fn,
         "deleting the list removes uplink.cfg and uplink.cfg.tmp",
     )
-    # 2.1: Reset Settings: every choice back through its own setter, the file deleted by the radio worker (storage I/O never in a key handler)
-    reset = function_body("ui/vp_settings_reset.c", "void vp_settings_reset_defaults(")
-    require(all(n in reset for n in ("vp_alert_apply_stealth(app, StealthOff)", "vp_state_set_auto_scan(app, AutoScanOff)", "vp_state_set_gps(app, false)",
-                                     "vp_state_set_csv_log(app, true)", "vp_state_set_debug_trace(app, false)", "vp_state_choose_mode_locked(app, ModeHybrid)",
-                                     "app->sensitivity = SENSITIVITY_DEFAULT;", "app->manual_threshold_dbm = MANUAL_THRESHOLD_DEFAULT;", "app->siren_level = SIREN_LEVEL_DEFAULT;"))
-            and reset.index("vp_state_finish_settings_reset(app)") < reset.index("vp_alert_confirm_beep(app)") and "app->muted || app->stealth" in reset and "storage_" not in reset,
-            "2.1: Reset Settings puts every choice back to its default through the setter of its row, then queues the deletion, then beeps unless the radar was muted or stealthy; no storage call in the key handler")
+    # 2.2: Reset Settings restarts the app: the key only asks for it and stops the dispatcher (no storage call in the key handler); the
+    # entry point reads the request before the teardown and, once every thread is gone, deletes settings.cfg and asks the loader to start
+    # the app again from its own launch path (no path written into the program)
+    run_fn = function_body("ui/vp_view_settings.c", "static bool settings_run(")
+    main_fn = function_body("law_enforcement_sniffer.c", "int32_t law_enforcement_sniffer_app(")
+    relaunch = function_body("app/vp_app.c", "void vp_app_relaunch(")
+    require("vp_state_request_restart(app);" in run_fn and "view_dispatcher_stop(app->view_dispatcher);" in run_fn and "storage_" not in run_fn
+            and run_fn.index("vp_state_request_restart(app);") < run_fn.index("view_dispatcher_stop(app->view_dispatcher);")
+            and main_fn.index("vp_state_restart_requested(app)") < main_fn.index("vp_app_free(app);") < main_fn.index("vp_app_relaunch();")
+            and relaunch.index("vp_storage_remove_prefs()") < relaunch.index("loader_enqueue_launch(")
+            and "loader_get_application_launch_path(loader, path)" in relaunch and "/ext/" not in relaunch,
+            "2.2: Reset Settings ends the app; settings.cfg is deleted after every thread stopped and the loader starts the .fap again from its own path")
+    restart_fn = function_body("platform/vp_state.c", "void vp_state_request_restart(")
+    require("app->restart_requested = true;" in restart_fn and "app->prefs_save_request = false;" in restart_fn
+            and "if(app->restart_requested) return;" in function_body("platform/vp_state.c", "void vp_state_sync_prefs_locked(")
+            and "app->prefs_save_request && !app->restart_requested" in function_body("workers/vp_radio_worker.c", "static void worker_snapshot(")
+            and "storage_simply_remove(storage, PREFS_FULL_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_prefs(")
+            and not (APP / "ui/vp_settings_reset.c").exists(),
+            "2.2: once the restart is asked for, nothing writes settings.cfg again (the sync and the save stop); the soft reset of 2.1 is gone")
     # 2.1: every setting is persistent: the worker mirrors the live fields into prefs once per pass, before it takes the save request; Reset
     # takes the mirrors to the defaults first, so that no write follows it; the automatic full scan asks for exactly the calibration of BACK long
     snap_sync = function_body("workers/vp_radio_worker.c", "static void worker_snapshot(")
-    require(snap_sync.index("vp_state_sync_prefs_locked(app)") < snap_sync.index("snap->save_prefs = app->prefs_save_request;"),
+    require(snap_sync.index("vp_state_sync_prefs_locked(app)") < snap_sync.index("snap->save_prefs = app->prefs_save_request"),
             "2.1: the radio worker mirrors the live settings into prefs before it takes the save request (every setting is kept)")
     sync_fn = function_body("platform/vp_state.c", "void vp_state_sync_prefs_locked(")
     require(all(n in sync_fn for n in ("app->mode", "app->threshold_mode", "app->sensitivity", "app->manual_threshold_dbm", "app->muted", "app->stealth", "app->siren_level", "app->prefs_save_request = true")),
@@ -436,28 +451,35 @@ def main() -> int:
     require("return verdict.muted;" in wd_fn and "const bool above = above_raw && !muted;" in visit_fn
             and "vp_detect_update(state, above, below_low" in visit_fn,
             "2.1: a muted carrier (watchdog verdict) never reaches the detector, the alerts or the radar events")
-    due_fn = function_body("workers/vp_radio_worker.c", "static bool worker_auto_scan_due(")
-    require(all(n in due_fn for n in ("vp_auto_scan_period_ms(period)", "VpTxLaneTetra", "VpTxLanePmr", "app->alert_active", "app->calibrating", "app->calibrate_request")) and
-            "worker_requeue_calibration(app, CalibrateFull)" in code(FILES["workers/vp_radio_worker.c"]),
+    due_fn = function_body("workers/vp_radio_worker.c", "static bool worker_auto_due(")
+    worker = code(FILES["workers/vp_radio_worker.c"])
+    require(all(n in due_fn for n in ("period_ms", "VpTxLaneTetra", "VpTxLanePmr", "app->alert_active", "app->calibrating", "app->calibrate_request")) and
+            "worker_requeue_calibration(app, CalibrateFull)" in worker and "vp_auto_scan_period_ms(snap.prefs.auto_scan)" in worker,
             "2.1: Auto Scan waits for a quiet radio (no transmission, no alert, no calibration) and asks for the full calibration of BACK long")
-    finish = function_body("platform/vp_state.c", "void vp_state_finish_settings_reset(")
-    require("app->settings_reset_request = true;" in finish and "app->prefs_save_request = false;" in finish and "settings_reset_tick" in finish
-            and "vp_storage_remove_prefs()" in function_body("workers/vp_radio_worker.c", "int32_t vp_radio_worker(")
-            and "storage_simply_remove(storage, PREFS_FULL_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_prefs(")
-            and "vp_settings_reset_defaults(app);" in function_body("ui/vp_view_settings.c", "static void settings_act(") and "SettingsItemAbout + 1 == SettingsItemCount" not in ALL,
-            "2.1: Reset Settings: the radio worker deletes settings.cfg (and its temporary copy) in its next pass and drops the write that the setters queued; uplink.cfg is not touched")
-
+    cal_at = worker.find("vp_auto_cal_period_ms(snap.prefs.auto_calibration)")
+    require(cal_at >= 0 and "worker_requeue_calibration(app, CalibrateQuick);" in worker[cal_at:cal_at + 300]
+            and worker.index("vp_auto_scan_period_ms(snap.prefs.auto_scan)") < worker.index("vp_auto_cal_period_ms(snap.prefs.auto_calibration)"),
+            "2.2: Auto Calibration waits for the same quiet radio and asks for a quick calibration (the uplink list kept); a due full scan goes first")
+    clear_fn = function_body("platform/vp_csvlog_file.c", "int32_t vp_csvlog_reports_clear(")
+    require("storage_dir_close(dir);" in clear_fn and clear_fn.index("storage_dir_close(dir);") < clear_fn.index("storage_simply_remove(storage, path)")
+            and "csvlog_is_report(name, len)" in clear_fn and "storage_common_exists(storage, path)" in clear_fn,
+            "2.2: Clear Reports deletes the .csv / .tmp files with the folder closed, one per pass, and stops on a file the card keeps (never an endless loop)")
+    require("if(!log->armed) return false;" in function_body("platform/vp_csvlog_file.c", "bool vp_csvlog_file_add(")
+            and "!log->armed) return true;" in function_body("platform/vp_csvlog_file.c", "bool vp_csvlog_file_flush(")
+            and "vp_csvlog_file_arm(&log->file);" in function_body("workers/vp_radio_log.c", "bool vp_radio_log_alert("),
+            "2.2: the report is created by the first alert only; before it the lines wait (the first ones kept)")
     # ---- memory: Furi's malloc never returns NULL, and every use is accounted for ------
     require(
-        len(re.findall(r"=\s*malloc\(", ALL)) == 11
+        len(re.findall(r"=\s*malloc\(", ALL)) == 12
+        and code(FILES["platform/vp_melody_store.c"]).count("Work* work = work_alloc();") == 5 and code(FILES["platform/vp_melody_store.c"]).count("free(work);") == 7
         and "never returns NULL" in FILES["platform/vp_storage.c"]
         and "out of memory" in FILES["platform/vp_storage.c"]
         and "free(accordion);" in FILES["ui/vp_view_settings.c"]
         and code(FILES["workers/vp_gps.c"]).count("malloc(") == 1 and code(FILES["workers/vp_gps.c"]).count("free(gps);") == 2,
-        "eleven malloc() calls (config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the About accordion while "
+        "twelve malloc() calls (2.2: the work block of one key of the Custom File row, freed by the same call; config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the About accordion while "
         "it is open, the GPS while it is on (freed by its stop and by a start the busy USART refused), the language pack in use; the write buffer of "
         "settings.cfg; 2.1: no Custom band, no CSV import, no WAV player any more; the custom melody: the file buffer and the parsed melody), "
-        "documented as non-NULL by Furi (a twelfth needs a decision)",
+        "documented as non-NULL by Furi (a thirteenth needs a decision)",
     )
     # the custom melody: the heap is asked first; the sound timer and the draw callback never touch the card; the melody block is
     # freed only where no timer callback can read it (the reap after furi_timer_flush, a set while no melody session plays, the exit)
@@ -486,8 +508,8 @@ def main() -> int:
     sysinfo = function_body("platform/vp_sysinfo.c", "bool vp_heap_allows(size_t bytes, const char* what)")
     require("memmgr_heap_get_max_free_block()" in sysinfo and "HEAP_RESERVE_BYTES" in sysinfo, "2.0: the heap guard measures the largest free block and keeps the reserve")
     require(
-        len(re.findall(r"free\(", FILES["platform/vp_storage.c"])) >= 2 and FILES["platform/vp_csvlog_file.c"].count("free(log->buffer);") == 2 and "free(app);" in FILES["app/vp_app.c"],
-        "every heap block is freed: the buffers of the storage module, the session log's buffer (when it ends, and when a session begins over an old one), the app",
+        len(re.findall(r"free\(", FILES["platform/vp_storage.c"])) >= 2 and FILES["platform/vp_csvlog_file.c"].count("free(log->buffer);") == 3 and "free(app);" in FILES["app/vp_app.c"],
+        "every heap block is freed: the buffers of the storage module, the session log's buffer (when it ends, when a session begins over an old one, 2.2: when Clear Reports starts it over), the app",
     )
 
     # ---- RF caveat is stated in the source ------------------------------------------------
@@ -560,7 +582,9 @@ def main() -> int:
     require("vp_sound_tick(app);" in FILES["app/vp_app.c"] and "vp_sound_init(app);" in FILES["app/vp_app.c"] and "vp_sound_deinit(app);" in FILES["app/vp_app.c"],
             "the sound is set up, reaped by the tick and torn down by the lifecycle")
     lang_apply_fn = function_body("ui/vp_view_settings.c", "static void settings_language_apply(VineApp* app, VpLanguage language)")
-    require("if(language == VpLanguageRo) vp_alert_confirm_beep(app);" in lang_apply_fn and FILES["ui/vp_view_settings.c"].count("vp_alert_confirm_beep(") == 1
+    run_body = function_body("ui/vp_view_settings.c", "static bool settings_run(")
+    require("if(language == VpLanguageRo) vp_alert_confirm_beep(app);" in lang_apply_fn and FILES["ui/vp_view_settings.c"].count("vp_alert_confirm_beep(") == 2
+            and "if(!quiet) vp_alert_confirm_beep(app);" in run_body and "app->muted || app->stealth" in run_body  # 2.2: Clear Reports confirms, unless muted or stealthy
             and "vp_alert_vibrate_once(app);" in function_body("ui/vp_view_settings.c", "static void settings_accordion_open(")
             and FILES["ui/vp_view_settings.c"].count("vp_alert_vibrate_once(") == 1 and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
             "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes)")
@@ -654,11 +678,13 @@ def main() -> int:
             "2.0: the About screen is gone (no view, no files, no keys): its content is the accordion of the settings' first row")
     enum_text = rows_h[rows_h.index("    SettingsItemMode = 0,"):rows_h.index("} SettingsItem;")]
     enum_order = [m.group(1) for m in re.finditer(r"^    SettingsItem(\w+?)(?: = 0)?,", enum_text, re.M)]
-    want_order = ["Mode", "AutoScan", "Threshold", "Sensitivity", "Mute", "Stealth", "Siren", "Custom", "CustomFile", "CalibrateQuick", "CalibrateFull", "CsvLog", "Gps", "Manual", "ClearList",
-                  "Language", "Debug", "SafeMode", "NoiseDl", "NoiseUl", "NoisePmr", "Antenna", "ResetSettings", "About", "Count"]
+    want_order = ["Mode", "Threshold", "Sensitivity", "Manual", "Antenna", "AutoScan", "AutoCal", "Mute", "Stealth", "Siren", "Custom", "CustomFile",
+                  "CalibrateQuick", "CalibrateFull", "ClearList", "ClearReports", "CsvLog", "Gps", "Debug", "SafeMode", "Language", "ResetSettings",
+                  "NoiseDl", "NoiseUl", "NoisePmr", "About", "Count"]
     require(enum_order == want_order,
-            "the 24 rows come in this order: Mode, Auto Scan, Threshold, Sensitivity, Mute, Stealth, Siren Volume, Custom, Custom File, the calibrations, "
-            "CSV Log, GPS, Manual Level, Clear Uplink List, Language, Debug, Safe Mode, the Noise rows, Antenna, Reset Settings, and the About accordion LAST")
+            "2.2: the 26 rows in five groups: the radar (Mode, Threshold, Sensitivity, Manual Level, Antenna, Auto Scan, Auto Calibration), the alerts and "
+            "the sound (Mute, Stealth, Siren Volume, Custom, Custom File), the actions (the calibrations, Clear Uplink List, Clear Reports), the log / system / "
+            "language (CSV Log, GPS, Debug, Safe Mode, Language, Reset Settings), the read-only rows (the Noise rows) and the About accordion LAST")
     settings_c = FILES["ui/vp_view_settings.c"]
     act_fn = function_body("ui/vp_view_settings.c", "static void settings_act(")
     require("case SettingsEffectAboutTap:" in act_fn and "vp_settings_about_tap(&app->about_taps, furi_get_tick())" in act_fn
@@ -754,7 +780,9 @@ def main() -> int:
             "a free name is found before the file is created")
     require(open_fn.count("storage_file_truncate(") == 1 and flush_fn.count("storage_file_truncate(") == 1 and "size > log->bytes" in open_fn,
             "a write cut short is cut back to the last whole line, at once or by the next write: no half line stays in the file")
-    require("storage_simply_remove(storage, path)" in open_fn and log_file.count("storage_simply_remove(") == 1, "a header the card refused is removed, never a log")
+    require("storage_simply_remove(storage, path)" in open_fn and log_file.count("storage_simply_remove(") == 2
+            and "storage_simply_remove(" in function_body("platform/vp_csvlog_file.c", "int32_t vp_csvlog_reports_clear("),
+            "a header the card refused is removed, never a log; 2.2: the only other removal is Clear Reports, on the owner's OK")
     require("ok = (written == log->used);" in flush_fn and "log->lost += log->waiting;" in flush_fn, "every write is checked; the lines of a failed write are counted as lost")
     require('#define CSVLOG_BOM       "\\xEF\\xBB\\xBF"' in FILES["core/vp_csvlog.h"] and "CSVLOG_BOM" in open_fn, "the file starts with the UTF-8 byte order mark (the diacritics in a spreadsheet)")
     require(log_core.count('"\\r\\n"') == 2, "the header and every line end in CRLF (RFC 4180)")

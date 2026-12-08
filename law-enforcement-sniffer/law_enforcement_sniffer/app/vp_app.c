@@ -1,6 +1,7 @@
 #include "app/vp_app.h"
 
 #include <furi.h>
+#include <loader/loader.h>
 #include <furi_hal.h>
 #include <gui/gui.h>
 #include <gui/view_dispatcher.h>
@@ -121,6 +122,7 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("G", "uplink list and settings loaded");
 
     app->app_running = true;
+    app->reports_cleared = -1; // 2.2: Clear Reports did not run yet
     app->mode = vp_prefs_start_mode(&app->prefs); // 2.1: every choice of the owner comes back from settings.cfg
     app->threshold_mode = app->prefs.threshold_mode;
     app->sensitivity = app->prefs.sensitivity;
@@ -242,4 +244,21 @@ void vp_app_run(VineApp* app) {
     // Blocks until the navigation callback (Back on the radar) stops the event
     // loop. Input events and the repaint tick are only delivered while this call is running.
     view_dispatcher_run(app->view_dispatcher);
+}
+
+void vp_app_relaunch(void) {
+    // 2.2: Reset Settings. Every thread of the app is gone (vp_app_free): nothing can write settings.cfg again. The file is deleted, then
+    // the loader starts this same .fap again once this entry point has returned, from the path it was started from (no path is
+    // written into the program: the owner may keep the .fap in any folder).
+    (void)vp_storage_remove_prefs();
+    Loader* loader = furi_record_open(RECORD_LOADER);
+    FuriString* path = furi_string_alloc();
+    if(loader_get_application_launch_path(loader, path)) {
+        loader_enqueue_launch(loader, furi_string_get_cstr(path), NULL, LoaderDeferredLaunchFlagGui);
+        FURI_LOG_I(TAG, "Reset Settings: %s starts again", furi_string_get_cstr(path));
+    } else {
+        FURI_LOG_W(TAG, "Reset Settings: the launch path is unknown, start the app again by hand");
+    }
+    furi_string_free(path);
+    furi_record_close(RECORD_LOADER);
 }

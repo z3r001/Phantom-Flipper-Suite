@@ -36,13 +36,18 @@ static void log_set_channel(VpLogRow* row, ChannelKind kind, uint32_t freq_hz) {
     row->channel = vp_csvlog_grid_channel(kind, freq_hz);
 }
 
-// The first line of a file: the app, its version and the firmware API (the Radio and Mode columns say the rest).
+// The first line of the events (2.2: no detail: neither the app nor the firmware API, the Radio, Mode and GPS columns say the rest).
 static void log_session_start(VpSessionLog* log) {
     VpLogRow row;
     log_start_row(log, &row, VpLogSessionStart);
-    const char* name = (log_lang(log) == VpLanguageRo) ? APP_NAME_RO : APP_NAME; // 2.0: the Romanian log keeps the name of 1.x
-    snprintf(row.detail, sizeof(row.detail), "%s %s, %s", name, APP_VERSION_FULL, REPORT_FIRMWARE_API);
     log_put(log, &row);
+}
+
+void vp_radio_log_restart(VpSessionLog* log) {
+    vp_csvlog_file_restart(&log->file);
+    log->alerts = 0U;
+    log->ended = 0U;
+    if(log->on) log_session_start(log); // the first line of the next report, held until its first alert
 }
 
 void vp_radio_log_begin(VpSessionLog* log, uint32_t start_tick, const VpDateTime* start, uint32_t random) {
@@ -91,7 +96,10 @@ bool vp_radio_log_alert(VpSessionLog* log, const ChannelPick* pick, bool first, 
     if(!log->on) return false;
     VpLogRow row;
     log_start_row(log, &row, first ? VpLogAlert : VpLogStillActive);
-    if(first) log->alerts++;
+    if(first) {
+        log->alerts++;
+        vp_csvlog_file_arm(&log->file); // 2.2: the report exists from the first alert on (with the lines that waited for it)
+    }
     row.has_threshold = true;
     row.threshold_dbm = threshold_dbm;
     row.has_rssi = true;

@@ -1216,6 +1216,16 @@ bool loader_get_application_launch_path(Loader* instance, FuriString* name) {
     snprintf(name->text, sizeof name->text, "%s", sim_launch_path);
     return true;
 }
+char sim_enqueued_launch[128] = "";
+int sim_enqueued_launches = 0;
+void loader_enqueue_launch(Loader* instance, const char* name, const char* args, LoaderDeferredLaunchFlag flags) {
+    if(instance != g_loader) SIM_FAIL("bad loader");
+    if(rec_open[5] <= 0) SIM_FAIL("loader used without an open record");
+    if((name == NULL) || (args != NULL)) SIM_FAIL("the app starts itself again by its path, without arguments");
+    (void)flags;
+    snprintf(sim_enqueued_launch, sizeof sim_enqueued_launch, "%s", name);
+    sim_enqueued_launches++;
+}
 const char* version_get_version(const Version* v) { if(v != NULL) SIM_FAIL("the app asks for the running firmware's version only"); return "mntm-012"; }
 void furi_hal_info_get_api_version(uint16_t* major, uint16_t* minor) { *major = 87U; *minor = 1U; }
 

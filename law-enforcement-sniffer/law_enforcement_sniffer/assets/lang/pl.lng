@@ -2,6 +2,7 @@ VPT1
 # Law Enforcement Sniffer 2.0, the screens in Polski (core/vp_lang_pack.h). ASCII only; a key left out shows the English text.
 row_mode=Tryb
 row_auto_scan=Auto skan
+row_auto_calibration=Autokalibr.
 row_threshold=Prog
 row_sensitivity=Czulosc
 row_manual=Poziom reczny
@@ -13,9 +14,12 @@ row_custom_file=Plik
 custom_no_file=Brak poprawnego CSV w sounds/
 custom_invalid=bledny, syrena standardowa
 custom_ok_hint=OK = wybierz
+custom_open_hint=OK = otworz
+custom_up_hint=OK/Back = w gore
 row_calibrate_quick=Szybka kalibracja
 row_calibrate_full=Pelna kalibracja
 row_clear_list=Wyczysc liste uplink
+row_clear_reports=Usun raporty
 row_csv_log=Dziennik CSV
 row_noise_dl=Szum DL
 row_noise_ul=Szum UL
@@ -59,4 +63,3 @@ decimal_separator=,
 gps_note=Wymaga zewn. plytki z modulem GPS.
 gps_busy=Zajety
 row_reset_settings=Resetuj
-reset_done=Gotowe
