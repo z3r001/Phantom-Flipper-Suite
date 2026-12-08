@@ -66,20 +66,20 @@ static bool csvlog_pick_name(VpCsvLogFile* log, Storage* storage) {
 // header buffer stays out of the frame of the flush (tests/check_stack_frames.py, frames <= 400 B on the radio thread).
 static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* storage, File* file, char* path, size_t cap) {
     if(!log->created) {
-        char header[CSVLOG_HEADER_MAX]; // the byte order mark and the header, written at once
-        const size_t bom = sizeof(CSVLOG_BOM) - 1U;
-        memcpy(header, CSVLOG_BOM, bom);
-        const size_t header_length = vp_csvlog_header(log->language, &header[bom], sizeof(header) - bom);
+        static const char note[] = CSVLOG_BOM CSVLOG_AI_NOTE; // 2.2: line 1, written from the image
+        char header[CSVLOG_HEADER_MAX]; // line 2, the header
+        const size_t note_length = sizeof(note) - 1U;
+        const size_t header_length = vp_csvlog_header(log->language, header, sizeof(header));
         if((header_length == 0U) || !csvlog_pick_name(log, storage)) return false;
         snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
         if(!storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_NEW)) return false; // never another file
-        if(storage_file_write(file, header, bom + header_length) != (bom + header_length)) {
+        if((storage_file_write(file, note, note_length) != note_length) || (storage_file_write(file, header, header_length) != header_length)) {
             storage_file_close(file);
             (void)storage_simply_remove(storage, path); // the next write starts the file over (under a free name)
             return false;
         }
         log->created = true;
-        log->bytes = (uint32_t)(bom + header_length);
+        log->bytes = (uint32_t)(note_length + header_length);
         return true;
     }
     snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
@@ -98,7 +98,7 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
 }
 
 bool vp_csvlog_file_flush(VpCsvLogFile* log) {
-    if((log->buffer == NULL) || (log->used == 0U)) return true;
+    if((log->buffer == NULL) || (log->used == 0U) || !log->armed) return true; // 2.2: before the first alert the lines wait
     bool ok = false;
     vp_diag_enter(VpOpLog); // a crash inside the write switches the log off for the next runs (platform/vp_diag.h)
     Storage* storage = furi_record_open(RECORD_STORAGE);
@@ -155,6 +155,7 @@ bool vp_csvlog_file_add(VpCsvLogFile* log, const VpLogRow* row, VpLanguage langu
     // writes the buffer to the card first and is formatted again; one that does not fit an empty buffer is lost (counted).
     size_t length = csvlog_format(log, row);
     if((length == 0U) && (log->used > 0U)) {
+        if(!log->armed) return false; // 2.2: no alert yet: the first lines are kept, this one is dropped (not a failure of the card)
         (void)vp_csvlog_file_flush(log);
         length = csvlog_format(log, row);
     }
@@ -168,7 +169,7 @@ bool vp_csvlog_file_add(VpCsvLogFile* log, const VpLogRow* row, VpLanguage langu
 }
 
 void vp_csvlog_file_tick(VpCsvLogFile* log, uint32_t now) {
-    if((log->buffer != NULL) && (log->used > 0U) && vp_ticks_elapsed(now, log->last_write_tick, furi_ms_to_ticks(CSVLOG_FLUSH_MS))) {
+    if(log->armed && (log->buffer != NULL) && (log->used > 0U) && vp_ticks_elapsed(now, log->last_write_tick, furi_ms_to_ticks(CSVLOG_FLUSH_MS))) {
         (void)vp_csvlog_file_flush(log);
     }
 }
@@ -179,4 +180,65 @@ void vp_csvlog_file_end(VpCsvLogFile* log) {
     log->buffer = NULL;
     log->used = 0U;
     log->waiting = 0U;
+}
+
+void vp_csvlog_file_arm(VpCsvLogFile* log) {
+    log->armed = true;
+}
+
+void vp_csvlog_file_restart(VpCsvLogFile* log) {
+    free(log->buffer);
+    const VpLanguage language = log->language;
+    char base[CSVLOG_BASE_MAX];
+    memcpy(base, log->base, sizeof(base));
+    memset(log, 0, sizeof(*log));
+    memcpy(log->base, base, sizeof(base));
+    log->language = language;
+}
+
+// A report of REPORT_DIR: a file ending in ".csv" or ".tmp" (any case).
+static bool csvlog_is_report(const char* name, size_t len) {
+    if(len < 5U) return false;
+    char ext[5];
+    for(size_t i = 0; i < 4U; i++) {
+        const char c = name[len - 4U + i];
+        ext[i] = ((c >= 'A') && (c <= 'Z')) ? (char)(c - 'A' + 'a') : c;
+    }
+    ext[4] = '\0';
+    return (strcmp(ext, ".csv") == 0) || (strcmp(ext, ".tmp") == 0);
+}
+
+int32_t vp_csvlog_reports_clear(void) {
+    int32_t cleared = 0;
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    File* dir = storage_file_alloc(storage);
+    char name[CSVLOG_NAME_MAX + 16U];
+    char path[sizeof(REPORT_DIR) + sizeof(name) + 1U];
+    // One report found per pass over the folder, deleted with the folder closed (FatFs never deletes under an open directory).
+    // A name that was cut (longer than `name`) or a file the card refuses to delete ends the work: never an endless loop.
+    while(cleared < INT32_MAX) {
+        bool found = false;
+        if(storage_dir_open(dir, REPORT_DIR)) {
+            FileInfo info;
+            while(storage_dir_read(dir, &info, name, sizeof(name))) {
+                const size_t len = strnlen(name, sizeof(name));
+                if(!file_info_is_dir(&info) && (len < (sizeof(name) - 1U)) && csvlog_is_report(name, len)) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        storage_dir_close(dir); // also after a failed open (storage.h)
+        if(!found) break;
+        snprintf(path, sizeof(path), "%s/%s", REPORT_DIR, name);
+        if(!storage_simply_remove(storage, path) || storage_common_exists(storage, path)) {
+            FURI_LOG_W(TAG, "Clear Reports: %s not deleted", name);
+            break;
+        }
+        cleared++;
+    }
+    storage_file_free(dir);
+    furi_record_close(RECORD_STORAGE);
+    FURI_LOG_I(TAG, "Clear Reports: %ld deleted", (long)cleared);
+    return cleared;
 }

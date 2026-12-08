@@ -15,6 +15,7 @@ static const VpStr row_labels[SettingsItemCount] = {
     [SettingsItemAbout] = VpStrRowAbout,
     [SettingsItemMode] = VpStrRowMode,
     [SettingsItemAutoScan] = VpStrRowAutoScan,
+    [SettingsItemAutoCal] = VpStrRowAutoCal,
     [SettingsItemThreshold] = VpStrRowThreshold,
     [SettingsItemSensitivity] = VpStrRowSensitivity,
     [SettingsItemManual] = VpStrRowManual,
@@ -26,6 +27,7 @@ static const VpStr row_labels[SettingsItemCount] = {
     [SettingsItemCalibrateQuick] = VpStrRowCalibrateQuick,
     [SettingsItemCalibrateFull] = VpStrRowCalibrateFull,
     [SettingsItemClearList] = VpStrRowClearList,
+    [SettingsItemClearReports] = VpStrRowClearReports,
     [SettingsItemCsvLog] = VpStrRowCsvLog,
     [SettingsItemGps] = VpStrRowGps,
     [SettingsItemNoiseDl] = VpStrRowNoiseDl,
@@ -43,6 +45,7 @@ static const SettingsKind row_kinds[SettingsItemCount] = {
     [SettingsItemAbout] = SettingsKindAbout,
     [SettingsItemMode] = SettingsKindChoice,
     [SettingsItemAutoScan] = SettingsKindChoice,
+    [SettingsItemAutoCal] = SettingsKindChoice,
     [SettingsItemThreshold] = SettingsKindChoice,
     [SettingsItemSensitivity] = SettingsKindChoice,
     [SettingsItemManual] = SettingsKindChoice,
@@ -54,6 +57,7 @@ static const SettingsKind row_kinds[SettingsItemCount] = {
     [SettingsItemCalibrateQuick] = SettingsKindAction,
     [SettingsItemCalibrateFull] = SettingsKindAction,
     [SettingsItemClearList] = SettingsKindAction,
+    [SettingsItemClearReports] = SettingsKindAction,
     [SettingsItemCsvLog] = SettingsKindSwitch,
     [SettingsItemGps] = SettingsKindSwitch,
     [SettingsItemNoiseDl] = SettingsKindLevel,
@@ -93,6 +97,8 @@ uint8_t vp_settings_value_count(const SettingsValues* values, SettingsItem which
         return (uint8_t)SirenLevelCount;
     case SettingsItemAutoScan:
         return (uint8_t)AutoScanCount;
+    case SettingsItemAutoCal:
+        return (uint8_t)AutoCalCount;
     case SettingsItemLanguage:
         return (uint8_t)VpLanguageCount;
     case SettingsItemThreshold:
@@ -135,6 +141,8 @@ uint8_t vp_settings_value_index(const SettingsValues* values, SettingsItem which
         return values->stealth ? 1U : 0U;
     case SettingsItemAutoScan:
         return index_clamped(values, (int32_t)values->auto_scan, which);
+    case SettingsItemAutoCal:
+        return index_clamped(values, (int32_t)values->auto_calibration, which);
     case SettingsItemSiren:
         return index_clamped(values, (int32_t)values->siren_level, which);
     case SettingsItemCustom:
@@ -173,6 +181,9 @@ const char* vp_settings_value_text_at(const SettingsValues* values, SettingsItem
     case SettingsItemAutoScan: // Off, then the period in minutes
         if(index == (uint8_t)AutoScanOff) return vp_str(language, VpStrLevelOff);
         return vp_settings_format_number((int32_t)(vp_auto_scan_period_ms((VpAutoScan)index) / 60000U), "", " m", scratch, cap);
+    case SettingsItemAutoCal: // 2.2: the same way
+        if(index == (uint8_t)AutoCalOff) return vp_str(language, VpStrLevelOff);
+        return vp_settings_format_number((int32_t)(vp_auto_cal_period_ms((VpAutoCal)index) / 60000U), "", " m", scratch, cap);
     case SettingsItemLanguage:
         return vp_language_name(vp_language_at(index));
     case SettingsItemCustomFile: { // "3/7", "12/99+"; "--" for an empty folder
@@ -196,21 +207,26 @@ const char* vp_settings_value_text_at(const SettingsValues* values, SettingsItem
 
 bool vp_settings_custom_browsing(const SettingsValues* values) {
     const VpMelodyChoice* custom = &values->custom;
-    return memcmp(custom->name, custom->active, sizeof(custom->name)) != 0;
+    if(custom->kind != (uint8_t)MelodyEntryFile) return custom->count > 0U; // a folder or ".." is shown: never the file in use
+    return custom->browsing;
 }
 
 void vp_settings_custom_note(const SettingsValues* values, char* out, size_t cap) {
     if(cap == 0U) return;
     out[0] = '\0';
     const VpMelodyChoice* custom = &values->custom;
-    const char* name = (custom->count > 0U) ? custom->name : "";
-    const char* status = (name[0] == '\0')                ? vp_str(values->language, VpStrCustomNoFile) :
-                         !custom->valid                     ? vp_str(values->language, VpStrCustomInvalid) :
-                         vp_settings_custom_browsing(values) ? vp_str(values->language, VpStrCustomOkHint) :
-                                                               "";
-    const size_t name_len = vp_melody_name_len(name) % MELODY_NAME_CHARS; // an unterminated array counts as no name
+    const VpLanguage language = values->language;
+    const bool empty = (custom->count == 0U) || (custom->name[0] == '\0');
+    const char* status = empty                                        ? vp_str(language, VpStrCustomNoFile) :
+                         (custom->kind == (uint8_t)MelodyEntryUp)     ? vp_str(language, VpStrCustomUpHint) :
+                         (custom->kind == (uint8_t)MelodyEntryFolder) ? vp_str(language, VpStrCustomOpenHint) :
+                         !custom->valid                               ? vp_str(language, VpStrCustomInvalid) :
+                         vp_settings_custom_browsing(values)          ? vp_str(language, VpStrCustomOkHint) :
+                                                                        "";
+    const size_t name_len = empty ? 0U : (vp_melody_name_len(custom->name) % MELODY_NAME_CHARS); // an unterminated array: no name
     size_t at = (name_len < cap) ? name_len : (cap - 1U);
-    memcpy(out, name, at);
+    memcpy(out, custom->name, at);
+    if((custom->kind == (uint8_t)MelodyEntryFolder) && !empty && ((at + 1U) < cap)) out[at++] = '/'; // a folder reads as one
     if((status[0] != '\0') && (at > 0U) && ((at + 3U) < cap)) {
         memcpy(&out[at], " - ", 3U);
         at += 3U;
@@ -244,8 +260,8 @@ const char* vp_settings_value_text(const SettingsValues* values, SettingsItem wh
         return vp_settings_format_number(values->floors[KindUplink], "", "", scratch, cap);
     case SettingsItemNoisePmr:
         return vp_settings_format_number(values->floors[KindPmr], "", "", scratch, cap);
-    case SettingsItemResetSettings: // 2.1: "Reset" for a moment once it was done
-        return values->reset_done ? vp_str(values->language, VpStrResetDone) : "";
+    case SettingsItemClearReports: // 2.2: how many it deleted, for a moment once it ran
+        return (values->reports_cleared >= 0) ? vp_settings_format_number(values->reports_cleared, "", "", scratch, cap) : "";
     case SettingsItemAntenna:
         return vp_lang_antenna(values->language, values->antenna);
     case SettingsItemGps: // 2.0: the readout by its switch ("" while it is off)

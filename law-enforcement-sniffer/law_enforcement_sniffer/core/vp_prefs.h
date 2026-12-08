@@ -1,35 +1,31 @@
 /**
  * vp_prefs.h - every choice of the owner that survives a restart: the settings of the radar, the warnings, the session log, the
- *              GPS, the debug trace, the language and the automatic full scan
+ *              GPS, the debug trace, the language, the automatic full scan, the automatic recalibration and the custom melody
  *
  * Layer: 0 (core, pure)
- * The text of settings.cfg, next to uplink.cfg in the app's data folder (the file I/O is in platform/vp_storage.c):
+ * The text of settings.cfg, next to uplink.cfg in the app's data folder (the file I/O is in platform/vp_storage.c). 2.2: the app writes
+ * EVERY key, each under a comment that lists its valid values, so the file can be edited by hand (vp_prefs_format):
  *     VPS1
+ *     # language: en, ro, de, ...
  *     language=en
- *     csv_log=on
- *     debug_trace=off
- *     gps=off
- *     mode=hybrid
- *     threshold=auto
- *     sensitivity=14
- *     manual_dbm=-80
- *     mute=off
- *     stealth=off
- *     siren=mid
+ *     ...
  *     auto_scan=off
+ *     auto_calibration=off
+ *     sound_type=builtin
+ *     custom_file=sirens/ro/yelp.csv
  * A separate file, so that "Clear uplink list" (which deletes uplink.cfg) keeps the language, and a damaged uplink list keeps
- * the preferences. The parser is tolerant: a missing file or a file without the magic line gives the defaults (English, the
- * session log on, the debug trace off, Hybrid, Auto threshold, the default sensitivity, the alerts and the siren on, the GPS off,
- * its USART stays free, no automatic scan); after the magic line, a line that is not "key=value", an unknown key or an unknown value
- * (a number out of its range included) is skipped and counted, everything else is kept (a later line of the same key wins). Lines
- * may end in "\n" or "\r\n"; "#" starts a comment.
- * 2.1: every row of the settings screen that holds a value is kept: the live state is mirrored into these fields by
- * vp_state_sync_prefs_locked and written by the radio worker after every change. The keys of the removed Custom band and siren sound
- * (custom*, siren_tone, sound_mode, wav_*) and of the removed Remember Mode (remember_mode: the mode is always kept now) are read and
- * dropped without a complaint, "saved_mode" of 2.0 is the same as "mode", and saved_mode=custom reads as hybrid: a settings.cfg of
- * 1.x / 2.0 loads as it is, the next save leaves the retired keys out.
- * The custom melody: sound_type=builtin|custom and custom_file=<a base name that vp_melody_name_ok accepts> (a path, "..", a wrong
- * extension is a skipped line). A file without them loads as builtin with no file chosen.
+ * the preferences.
+ * 2.2, the parser takes a file edited on any device as it is: a UTF-8 byte order mark, "\n" or "\r\n", blanks around the key, the "="
+ * and the value, empty lines, "#" comments on a line of their own or after a value, keys in any order and in any case (on / ON / On).
+ * A line that is not understood (no "=", an unknown key, a value out of its range) is skipped and counted and changes nothing else; a
+ * later line of the same key wins; a key that is missing keeps its default. The magic line VPS1 is written first; a file without it
+ * (deleted by hand) is read all the same, and a file of which no line is understood gives the defaults.
+ * 2.1: the live state is mirrored into these fields by vp_state_sync_prefs_locked and written by the radio worker after every change.
+ * The keys of the removed Custom band and siren sound (custom, custom_source, custom_start, custom_end, siren_tone, sound_mode, wav_*)
+ * and of the removed Remember Mode (remember_mode: the mode is always kept now) are read and dropped without a complaint, "saved_mode"
+ * of 2.0 is the same as "mode", and saved_mode=custom reads as hybrid: a settings.cfg of 1.x / 2.0 loads as it is.
+ * The custom melody: sound_type=builtin|custom and custom_file=<a path relative to MELODY_DIR that vp_melody_path_ok accepts> (2.2:
+ * up to MELODY_DEPTH_MAX folders deep; an absolute path, "..", a wrong extension is a skipped line).
  */
 #pragma once
 
@@ -44,7 +40,7 @@
 #include "core/vp_siren.h"
 
 #define PREFS_MAGIC_LINE "VPS1"
-#define PREFS_TEXT_MAX   320U // the formatted file: the magic line and fourteen keys (the longest image is about 260 bytes)
+#define PREFS_TEXT_MAX   1792U // 2.2: the formatted file: the magic line, fifteen keys and their comments (the longest image is checked by the tests)
 
 // 2.1: the automatic full scan (the calibration of BACK long): its period. The order is the order of the values of the row.
 typedef enum {
@@ -54,6 +50,18 @@ typedef enum {
     AutoScan90,
     AutoScanCount,
 } VpAutoScan;
+
+// 2.2: the automatic recalibration: a quick calibration (the noise floors, the uplink list kept) every N minutes of scanning.
+typedef enum {
+    AutoCalOff = 0,
+    AutoCal5,
+    AutoCal20,
+    AutoCal40,
+    AutoCal60,
+    AutoCal120,
+    AutoCal180,
+    AutoCalCount,
+} VpAutoCal;
 
 typedef struct {
     VpLanguage language;
@@ -68,12 +76,13 @@ typedef struct {
     bool stealth; // 2.1: no LED, no vibration, no sound, backlight off
     SirenLevel siren_level; // 2.1: the volume of the siren
     VpAutoScan auto_scan; // 2.1: the period of the automatic full scan
+    VpAutoCal auto_calibration; // 2.2: the period of the automatic quick calibration
     bool custom_sound; // sound_type=custom: the siren plays the melody of custom_file (when it is valid); builtin otherwise
-    char custom_file[MELODY_NAME_CHARS]; // the base name of the chosen melody in MELODY_DIR ("" = none chosen yet: the first file)
+    char custom_file[MELODY_PATH_CHARS]; // 2.2: the path of the chosen melody relative to MELODY_DIR ("" = none chosen yet: the first file)
 } VpPrefs;
 
 typedef struct {
-    bool header_ok; // the magic line was there (false: nothing was read, the defaults stay)
+    bool header_ok; // 2.2: the file is a settings file: its magic line was there, or at least one line was understood
     uint32_t accepted; // lines that set a preference
     uint32_t skipped; // lines that were not understood
 } VpPrefsParse;
@@ -91,3 +100,6 @@ AppMode vp_prefs_start_mode(const VpPrefs* prefs);
 
 // 2.1: the period of an automatic full scan in ms (0 = Off, also for a value out of range).
 uint32_t vp_auto_scan_period_ms(VpAutoScan period);
+
+// 2.2: the period of the automatic quick calibration in ms (0 = Off, also for a value out of range).
+uint32_t vp_auto_cal_period_ms(VpAutoCal period);

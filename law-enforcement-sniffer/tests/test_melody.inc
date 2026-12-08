@@ -171,7 +171,8 @@ static void test_melody_names_prefs(void) {
     CHECK(!vp_melody_name_ok("sub/x.csv", 9U));
     CHECK(!vp_melody_name_ok("sub\\x.csv", 9U));
     CHECK(!vp_melody_name_ok("/ext/x.csv", 10U));
-    CHECK(!vp_melody_name_ok("my song.csv", 11U));
+    CHECK(vp_melody_name_ok("my song.csv", 11U)); /* 2.2: an inner space is a name too */
+    CHECK(!vp_melody_name_ok(" song.csv", 9U) && vp_melody_name_ok("song .csv", 9U) && !vp_melody_name_ok("a#b.csv", 7U));
     CHECK(!vp_melody_name_ok("melody.txt", 10U));
     CHECK(!vp_melody_name_ok("melody.csv.wav", 14U));
     CHECK(!vp_melody_name_ok("m\xC3\xA9l.csv", 9U));
@@ -181,6 +182,25 @@ static void test_melody_names_prefs(void) {
     char unterminated[MELODY_NAME_CHARS];
     memset(unterminated, 'a', sizeof(unterminated));
     CHECK(vp_melody_name_len(unterminated) == MELODY_NAME_CHARS && vp_melody_name_len("ab.csv") == 6U);
+    /* 2.2: folders and paths relative to sounds/ */
+    CHECK(vp_melody_dir_ok("a", 1U) && vp_melody_dir_ok("Sirene RO", 9U) && vp_melody_dir_ok("v1.2", 4U));
+    CHECK(!vp_melody_dir_ok("", 0U) && !vp_melody_dir_ok(".git", 4U) && !vp_melody_dir_ok("..", 2U) && !vp_melody_dir_ok("a/b", 3U) && !vp_melody_dir_ok(" a", 2U) && !vp_melody_dir_ok("a ", 2U));
+    CHECK(vp_melody_path_ok("x.csv", 5U) && vp_melody_path_ok("a/x.csv", 7U) && vp_melody_path_ok("a/b/c/x.csv", 11U));
+    CHECK(!vp_melody_path_ok("a/b/c/d/x.csv", 13U) && !vp_melody_path_ok("/x.csv", 6U) && !vp_melody_path_ok("a//x.csv", 8U) && !vp_melody_path_ok("a/", 2U));
+    CHECK(!vp_melody_path_ok("../x.csv", 8U) && !vp_melody_path_ok("a/../x.csv", 10U) && !vp_melody_path_ok("a/x.txt", 7U) && !vp_melody_path_ok(NULL, 5U) && !vp_melody_path_ok("x.csv", 0U));
+    {   char longest[MELODY_PATH_CHARS + 8U];
+        memset(longest, 'a', sizeof longest);
+        memcpy(&longest[MELODY_PATH_CHARS - 1U - 4U], ".csv", 4U);
+        longest[31] = '/'; longest[63] = '/';
+        CHECK(vp_melody_path_ok(longest, MELODY_PATH_CHARS - 1U) && !vp_melody_path_ok(longest, MELODY_PATH_CHARS)); }
+    CHECK(vp_melody_path_dir_len("a/b/x.csv", 9U) == 3U && vp_melody_path_dir_len("x.csv", 5U) == 0U);
+    {   char j[MELODY_PATH_CHARS];
+        CHECK(vp_melody_join("a/b", "x.csv", j, sizeof j) && !strcmp(j, "a/b/x.csv"));
+        CHECK(vp_melody_join("", "x.csv", j, sizeof j) && !strcmp(j, "x.csv"));
+        CHECK(!vp_melody_join("abc", "x.csv", j, 9U) && j[0] == '\0' && vp_melody_join("abc", "x.csv", j, 10U));
+        char p[MELODY_PATH_CHARS];
+        memset(p, 'a', sizeof p);
+        CHECK(vp_melody_path_len(p) == MELODY_PATH_CHARS && vp_melody_path_len("a/b.csv") == 7U); }
 
     /* settings.cfg: defaults, the two keys, the round trip, the refusals that keep everything else */
     VpPrefs p;
@@ -188,13 +208,13 @@ static void test_melody_names_prefs(void) {
     CHECK(!p.custom_sound && p.custom_file[0] == '\0');
     char buf[PREFS_TEXT_MAX];
     size_t n = vp_prefs_format(&p, buf, sizeof(buf));
-    CHECK(n > 0U && strstr(buf, "sound_type=builtin\n") != NULL && strstr(buf, "custom_file") == NULL);
+    CHECK(n > 0U && strstr(buf, "\nsound_type=builtin\n") != NULL && strstr(buf, "\ncustom_file=\n") != NULL); /* 2.2: every key, empty here */
     p.custom_sound = true;
     memcpy(p.custom_file, "abcdefghijklmnopqrstuvwxyz0.csv", 32U);
     p.language = VpLanguageNl;
     p.manual_dbm = -90;
     n = vp_prefs_format(&p, buf, sizeof(buf));
-    CHECK(n > 0U && n < PREFS_TEXT_MAX && strstr(buf, "sound_type=custom\ncustom_file=abcdefghijklmnopqrstuvwxyz0.csv\n") != NULL);
+    CHECK(n > 0U && n < PREFS_TEXT_MAX && strstr(buf, "\nsound_type=custom\n") != NULL && strstr(buf, "\ncustom_file=abcdefghijklmnopqrstuvwxyz0.csv\n") != NULL);
     VpPrefs q;
     VpPrefsParse pr = vp_prefs_parse(buf, n, &q);
     CHECK(pr.header_ok && pr.skipped == 0U && q.custom_sound && strcmp(q.custom_file, p.custom_file) == 0 && q.manual_dbm == -90);
@@ -202,16 +222,16 @@ static void test_melody_names_prefs(void) {
     static const char old[] = "VPS1\nlanguage=ro\nsiren=high\n";
     pr = vp_prefs_parse(old, sizeof(old) - 1U, &q);
     CHECK(pr.header_ok && pr.skipped == 0U && !q.custom_sound && q.custom_file[0] == '\0' && q.siren_level == SirenHigh);
-    static const char bad[] = "VPS1\nsound_type=wav\ncustom_file=../../x.csv\ncustom_file=a/b.csv\ncustom_file=x.txt\nsiren=low\n";
+    static const char bad[] = "VPS1\nsound_type=wav\ncustom_file=../../x.csv\ncustom_file=/a/b.csv\ncustom_file=x.txt\nsiren=low\n";
     pr = vp_prefs_parse(bad, sizeof(bad) - 1U, &q);
     CHECK(pr.header_ok && pr.skipped == 4U && !q.custom_sound && q.custom_file[0] == '\0' && q.siren_level == SirenLow);
     static const char retired[] = "VPS1\ncustom=on\nsound_mode=wav\nwav_path=/ext/a.wav\nsound_type=custom\ncustom_file=x.csv\n";
     pr = vp_prefs_parse(retired, sizeof(retired) - 1U, &q);
     CHECK(pr.skipped == 0U && q.custom_sound && strcmp(q.custom_file, "x.csv") == 0); /* the old keys stay dropped */
-    /* an unterminated name is never written */
+    /* an unterminated path is never written: the key stays, empty */
     memset(p.custom_file, 'a', sizeof(p.custom_file));
     n = vp_prefs_format(&p, buf, sizeof(buf));
-    CHECK(n > 0U && strstr(buf, "custom_file") == NULL);
+    CHECK(n > 0U && strstr(buf, "\ncustom_file=\n") != NULL && strstr(buf, "aaaaaaaa") == NULL);
 }
 
 static void test_melody_rows(void) {
@@ -245,8 +265,9 @@ static void test_melody_rows(void) {
     v.custom.has_prev = true;
     v.custom.has_next = true;
     v.custom.valid = true;
+    v.custom.kind = MelodyEntryFile;
     memcpy(v.custom.name, "abcdefghijklmnopqrstuvwxyz0.csv", 32U);
-    memcpy(v.custom.active, "abcdefghijklmnopqrstuvwxyz0.csv", 32U); /* the file in use is the one shown: not browsing */
+    v.custom.browsing = false; /* the file in use is the one shown: not browsing */
     CHECK(!vp_settings_custom_browsing(&v));
     CHECK(strcmp(vp_settings_value_text(&v, SettingsItemCustomFile, text, sizeof(text)), "2/3") == 0);
     CHECK(vp_settings_value_count(&v, SettingsItemCustomFile) == 3U && vp_settings_value_index(&v, SettingsItemCustomFile) == 1U);
@@ -259,7 +280,7 @@ static void test_melody_rows(void) {
     e = vp_settings_effect(&v, SettingsItemCustomFile, SettingsActionOk);
     CHECK(e.kind == SettingsEffectCustomApply); /* OK: the shown file is used (or played again) */
     /* browsing: another file shown, valid: the note says OK uses it */
-    memcpy(v.custom.active, "other.csv", sizeof("other.csv"));
+    v.custom.browsing = true; /* another file in use */
     CHECK(vp_settings_custom_browsing(&v));
     vp_settings_custom_note(&v, note, sizeof(note));
     CHECK(strcmp(note, "abcdefghijklmnopqrstuvwxyz0.csv - OK = use it") == 0);

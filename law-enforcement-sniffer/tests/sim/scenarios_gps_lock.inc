@@ -115,7 +115,7 @@ static void s_settings_head(void) {
         CHECK(settings_wait_fit(vp_language_token(language)), "%s: the screen fits", vp_language_token(language));
         // DOWN: the second row; UP: the head again; UP once more wraps to the last row; DOWN wraps back to the head
         sim_tap(KDown); sleep_ms(120);
-        CHECK(settings_model(&m) && m.nav.selected == SettingsItemAutoScan, "%s: DOWN selects Auto Scan", vp_language_token(language));
+        CHECK(settings_model(&m) && m.nav.selected == SettingsItemThreshold, "%s: DOWN selects Threshold (2.2: the second row)", vp_language_token(language));
         sim_tap(KUp); sleep_ms(120);
         CHECK(settings_model(&m) && m.nav.selected == SettingsItemMode && m.nav.top == 0U, "%s: UP shows the head again", vp_language_token(language));
         sim_tap(KUp); sleep_ms(120);

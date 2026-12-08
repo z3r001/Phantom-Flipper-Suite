@@ -128,11 +128,34 @@ bool vp_storage_load_config(FrequencyList* list) {
 }
 
 // One settings file: true when it carried the magic line (every line it understood is applied, the rest keeps the defaults).
+// 2.2: up to `cap` bytes of a settings file. A larger one (a hand-edited file full of notes) is read up to its last whole line within
+// `cap`, never ignored whole. Returns the length read, 0 when the file is missing, empty or unreadable.
+static size_t storage_read_head(Storage* storage, const char* path, char* buffer, size_t cap) {
+    size_t length = 0U;
+    File* file = storage_file_alloc(storage);
+    if(storage_file_open(file, path, FSAM_READ, FSOM_OPEN_EXISTING)) {
+        const uint64_t size = storage_file_size(file);
+        const size_t want = (size > cap) ? cap : (size_t)size;
+        if((want > 0U) && (storage_file_read(file, buffer, want) == want)) {
+            length = want;
+            if(size > cap) {
+                while((length > 0U) && (buffer[length - 1U] != '\n')) length--; // the cut line is dropped
+                FURI_LOG_W(TAG, "%s: %lu B, the first %lu read", path, (uint32_t)size, (uint32_t)length);
+            }
+        }
+        storage_file_close(file);
+    }
+    storage_file_free(file);
+    return length;
+}
+
+// One settings file: true when it is one (its magic line, or a line understood): every line it understood is applied, the rest keeps
+// the defaults.
 static bool storage_load_prefs_file(Storage* storage, const char* path, char* buffer, VpPrefs* prefs) {
-    const size_t length = storage_read_whole(storage, path, buffer, PREFS_FILE_MAX);
+    const size_t length = storage_read_head(storage, path, buffer, PREFS_FILE_MAX);
     if(length == 0U) return false;
     const VpPrefsParse result = vp_prefs_parse(buffer, length, prefs);
-    FURI_LOG_I(TAG, "settings.cfg: %lu accepted, %lu skipped%s", result.accepted, result.skipped, result.header_ok ? "" : " (no VPS1 line: ignored)");
+    FURI_LOG_I(TAG, "settings.cfg: %lu accepted, %lu skipped%s", result.accepted, result.skipped, result.header_ok ? "" : " (no setting in it: ignored)");
     return result.header_ok;
 }
 

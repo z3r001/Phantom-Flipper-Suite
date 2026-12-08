@@ -18,15 +18,23 @@ void vp_state_set_language(VineApp* app, VpLanguage language) {
     furi_mutex_release(app->state_lock);
 }
 
-void vp_state_finish_settings_reset(VineApp* app) {
+void vp_state_request_restart(VineApp* app) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->settings_reset_request = true;
-    vp_state_sync_prefs_locked(app); // the mirrors take the defaults the setters just set: nothing differs, nothing is written
-    app->prefs.auto_scan = AutoScanOff;
-    app->prefs.custom_sound = false; // the built-in siren; the melodies on the card stay where they are
-    memset(app->prefs.custom_file, 0, sizeof(app->prefs.custom_file));
-    app->prefs_save_request = false; // the file is deleted, not rewritten: no file is the defaults
-    app->settings_reset_tick = furi_get_tick() | 1U; // never 0
+    app->restart_requested = true;
+    app->prefs_save_request = false; // the file is to be gone, not rewritten
+    furi_mutex_release(app->state_lock);
+}
+
+bool vp_state_restart_requested(VineApp* app) {
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    const bool restart = app->restart_requested;
+    furi_mutex_release(app->state_lock);
+    return restart;
+}
+
+void vp_state_request_reports_clear(VineApp* app) {
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    app->reports_clear_request = true;
     furi_mutex_release(app->state_lock);
 }
 
@@ -106,6 +114,16 @@ void vp_state_set_auto_scan(VineApp* app, VpAutoScan period) {
     furi_mutex_release(app->state_lock);
 }
 
+void vp_state_set_auto_calibration(VineApp* app, VpAutoCal period) {
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    if((uint32_t)period >= (uint32_t)AutoCalCount) period = AutoCalOff;
+    if(app->prefs.auto_calibration != period) {
+        app->prefs.auto_calibration = period;
+        app->prefs_save_request = true;
+    }
+    furi_mutex_release(app->state_lock);
+}
+
 void vp_state_set_custom_sound(VineApp* app, bool on) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     if(app->prefs.custom_sound != on) {
@@ -117,6 +135,7 @@ void vp_state_set_custom_sound(VineApp* app, bool on) {
 
 void vp_state_sync_prefs_locked(VineApp* app) {
     VpPrefs* prefs = &app->prefs;
+    if(app->restart_requested) return; // 2.2: Reset Settings: nothing more is written, the file is deleted at the end
     const bool threshold_changed = (prefs->threshold_mode != app->threshold_mode);
     const bool changed = (prefs->mode != app->mode) || threshold_changed || (prefs->sensitivity != app->sensitivity) ||
                          (prefs->manual_dbm != app->manual_threshold_dbm) || (prefs->muted != app->muted) ||
@@ -166,7 +185,9 @@ void vp_state_take_snapshot(VineApp* app, UiSnapshot* snap) {
     snap->telemetry = app->telemetry;
     snap->custom = app->custom;
     snap->custom.on = app->prefs.custom_sound;
-    snap->settings_reset_done = (app->settings_reset_tick != 0U) && ((uint32_t)(furi_get_tick() - app->settings_reset_tick) < SETTINGS_RESET_DONE_MS);
+    snap->auto_calibration = app->prefs.auto_calibration;
+    const bool cleared_shown = (app->reports_cleared >= 0) && ((uint32_t)(furi_get_tick() - app->reports_cleared_tick) < SETTINGS_RESET_DONE_MS);
+    snap->reports_cleared = cleared_shown ? app->reports_cleared : -1;
     furi_mutex_release(app->state_lock);
 
     furi_mutex_acquire(app->freq_list_lock, FuriWaitForever);

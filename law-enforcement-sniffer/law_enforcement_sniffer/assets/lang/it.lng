@@ -2,6 +2,7 @@ VPT1
 # Law Enforcement Sniffer 2.0, the screens in Italiano (core/vp_lang_pack.h). ASCII only; a key left out shows the English text.
 row_mode=Modo
 row_auto_scan=Auto scan
+row_auto_calibration=Calibr. auto
 row_threshold=Soglia
 row_sensitivity=Sensibilita
 row_manual=Livello manuale
@@ -13,9 +14,12 @@ row_custom_file=File
 custom_no_file=Nessun CSV valido in sounds/
 custom_invalid=non valido, sirena standard
 custom_ok_hint=OK = usalo
+custom_open_hint=OK = apri
+custom_up_hint=OK/Back = su
 row_calibrate_quick=Calibrazione rapida
 row_calibrate_full=Calibraz. completa
 row_clear_list=Svuota lista uplink
+row_clear_reports=Cancella report
 row_csv_log=Registro CSV
 row_noise_dl=Rumore DL
 row_noise_ul=Rumore UL
@@ -59,4 +63,3 @@ decimal_separator=,
 gps_note=Richiede scheda esterna con modulo GPS.
 gps_busy=Occupato
 row_reset_settings=Ripristina
-reset_done=Fatto

@@ -18,6 +18,7 @@
     /* ---- settings: labels ---- */ \
     X(VpStrRowMode, "Mod", "Mode") \
     X(VpStrRowAutoScan, "Scan auto", "Auto Scan") \
+    X(VpStrRowAutoCal, "Calibrare auto", "Auto Calib.") /* 2.2 */ \
     X(VpStrRowThreshold, "Prag", "Threshold") \
     X(VpStrRowSensitivity, "Sensibilitate", "Sensitivity") \
     X(VpStrRowManual, "Prag manual", "Manual Level") \
@@ -29,9 +30,12 @@
     X(VpStrCustomNoFile, "Niciun CSV valid in sounds/", "No valid CSV in sounds/") \
     X(VpStrCustomInvalid, "invalid, sirena standard", "invalid, built-in siren") \
     X(VpStrCustomOkHint, "OK = o alegi", "OK = use it") \
+    X(VpStrCustomOpenHint, "OK = deschide", "OK = open") /* 2.2 */ \
+    X(VpStrCustomUpHint, "OK/Back = sus", "OK/Back = up") /* 2.2 */ \
     X(VpStrRowCalibrateQuick, "Calibrare rapida", "Quick Calibration") \
     X(VpStrRowCalibrateFull, "Calibrare completa", "Full Calibration") /* 1.2: the noise floor and the discovery of the stations */ \
     X(VpStrRowClearList, "Sterge lista uplink", "Clear Uplink List") \
+    X(VpStrRowClearReports, "Sterge rapoartele", "Clear Reports") /* 2.2 */ \
     X(VpStrRowCsvLog, "Jurnal CSV", "CSV Log") \
     /* 1.2: "Fond" = "zgomot de fond" (the noise floor): "Zgomot PMR" (64 px) overran the level control that begins at x 72 */ \
     X(VpStrRowNoiseDl, "Fond DL", "Noise DL") \
@@ -94,7 +98,6 @@
     X(VpStrBuildWeek, "saptamana", "week") \
     X(VpStrBuildNone, "Build: -", "Build: -") \
     X(VpStrRowResetSettings, "Reseteaza setarile", "Reset Settings") /* 2.1 */ \
-    X(VpStrResetDone, "Resetat", "Reset") \
 /* the end of the list */
 
 typedef struct {

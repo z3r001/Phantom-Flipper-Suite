@@ -7,26 +7,13 @@
 #include "core/vp_config.h"
 
 // The texts of the log, UTF-8 (the file is read in a spreadsheet, never on the screen). [language] in the order of VpLanguage.
-static const char* const header_names[CSVLOG_COLUMNS][VP_LANGUAGE_BUILTIN] = {
-    {"Data", "Date"},
-    {"Ora", "Time"},
-    {"Timp_s", "Uptime_s"},
-    {"Eveniment", "Event"},
-    {"Bandă", "Band"},
-    {"Canal", "Channel"},
-    {"Frecvență_MHz", "Frequency_MHz"},
-    {"RSSI_dBm", "RSSI_dBm"},
-    {"Prag_dBm", "Threshold_dBm"},
-    {"Marjă_dB", "Margin_dB"},
-    {"Durată_s", "Duration_s"},
-    {"Radio", "Radio"},
-    {"Mod", "Mode"},
-    {"Latitudine", "Latitude"},
-    {"Longitudine", "Longitude"},
-    {"Sateliți", "Satellites"},
-    {"Detalii", "Detail"},
+// 2.2: the header, in English in every language (line 2 of the file, under CSVLOG_AI_NOTE): the names a program or an AI expects.
+static const char* const header_names[CSVLOG_COLUMNS] = {
+    "Date", "Time", "Uptime_s", "Event", "Band", "Channel", "Frequency_MHz", "RSSI_dBm", "Threshold_dBm", "Margin_dB", "Duration_s",
+    "Radio", "Mode", "Latitude", "Longitude", "Satellites", "Detail",
 };
 
+// The texts of the log, UTF-8 (the file is read in a spreadsheet, never on the screen). [language] in the order of VpLanguage.
 static const char* const event_names[VpLogEventCount][VP_LANGUAGE_BUILTIN] = {
     [VpLogSessionStart] = {"Început de sesiune", "Session start"},
     [VpLogCalibration] = {"Calibrare", "Calibration"},
@@ -256,8 +243,8 @@ size_t vp_csvlog_header(VpLanguage language, char* buf, size_t cap) {
     if(cap == 0U) return 0U;
     LineWriter w = {.buf = buf, .cap = cap, .used = 0U, .fields = 0U, .ok = true};
     buf[0] = '\0';
-    const VpLanguage lang = log_language(language);
-    for(uint32_t column = 0; column < CSVLOG_COLUMNS; column++) put_field(&w, header_names[column][lang]);
+    (void)language; // 2.2: English in every language
+    for(uint32_t column = 0; column < CSVLOG_COLUMNS; column++) put_field(&w, header_names[column]);
     put_raw(&w, "\r\n", 2U);
     if(!w.ok) {
         buf[0] = '\0';

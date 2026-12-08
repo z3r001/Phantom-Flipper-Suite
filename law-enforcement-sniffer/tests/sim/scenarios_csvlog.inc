@@ -153,13 +153,17 @@ static bool log_load(const char* what, const char* name, const char* date) {
     if(!text) return false;
     bool ok = true;
     const int lang = (g_lang == VpLanguageEn) ? 1 : 0;
-    const size_t head = strlen(LOG_HEADER[lang]);
-    if(len < 3U + head || memcmp(text, "\xEF\xBB\xBF", 3) != 0 || memcmp(text + 3, LOG_HEADER[lang], head) != 0) {
-        CHECK(false, "%s: %s must start with the byte order mark and the %s header", what, name, vp_language_token(g_lang));
+    // 2.2: the byte order mark, line 1 the note for an AI, line 2 the header in English (every language)
+    static const char note[] = CSVLOG_AI_NOTE;
+    const size_t note_len = sizeof(note) - 1U;
+    const size_t head = strlen(LOG_HEADER[1]);
+    if(len < 3U + note_len + head || memcmp(text, "\xEF\xBB\xBF", 3) != 0 || memcmp(text + 3, note, note_len) != 0 ||
+       memcmp(text + 3 + note_len, LOG_HEADER[1], head) != 0 || strstr(text, "Law Enforcement Sniffer") != NULL || strstr(text, "Momentum API") != NULL) {
+        CHECK(false, "%s: %s must start with the byte order mark, the note for an AI and the English header, and name neither the app nor the API", what, name);
         free(text);
         return false;
     }
-    size_t at = 3U + head;
+    size_t at = 3U + note_len + head;
     double last_uptime = -1.0;
     while(at < len && ok) {
         if(g_log_rows >= LOG_ROWS_MAX) { CHECK(false, "%s: more than %d rows", what, LOG_ROWS_MAX); ok = false; break; }
@@ -238,6 +242,16 @@ static bool wait_settings_log_failed(bool want, int ms) {
     return false;
 }
 
+// 2.2: one handset transmission on the saved uplink 381.0125 MHz (an alert, then its end): a report exists only from an alert on.
+static void log_one_alert(const char* what) {
+    const int before = sim_count_notifications(TETRA_FULL);
+    sim_set_carrier(2, 381012500, -70, false, true);
+    CHECK(wait_notifs(TETRA_FULL, before + 1, 4000), "%s: the handset on 381.0125 MHz must raise an alert", what);
+    sleep_ms(800);
+    sim_set_carrier(2, 381012500, -70, false, false);
+    sleep_ms(3500); // the hang (TX_HANG_MS) and the guard pass: the activity has ended, its line waits
+}
+
 // ============================================================================
 // THE SESSION: what a run writes, line by line
 // ============================================================================
@@ -249,17 +263,20 @@ static void s_csvlog_session(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "the quick calibration must end in HYBRID");
-    // The log is written while the app runs: its file is on the card, with its first line, long before the exit.
-    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the session log must be on the card within CSVLOG_FLUSH_MS");
-    CHECK(log_load("csvlog_session (running)", NAME_2026 ".csv", "2026-11-05") && g_log_rows >= 2 && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)),
-          "while the app runs, the file holds the first line and the calibration (%d rows)", g_log_rows);
+    // 2.2: no alert yet: no report on the card, however long the session runs (its lines wait in RAM for the first alert)
+    sleep_ms((int)CSVLOG_FLUSH_MS + 1500);
+    CHECK(log_entries() <= 0, "2.2: a session without an alert leaves no report (%d entries)", log_entries());
     CHECK(discover_now(40000), "the full calibration (BACK long) did not end");
     CHECK(wait_cfg_contains("382512500", 2000), "both uplinks must be discovered");
     sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT -> MONITOR_UL");
     sleep_ms(500); // the radio worker takes the new mode at its next pass: a handset that starts before that is alerted in Hybrid and ended by the change
     sim_set_carrier(2, 381012500, -70, false, true); // a handset on the saved uplink
     CHECK(wait_notifs(TETRA_FULL, 1, 4000), "the handset on 381.0125 MHz must raise an alert");
-    sleep_ms(2200); // 2.1: a transmission of about two seconds (a scan of the neighbours may delay the windows), then the hang (TX_HANG_MS) and the guard pass before the exit
+    // 2.2: the first alert creates the report, with every line that waited for it (the start, the calibrations, the discovery)
+    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the report must be on the card within CSVLOG_FLUSH_MS of the first alert");
+    CHECK(log_load("csvlog_session (running)", NAME_2026 ".csv", "2026-11-05") && g_log_rows >= 8 && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)),
+          "while the app runs, the report holds the start, the calibrations, the discovery and the alert (%d rows)", g_log_rows);
+    sleep_ms(1400); // 2.1: a transmission of about two seconds (a scan of the neighbours may delay the windows), then the hang (TX_HANG_MS) and the guard pass before the exit
     sim_set_carrier(2, 381012500, -70, false, false);
     sleep_ms(3500);
     app_quit_ms("csvlog_session", 3000U);
@@ -269,9 +286,9 @@ static void s_csvlog_session(void) {
     CHECK(n == 1 && !strcmp(names[0], NAME_2026 ".csv") && log_entries() == 1, "one log, named by the start of the session (%d: %s)", n, n ? names[0] : "-");
     if(!log_load("csvlog_session", NAME_2026 ".csv", "2026-11-05")) return;
     const LogRow* first = &g_log[0];
-    CHECK(!strcmp(first->f[COL_EVENT], ev(VpLogSessionStart)) && strstr(first->f[COL_DETAIL], APP_VERSION_FULL) && strstr(first->f[COL_DETAIL], "Momentum API 87.1") &&
+    CHECK(!strcmp(first->f[COL_EVENT], ev(VpLogSessionStart)) && first->f[COL_DETAIL][0] == '\0' &&
           !strcmp(first->f[COL_RADIO], log_radio(VpRadioInternal)) && !strcmp(first->f[COL_MODE], log_mode(ModeHybrid)) && !strcmp(first->f[COL_TIME], "14:07:09"),
-          "the first line: the session, the version, the radio, the mode ('%s' '%s')", first->f[COL_EVENT], first->f[COL_DETAIL]);
+          "the first line: the session, the radio, the mode, 2.2: no detail ('%s' '%s')", first->f[COL_EVENT], first->f[COL_DETAIL]);
     // the calibrations: the noise floor of each band, a level of the noise (the model's floor is -104 dBm)
     int floors = 0;
     for(int i = 0; i < g_log_rows; i++) if(!strcmp(g_log[i].f[COL_EVENT], ev(VpLogCalibration))) {
@@ -332,20 +349,19 @@ static void s_csvlog_toggle(void) {
     const int row = row_of_item(SettingsItemCsvLog);
     CHECK(row >= 0 && sim_list_values(row) == 2 && sim_list_value(row) == 0 && !strcmp(sim_list_text(row), "Off"), "the CSV Log row reads Off (row %d)", row);
     sim_list_set(row, 1);
-    char prefs[512];
+    char prefs[4096];
     {   const uint32_t t = sim_now_ms(); bool saved = false;
         while(!saved && sim_now_ms() - t < 3000U) { saved = read_named(PREFS_REL, prefs, sizeof prefs) && strstr(prefs, "\ncsv_log=on\n"); usleep(20000); }
         CHECK(saved, "switching the log on is kept in settings.cfg"); }
     close_settings();
     sleep_ms(300); // the worker takes the switch in the pass that wrote settings.cfg
-    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "switched on, the log starts its file");
-    CHECK(log_load("csvlog_toggle (on)", NAME_2026 ".csv", "2026-11-05") && g_log_rows >= 1 && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)) &&
+    sleep_ms((int)CSVLOG_FLUSH_MS + 1000);
+    CHECK(log_entries() <= 0, "2.2: switched on, the log still waits for an alert (%d entries)", log_entries());
+    // an activity while the log is on: the report is created
+    log_one_alert("csvlog_toggle");
+    CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "switched on, the first alert starts the report");
+    CHECK(log_load("csvlog_toggle (on)", NAME_2026 ".csv", "2026-11-05") && g_log_rows >= 2 && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)) &&
           !strcmp(g_log[0].f[COL_MODE], log_mode(ModeMonitorUl)), "the first line of a log switched on during the session is its start, in the mode of that moment");
-    // an activity while the log is on
-    sim_set_carrier(2, 381012500, -70, false, true);
-    CHECK(wait_notifs(TETRA_FULL, 1, 4000), "an alert while the log is on");
-    sim_set_carrier(2, 381012500, -70, false, false);
-    sleep_ms(3500); // 2.1: the hang (TX_HANG_MS) and the guard pass: the activity has ended, its line is written
     // off: what waits is written at once, then nothing more
     open_settings();
     sim_list_set(row_of_item(SettingsItemCsvLog), 0);
@@ -397,6 +413,7 @@ static void s_csvlog_names(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "start");
+    log_one_alert("csvlog_names");
     CHECK(wait_log_file(NAME_2026 "_2.csv", (int)CSVLOG_FLUSH_MS + 3000), "the name of the session is taken: the log is the next free name");
     app_quit_ms("csvlog_names (first run)", 3000U);
     {   size_t n = 0; char* text = slurp_log(NAME_2026 ".csv", &n);
@@ -409,6 +426,7 @@ static void s_csvlog_names(void) {
     sim_log_clear();
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "start (second run)");
+    log_one_alert("csvlog_names (second run)");
     sleep_ms((int)CSVLOG_FLUSH_MS + 1500);
     char names[128][128];
     CHECK(log_names(names, 128) == 99 && log_entries() == 99, "no file is added and none replaced (%d)", log_entries());
@@ -433,7 +451,7 @@ static void s_csvlog_no_clock(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "start");
-    sleep_ms(500);
+    log_one_alert("csvlog_no_clock");
     app_quit_ms("csvlog_no_clock", 3000U);
     char names[4][128];
     const int n = log_names(names, 4);
@@ -453,6 +471,7 @@ static void s_csvlog_card_failures(void) {
     app_start();
     sim_sd_missing = 1; // pulled right after the start (the lists are read): the first write of the log finds no card
     CHECK(wait_mode(ModeHybrid, 9000), "the radar works without a card");
+    log_one_alert("csvlog_card_failures"); // 2.2: the first alert is what makes the log write
     sleep_ms((int)CSVLOG_FLUSH_MS + 1500);
     CHECK(log_entries() <= 0, "no card, no file");
     open_settings();
@@ -526,6 +545,8 @@ static void s_diag_crash_log(void) {
     CHECK(safe >= 0 && sim_list_value(safe) == 1, "the Safe Mode row is on");
     sim_list_set(safe, 0);
     close_settings();
+    sleep_ms(600); // the radio worker takes the cleared safe mode at its next pass: an alert before it belongs to the log that was off
+    log_one_alert("diag_crash_log"); // 2.2: the report exists from an alert on
     CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "safe mode cleared: the log writes again");
     app_quit_ms("diag_crash_log", 3000U);
     CHECK(log_load("diag_crash_log", NAME_2026 ".csv", "2026-11-05") && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)), "the log of the rest of the session, from its start line");
@@ -539,6 +560,7 @@ static void s_diag_live_log(void) {
     sim_report_write_delay_ms = 200; // a slow card: every write of the log takes this long
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "start");
+    sim_set_carrier(2, 381012500, -70, false, true); // 2.2: an alert: from it on the log writes
     char line[64] = "";
     bool seen = false;
     const uint32_t t = sim_now_ms();
@@ -547,6 +569,7 @@ static void s_diag_live_log(void) {
         usleep(3000);
     }
     CHECK(seen, "a write of the log is in flight on the breadcrumb while the card writes");
+    sim_set_carrier(2, 381012500, -70, false, false);
     sim_report_write_delay_ms = 0;
     bool left = false;
     const uint32_t t2 = sim_now_ms();

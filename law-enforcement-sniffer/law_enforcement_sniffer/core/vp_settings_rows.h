@@ -29,37 +29,40 @@
 #include "core/vp_prefs.h"
 #include "core/vp_settings_text.h"
 
-// Order = row order of the settings screen (2.1). Every row is always shown: the position indicator of the header counts them from 1.
-// The order of the importance, as the owner laid it out: the choices of the radar first, then the warnings, the measurements, the
-// log, the GPS, the manual threshold, the list action and the application; the rows that only inform (noise floors, antenna) next
-// to last, Reset Settings, and the About accordion the LAST row (the disclaimer of the head stays above everything):
-//   Mode, Auto Scan, Threshold, Sensitivity, Mute, Stealth, Siren Volume, Custom, Custom File, Quick / Full Calibration, CSV Log, GPS, Manual
-//   Level, Clear Uplink List, Language, Debug Trace, Safe Mode, Noise DL / UL / PMR, Antenna, Reset Settings, About.
+// Order = row order of the settings screen. Every row is always shown: the position indicator of the header counts them from 1.
+// 2.2: five groups, the most used first, the rows that only inform last:
+//   1. the radar (what is detected and how): Mode, Threshold, Sensitivity, Manual Level, Antenna, Auto Scan, Auto Calibration
+//   2. the alerts and the sound: Mute Alerts, Stealth Mode, Siren Volume, Custom, Custom File
+//   3. the actions on the data and the radio: Quick / Full Calibration, Clear Uplink List, Clear Reports
+//   4. the log, the system, the language: CSV Log, GPS, Debug Trace, Safe Mode, Language, Reset Settings
+//   5. read-only: Noise DL / UL / PMR and the About accordion, the LAST row (the disclaimer of the head stays above everything)
 // The rows are always listed in the order of this enum (vp_settings_visible_rows, vp_settings_nav.c: nav_position_of).
 typedef enum {
     SettingsItemMode = 0,
-    SettingsItemAutoScan, // 2.1: Off / 20 / 45 / 90 min (Off by default): the full calibration of BACK long, repeated by itself
     SettingsItemThreshold,
     SettingsItemSensitivity,
+    SettingsItemManual,
+    SettingsItemAntenna, // read-only: the radio that measures (Internal / External), decided when the radio worker starts
+    SettingsItemAutoScan, // 2.1: Off / 30 / 60 / 90 min (Off by default): the full calibration of BACK long, repeated by itself
+    SettingsItemAutoCal, // 2.2: Off / 5 / 20 / 40 / 60 / 120 / 180 min (Off by default): a quick calibration, repeated by itself
     SettingsItemMute,
     SettingsItemStealth,
     SettingsItemSiren,
     SettingsItemCustom, // On / Off (Off by default): the siren and its preview play the melody of Custom File (when it is valid)
-    SettingsItemCustomFile, // LEFT / RIGHT: the previous / next .csv of MELODY_DIR ("n/N"); the note under it: the full name or why not
+    SettingsItemCustomFile, // 2.2: a browser of sounds/: LEFT / RIGHT the previous / next entry ("n/N"), OK opens a folder or picks a file
     SettingsItemCalibrateQuick,
     SettingsItemCalibrateFull,
+    SettingsItemClearList,
+    SettingsItemClearReports, // 2.2: OK deletes every report of reports/; its button shows how many for a moment
     SettingsItemCsvLog, // 2.0: On / Off (On by default): the session log on the card (core/vp_csvlog.h), kept in settings.cfg
     SettingsItemGps, // 2.0: On / Off (Off by default): the GPS module on the USART (the log's position); a note under it: a dev board
-    SettingsItemManual,
-    SettingsItemClearList,
-    SettingsItemLanguage, // RO / EN (1.1); every screen, the About accordion and the session log follow it
     SettingsItemDebug, // On / Off: the debug trace on the card (trace.txt); 2.0: kept in settings.cfg, Off by default
     SettingsItemSafeMode, // On after a crash switched features off; OK (or LEFT) clears it, it cannot be switched on by hand
-    SettingsItemNoiseDl, // read-only from here to Reset Settings
+    SettingsItemLanguage, // the fourteen languages; every screen, the About accordion and the session log follow it
+    SettingsItemResetSettings, // 2.2: OK ends the app, deletes settings.cfg and starts the app again with the defaults (uplink.cfg stays)
+    SettingsItemNoiseDl, // read-only from here on
     SettingsItemNoiseUl,
     SettingsItemNoisePmr,
-    SettingsItemAntenna, // read-only: the radio that measures (Internal / External), decided when the radio worker starts
-    SettingsItemResetSettings, // 2.1: OK deletes settings.cfg and every choice goes back to its default (uplink.cfg stays)
     // 2.0: the last row, "By Ciocanul lui Calin": the About accordion (the About screen of 1.x is gone). OK long, or OK three
     // times within ABOUT_TAP_WINDOW_MS, opens and closes it; open, its text (the facts of this build and of the Flipper, the
     // author) lies under the row and the list scrolls through it (core/vp_settings_nav.h). Back closes it.
@@ -80,7 +83,7 @@ typedef enum {
 
 #define SETTINGS_VISIBLE_ROWS 3U // rows on the screen at once (17 px each under the 12 px header)
 #define SETTINGS_TEXT_CHARS   16U // the longest value text a row formats ("+20 dB", "-127"), terminator included
-#define SETTINGS_RESET_DONE_MS 2500U // 2.1: the button of Reset Settings says "Reset" this long
+#define SETTINGS_RESET_DONE_MS 2500U // 2.2: the button of Clear Reports shows how many it deleted this long
 #define ABOUT_TAP_WINDOW_MS   700U // 2.0: three short OK on the About row within this time open or close the accordion
 
 // A copy of everything the rows show, taken from the shared state (and from the diagnostics: trace, safe mode).
@@ -94,6 +97,7 @@ typedef struct {
     bool muted;
     bool stealth;
     VpAutoScan auto_scan; // 2.1
+    VpAutoCal auto_calibration; // 2.2
     SirenLevel siren_level;
     bool csv_log; // 2.0: the session log is on
     bool csvlog_failed; // ... and its last write failed (no card, a full card): the row shows "SD!" by its switch
@@ -105,8 +109,8 @@ typedef struct {
     VpRadioSource antenna;
     bool trace_enabled;
     bool safe_mode;
-    bool reset_done; // 2.1: Reset Settings ran a moment ago: its button says so
-    VpMelodyChoice custom; // the Custom rows: the switch, the chosen file and the folder around it
+    int32_t reports_cleared; // 2.2: Clear Reports ran a moment ago: how many it deleted (its button shows it); -1 otherwise
+    VpMelodyChoice custom; // the Custom rows: the switch, the chosen file, the folder shown and the entry shown in it
 } SettingsValues;
 
 // The label of `which` in `language`, never NULL. A row out of range gives "?".
@@ -137,10 +141,10 @@ const char* vp_settings_value_text(const SettingsValues* values, SettingsItem wh
 // tests; an index out of range gives "". `values` gives the language.
 const char* vp_settings_value_text_at(const SettingsValues* values, SettingsItem which, uint8_t index, char* scratch, size_t cap);
 
-// The note under the Custom File row: the full name of the chosen file, the name and why it is not played, or that the folder holds no
-// file. Written into `out` (at most `cap` bytes, always terminated).
+// The note under the Custom File row: the shown entry ("folder/" for a folder, ".." for the parent, the name of a file) and what OK does
+// or why the file is not played; that the folder holds nothing. Written into `out` (at most `cap` bytes, always terminated).
 void vp_settings_custom_note(const SettingsValues* values, char* out, size_t cap);
-// True while the Custom File row shows a file other than the one in use (LEFT / RIGHT moved it, OK has not applied it).
+// True while the Custom File row shows anything but the file in use (LEFT / RIGHT moved, a folder was opened, OK has not applied it).
 bool vp_settings_custom_browsing(const SettingsValues* values);
 
 // 2.0: the readout of the GPS row by its switch: "" while it is off, "Busy" (another program holds the USART), "--" (nothing heard
@@ -158,8 +162,8 @@ typedef enum {
     SettingsEffectClearSafeMode, // safe mode is switched off (it cannot be switched on by hand)
     SettingsEffectLanguagePick, // 2.0: the Language row shows the language at position `index` (nothing is applied yet)
     SettingsEffectLanguageApply, // 2.0: OK on the Language row: the language it shows becomes the language of the app
-    SettingsEffectCustomFile, // the Custom File row shows (and plays) the previous (index 0) / next (index 1) file of the folder
-    SettingsEffectCustomApply, // OK on the Custom File row: the shown file becomes the siren's melody (or the error beep)
+    SettingsEffectCustomFile, // the Custom File row shows the previous (index 0) / next (index 1) entry of the folder (a file is played)
+    SettingsEffectCustomApply, // OK on the Custom File row: a folder opens, ".." goes up, a file becomes the siren's melody (or the error beep)
 } SettingsEffectKind;
 
 typedef struct {

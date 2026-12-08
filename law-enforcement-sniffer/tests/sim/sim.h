@@ -31,6 +31,8 @@ extern volatile bool sim_speaker_unavailable; /* test switch: acquire() fails, a
 void sim_speaker_reset(void);
 extern int sim_verbose;
 extern char sim_launch_path[128]; /* 2.0: the path the "loader" gives for the running .fap ("" = launched by name) */
+extern char sim_enqueued_launch[128]; /* 2.2: the path the app asked the loader to start once it ended ("" = none) */
+extern int sim_enqueued_launches; /* 2.2: how many times it asked */
 /* 2.0: the USART of the header (the GPS) and the expansion service */
 extern volatile bool sim_serial_held_by_other; /* another program holds the USART: acquire gives NULL */
 extern uint32_t sim_serial_baud;
