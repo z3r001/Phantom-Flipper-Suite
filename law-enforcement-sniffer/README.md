@@ -470,7 +470,7 @@ which belong to the source tree named in the last row.
 | Stack of the threads (ARM objects) | largest frame 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed; two clean rebuilds gave the same SHA-256 for both files |
 | Build controls | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2), checked on the 2.3 tree |
-| Release `.fap` | `dist/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap`, 172,188 B, SHA-256 `0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378` |
+| Release `.fap` | `dist/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap`, 172,188 B, SHA-256 `f1c6482018d015218ba75e1712670c47170aedfc27a7e226f0dde246007f17f7` |
 | Version of the build | `2.3.0.202612021639` (stamp 202612021639) |
 | Image in RAM | 71,143 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 172,188 B) |
 | Debug `.fap` | 195,632 B, SHA-256 `699d5d886b4c80f3fd4e9283f5d769bc982666505c9c59f7fda087edf749761a` |
