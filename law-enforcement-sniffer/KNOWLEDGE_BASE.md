@@ -5927,7 +5927,7 @@ The application is hardware code, but most of its decisions are not. They are sp
 | `python3 tests/freeze_sources.py`, `python3 tests/run_release_checks.py` | the source tree digest (`dist/SOURCES.sha256`) and every check of the release, one after the other, with a log per step in `dist/verification/` that starts with that digest (Q58) | the logs belong to the tree they sit next to | the real device |
 | `python3 tests/run_static_analysis.py` | GCC `-fanalyzer` and clang `--analyze` over every `.c` file with the firmware's flags and headers; the warnings are printed for a person to judge | the tools ran and what they said | whether a warning is a defect: the verdicts of 1.1 are in `archive/1.1.0/AUDIT_REPORT.md` |
 | `python3 tests/gen_changelog_md.py` | `CHANGELOG.md` from `CHANGELOG.yaml`; `--check` fails when they differ | the short changelog is never edited by hand | |
-| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 126 scenarios, 39,994 checks under ASan + UBSan and 126 scenarios, 39,907 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
+| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 126 scenarios, 39,994 checks under ASan + UBSan and 126 scenarios, 39,934 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
 | `python3 tests/run_mutation_controls.py` | 242 deliberate defects, one at a time, each given to the tool that must catch it | every checker above can fail on the defect it guards (Q38) | defects nobody thought of |
 | `python3 tests/run_kb_checks.py` | every verification block of this file | the claims of the entries stay true | the manual blocks |
 
@@ -5958,7 +5958,7 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_api_symbol
 ```bash
 # [manual] a few minutes per sanitizer
 MOMENTUM_DIR=/root/Momentum-Firmware python3 tests/run_simulation.py asan
-# expected last lines: "126 scenarios, 39,994 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 39,907 checks)
+# expected last lines: "126 scenarios, 39,994 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 39,934 checks)
 ```
 A control for the simulation itself: a scenario that is expected to fail (for example a carrier that is never
 generated) must fail; the harness aborts with an explicit message when the app calls the fake HAL in an illegal

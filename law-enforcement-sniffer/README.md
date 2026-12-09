@@ -463,7 +463,7 @@ which belong to the source tree named in the last row.
 | CC1101 constants and pins against the firmware | 101 checks, 0 failures |
 | Firmware facts the app depends on | 1,345 checks, 0 failures |
 | Whole-app simulation, ASan + UBSan | 126 scenarios, 39,994 checks, 0 failures (about 26 min) |
-| Whole-app simulation, ThreadSanitizer | 126 scenarios, 39,907 checks, 0 failures |
+| Whole-app simulation, ThreadSanitizer | 126 scenarios, 39,934 checks, 0 failures |
 | Probe of the external CC1101 compiled out | 62 checks, 0 failures |
 | Mutation controls (deliberate defects) | 254 defects, all caught |
 | Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
