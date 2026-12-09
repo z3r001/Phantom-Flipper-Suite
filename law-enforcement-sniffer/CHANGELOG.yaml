@@ -422,8 +422,8 @@ versions:
         the device (KNOWN_ISSUES KI-10) and the levels with the narrow-band AGC (KI-05).
     verification:
       - >
-        Source tree digest 6a32bcec7666d49d368ad30e81726aba7b238f05d060578f30798e9945046137 (SHA-256 of dist/SOURCES.sha256). Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset; and for the sound of the melodies on the piezo, the heap with a 96-step melody, the time of Clear Reports with many files). Source tree 0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3; build 2.3.0.202612021639 (law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap,
-        172,188 B, SHA-256 0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378). 1,873,744 logic checks, 315 source contracts, 112 files /
+        Source tree digest 6a32bcec7666d49d368ad30e81726aba7b238f05d060578f30798e9945046137 (SHA-256 of dist/SOURCES.sha256). Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset; and for the sound of the melodies on the piezo, the heap with a 96-step melody, the time of Clear Reports with many files). Source tree dd7d4355f854c50ed1b86605d10d2208532519ad; build 2.3.0.202612021639 (law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap,
+        172,188 B, SHA-256 f1c6482018d015218ba75e1712670c47170aedfc27a7e226f0dde246007f17f7). 1,873,744 logic checks, 315 source contracts, 112 files /
         306 includes in the architecture check, 101 CC1101 checks, 1,345 firmware facts,
         126 simulator scenarios (39,938 checks under ASan + UBSan, 39,907 under TSan;
         62 in the build without the probe), 254 mutation rows, all caught. Image 71,143 B.
