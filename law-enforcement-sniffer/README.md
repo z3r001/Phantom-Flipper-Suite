@@ -462,7 +462,7 @@ which belong to the source tree named in the last row.
 | Architecture (layers, includes, 400 lines) | 112 files, 306 project includes |
 | CC1101 constants and pins against the firmware | 101 checks, 0 failures |
 | Firmware facts the app depends on | 1,345 checks, 0 failures |
-| Whole-app simulation, ASan + UBSan | 126 scenarios, 39,938 checks, 0 failures (about 26 min) |
+| Whole-app simulation, ASan + UBSan | 126 scenarios, 39,994 checks, 0 failures (about 26 min) |
 | Whole-app simulation, ThreadSanitizer | 126 scenarios, 39,907 checks, 0 failures |
 | Probe of the external CC1101 compiled out | 62 checks, 0 failures |
 | Mutation controls (deliberate defects) | 254 defects, all caught |
