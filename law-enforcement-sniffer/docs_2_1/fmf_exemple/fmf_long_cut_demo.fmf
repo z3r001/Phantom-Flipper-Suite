@@ -1,0 +1,7 @@
+Filetype: Flipper Music Format
+Version: 0
+# Own demo: 32 quarter notes at 120 BPM = 16 s. The app plays the first 10 s (20 notes) and logs that the song is cut.
+BPM: 120
+Duration: 4
+Octave: 5
+Notes: 4C, 4E, 4G, 4E, 4C, 4E, 4G, 4E, 4D, 4F, 4A, 4F, 4D, 4F, 4A, 4F, 4E, 4G, 4B, 4G, 4E, 4G, 4B, 4G, 4C6, 4G, 4E, 4G, 4C6, 4G, 4E, 4C

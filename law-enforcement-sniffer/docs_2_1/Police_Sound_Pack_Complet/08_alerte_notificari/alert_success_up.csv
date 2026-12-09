@@ -1,0 +1,9 @@
+# Alert: success up
+# General notification / alert tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,100,90
+988,988,100,90
+1319,1319,250,90

@@ -11,7 +11,7 @@ row_stealth=Tryb ukryty
 row_siren_volume=Glosnosc
 row_custom=Wlasny
 row_custom_file=Plik
-custom_no_file=Brak poprawnego CSV w sounds/
+custom_no_file=Brak poprawnej melodii w sounds/
 custom_invalid=bledny, syrena standardowa
 custom_ok_hint=OK = wybierz
 custom_open_hint=OK = otworz

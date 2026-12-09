@@ -1,0 +1,12 @@
+# Slow Wail
+# Slow rising/falling sweep; generic electronic siren character.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+650,1250,180,94
+1250,650,180,94
+650,1250,180,94
+1250,650,180,94
+650,1250,180,94
+1250,650,180,94

@@ -11,7 +11,7 @@ row_stealth=Piilotila
 row_siren_volume=Sireenin voima
 row_custom=Oma
 row_custom_file=Tiedosto
-custom_no_file=Ei CSV-tiedostoa kansiossa sounds/
+custom_no_file=Ei kelvollista melodiaa: sounds/
 custom_invalid=virheellinen, vakiosireeni
 custom_ok_hint=OK = valitse
 custom_open_hint=OK = avaa

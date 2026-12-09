@@ -1,0 +1,14 @@
+# Security alarm: rising pulse
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+800,800,150,100
+950,950,150,100
+1100,1100,150,100
+1250,1250,150,100
+1400,1400,150,100
+1550,1550,150,100
+1700,1700,150,100
+1850,1850,150,100

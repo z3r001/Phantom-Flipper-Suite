@@ -1,0 +1,9 @@
+# Smoke alarm 05 (2400 Hz)
+# Three-beep smoke-alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=800
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2400,2400,300,100
+2400,2400,300,100
+2400,2400,300,100

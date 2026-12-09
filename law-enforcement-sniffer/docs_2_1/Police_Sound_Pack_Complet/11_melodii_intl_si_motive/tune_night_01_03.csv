@@ -1,0 +1,18 @@
+# Generated night motif 03
+# Original generated motif (scale-based), police/chase/party flavour.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+698,698,260,76
+622,622,260,77
+587,587,220,74
+523,523,340,66
+440,440,340,67
+466,466,340,75
+523,523,340,72
+523,523,220,81
+587,587,260,73
+622,622,220,76
+587,587,340,80
+392,392,680,82

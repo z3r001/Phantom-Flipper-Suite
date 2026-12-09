@@ -1,0 +1,11 @@
+# Priority chirps 07
+# Short siren chirps, optional long horn tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=450
+freq_hz,freq_end_hz,duration_ms,volume_pct
+700,1500,90,95
+700,1500,90,95
+700,1500,90,95
+700,1500,90,95
+550,550,600,100

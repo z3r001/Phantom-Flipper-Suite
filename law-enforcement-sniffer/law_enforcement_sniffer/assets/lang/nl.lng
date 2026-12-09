@@ -11,7 +11,7 @@ row_stealth=Stille modus
 row_siren_volume=Sirenevol.
 row_custom=Eigen
 row_custom_file=Bestand
-custom_no_file=Geen geldige CSV in sounds/
+custom_no_file=Geen geldige melodie in sounds/
 custom_invalid=ongeldig, standaardsirene
 custom_ok_hint=OK = gebruiken
 custom_open_hint=OK = openen

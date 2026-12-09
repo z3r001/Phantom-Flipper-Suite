@@ -1,0 +1,12 @@
+# Two-tone 04 (1200/900 Hz)
+# Alternating high/low European-style two-tone siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1200,1200,200,96
+900,900,200,96
+1200,1200,200,96
+900,900,200,96
+1200,1200,200,96
+900,900,200,96

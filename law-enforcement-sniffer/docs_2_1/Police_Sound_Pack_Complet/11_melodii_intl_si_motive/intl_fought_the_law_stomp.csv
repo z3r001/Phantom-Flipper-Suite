@@ -1,0 +1,14 @@
+# "I Fought the Law" vibe: stomp
+# Original 50s/60s rock-and-roll stomp rhythm with a bluesy turn; vibe only.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,480,90
+932,932,220,95
+880,880,160,90
+784,784,320,92
+587,587,320,90
+784,784,240,95
+932,932,160,90
+784,784,360,90

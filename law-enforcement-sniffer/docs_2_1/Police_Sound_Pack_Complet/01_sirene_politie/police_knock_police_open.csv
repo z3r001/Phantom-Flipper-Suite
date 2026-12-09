@@ -1,0 +1,10 @@
+# Police: knock police open
+# Police-related effect sound.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+180,180,90,100
+180,180,90,100
+180,180,90,100
+180,180,90,100

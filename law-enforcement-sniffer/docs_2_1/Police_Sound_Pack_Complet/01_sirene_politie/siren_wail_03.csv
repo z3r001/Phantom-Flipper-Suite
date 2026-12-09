@@ -1,0 +1,10 @@
+# Wail 03 (700-1800 Hz, 1800 ms)
+# Smooth up/down electronic wail sweep.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+700,1800,1800,95
+1800,700,1800,95
+700,1800,1800,95
+1800,700,1800,95

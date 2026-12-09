@@ -1,0 +1,18 @@
+# Romanian call-and-response motif
+# Original short call/response motif with a rising answer.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=280
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,130,86
+988,988,130,90
+1175,1175,220,94
+1175,1175,130,90
+988,988,130,86
+784,784,260,90
+880,880,130,88
+1047,1047,130,92
+1319,1319,220,96
+1319,1319,130,92
+1047,1047,130,88
+880,880,280,90

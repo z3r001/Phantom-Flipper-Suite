@@ -1,0 +1,11 @@
+# Security alarm: continuous pulse
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1800,1800,300,100
+1800,1800,300,100
+1800,1800,300,100
+1800,1800,300,100
+1800,1800,300,100

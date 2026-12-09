@@ -9,8 +9,11 @@
 
 // The confirmation beep is a single frame: its timer only has to notice the end. The error beep changes every 10 ms at most.
 #define BEEP_FRAME_MS 10U
-// The exit waits at most this long for a playing sound to fade out (SIREN_RELEASE_MS plus a few frames of the timer service).
-#define SOUND_EXIT_WAIT_MS 500U
+// The exit waits at most this long for a playing sound to fade out: its release plus a second for the timer service. The speaker is
+// acquired and released by the timer service's thread (the mutex has an owner), so the exit must not release it from the main thread:
+// it waits for the sound's own end. A timer service blocked for longer than this leaves the speaker held until the Flipper restarts
+// (KNOWN_ISSUES KI-16), which is logged.
+#define SOUND_EXIT_WAIT_MS (SIREN_RELEASE_MS + 1000U)
 #define SOUND_EXIT_POLL_MS 5U
 
 static bool sound_flag(const bool* flag) {

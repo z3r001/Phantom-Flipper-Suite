@@ -6,7 +6,7 @@
  * knows who transmits or what is said)
  *   Three modes, in this order on the screen (LEFT / RIGHT, no wrap; the screens call them Hybrid, TETRA, PMR):
  *   HYBRID     alternates one saved uplink with one PMR446 channel (strictly TETRA + PMR446). The mode of a start, unless
- *              Remember Mode (2.0, settings) is On: then the radar starts in the last mode chosen.
+ *              (2.1) the mode is kept at every change: the radar starts in the last mode chosen (the Remember Mode row is gone).
  *   MONITOR_UL ("Tetra") cycles through the saved uplinks (60 ms window = more than one TETRA frame) and alerts on activity.
  *   PMR        watches the 16 PMR446 channels (446.00625 + n * 12.5 kHz).
  *   Discovery: the full calibration (BACK long, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 .. 394.9875 MHz
@@ -35,7 +35,7 @@
  * Session log (2.0, it replaces the Markdown report of 1.x and its 30 KB of RAM): one CSV file per session in
  *   /ext/apps_data/law_enforcement_sniffer/reports/, written as the events happen (core/vp_csvlog.h, platform/vp_csvlog_file.h,
  *   workers/vp_radio_log.h); the settings row "CSV Log" switches it off.
- * About (2.0): the first row of the settings, "By Ciocanul lui Calin", is an accordion: OK long, or OK three times within 0.7 s,
+ * About (2.0): the last row of the settings (2.2; the first one in 2.0), "By Ciocanul lui Calin", is an accordion: OK long, or OK three times within 0.7 s,
  *   opens it under the row (Back or the same keys close it): the disclaimer "Works best with an external dev board and external
  *   antenna", the version and the build in words, the size of the .fap, the heap (free, total, lowest), the firmware and its
  *   API, the radio that measures, then the author (core/vp_about.c). Its text takes heap only while it is open.

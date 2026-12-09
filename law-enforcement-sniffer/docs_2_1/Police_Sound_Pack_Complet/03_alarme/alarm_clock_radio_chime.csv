@@ -1,0 +1,10 @@
+# Alarm clock: radio chime
+# Wake-up tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+523,523,200,90
+659,659,200,90
+784,784,200,90
+1047,1047,400,90

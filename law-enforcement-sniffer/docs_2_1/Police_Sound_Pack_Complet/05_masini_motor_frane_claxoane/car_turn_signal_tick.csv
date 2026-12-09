@@ -1,0 +1,14 @@
+# Car: turn signal tick
+# Vehicle UI/chime sound.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,40,80
+700,700,40,80
+1000,1000,40,80
+700,700,40,80
+1000,1000,40,80
+700,700,40,80
+1000,1000,40,80
+700,700,40,80

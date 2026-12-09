@@ -1,0 +1,22 @@
+# Phone ring 06
+# Old-style or digital ring.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=1200
+freq_hz,freq_end_hz,duration_ms,volume_pct
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90
+950,950,70,90
+1350,1350,70,90

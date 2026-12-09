@@ -1,0 +1,16 @@
+# Security alarm: alternating
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1500,1500,200,90
+2200,2200,200,90
+1500,1500,200,90
+2200,2200,200,90
+1500,1500,200,90
+2200,2200,200,90
+1500,1500,200,90
+2200,2200,200,90
+1500,1500,200,90
+2200,2200,200,90

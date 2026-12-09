@@ -1,0 +1,14 @@
+# Sci-fi: alien warble
+# Sci-fi / alarm style effect.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+800,1800,70,95
+1800,900,70,95
+900,2000,70,95
+2000,700,70,95
+800,1800,70,95
+1800,900,70,95
+900,2000,70,95
+2000,700,70,95

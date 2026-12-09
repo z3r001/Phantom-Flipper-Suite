@@ -1,0 +1,12 @@
+# Double Chirp Alarm
+# Distinctive two-burst alert with a pause; not a real emergency siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1450,1450,90,94
+1900,1900,100,98
+1450,1450,90,94
+1900,1900,100,98
+1450,1450,90,94
+1900,1900,100,98

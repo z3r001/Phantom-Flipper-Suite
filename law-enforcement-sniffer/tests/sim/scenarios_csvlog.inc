@@ -276,9 +276,12 @@ static void s_csvlog_session(void) {
     CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the report must be on the card within CSVLOG_FLUSH_MS of the first alert");
     CHECK(log_load("csvlog_session (running)", NAME_2026 ".csv", "2026-11-05") && g_log_rows >= 8 && !strcmp(g_log[0].f[COL_EVENT], ev(VpLogSessionStart)),
           "while the app runs, the report holds the start, the calibrations, the discovery and the alert (%d rows)", g_log_rows);
+    const int rows_at_first_alert = g_log_rows;
     sleep_ms(1400); // 2.1: a transmission of about two seconds (a scan of the neighbours may delay the windows), then the hang (TX_HANG_MS) and the guard pass before the exit
     sim_set_carrier(2, 381012500, -70, false, false);
-    sleep_ms(3500);
+    sleep_ms(3500 + (int)CSVLOG_FLUSH_MS + 1000); // 2.2: the end of the activity must reach the card by the timer, before the app leaves
+    CHECK(log_load("csvlog_session (flushed by the timer)", NAME_2026 ".csv", "2026-11-05") && g_log_rows > rows_at_first_alert,
+          "lines that wait in RAM reach the card within CSVLOG_FLUSH_MS, not only when the app leaves (%d rows, %d at the first alert)", g_log_rows, rows_at_first_alert);
     app_quit_ms("csvlog_session", 3000U);
 
     char names[8][128];
@@ -537,8 +540,9 @@ static void s_diag_crash_log(void) {
     CHECK(sim_log_contains("The previous run did not finish (in flight: session log); crash #1") && sim_log_contains("Safe mode, switched off: session log"),
           "the crash and the switched-off log must be logged");
     CHECK(wait_mode(ModeHybrid, 9000), "the radar works");
+    log_one_alert("diag_crash_log (safe mode)"); // 2.2: an alert in safe mode must still leave no report
     sleep_ms((int)CSVLOG_FLUSH_MS + 1500);
-    CHECK(log_entries() <= 0, "in safe mode the log writes nothing");
+    CHECK(log_entries() <= 0, "in safe mode the log writes nothing, not even for an alert");
     // Safe Mode cleared in the settings: the log starts its file
     open_settings();
     const int safe = row_of_item(SettingsItemSafeMode);

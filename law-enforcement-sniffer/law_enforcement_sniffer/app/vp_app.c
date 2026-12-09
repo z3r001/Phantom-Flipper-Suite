@@ -102,9 +102,8 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("D", "the diagnostics are open since the entry point");
     VP_BOOT("E", "the state of the previous run is evaluated");
 
-    // Persistence: the saved uplink list is loaded. A start begins in HYBRID (1.0), or (2.0) in the remembered mode while Remember
-    // Mode is on. A start without a usable list (no file,
-    // an empty one, or two copies that cannot be read) runs the full calibration at once, the one BACK long starts: it
+    // Persistence: the saved uplink list is loaded. A start begins in HYBRID (1.0), or (2.1) in the mode kept by settings.cfg. A start
+    // without a usable list (no file, an empty one, or two copies that cannot be read) runs the full calibration at once, the one BACK long starts: it
     // discovers the TETRA stations and saves their uplinks. With a list the quick calibration only measures the noise floor.
     VP_BOOT("F", "before loading the uplink list");
     const bool loaded = vp_storage_load_config(&app->freq_list);

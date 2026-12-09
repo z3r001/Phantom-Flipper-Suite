@@ -1,0 +1,15 @@
+# Alarm Slow Pulse
+# category=Generic siren/alert effect
+# Generic electronic alert pattern; not an official vehicle warning signal.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1300,1300,220,94
+0,0,180,0
+1300,1300,220,94
+0,0,180,0
+1300,1300,220,94
+0,0,180,0
+1300,1300,220,94
+0,0,180,0

@@ -1,0 +1,18 @@
+# Generated chase motif 06
+# Original generated motif (scale-based), police/chase/party flavour.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,180,94
+932,932,110,94
+784,784,180,93
+932,932,110,98
+1047,1047,110,92
+932,932,110,100
+784,784,110,90
+1047,1047,110,98
+1397,1397,180,96
+1568,1568,110,89
+1245,1245,180,86
+523,523,220,100

@@ -208,35 +208,41 @@ static bool csvlog_is_report(const char* name, size_t len) {
     return (strcmp(ext, ".csv") == 0) || (strcmp(ext, ".tmp") == 0);
 }
 
+#define CLEAR_BATCH      8U // reports found per pass over the folder (2.2): a pass costs a full read of the folder, a batch spares most of them
+#define CLEAR_NAME_CHARS (CSVLOG_NAME_MAX + 16U)
+
 int32_t vp_csvlog_reports_clear(void) {
     int32_t cleared = 0;
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* dir = storage_file_alloc(storage);
-    char name[CSVLOG_NAME_MAX + 16U];
-    char path[sizeof(REPORT_DIR) + sizeof(name) + 1U];
-    // One report found per pass over the folder, deleted with the folder closed (FatFs never deletes under an open directory).
-    // A name that was cut (longer than `name`) or a file the card refuses to delete ends the work: never an endless loop.
+    char(*names)[CLEAR_NAME_CHARS] = malloc(CLEAR_BATCH * CLEAR_NAME_CHARS); // on the heap for the work only (Furi's malloc never returns NULL)
+    char path[sizeof(REPORT_DIR) + CLEAR_NAME_CHARS + 1U];
+    // Up to CLEAR_BATCH reports are collected per pass, then the folder is closed and they are deleted (FatFs never deletes under an
+    // open directory). A name that was cut (longer than the buffer) or a file the card refuses to delete ends the work: never an endless loop.
     while(cleared < INT32_MAX) {
-        bool found = false;
+        uint32_t found = 0U;
         if(storage_dir_open(dir, REPORT_DIR)) {
             FileInfo info;
-            while(storage_dir_read(dir, &info, name, sizeof(name))) {
+            char name[CLEAR_NAME_CHARS];
+            while((found < CLEAR_BATCH) && storage_dir_read(dir, &info, name, sizeof(name))) {
                 const size_t len = strnlen(name, sizeof(name));
-                if(!file_info_is_dir(&info) && (len < (sizeof(name) - 1U)) && csvlog_is_report(name, len)) {
-                    found = true;
-                    break;
-                }
+                if(!file_info_is_dir(&info) && (len < (sizeof(name) - 1U)) && csvlog_is_report(name, len)) memcpy(names[found++], name, len + 1U);
             }
         }
         storage_dir_close(dir); // also after a failed open (storage.h)
-        if(!found) break;
-        snprintf(path, sizeof(path), "%s/%s", REPORT_DIR, name);
-        if(!storage_simply_remove(storage, path) || storage_common_exists(storage, path)) {
-            FURI_LOG_W(TAG, "Clear Reports: %s not deleted", name);
-            break;
+        bool refused = (found == 0U);
+        for(uint32_t i = 0U; (i < found) && !refused; i++) {
+            snprintf(path, sizeof(path), "%s/%s", REPORT_DIR, names[i]);
+            if(!storage_simply_remove(storage, path) || storage_common_exists(storage, path)) {
+                FURI_LOG_W(TAG, "Clear Reports: %s not deleted", names[i]);
+                refused = true;
+            } else {
+                cleared++;
+            }
         }
-        cleared++;
+        if(refused) break;
     }
+    free(names);
     storage_file_free(dir);
     furi_record_close(RECORD_STORAGE);
     FURI_LOG_I(TAG, "Clear Reports: %ld deleted", (long)cleared);

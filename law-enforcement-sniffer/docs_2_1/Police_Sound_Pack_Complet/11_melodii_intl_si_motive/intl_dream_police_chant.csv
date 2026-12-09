@@ -1,0 +1,16 @@
+# "Dream Police" vibe: power-pop chant
+# Original bouncy power-pop hook with a siren tail.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+880,880,260,92
+1047,1047,130,94
+880,880,130,92
+1319,1319,260,96
+1175,1175,130,92
+1047,1047,130,92
+988,988,130,90
+880,880,260,92
+900,1500,140,95
+1500,900,140,95

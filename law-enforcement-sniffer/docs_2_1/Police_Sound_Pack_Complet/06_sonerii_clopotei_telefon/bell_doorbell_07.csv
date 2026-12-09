@@ -1,0 +1,9 @@
+# Doorbell chime 07
+# Short chime/doorbell.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=900
+freq_hz,freq_end_hz,duration_ms,volume_pct
+392,392,200,85
+490,490,200,85
+588,588,500,90

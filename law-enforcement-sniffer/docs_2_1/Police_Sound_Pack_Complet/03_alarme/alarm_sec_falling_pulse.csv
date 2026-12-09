@@ -1,0 +1,14 @@
+# Security alarm: falling pulse
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2200,2200,150,100
+2050,2050,150,100
+1900,1900,150,100
+1750,1750,150,100
+1600,1600,150,100
+1450,1450,150,100
+1300,1300,150,100
+1150,1150,150,100

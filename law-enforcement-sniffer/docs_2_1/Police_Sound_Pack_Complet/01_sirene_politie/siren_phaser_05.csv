@@ -1,0 +1,22 @@
+# Phaser 05
+# Rapid stepped warble, piercing electronic alert.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=220
+freq_hz,freq_end_hz,duration_ms,volume_pct
+900,1400,50,95
+1400,1900,50,95
+1900,1400,50,95
+1400,900,50,95
+900,1400,50,95
+1400,1900,50,95
+1900,1400,50,95
+1400,900,50,95
+900,1400,50,95
+1400,1900,50,95
+1900,1400,50,95
+1400,900,50,95
+900,1400,50,95
+1400,1900,50,95
+1900,1400,50,95
+1400,900,50,95

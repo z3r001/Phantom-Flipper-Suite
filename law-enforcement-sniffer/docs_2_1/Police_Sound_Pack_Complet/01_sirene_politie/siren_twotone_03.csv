@@ -1,0 +1,12 @@
+# Two-tone 03 (850/650 Hz)
+# Alternating high/low European-style two-tone siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+850,850,300,96
+650,650,300,96
+850,850,300,96
+650,650,300,96
+850,850,300,96
+650,650,300,96

@@ -1,0 +1,14 @@
+# Ambulance two-tone (low)
+# Emergency-vehicle style signal (generic sound effect).
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+435,435,450,100
+580,580,450,100
+435,435,450,100
+580,580,450,100
+435,435,450,100
+580,580,450,100
+435,435,450,100
+580,580,450,100

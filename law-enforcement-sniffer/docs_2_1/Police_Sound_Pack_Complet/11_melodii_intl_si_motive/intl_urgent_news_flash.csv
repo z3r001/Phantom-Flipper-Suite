@@ -1,0 +1,14 @@
+# International urgent bulletin motif
+# Original high-energy broadcast-style alert.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1568,1568,90,94
+1568,1568,90,94
+1760,1760,160,98
+1568,1568,90,94
+1397,1397,180,92
+1568,1568,100,96
+1760,1760,100,98
+1976,1976,260,100

@@ -1,0 +1,9 @@
+# Walkie-talkie: roger beep triple
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1400,1400,60,90
+1700,1700,60,90
+2000,2000,90,90

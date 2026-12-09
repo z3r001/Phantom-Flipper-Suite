@@ -191,7 +191,7 @@ static bool worker_auto_due(VineApp* app, AutoClock* clock, uint32_t period_ms, 
         clock->period_ms = period_ms;
         clock->since_tick = now;
     }
-    if((period_ms == 0U) || ((uint32_t)(now - clock->since_tick) < period_ms)) return false; // wraps after 49.7 days: the unsigned difference holds
+    if((period_ms == 0U) || ((uint32_t)(now - clock->since_tick) < furi_ms_to_ticks(period_ms))) return false; // ticks, not ms; the unsigned difference holds across the wrap
     if((vp_tx_session(&app->tx, VpTxLaneTetra) != NULL) || (vp_tx_session(&app->tx, VpTxLanePmr) != NULL)) return false;
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->alert_active || app->calibrating || (app->calibrate_request != CalibrateNone);

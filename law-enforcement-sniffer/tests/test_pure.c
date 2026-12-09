@@ -48,7 +48,9 @@ static uint32_t rnd(void) { rng_state = rng_state * 1664525u + 1013904223u; retu
 #include "test_lang.inc" /* 1.1: the two languages, settings.cfg, the rows of the settings list */
 #include "test_custom.inc" /* the telemetry, the settings screen, the About accordion, the build in words */
 #include "core/vp_melody.h"
+#include "core/vp_melody_fmf.h"
 #include "test_melody.inc" /* the custom melody: the .csv grammar and limits, the frame of a moment, settings.cfg, the rows */
+#include "test_fmf.inc" /* the Flipper Music Format: the notes, the header, the limits, the names */
 #include "test_watchdog.inc" /* 1.2: the continuous carrier watchdog: mute after 12 s, release after 3 s, the table, the wrap */
 
 /* ---- the button map (core/vp_keys.c): every key x every press x busy, against the specification ---- */
@@ -576,6 +578,7 @@ int main(void) {
     test_custom();
     test_watchdog();
     test_melody();
+    test_fmf();
     /* ---- grid ---- */
     CHECK(CHANNEL_COUNT == 200UL);
     CHECK(vp_scan_channel_downlink(0) == 390012500UL);

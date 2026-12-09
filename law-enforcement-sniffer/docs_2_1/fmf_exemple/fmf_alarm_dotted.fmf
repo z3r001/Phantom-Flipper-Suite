@@ -1,0 +1,9 @@
+Filetype: Flipper Music Format
+Version: 0
+# A short alarm with sharps, dotted notes and pauses (P).
+BPM: 150
+Duration: 8
+Octave: 6
+repeat_count: 3
+pause_between_cycles_ms: 100
+Notes: 8E, 8E, 8P, 8C#, 4G., 8P, 8E, 8E, 8P, 8C#, 4G.

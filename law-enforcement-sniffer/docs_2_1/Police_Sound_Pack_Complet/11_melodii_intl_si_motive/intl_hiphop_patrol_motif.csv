@@ -1,0 +1,16 @@
+# International hip-hop patrol motif
+# Original syncopated motif inspired by police-themed hip-hop as a broad genre.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=320
+freq_hz,freq_end_hz,duration_ms,volume_pct
+587,587,180,88
+587,587,100,90
+698,698,100,92
+784,784,180,96
+698,698,100,90
+587,587,220,92
+523,523,180,86
+587,587,100,90
+698,698,100,92
+784,784,260,96

@@ -151,7 +151,7 @@ Un **browser cu ascultare**: alegi melodia după ce o auzi. **Folderele din `sou
 - Fișierul arătat **nu este încă ales**: pastila e ridicată, iar sub rând scrie „*nume* - OK = o alegi”.
 - **OK** îl alege: devine melodia sirenei, *Custom* trece pe Da, alegerea se salvează și se aude un bip scurt de confirmare. OK pe fișierul deja ales îl cântă din nou. OK pe un fișier invalid dă bipul de eroare și nu schimbă nimic.
 - Dacă pleci de pe rând fără OK, rămâne melodia aleasă înainte (ca la rândul *Limba*).
-- În pastilă scrie poziția, de exemplu `2/5` (peste 99 de fișiere: `99+`); dacă folderul e gol, scrie `--`. **Sub rând** apare **numele întreg** al fișierului, pe una-trei linii; dacă nu e valid: „*nume* - invalid, sirena standard”; dacă nu există niciun fișier: „Niciun CSV valid in sounds/”.
+- În pastilă scrie poziția, de exemplu `2/5` (peste 99 de fișiere: `99+`); dacă folderul e gol, scrie `--`. **Sub rând** apare **numele întreg** al fișierului, pe una-trei linii; dacă nu e valid: „*nume* - invalid, sirena standard”; dacă nu există niciun fișier: „Nicio melodie valida in sounds/”.
 - Ascultarea respectă aceleași reguli ca proba sirenei: în Mute, Discret sau la volum „Oprit” o melodie validă nu se aude (nota îți spune totuși că e validă). Bipul de eroare tace doar în Discret.
 - Folderul este `/ext/apps_data/law_enforcement_sniffer/sounds/`. Îl face aplicația la pornire și, **doar dacă e complet gol** (niciun fișier, niciun folder), scrie exemplul `custom_melody.csv` (niciodată peste un fișier existent).
 
@@ -165,7 +165,7 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
 0,0,100,0
 ```
 - Fiecare rând este un pas: **frecvența de start**, **frecvența de final**, **durata** și **volumul**. Start = final înseamnă **ton fix**; diferite înseamnă **alunecare** (glide) pe durata pasului. `0,0` este **pauză**.
-- Frecvență **100–5000 Hz**; durată **10–5000 ms**, din **10 în 10**; volum **0–100%** din nivelul *Volum sirenă*; cel mult **64 de pași**; tot sunetul, cu repetări și pauze, **cel mult 10 secunde**; fișierul cel mult **2048 de octeți**.
+- Frecvență **100–5000 Hz**; durată **10–5000 ms**, din **10 în 10**; volum **0–100%** din nivelul *Volum sirenă*; cel mult **96 de pași**; tot sunetul, cu repetări și pauze, **cel mult 10 secunde**; fișierul cel mult **2048 de octeți**.
 - `repeat_count` (1–10) = de câte ori cântă alerta melodia; `pause_between_cycles_ms` (0–5000) = pauza dintre repetări. Proba cântă melodia **o singură dată**. Ambele sunt opționale și se scriu **înaintea** antetului.
 - Antetul trebuie să fie **exact** `freq_hz,freq_end_hz,duration_ms,volume_pct`. Doar cifre (fără semn, virgulă zecimală, spații sau ghilimele), doar caractere ASCII. Liniile goale și comentariile cu `#` sunt permise.
 - Numele fișierului: 5–31 de caractere, litere, cifre, `_ - .` și spații în interior, terminat în `.csv`. Numele unui folder: 1–31 de caractere din același set.
@@ -295,3 +295,22 @@ Lista uplink stă separat, în `uplink.cfg`, de aceea *Șterge lista uplink* nu 
 - Sirena, vibrația și bip-ul pentru Romana nu au fost încă confirmate pe aparat; verifică-le înainte să te bazezi pe ele.
 
 Detalii: `KNOWN_ISSUES.md`.
+
+### Pachetul de sunete (Police Sound Pack)
+
+Folderul `docs_2_1/Police_Sound_Pack_Complet/` conține **422 de melodii** în 12 foldere (sirene, ambulanță/pompieri, alarme, walkie-talkie, mașini, sonerii, radar/sci-fi, alerte, efecte, melodii românești, internaționale, cod Morse). Copiază folderul întreg în `sounds/` de pe cardul SD (`apps_data/law_enforcement_sniffer/sounds/`); în *Setări → Custom File* îl răsfoiești folder cu folder (OK intră, `..` sau Back urcă).
+
+Reguli ale parserului, relaxate în 2.2 ca să primească fișierele reale:
+- o linie `# cuvânt=valoare` care nu este `repeat_count` sau `pause_between_cycles_ms` este comentariu (de ex. `# category=siren`);
+- duratele și pauza se rotunjesc la cei mai apropiați 10 ms (55 → 60), nu se mai refuză;
+- repetările care ar depăși 10 secunde se reduc la câte cicluri întregi încap; un singur ciclu peste 10 s rămâne refuzat;
+- numele fișierului: 5–31 de caractere, terminat în `.csv` (opt fișiere și un folder din pachet au fost scurtate pentru limita de 31).
+
+### Melodii în format FMF (Flipper Music Format)
+
+În `sounds/` poți pune și fișiere `.fmf`, exact fișierele Music Player-ului Flipper (aceleași reguli de nume ca la `.csv`). *Setări → Custom File* le arată împreună cu `.csv`-urile, în ordinea numelor; STÂNGA / DREAPTA le redau, OK le face melodia sirenei, iar alegerea se păstrează în `settings.cfg` (`custom_file=nume.fmf`).
+
+Format: `Filetype: Flipper Music Format`, `Version: 0`, `BPM`, `Duration`, `Octave`, `Notes: 4A, 8D#., 4P` (lungime, notă A–G sau P = pauză, `#`/`_` diez, octavă, puncte). Opțional, doar pentru această aplicație: `repeat_count` (1–10) și `pause_between_cycles_ms` (0–5000). Exemple: `docs_2_1/fmf_exemple/`.
+
+Limite: o notă (sau pauză) durează cel mult 5 secunde și sună între 100 și 5000 Hz (în afară: fișier refuzat); durata unei note se rotunjește la 10 ms; cel mult 96 de note și tot sunetul cel mult 10 secunde. **O melodie mai lungă NU se refuză**: se cântă până la 10 secunde / 96 de note și se taie acolo (repetările devin 1, iar logul spune după câte note); notele de după tăietură nu se citesc. Un `.fmf` mai mare de 2048 B se citește pe bucăți (primii 2048 B); un `.csv` mai mare se refuză. Două note egale una după alta primesc 10 ms de liniște ca să se audă ca două. O cheie scrisă greșit (de ex. `repeat_cout`) e ignorată ca un comentariu. Un fișier refuzat apare totuși în listă, dă cele două bipuri joase, OK nu îl păstrează, iar motivul e în log.
+

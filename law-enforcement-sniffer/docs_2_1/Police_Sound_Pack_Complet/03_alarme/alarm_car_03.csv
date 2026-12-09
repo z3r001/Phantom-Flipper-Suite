@@ -1,0 +1,15 @@
+# Car alarm 03 (tri)
+# Typical car-alarm cycle.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+600,600,180,90
+900,900,180,90
+1200,1200,180,90
+600,600,180,90
+900,900,180,90
+1200,1200,180,90
+600,600,180,90
+900,900,180,90
+1200,1200,180,90

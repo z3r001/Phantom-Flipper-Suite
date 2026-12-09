@@ -8,6 +8,7 @@
 
 #include "core/vp_config.h"
 #include "core/vp_melody.h"
+#include "core/vp_melody_fmf.h"
 #include "platform/vp_sound.h"
 #include "platform/vp_state.h"
 #include "platform/vp_sysinfo.h"
@@ -22,7 +23,7 @@ static const char example_text[] =
     "# Law Enforcement Sniffer - custom melody (the siren while Settings -> Custom is On)\n"
     "# One step per line: freq_hz,freq_end_hz,duration_ms,volume_pct\n"
     "#   freq 100..5000 Hz (0,0 = a pause), duration 10..5000 ms in steps of 10, volume 0..100 % of Siren Volume\n"
-    "#   freq_hz = freq_end_hz: a fixed tone; different: a glide. At most 64 steps, the whole sound at most 10 s.\n"
+    "#   freq_hz = freq_end_hz: a fixed tone; different: a glide. At most 96 steps, the whole sound at most 10 s.\n"
     "# repeat_count=2\n"
     "# pause_between_cycles_ms=200\n"
     MELODY_HEADER "\n"
@@ -41,7 +42,7 @@ typedef struct {
 } Entry;
 
 typedef struct {
-    uint32_t count; // the entries of the folder ("..", the folders, the valid .csv files; not capped)
+    uint32_t count; // the entries of the folder ("..", the folders, the valid .csv and .fmf files; not capped)
     uint32_t rank; // the entries that sort before `current`
     bool current_found;
     Entry first; // the first entry (kind None for an empty folder)
@@ -61,16 +62,6 @@ static void entry_set(Entry* out, uint8_t kind, const char* name) {
     out->kind = kind;
     strncpy(out->name, name, sizeof(out->name) - 1U);
     out->name[sizeof(out->name) - 1U] = '\0';
-}
-
-// The folders above `dir` ("" = sounds/ itself: 0).
-static uint32_t dir_depth(const char* dir) {
-    if(dir[0] == '\0') return 0U;
-    uint32_t depth = 1U;
-    for(const char* c = dir; *c != '\0'; c++) {
-        if(*c == '/') depth++;
-    }
-    return depth;
 }
 
 // The card path of `relative` (a folder or a file under MELODY_DIR; "" = MELODY_DIR itself).
@@ -110,16 +101,16 @@ static bool folder_scan(Storage* storage, const char* dir, const Entry* current,
     const bool opened = storage_dir_open(folder, path);
     if(opened) {
         if(dir[0] != '\0') scan_take(scan, MelodyEntryUp, "..", current);
-        const bool folders_allowed = dir_depth(dir) < MELODY_DEPTH_MAX;
-        const size_t room = MELODY_PATH_CHARS - 1U - strlen(dir) - ((dir[0] != '\0') ? 1U : 0U); // what is left of custom_file
+        const bool folders_allowed = vp_melody_dir_depth(dir) < MELODY_DEPTH_MAX;
+        const size_t used = strlen(dir) + ((dir[0] != '\0') ? 1U : 0U); // 2.2: no underflow when the folder path itself fills custom_file
+        const size_t room = (used < MELODY_PATH_CHARS - 1U) ? (MELODY_PATH_CHARS - 1U - used) : 0U; // what is left of custom_file
         FileInfo info;
         char name[DIR_NAME_CHARS];
         while(storage_dir_read(folder, &info, name, sizeof(name))) {
             const size_t len = strnlen(name, sizeof(name));
-            if(len > room) continue;
-            if(file_info_is_dir(&info)) {
-                if(folders_allowed && vp_melody_dir_ok(name, len)) scan_take(scan, MelodyEntryFolder, name, current);
-            } else if(vp_melody_name_ok(name, len)) {
+            if(file_info_is_dir(&info)) { // a folder only when a shortest file name (5) still fits behind it and its "/"
+                if(folders_allowed && (len + 6U <= room) && vp_melody_dir_ok(name, len)) scan_take(scan, MelodyEntryFolder, name, current);
+            } else if((len <= room) && vp_melody_name_ok(name, len)) {
                 scan_take(scan, MelodyEntryFile, name, current);
             }
         }
@@ -129,7 +120,7 @@ static bool folder_scan(Storage* storage, const char* dir, const Entry* current,
     return opened;
 }
 
-// The example, only into a folder without any .csv; FSOM_CREATE_NEW never opens an existing file.
+// The example, only into a folder without any .csv or .fmf; FSOM_CREATE_NEW never opens an existing file.
 static void example_write(Storage* storage) {
     File* file = storage_file_alloc(storage);
     if(storage_file_open(file, MELODY_DIR "/" MELODY_EXAMPLE_NAME, FSAM_WRITE, FSOM_CREATE_NEW)) {
@@ -149,18 +140,26 @@ static VpMelody* melody_read(Storage* storage, const char* dir, const char* name
     char* relative = &path[sizeof(MELODY_DIR)];
     if(!vp_melody_join(dir, name, relative, sizeof(path) - sizeof(MELODY_DIR))) return NULL;
     char* buffer = malloc(MELODY_FILE_MAX); // Furi's malloc never returns NULL (see vp_storage.c)
+    // 2.2: a .fmf is a song: a larger file is read in part (its first MELODY_FILE_MAX bytes) and played as far as it goes; a .csv is
+    // refused whole, as before
+    const bool fmf = vp_melody_name_is_fmf(name, strlen(name));
     size_t length = 0U;
     bool too_big = false;
+    bool in_part = false;
     File* file = storage_file_alloc(storage);
     if(storage_file_open(file, path, FSAM_READ, FSOM_OPEN_EXISTING)) {
         const uint64_t size = storage_file_size(file);
-        too_big = size > MELODY_FILE_MAX;
-        if(!too_big && (size > 0U) && (storage_file_read(file, buffer, (size_t)size) == (size_t)size)) length = (size_t)size;
+        in_part = fmf && (size > MELODY_FILE_MAX);
+        too_big = !fmf && (size > MELODY_FILE_MAX);
+        const size_t want = in_part ? MELODY_FILE_MAX : (size_t)size;
+        if(!too_big && (want > 0U) && (storage_file_read(file, buffer, want) == want)) length = want;
     }
     storage_file_close(file);
     storage_file_free(file);
     VpMelody* melody = malloc(sizeof(VpMelody));
-    const VpMelodyParse parse = too_big ? (VpMelodyParse){.error = MelodyErrTooBig, .line = 0U} : vp_melody_parse(buffer, length, melody);
+    const VpMelodyParse parse = too_big ? (VpMelodyParse){.error = MelodyErrTooBig, .line = 0U, .cut_at = 0U} :
+                                fmf       ? vp_melody_parse_fmf(buffer, length, in_part, melody) :
+                                            vp_melody_parse(buffer, length, melody);
     free(buffer);
     if(parse.error != MelodyOk) {
         FURI_LOG_W(TAG, "Melody %s: %s (line %lu): built-in siren", relative, vp_melody_error_name(parse.error), parse.line);
@@ -168,6 +167,7 @@ static VpMelody* melody_read(Storage* storage, const char* dir, const char* name
         return NULL;
     }
     FURI_LOG_I(TAG, "Melody %s: %u steps, %u ms", relative, (unsigned)melody->steps, (unsigned)melody->total_ms);
+    if(parse.cut_at > 0U) FURI_LOG_I(TAG, "Melody %s: the song is cut after %u notes", relative, (unsigned)parse.cut_at);
     return melody;
 }
 

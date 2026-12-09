@@ -56,6 +56,9 @@ def main() -> int:
     print(f"sections .text={sizes.get('.text', 0)} .rodata={sizes.get('.rodata', 0)} .data={sizes.get('.data', 0)} bytes, image={image}")
     check(0 < image <= max_image, f"the image the loader copies into RAM is {image} B, at most {max_image} B (the heap the app needs is what is left)")
 
+    if 0 < image <= max_image and (max_image - image) < 2000:
+        print(f"WARN: only {max_image - image} B left before the {max_image} B limit of the image: the next feature must make room first")  # 2.2: a warning, never a failure
+
     strings = tool("strings", "-a", str(fap))
     check("LE Sniffer" in strings.splitlines(), "the manifest names the app \"LE Sniffer\" (application.fam)")
     if expected_version:

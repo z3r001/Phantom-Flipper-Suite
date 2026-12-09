@@ -1,0 +1,10 @@
+# Pull-over chirps
+# Short siren chirps then a long horn tone: "pull over" cue.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+700,1300,90,95
+700,1300,90,95
+700,1300,90,95
+440,440,700,100

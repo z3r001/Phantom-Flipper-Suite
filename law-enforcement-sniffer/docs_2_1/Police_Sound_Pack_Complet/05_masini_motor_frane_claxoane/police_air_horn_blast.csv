@@ -1,0 +1,9 @@
+# Air-horn blast
+# Two low horn hits and a long hold.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+330,330,150,100
+330,330,150,100
+330,330,600,100

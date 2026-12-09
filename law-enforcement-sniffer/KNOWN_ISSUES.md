@@ -80,6 +80,8 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
   (request B): the image of this release is in README section 7. The 62–64 KB the request expected were not reached: the
   removed parts were about 6 KB of the image; the rest is the radio, the detection, the screens, the session log and the GPS,
   which the request keeps. The buzzer thread's 2 KB of stack and its thread record are heap that no longer exists.
+* 2.2: the .fmf support and the audit's remedies left about 1.2 KB under the limit (the figure is in README section 7).
+  `tests/verify_fap.py` prints a WARN under 2,000 B: a new feature must free image first.
 
 ## KI-08 — Languages
 
@@ -130,6 +132,11 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
   says (the built-in siren at 3.2 kHz has the same limit). Frequencies come from 128 kHz / an integer: 5 kHz plays as 5120 Hz.
 * The Custom File row reads the folder at each LEFT / RIGHT and at the Custom switch (one pass, no list in RAM): a folder with
   hundreds of files makes those keys slower; the row counts at most 99 ("99+").
+* 2.2: a .fmf (Flipper Music Format) is played by the same table: a song over 10 s or 96 notes is cut where it stops fitting (the log
+  says after how many notes), a note over 5 s is refused, a .fmf over 2048 B is read in part. With 96 steps the melody block is about
+  970 B of heap while Custom is On, plus a 2 KB read buffer while a file is read; the heap with a 96-step melody was not measured on a
+  Flipper (HARDWARE REQUIRED). A directive of a .csv spelled wrongly (`# repeat_cout=3`) is a comment: the file is accepted and the
+  repeat is not applied.
 * A file changed on the card while it is the choice is read again only at the next start, the Custom switch, a move of the row or OK.
 * Browsing plays the shown file under the same rules as the siren preview: while Mute is on, in Stealth or at volume Off a valid file is
   silent (only the note says it is valid); the error beep obeys only Stealth.
@@ -162,3 +169,12 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
 - **Auto Calibration** runs a quick calibration every N minutes; its clock was moved forward in the simulator, not run for hours on a
   Flipper (**HARDWARE REQUIRED**). During a calibration the radar does not alert (a few seconds).
 
+## KI-16 — 2.2: the sound's exit and a blocked timer service
+
+- At the end of the app `vp_sound_deinit` waits up to `SIREN_RELEASE_MS + 1000` ms for a playing sound to end. The speaker is taken and
+  released by the timer service's thread (the mutex has an owner), so the main thread cannot release it. If the timer service were
+  blocked for longer than that, the sound is reaped, the log says `SOUND: last sound over N ms` and the speaker stays held until the
+  Flipper restarts (other apps would have no sound). Not seen in the simulator or in use; a blocked timer service would stop the
+  firmware's own timers too. Documented, not worked around.
+- A `settings.cfg` that is there but is not a settings file is kept as `settings.cfg.bad` (one older copy is replaced) before the
+  defaults are written; the owner's text is never lost, but only one `.bad` is kept.

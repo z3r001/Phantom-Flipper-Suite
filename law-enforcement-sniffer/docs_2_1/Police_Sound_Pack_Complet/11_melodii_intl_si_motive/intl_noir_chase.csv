@@ -1,0 +1,15 @@
+# Noir Chase
+# category=International-inspired melody
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+622,622,220,80
+740,740,160,84
+880,880,260,88
+740,740,180,82
+659,659,260,82
+784,784,180,86
+932,932,320,90
+0,0,160,0

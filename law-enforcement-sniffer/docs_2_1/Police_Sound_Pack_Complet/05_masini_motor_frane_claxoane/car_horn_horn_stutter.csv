@@ -1,0 +1,12 @@
+# Car horn: horn stutter
+# Horn-like tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+349,349,70,100
+349,349,70,100
+349,349,70,100
+349,349,70,100
+349,349,70,100
+349,349,70,100

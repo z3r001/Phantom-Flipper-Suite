@@ -1,0 +1,12 @@
+# Alarm clock: digital rising
+# Wake-up tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+800,800,120,90
+900,900,120,90
+1000,1000,120,90
+1100,1100,120,90
+1200,1200,120,90
+1300,1300,120,90

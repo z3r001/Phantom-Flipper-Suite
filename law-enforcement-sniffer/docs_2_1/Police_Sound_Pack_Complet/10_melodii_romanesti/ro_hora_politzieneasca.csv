@@ -1,0 +1,19 @@
+# Police Hora Pulse
+# category=Romanian-inspired melody
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1047,1047,120,90
+1175,1175,120,92
+1319,1319,240,95
+1175,1175,120,90
+1047,1047,240,92
+0,0,70,0
+988,988,120,88
+1047,1047,120,90
+1175,1175,240,94
+1047,1047,120,90
+988,988,300,88
+0,0,120,0

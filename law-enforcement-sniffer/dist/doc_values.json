@@ -1,452 +1,69 @@
 {
- "tree": "e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02",
+ "tree": "0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3",
  "build": true,
  "values": {
-  "TREE_DIGEST": "e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02",
-  "FILES": "106",
-  "CFILES": "53",
-  "TREE_FILES": "152",
-  "MODULE_ROWS": "| L0 | `core/vp_config.h` | every tunable constant, the version and its build stamp (APP_VERSION_FULL), compile-time assertions (grid, timing, transmission tracking, siren, diagnostics switch, settings geometry) | 340 | C library only |\n| L0 | `core/vp_util.h` `core/vp_util.c` | clamp, wrap-safe tick comparison, integer to decimal text | 49 | C library only |\n| L0 | `core/vp_text.h` `core/vp_text.c` | UTF-8 stepping, folding of Romanian letters to ASCII for the fonts, word wrap on a pixel width | 218 | C library only |\n| L0 | `core/vp_about.h` `core/vp_about.c` | author, brand, biography, status and quotation blocks, the Romanian page (2.0: the English page is deleted): the single source of the author data (the About accordion) | 271 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |\n| L0 | `core/vp_lang.h` `core/vp_lang.c` | the two languages of the screens (Romanian, the default, and English): one table with every on-screen text in both columns, the names of the values of the settings list | 434 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |\n| L0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 22 rows of the settings list in their order, and the label of each row in the language of the screens | 442 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |\n| L0 | `core/vp_prefs.h` `core/vp_prefs.c` | settings.cfg text format and tolerant parser: the language and the switches that survive a restart; keys of older versions are read and dropped (no file I/O) | 322 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_siren.h` |\n| L0 | `core/vp_present.h` `core/vp_present.c` | frequency and meter arithmetic for the screens | 40 | `core/vp_util.h` |\n| L0 | `core/vp_channels.h` `core/vp_channels.c` | downlink and PMR grids, uplink list, signal class (VOICE / PMR), mode cycle (Hybrid, Tetra, PMR), scan scheduler | 264 | `core/vp_config.h` |\n| L0 | `core/vp_profile.h` `core/vp_profile.c` | the detection profile of a signal class (window, hits, confirmation) | 43 | `core/vp_channels.h`, `core/vp_config.h` |\n| L0 | `core/vp_detect.h` `core/vp_detect.c` | RSSI to dBm, thresholds, hysteresis detector, calibration math, alert style, the siren rule (extreme peak, pause) | 288 | `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_feedback.h` `core/vp_feedback.c` | calibration progress plan and percent, sonar interval | 80 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h` |\n| L0 | `core/vp_keys.h` `core/vp_keys.c` | the key tables of the radar and About screens (action and \"consumed\" flag) | 180 | C library only |\n| L0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | uplink.cfg text format and parser (no file I/O) | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_siren.h` `core/vp_siren.c` | the siren as a pure function of time: the glide, fades and volume of the classic tone, the length and the pause | 122 | `core/vp_config.h` |\n| L0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | CC1101 SPI header bytes, status decoding, frequency registers, RSSI decoding, the 56-byte RSSI preset (23 register pairs), the rule that declares a module lost, the rule that says whose 5 V of the header it is | 255 | C library only |\n| L0 | `core/vp_datetime.h` `core/vp_datetime.c` | a calendar date and time and the rule that decides whether the device clock may be printed | 109 | `core/vp_config.h` |\n| L0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash breadcrumb: format, strict parser (2.0: the retired bit of the accelerometer probe is dropped), recovery after a crash, which feature is switched off | 250 | `core/vp_util.h` |\n| L0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace kept on the card (tick, free heap, sanitised text, cut marker) and the limit of the file | 73 | C library only |\n| L0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the session log line by line (2.0): one CSV line per event, the header, the BOM, the file names, escaping of data text | 439 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |\n| L0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the twelve language packs (2.0): the .lng format, the strict parser, one pack on the heap | 311 | `core/vp_lang.h` |\n| L0 | `core/vp_nmea.h` `core/vp_nmea.c` | NMEA 0183 sentences of a GPS: checksum, talker rule ($GP / $GN only), latitude / longitude / satellites | 293 | C library only |\n| L0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list in pixels (2.0): rows, text blocks, the disclaimer head and its stop | 239 | `core/vp_settings_rows.h` |\n| L0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the live telemetry of the radar (1.2): confirmed events per band (TDL, TUL, PMR) and the last hit | 174 | `core/vp_channels.h`, `core/vp_util.h` |\n| L0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | the carrier watchdog: a carrier that never goes away is muted | 171 | `core/vp_config.h` |\n| L1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp` (the shared state), view model, UI snapshot, run flag, the transmission tracker | 404 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |\n| L1 | `platform/vp_input.h` `platform/vp_input.c` | Furi `InputEvent` to the pure key / press enums | 60 | `core/vp_keys.h` |\n| L1 | `platform/vp_alert.h` `platform/vp_alert.c` | LED / vibration alerts, siren and sonar requests, stealth | 208 | `core/vp_detect.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: save (tmp + sync + rename) and load with recovery | 250 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_diag.h` `platform/vp_diag.c` | the breadcrumb file `lastrun.txt` and the run trace (`trace.txt` while a run is in progress, `last_trace.txt` after a clean end, `crash_trace.txt` after a crash), the stage codes (B.., R.., RP.., G.., S.., 2.0) | 371 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h` |\n| L1 | `platform/vp_radio.h` `platform/vp_radio.c` | one RSSI measurement window, the band guard | 71 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | the SPI link to an external CC1101: one call is one complete chip access (ready wait, strobe, register, burst, state change) | 181 | `core/vp_cc1101.h` |\n| L1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | dual radio: the Flipper's own CC1101 or an external CC1101 module (5 V of the header, detection, reset proof, preset, GDO2, EXTI self-test, tune, RSSI, failover to the internal chip) | 462 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the session log on the card (2.0): its file, its 1 KB buffer, its writes (open, append, close) | 258 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |\n| L1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card into the heap while it is in use (2.0) | 83 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |\n| L1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the GPIO header shared by the external CC1101 and the GPS (2.0) | 78 | `core/vp_cc1101.h` |\n| L1 | `platform/vp_sound.h` `platform/vp_sound.c` | the speaker without a thread of the app (2.0): the siren, its preview and the beep rendered by a timer of the firmware's timer service, reaped by the main tick | 316 | `core/vp_config.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | the facts of this Flipper that the About accordion shows (heap, firmware, size of the app) | 75 | `core/vp_about.h`, `core/vp_config.h` |\n| L2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: scan, detect, discovery, uplink.cfg and settings.cfg writes; every window goes to the transmission tracker | 335 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |\n| L2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | noise-floor calibration (quick and full, three bands) and carrier discovery, progress and sonar | 249 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |\n| L2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread on the USART 13 / 14 at 9600 bps (2.0): on only while the switch is On, gives everything back when it stops | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |\n| L2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | the file work of the radio worker: the uplink list | 52 | `core/vp_config.h`, `platform/vp_state.h` |\n| L2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio worker writes in the session log: the events of the scan (2.0), one Alert line per transmission (2.1) | 255 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |\n| L3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar and calibration screens in the language of the screens: drawing, key handling, repaint tick | 159 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |\n| L3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings list (22 rows, looked up by position, never kept as pointers; labels and values in the language of the screens, the RO/EN switch) | 376 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h`, `ui/vp_settings_reset.h` |\n| L3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, the calibration and the telemetry (1.2) | 250 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |\n| L3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings screen (1.2; 2.0: the disclaimer head, the notes, the About accordion) | 393 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |\n| L3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | the 1-bit controls the screens are drawn with: switch, pill, button, badges (1.2) | 288 | `law_enforcement_sniffer_icons.h` |\n| L4 | `app/vp_app.h` `app/vp_app.c` | allocation, view dispatcher, tick (radar, settings, GPS, the end of a sound), run loop, shutdown order | 263 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |\n| L0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | one transmission = one alert (2.1): the transmissions the scan follows, one per band (TETRA uplinks, PMR), and what a window says about them (new, repeat, moved, end) | 210 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen as text (2.1) | 42 | `core/vp_util.h` |\n| L2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | one transmission = one alert (2.1): centring on the strongest neighbour, the alert (banner, LED, vibration, siren), the end of a transmission | 199 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |\n| L3 | `ui/vp_settings_reset.h` `ui/vp_settings_reset.c` | the Reset Settings row (2.1): every choice back to its default through its own setter | 49 | `core/vp_config.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_state.h` |\n| entry | `law_enforcement_sniffer.c` | `law_enforcement_sniffer_app()` only: allocate, run, free | 139 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_storage.h` |",
-  "LOGIC_CHECKS": "1,864,698",
-  "ARCH_FILES": "106",
-  "ARCH_INCLUDES": "287",
-  "CONTRACTS": "306",
+  "TREE_DIGEST": "0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3",
+  "FILES": "110",
+  "CFILES": "55",
+  "TREE_FILES": "156",
+  "MODULE_ROWS": "| L0 | `core/vp_config.h` | every tunable constant, the version and its build stamp (APP_VERSION_FULL), compile-time assertions (grid, timing, transmission tracking, siren, diagnostics switch, settings geometry) | 353 | C library only |\n| L0 | `core/vp_util.h` `core/vp_util.c` | clamp, wrap-safe tick comparison, integer to decimal text | 49 | C library only |\n| L0 | `core/vp_text.h` `core/vp_text.c` | UTF-8 stepping, folding of Romanian letters to ASCII for the fonts, word wrap on a pixel width | 218 | C library only |\n| L0 | `core/vp_about.h` `core/vp_about.c` | author, brand, biography, status and quotation blocks, the Romanian page (2.0: the English page is deleted): the single source of the author data (the About accordion) | 271 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |\n| L0 | `core/vp_lang.h` `core/vp_lang.c` | the two languages of the screens (Romanian, the default, and English): one table with every on-screen text in both columns, the names of the values of the settings list | 450 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |\n| L0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 24 rows of the settings list in their order, and the label of each row in the language of the screens | 531 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |\n| L0 | `core/vp_prefs.h` `core/vp_prefs.c` | settings.cfg text format and tolerant parser: the language and the switches that survive a restart; keys of older versions are read and dropped (no file I/O) | 454 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |\n| L0 | `core/vp_present.h` `core/vp_present.c` | frequency and meter arithmetic for the screens | 40 | `core/vp_util.h` |\n| L0 | `core/vp_channels.h` `core/vp_channels.c` | downlink and PMR grids, uplink list, signal class (VOICE / PMR), mode cycle (Hybrid, Tetra, PMR), scan scheduler | 264 | `core/vp_config.h` |\n| L0 | `core/vp_profile.h` `core/vp_profile.c` | the detection profile of a signal class (window, hits, confirmation) | 43 | `core/vp_channels.h`, `core/vp_config.h` |\n| L0 | `core/vp_detect.h` `core/vp_detect.c` | RSSI to dBm, thresholds, hysteresis detector, calibration math, alert style, the siren rule (extreme peak, pause) | 288 | `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_feedback.h` `core/vp_feedback.c` | calibration progress plan and percent, sonar interval | 80 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h` |\n| L0 | `core/vp_keys.h` `core/vp_keys.c` | the key tables of the radar and About screens (action and \"consumed\" flag) | 180 | C library only |\n| L0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | uplink.cfg text format and parser (no file I/O) | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_siren.h` `core/vp_siren.c` | the siren as a pure function of time: the glide, fades and volume of the classic tone, the length and the pause | 136 | `core/vp_config.h` |\n| L0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | CC1101 SPI header bytes, status decoding, frequency registers, RSSI decoding, the 56-byte RSSI preset (23 register pairs), the rule that declares a module lost, the rule that says whose 5 V of the header it is | 255 | C library only |\n| L0 | `core/vp_datetime.h` `core/vp_datetime.c` | a calendar date and time and the rule that decides whether the device clock may be printed | 109 | `core/vp_config.h` |\n| L0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash breadcrumb: format, strict parser (2.0: the retired bit of the accelerometer probe is dropped), recovery after a crash, which feature is switched off | 250 | `core/vp_util.h` |\n| L0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace kept on the card (tick, free heap, sanitised text, cut marker) and the limit of the file | 73 | C library only |\n| L0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the session log line by line (2.0): one CSV line per event, the header, the BOM, the file names, escaping of data text | 442 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |\n| L0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the twelve language packs (2.0): the .lng format, the strict parser, one pack on the heap | 327 | `core/vp_lang.h` |\n| L0 | `core/vp_nmea.h` `core/vp_nmea.c` | NMEA 0183 sentences of a GPS: checksum, talker rule ($GP / $GN only), latitude / longitude / satellites | 293 | C library only |\n| L0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list in pixels (2.0): rows, text blocks, the disclaimer head and its stop | 241 | `core/vp_settings_rows.h` |\n| L0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the live telemetry of the radar (1.2): confirmed events per band (TDL, TUL, PMR) and the last hit | 174 | `core/vp_channels.h`, `core/vp_util.h` |\n| L0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | the carrier watchdog: a carrier that never goes away is muted | 171 | `core/vp_config.h` |\n| L1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp` (the shared state), view model, UI snapshot, run flag, the transmission tracker | 456 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |\n| L1 | `platform/vp_input.h` `platform/vp_input.c` | Furi `InputEvent` to the pure key / press enums | 60 | `core/vp_keys.h` |\n| L1 | `platform/vp_alert.h` `platform/vp_alert.c` | LED / vibration alerts, siren and sonar requests, stealth | 208 | `core/vp_detect.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: save (tmp + sync + rename) and load with recovery | 280 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_diag.h` `platform/vp_diag.c` | the breadcrumb file `lastrun.txt` and the run trace (`trace.txt` while a run is in progress, `last_trace.txt` after a clean end, `crash_trace.txt` after a crash), the stage codes (B.., R.., RP.., G.., S.., 2.0) | 371 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h` |\n| L1 | `platform/vp_radio.h` `platform/vp_radio.c` | one RSSI measurement window, the band guard | 71 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | the SPI link to an external CC1101: one call is one complete chip access (ready wait, strobe, register, burst, state change) | 181 | `core/vp_cc1101.h` |\n| L1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | dual radio: the Flipper's own CC1101 or an external CC1101 module (5 V of the header, detection, reset proof, preset, GDO2, EXTI self-test, tune, RSSI, failover to the internal chip) | 462 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the session log on the card (2.0): its file, its 1 KB buffer, its writes (open, append, close) | 339 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |\n| L1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card into the heap while it is in use (2.0) | 83 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |\n| L1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the GPIO header shared by the external CC1101 and the GPS (2.0) | 78 | `core/vp_cc1101.h` |\n| L1 | `platform/vp_sound.h` `platform/vp_sound.c` | the speaker without a thread of the app (2.0): the siren, its preview and the beep rendered by a timer of the firmware's timer service, reaped by the main tick | 423 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |\n| L1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | the facts of this Flipper that the About accordion shows (heap, firmware, size of the app) | 75 | `core/vp_about.h`, `core/vp_config.h` |\n| L2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: scan, detect, discovery, uplink.cfg and settings.cfg writes; every window goes to the transmission tracker | 355 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |\n| L2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | noise-floor calibration (quick and full, three bands) and carrier discovery, progress and sonar | 249 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |\n| L2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread on the USART 13 / 14 at 9600 bps (2.0): on only while the switch is On, gives everything back when it stops | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |\n| L2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | the file work of the radio worker: the uplink list | 52 | `core/vp_config.h`, `platform/vp_state.h` |\n| L2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio worker writes in the session log: the events of the scan (2.0), one Alert line per transmission (2.1) | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |\n| L3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar and calibration screens in the language of the screens: drawing, key handling, repaint tick | 159 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |\n| L3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings list (22 rows, looked up by position, never kept as pointers; labels and values in the language of the screens, the RO/EN switch) | 422 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |\n| L3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, the calibration and the telemetry (1.2) | 250 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |\n| L3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings screen (1.2; 2.0: the disclaimer head, the notes, the About accordion) | 416 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |\n| L3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | the 1-bit controls the screens are drawn with: switch, pill, button, badges (1.2) | 288 | `law_enforcement_sniffer_icons.h` |\n| L4 | `app/vp_app.h` `app/vp_app.c` | allocation, view dispatcher, tick (radar, settings, GPS, the end of a sound), run loop, shutdown order | 287 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |\n| L0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | one transmission = one alert (2.1): the transmissions the scan follows, one per band (TETRA uplinks, PMR), and what a window says about them (new, repeat, moved, end) | 210 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| L0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen as text (2.1) | 42 | `core/vp_util.h` |\n| L2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | one transmission = one alert (2.1): centring on the strongest neighbour, the alert (banner, LED, vibration, siren), the end of a transmission | 199 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |\n| L0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the Flipper Music Format (.fmf) of the firmware Music Player read into the same melody table (pure, host tested) | 336 | `core/vp_melody.h` |\n| L0 | `core/vp_melody.h` `core/vp_melody.c` | the custom melody: the strict .csv grammar and its limits, the fixed table of steps, the frame of a moment (pure, host tested) | 501 | `core/vp_config.h`, `core/vp_siren.h` |\n| L1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card (main thread): the sounds/ folder, the example, the choice of a file in name order, its check and its hand-over to the sound | 446 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |\n| entry | `law_enforcement_sniffer.c` | `law_enforcement_sniffer_app()` only: allocate, run, free | 142 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |",
+  "LOGIC_CHECKS": "1,873,497",
+  "ARCH_FILES": "110",
+  "ARCH_INCLUDES": "299",
+  "CONTRACTS": "311",
   "CC1101_CHECKS": "101",
   "CC_CHECKS": "101",
-  "FW_FACTS_CHECKS": "1,319",
-  "SCENARIOS": "101",
-  "ASAN_CHECKS": "30,545",
-  "TSAN_CHECKS": "30,544",
-  "NOPROBE_CHECKS": "88",
-  "SIM_MINUTES": "22",
-  "MUT_ROWS": "238",
-  "KB_ENTRIES": "90",
-  "CLANG_STATUS": "static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 4 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic",
-  "STACK_RESULTS": "| Root of the chain | Thread | Chain (own frames) | Limit | Stack left for the firmware's own calls |\n|---|---|---:|---:|---:|\n| `vp_view_radar.c:radar_draw_callback` | GUI thread | 176 B | 768 B | 1872 B of 2048 B |\n| `vp_view_settings.c:settings_draw_callback` | GUI thread | 420 B | 768 B | 1628 B of 2048 B |\n| `vp_view_radar.c:radar_input_callback` | dispatcher thread: a key | 452 B | 768 B | 3644 B of 4096 B |\n| `vp_view_settings.c:settings_input_callback` | dispatcher thread: a key | 548 B | 768 B | 3548 B of 4096 B |\n| `vp_app.c:app_tick_callback` | dispatcher thread: the 10 Hz tick | 444 B | 768 B | 3652 B of 4096 B |\n| `vp_settings_tick` | dispatcher thread: the settings model | 412 B | 768 B | 3684 B of 4096 B |\n| `vp_radar_tick` | dispatcher thread: the radar model | 152 B | 768 B | 3944 B of 4096 B |\n| `vp_radio_worker` | radio worker | 1624 B | 2048 B | 2472 B of 4096 B |\n| `vp_sound.c:sound_timer_callback` | timer service: the sound (2.0, platform/vp_sound.c) | 64 B | 512 B | 960 B of 1024 B |\n| `vp_gps.c:gps_worker` | GPS worker (2.0: GPS_THREAD_STACK) | 360 B | 512 B | 664 B of 1024 B |\n| `vp_gps_start` | main thread: the GPS starts | 280 B | 512 B | 3816 B of 4096 B |\n| `vp_gps_stop` | main thread: the GPS stops | 264 B | 512 B | 3832 B of 4096 B |\n| `law_enforcement_sniffer_app` | main thread: the whole app entry | 516 B | 2048 B | 3580 B of 4096 B |\n| `vp_app_alloc` | main thread: allocation | 484 B | 1024 B | 3612 B of 4096 B |\n| `vp_app_free` | main thread: teardown | 344 B | 1024 B | 3752 B of 4096 B |\n| `vp_app_run` | main thread: start of the workers | 296 B | 512 B | 3800 B of 4096 B |\n| `vp_radar_alloc` | main thread: radar view allocation | 144 B | 512 B | 3952 B of 4096 B |\n| `vp_settings_alloc` | main thread: settings view allocation | 428 B | 512 B | 3668 B of 4096 B |",
-  "STACK_LINES": "  ```text\n  ok   vp_gps_start               chain  280 B  (limit 512, main thread: the GPS starts; margin 3816 B of 4096)\n  ok   vp_gps_stop                chain  264 B  (limit 512, main thread: the GPS stops; margin 3832 B of 4096)\n  ok   law_enforcement_sniffer_app chain  516 B  (limit 2048, main thread: the whole app entry; margin 3580 B of 4096)\n  ok   vp_app_alloc               chain  484 B  (limit 1024, main thread: allocation; margin 3612 B of 4096)\n  ok   vp_app_free                chain  344 B  (limit 1024, main thread: teardown; margin 3752 B of 4096)\n  ok   vp_app_run                 chain  296 B  (limit 512, main thread: start of the workers; margin 3800 B of 4096)\n  ok   vp_radar_alloc             chain  144 B  (limit 512, main thread: radar view allocation; margin 3952 B of 4096)\n  ok   vp_settings_alloc          chain  428 B  (limit 512, main thread: settings view allocation; margin 3668 B of 4096)\n  ```",
+  "FW_FACTS_CHECKS": "1,345",
+  "SCENARIOS": "113",
+  "ASAN_CHECKS": "39,685",
+  "TSAN_CHECKS": "39,676",
+  "NOPROBE_CHECKS": "62",
+  "SIM_MINUTES": "25",
+  "MUT_ROWS": "242",
+  "KB_ENTRIES": "96",
+  "CLANG_STATUS": "static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic",
+  "STACK_RESULTS": "| Root of the chain | Thread | Chain (own frames) | Limit | Stack left for the firmware's own calls |\n|---|---|---:|---:|---:|\n| `vp_view_radar.c:radar_draw_callback` | GUI thread | 176 B | 768 B | 1872 B of 2048 B |\n| `vp_view_settings.c:settings_draw_callback` | GUI thread | 508 B | 768 B | 1540 B of 2048 B |\n| `vp_view_radar.c:radar_input_callback` | dispatcher thread: a key | 500 B | 768 B | 3596 B of 4096 B |\n| `vp_view_settings.c:settings_input_callback` | dispatcher thread: a key | 744 B | 768 B | 3352 B of 4096 B |\n| `vp_app.c:app_tick_callback` | dispatcher thread: the 10 Hz tick | 492 B | 768 B | 3604 B of 4096 B |\n| `vp_settings_tick` | dispatcher thread: the settings model | 460 B | 768 B | 3636 B of 4096 B |\n| `vp_radar_tick` | dispatcher thread: the radar model | 192 B | 768 B | 3904 B of 4096 B |\n| `vp_radio_worker` | radio worker | 1728 B | 2048 B | 2368 B of 4096 B |\n| `vp_sound.c:sound_timer_callback` | timer service: the sound (2.0, platform/vp_sound.c) | 80 B | 512 B | 944 B of 1024 B |\n| `vp_gps.c:gps_worker` | GPS worker (2.0: GPS_THREAD_STACK) | 360 B | 512 B | 664 B of 1024 B |\n| `vp_gps_start` | main thread: the GPS starts | 280 B | 512 B | 3816 B of 4096 B |\n| `vp_gps_stop` | main thread: the GPS stops | 264 B | 512 B | 3832 B of 4096 B |\n| `law_enforcement_sniffer_app` | main thread: the whole app entry | 660 B | 2048 B | 3436 B of 4096 B |\n| `vp_app_alloc` | main thread: allocation | 532 B | 1024 B | 3564 B of 4096 B |\n| `vp_app_free` | main thread: teardown | 352 B | 1024 B | 3744 B of 4096 B |\n| `vp_app_run` | main thread: start of the workers | 296 B | 512 B | 3800 B of 4096 B |\n| `vp_radar_alloc` | main thread: radar view allocation | 184 B | 512 B | 3912 B of 4096 B |\n| `vp_settings_alloc` | main thread: settings view allocation | 476 B | 512 B | 3620 B of 4096 B |",
+  "STACK_LINES": "  ```text\n  ok   vp_gps_start               chain  280 B  (limit 512, main thread: the GPS starts; margin 3816 B of 4096)\n  ok   vp_gps_stop                chain  264 B  (limit 512, main thread: the GPS stops; margin 3832 B of 4096)\n  ok   law_enforcement_sniffer_app chain  660 B  (limit 2048, main thread: the whole app entry; margin 3436 B of 4096)\n  ok   vp_app_alloc               chain  532 B  (limit 1024, main thread: allocation; margin 3564 B of 4096)\n  ok   vp_app_free                chain  352 B  (limit 1024, main thread: teardown; margin 3744 B of 4096)\n  ok   vp_app_run                 chain  296 B  (limit 512, main thread: start of the workers; margin 3800 B of 4096)\n  ok   vp_radar_alloc             chain  184 B  (limit 512, main thread: radar view allocation; margin 3912 B of 4096)\n  ok   vp_settings_alloc          chain  476 B  (limit 512, main thread: settings view allocation; margin 3620 B of 4096)\n  ```",
   "STACK_LARGEST": "400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`)",
-  "REL_SIZE": "143,868",
-  "DBG_SIZE": "162,200",
-  "REL_SHA": "effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db",
-  "DBG_SHA": "ff5155e8bcce4851cdb929576fca90c74f45753b73be9515ee84857c5a260d52",
+  "REL_SIZE": "170,688",
+  "DBG_SIZE": "194,408",
+  "REL_SHA": "e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a",
+  "DBG_SHA": "603faea87a7b0c4e5d7f28a08caa63c89934d94f09f34e8e7a614d98eb07d64b",
   "BUILD_STATUS": "both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed",
-  "BUILD_CONTROLS": "an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2); a fresh extraction of the frozen tree rebuilt from scratch gives byte-identical release and debug .fap files",
+  "BUILD_CONTROLS": "(checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2)",
   "BUILD_STAMP": "202612021639",
   "VERSION_FULL": "2.0.0.202612021639",
-  "REL_IMAGE": "57,387",
+  "REL_IMAGE": "72,819",
   "REL_NAME": "law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap"
  },
  "places": [
   {
-   "doc": "README.md",
-   "token": "LOGIC_CHECKS",
-   "value": "1,864,698",
-   "before": "gic checks (ASan + UBSan) | ",
-   "after": " checks, 0 failures |\n| Sour"
-  },
-  {
-   "doc": "README.md",
-   "token": "CONTRACTS",
-   "value": "306",
-   "before": "\n| Source-level contracts | ",
-   "after": " contracts |\n| Architecture "
-  },
-  {
-   "doc": "README.md",
-   "token": "ARCH_FILES",
-   "value": "106",
-   "before": "ers, includes, 400 lines) | ",
-   "after": " files, 287 project includes"
-  },
-  {
-   "doc": "README.md",
-   "token": "ARCH_INCLUDES",
-   "value": "287",
-   "before": "es, 400 lines) | 106 files, ",
-   "after": " project includes |\n| CC1101"
-  },
-  {
-   "doc": "README.md",
-   "token": "CC1101_CHECKS",
-   "value": "101",
-   "before": "pins against the firmware | ",
-   "after": " checks, 0 failures |\n| Firm"
-  },
-  {
-   "doc": "README.md",
-   "token": "FW_FACTS_CHECKS",
-   "value": "1,319",
-   "before": " facts the app depends on | ",
-   "after": " checks, 0 failures |\n| Whol"
-  },
-  {
-   "doc": "README.md",
-   "token": "SCENARIOS",
-   "value": "101",
-   "before": " simulation, ASan + UBSan | ",
-   "after": " scenarios, 30,545 checks, 0"
-  },
-  {
-   "doc": "README.md",
-   "token": "ASAN_CHECKS",
-   "value": "30,545",
-   "before": "an + UBSan | 101 scenarios, ",
-   "after": " checks, 0 failures (about 2"
-  },
-  {
-   "doc": "README.md",
-   "token": "SIM_MINUTES",
-   "value": "22",
-   "before": "5 checks, 0 failures (about ",
-   "after": " min) |\n| Whole-app simulati"
-  },
-  {
-   "doc": "README.md",
-   "token": "SCENARIOS",
-   "value": "101",
-   "before": "mulation, ThreadSanitizer | ",
-   "after": " scenarios, 30,544 checks, 0"
-  },
-  {
-   "doc": "README.md",
-   "token": "TSAN_CHECKS",
-   "value": "30,544",
-   "before": "dSanitizer | 101 scenarios, ",
-   "after": " checks, 0 failures |\n| Prob"
-  },
-  {
-   "doc": "README.md",
-   "token": "NOPROBE_CHECKS",
-   "value": "88",
-   "before": "ernal CC1101 compiled out | ",
-   "after": " checks, 0 failures |\n| Muta"
-  },
-  {
-   "doc": "README.md",
-   "token": "MUT_ROWS",
-   "value": "238",
-   "before": "rols (deliberate defects) | ",
-   "after": " defects, all caught |\n| Sta"
-  },
-  {
-   "doc": "README.md",
-   "token": "CLANG_STATUS",
-   "value": "static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 4 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic",
-   "before": "aught |\n| Static analysis | ",
-   "after": " |\n| Stack of the threads (A"
-  },
-  {
-   "doc": "README.md",
-   "token": "STACK_LARGEST",
-   "value": "400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`)",
-   "before": "RM objects) | largest frame ",
-   "after": " |\n| Build | both builds end"
-  },
-  {
-   "doc": "README.md",
-   "token": "BUILD_STATUS",
-   "value": "both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed",
-   "before": "n.constprop.0`) |\n| Build | ",
-   "after": " |\n| Build controls | an unu"
-  },
-  {
-   "doc": "README.md",
-   "token": "BUILD_CONTROLS",
-   "value": "an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2); a fresh extraction of the frozen tree rebuilt from scratch gives byte-identical release and debug .fap files",
-   "before": "passed |\n| Build controls | ",
-   "after": " |\n| Release `.fap` | `dist/"
-  },
-  {
-   "doc": "README.md",
-   "token": "REL_NAME",
-   "value": "law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap",
-   "before": " |\n| Release `.fap` | `dist/",
-   "after": "`, 143,868 B, SHA-256 `effb6"
-  },
-  {
-   "doc": "README.md",
-   "token": "REL_SIZE",
-   "value": "143,868",
-   "before": ".202612021639_api87.1.fap`, ",
-   "after": " B, SHA-256 `effb6bb343129b5"
-  },
-  {
-   "doc": "README.md",
-   "token": "REL_SHA",
-   "value": "effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db",
-   "before": "1.fap`, 143,868 B, SHA-256 `",
-   "after": "` |\n| Version of the build |"
-  },
-  {
-   "doc": "README.md",
-   "token": "VERSION_FULL",
-   "value": "2.0.0.202612021639",
-   "before": "|\n| Version of the build | `",
-   "after": "` (stamp 202612021639) |\n| I"
-  },
-  {
-   "doc": "README.md",
-   "token": "BUILD_STAMP",
-   "value": "202612021639",
-   "before": "`2.0.0.202612021639` (stamp ",
-   "after": ") |\n| Image in RAM | 57,387 "
-  },
-  {
-   "doc": "README.md",
-   "token": "REL_IMAGE",
-   "value": "57,387",
-   "before": "2021639) |\n| Image in RAM | ",
-   "after": " B (.text + .rodata + .data,"
-  },
-  {
-   "doc": "README.md",
-   "token": "REL_SIZE",
-   "value": "143,868",
-   "before": "4,000 B; the `.fap` file is ",
-   "after": " B) |\n| Debug `.fap` | 162,2"
-  },
-  {
-   "doc": "README.md",
-   "token": "DBG_SIZE",
-   "value": "162,200",
-   "before": "3,868 B) |\n| Debug `.fap` | ",
-   "after": " B, SHA-256 `ff5155e8bcce485"
-  },
-  {
-   "doc": "README.md",
-   "token": "DBG_SHA",
-   "value": "ff5155e8bcce4851cdb929576fca90c74f45753b73be9515ee84857c5a260d52",
-   "before": ".fap` | 162,200 B, SHA-256 `",
-   "after": "` |\n\nSource tree digest `e97"
-  },
-  {
-   "doc": "README.md",
-   "token": "TREE_DIGEST",
-   "value": "e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02",
-   "before": "d52` |\n\nSource tree digest `",
-   "after": "` (152 files of `law_enforce"
-  },
-  {
-   "doc": "README.md",
-   "token": "TREE_FILES",
-   "value": "152",
-   "before": "1473baf312b690df66f9f0e02` (",
-   "after": " files of `law_enforcement_s"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "CFILES",
-   "value": "53",
-   "before": "`law_enforcement_sniffer/`: ",
-   "after": " `.c` files with their heade"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "MODULE_ROWS",
-   "block": "1deeeaafbbd847a30378c3cc532896ca6ba4eaa2c18d745bd3a7cb4e47c9444f"
-  },
-  {
    "doc": "KNOWLEDGE_BASE.md",
    "token": "SCENARIOS",
-   "value": "101",
-   "before": "de (the\nlogic is covered by ",
-   "after": " simulation scenarios); lowe"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "LOGIC_CHECKS",
-   "value": "1,864,698",
-   "before": "ure.c`, under ASan + UBSan: ",
-   "after": " checks (grid, list, config,"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "CONTRACTS",
-   "value": "306",
-   "before": "acts.py` | the source text: ",
-   "after": " contracts (exact key map, r"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "SCENARIOS",
-   "value": "101",
+   "value": "113",
    "before": "uilt the way fbt builds it: ",
-   "after": " scenarios, 30,545 checks un"
+   "after": " scenarios, 39,685 checks un"
   },
   {
    "doc": "KNOWLEDGE_BASE.md",
    "token": "ASAN_CHECKS",
-   "value": "30,545",
-   "before": "t builds it: 101 scenarios, ",
+   "value": "39,685",
+   "before": "t builds it: 113 scenarios, ",
    "after": " checks under ASan + UBSan a"
   },
   {
    "doc": "KNOWLEDGE_BASE.md",
    "token": "SCENARIOS",
-   "value": "101",
+   "value": "113",
    "before": "ecks under ASan + UBSan and ",
-   "after": " scenarios, 30,544 checks un"
+   "after": " scenarios, 39,676 checks un"
   },
   {
    "doc": "KNOWLEDGE_BASE.md",
    "token": "TSAN_CHECKS",
-   "value": "30,544",
-   "before": " + UBSan and 101 scenarios, ",
+   "value": "39,676",
+   "before": " + UBSan and 113 scenarios, ",
    "after": " checks under TSan, plus the"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "MUT_ROWS",
-   "value": "238",
-   "before": "run_mutation_controls.py` | ",
-   "after": " deliberate defects, one at "
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "SCENARIOS",
-   "value": "101",
-   "before": "san\n# expected last lines: \"",
-   "after": " scenarios, 30,545 checks, 0"
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "ASAN_CHECKS",
-   "value": "30,545",
-   "before": "last lines: \"101 scenarios, ",
-   "after": " checks, 0 failures\" and \"=="
-  },
-  {
-   "doc": "KNOWLEDGE_BASE.md",
-   "token": "TSAN_CHECKS",
-   "value": "30,544",
-   "before": "san: exit code 0 ==\" (TSan: ",
-   "after": " checks)\n```\nA control for t"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "TREE_DIGEST",
-   "value": "e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02",
-   "before": " of a handset). Source tree ",
-   "after": "; build 2.0.0.202612021639 ("
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "VERSION_FULL",
-   "value": "2.0.0.202612021639",
-   "before": "af312b690df66f9f0e02; build ",
-   "after": " (law_enforcement_sniffer_2."
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "REL_NAME",
-   "value": "law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap",
-   "before": "; build 2.0.0.202612021639 (",
-   "after": ",\n        143,868 B, SHA-256"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "REL_SIZE",
-   "value": "143,868",
-   "before": "021639_api87.1.fap,\n        ",
-   "after": " B, SHA-256 effb6bb343129b5f"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "REL_SHA",
-   "value": "effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db",
-   "before": "\n        143,868 B, SHA-256 ",
-   "after": "). 1,864,698 logic checks, 3"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "LOGIC_CHECKS",
-   "value": "1,864,698",
-   "before": "ae689a51010148c51373a82db). ",
-   "after": " logic checks, 306 source co"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "CONTRACTS",
-   "value": "306",
-   "before": "b). 1,864,698 logic checks, ",
-   "after": " source contracts, 106 files"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "ARCH_FILES",
-   "value": "106",
-   "before": "ecks, 306 source contracts, ",
-   "after": " files /\n        287 include"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "ARCH_INCLUDES",
-   "value": "287",
-   "before": "tracts, 106 files /\n        ",
-   "after": " includes in the architectur"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "CC1101_CHECKS",
-   "value": "101",
-   "before": " in the architecture check, ",
-   "after": " CC1101 checks, 1,319 firmwa"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "FW_FACTS_CHECKS",
-   "value": "1,319",
-   "before": "e check, 101 CC1101 checks, ",
-   "after": " firmware facts,\n        101"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "SCENARIOS",
-   "value": "101",
-   "before": "319 firmware facts,\n        ",
-   "after": " simulator scenarios (30,545"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "ASAN_CHECKS",
-   "value": "30,545",
-   "before": "   101 simulator scenarios (",
-   "after": " checks under ASan + UBSan, "
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "TSAN_CHECKS",
-   "value": "30,544",
-   "before": " checks under ASan + UBSan, ",
-   "after": " under TSan;\n        88 in t"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "NOPROBE_CHECKS",
-   "value": "88",
-   "before": " 30,544 under TSan;\n        ",
-   "after": " in the build without the pr"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "MUT_ROWS",
-   "value": "238",
-   "before": "e build without the probe), ",
-   "after": " mutation rows, all caught. "
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "REL_IMAGE",
-   "value": "57,387",
-   "before": "ion rows, all caught. Image ",
-   "after": " B.\n        both builds ende"
-  },
-  {
-   "doc": "CHANGELOG.yaml",
-   "token": "BUILD_STATUS",
-   "value": "both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed",
-   "before": "ht. Image 57,387 B.\n        ",
-   "after": ".\n\n  - version: \"1.1.0\"\n    "
   }
  ]
 }

@@ -1,0 +1,10 @@
+# Fire truck wail
+# Emergency-vehicle style signal (generic sound effect).
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+400,1000,1500,95
+1000,400,1500,95
+400,1000,1500,95
+1000,400,1500,95

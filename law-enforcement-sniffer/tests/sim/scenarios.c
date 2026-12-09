@@ -1490,6 +1490,7 @@ static void s_siren_volume(void) {
 #include "scenarios_csvlog.inc" // 2.0: the session log on the card (it replaces the Markdown report)
 #include "scenarios_radio.inc"
 #include "scenarios_diag.inc"
+static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_lang.inc" // 1.1: the two languages of the screens and settings.cfg
 #include "scenarios_settings.inc" // 1.2: the settings view, the telemetry of the radar, Settings that are kept, Auto Scan, Reset Settings
 #include "scenarios_watchdog.inc" // 1.2: the continuous carrier watchdog
@@ -1513,7 +1514,7 @@ static const Scenario scenarios[] = {
     {"siren_volume", s_siren_volume}, {"sonar_startup", s_sonar_startup}, {"sonar_policy", s_sonar_policy},
     {"about_accordion", s_about_accordion},
     {"melody_example_fallback", s_melody_example_fallback}, {"melody_custom", s_melody_custom}, {"melody_missing", s_melody_missing},
-    {"melody_folders", s_melody_folders}, {"clear_reports", s_clear_reports}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
+    {"melody_folders", s_melody_folders}, {"melody_pack", s_melody_pack}, {"melody_long_paths", s_melody_long_paths}, {"melody_fmf", s_melody_fmf}, {"clear_reports", s_clear_reports}, {"clear_reports_many", s_clear_reports_many}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
     // 2.0: the session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)
     {"csvlog_session", s_csvlog_session}, {"csvlog_toggle", s_csvlog_toggle}, {"csvlog_names", s_csvlog_names},
     {"csvlog_no_clock", s_csvlog_no_clock}, {"csvlog_card_failures", s_csvlog_card_failures}, {"csvlog_session_ro", s_csvlog_session_ro},
@@ -1538,7 +1539,7 @@ static const Scenario scenarios[] = {
     {"ext_pll_retry", s_ext_pll_retry}, {"ext_pll_no_lock", s_ext_pll_no_lock}, {"ext_pll_lost_mid_activity", s_ext_pll_lost_mid_activity},
     {"vco_bands_internal", s_vco_bands_internal}, {"vco_fallback_internal", s_vco_fallback_internal}, {"vco_internal_blind", s_vco_internal_blind},
     {"vco_bands_external", s_vco_bands_external},
-    {"prefs_damaged", s_prefs_damaged}, {"prefs_save_fails", s_prefs_save_fails},
+    {"prefs_damaged", s_prefs_damaged}, {"prefs_unusable_kept", s_prefs_unusable_kept}, {"prefs_save_fails", s_prefs_save_fails},
     // 1.2: the settings view and the telemetry of the radar
     {"settings_view", s_settings_view}, {"radar_telemetry", s_radar_telemetry},
     {"carrier_watchdog", s_carrier_watchdog}, {"ptt_one_alert", s_ptt_one_alert}, {"pmr_splatter_centre", s_pmr_splatter_centre}, // 1.2: a carrier that never goes away is heard for 12 s, then muted; released after 3 s

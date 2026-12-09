@@ -11,7 +11,7 @@ row_stealth=Modo sigilo
 row_siren_volume=Vol. sirena
 row_custom=Propio
 row_custom_file=Archivo
-custom_no_file=Ningun CSV valido en sounds/
+custom_no_file=Ninguna melodia valida en sounds/
 custom_invalid=invalido, sirena estandar
 custom_ok_hint=OK = usarla
 custom_open_hint=OK = abrir

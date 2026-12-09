@@ -152,6 +152,66 @@ versions:
           the report header and the note for an AI (test_csvlog.inc). Simulator: reset_settings (the restart and the loader's queue,
           modelled in tests/sim/sim_impl.c), clear_reports, prefs_hand_edit, melody_folders; the report scenarios follow the first-alert
           rule. Source contracts for the restart, the two automatic calibrations, Clear Reports and the first-alert rule.
+      - id: VP-251
+        description: >
+          Police Sound Pack integrated (docs_2_1/Police_Sound_Pack_Complet: 422 melodies in 12 folders, the Morse folder in 4 sub-folders,
+          two README files). Copied whole into sounds/ on the SD card it is browsed by the folder browser of VP-244. Tested with the
+          app's own parser and path rules (tests/check_melody_files.py: 422 of 422 accepted; tests/sim melody_pack: the pack copied
+          into sounds/, browsed three folders deep, the longest Morse phrase chosen, kept in settings.cfg and played).
+      - id: VP-252
+        description: >
+          Melody parser, tolerant of real-world files (core/vp_melody.c): any "# word=value" line other than repeat_count and
+          pause_between_cycles_ms is a comment ("# category=siren"); a time that is not a whole frame is rounded to the nearest 10 ms
+          (55 -> 60, 225 -> 230) instead of refused; MELODY_STEPS_MAX 64 -> 96 (a Morse phrase needs up to 89 steps; the file limit of
+          2048 B is unchanged); a repeat_count that would pass the 10 s limit is reduced to the whole cycles that fit (a single cycle
+          over 10 s is still refused). Eight file names and one folder name of the pack were shortened to the 31-character limit of names.
+      - id: VP-253
+        description: >
+          Support for the Flipper Music Format (.fmf), next to the .csv melodies (request of the owner, 2026-12-08). The file is the one of
+          the firmware's Music Player (Filetype: Flipper Music Format, Version 0, BPM, Duration, Octave, Notes), read with the firmware's
+          grammar and arithmetic in integers (core/vp_melody_fmf.c vp_melody_parse_fmf: [length][A-G or P][# or _][octave][dots], +50 %
+          per dot, C4 = 261.63 Hz): keys in any case and order, comments, unknown keys, BOM and CRLF accepted; optional repeat_count and
+          pause_between_cycles_ms, ignored by the Music Player. A note is one step of the same melody table (100 % of the Siren Volume):
+          the sound, the preview, the audition and the alert are the code of a .csv. Limits shared with the .csv: 2048 B, 96 steps,
+          100..5000 Hz per note (others refused), a length rounded to 10 ms, the whole sound 10 s (a longer song is cut, see VP-255).
+          Two equal notes in a row get a 10 ms silence taken from the first. vp_melody_name_ok accepts .csv and .fmf (any case);
+          platform/vp_melody_store.c picks the parser by the extension; the browser, the paths and settings.cfg (custom_file) are
+          unchanged. Examples: docs_2_1/fmf_exemple/ (4 files and README_fmf.txt).
+      - id: VP-254
+        description: >
+          Tests of the .fmf support: tests/test_fmf.inc (the scale in Hz, lengths, dots, pauses, the header in any case / order / with a
+          BOM, every refused case with its error, the limits of steps and time, the names), tests/check_melody_files.py (the .fmf of
+          docs_2_1 are checked with the parser the app uses), simulator scenario melody_fmf (a .fmf and a .csv in one folder, the audition,
+          a refused .fmf with the two low beeps, a song over 10 s valid and cut, OK kept by name, the row on the next start).
+      - id: VP-255
+        description: >
+          A song longer than the limits is cut, not refused (audit of 2026-12-08, finding A1: the Momentum songs rick.fmf and
+          Marble_Machine.fmf, about 18 s, were refused whole). vp_melody_parse_fmf keeps the notes that fit the 10 s and the 96 steps and
+          stops before the first one that does not (repeat_count then 1; MelodyParse.cut_at = the notes kept, logged as "the song is cut
+          after N notes"); the notes after the cut are not read. A .fmf larger than MELODY_FILE_MAX is read in part: the first 2048 B, a
+          last line cut in the middle is dropped (platform/vp_melody_store.c melody_read, parameter truncated); a .csv larger than that is
+          still refused. A single note or pause over 5 s is still refused (a step lasts at most 5000 ms). pause_between_cycles_ms up to
+          5004 is rounded down to 5000 as in a .csv (it was 5000 exactly).
+      - id: VP-256
+        description: >
+          The .fmf parser uses 32-bit arithmetic only (audit finding A2): the length of a note in 1/100 ms is 24,000,000 / (bpm * length),
+          the dots and the octave shift are integer steps, the scale is a table in 1/100 Hz of octave 4 shifted and rounded. libgcc's
+          64-bit division (__aeabi_uldivmod, __aeabi_ldivmod, __udivmoddi4) is no longer in the image (checked in the linked ELF).
+          _Static_assert on every bound. Image 72,819 B at the end of this release (the limit is 74,000 B).
+      - id: VP-257
+        description: >
+          Texts of the Custom File row no longer say "CSV" (audit finding A3): "Fisier sunet" / "Custom File"; the note of an empty folder
+          is "Nicio melodie valida in sounds/" / "No valid melody in sounds/" and the twelve language packs (assets/lang/*.lng,
+          custom_no_file) say "no valid melody" in their language.
+      - id: VP-258
+        description: >
+          Tests of the audit: the cut cases and the partial read in tests/test_fmf.inc (30 quarters = 20 notes / 10,000 ms; 97 alternating
+          notes = 96 steps; 96 exact = not cut; pause limit 5004 / 5005), vp_melody_dir_depth in test_melody.inc; simulator scenarios
+          melody_fmf (a song over 10 s is valid and cut), melody_long_paths (folders of 31 characters, a file of 95 characters kept),
+          prefs_unusable_kept, clear_reports_many (50 reports); melody_pack now FAILS when its folder is missing and
+          tests/run_simulation.py points SIM_PACK_DIR at docs_2_1/Police_Sound_Pack_Complet by default; four mutation rows for the .fmf
+          (a dot that doubles, no silence between equal notes, a .fmf that is not a valid name, a long song refused instead of cut);
+          tests/verify_fap.py prints a WARN under 2,000 B of headroom. Example docs_2_1/fmf_exemple/fmf_long_cut_demo.fmf (16 s, cut at 10 s).
     fixed:
       - id: VP-242
         description: >
@@ -196,6 +256,30 @@ versions:
         description: >
           A handset next to the Flipper no longer gives about 20 alerts in 3 seconds on neighbouring channels (the skirt of the
           58 kHz filter and the TDMA burst of one slot in four made each channel drop and confirm again).
+      - id: VP-259
+        description: >
+          A settings.cfg that is there but is not a settings file (a wrong file copied over it, a hand edit into nonsense, more than
+          4096 B without a line end) was overwritten by the defaults at the first save (audit finding B1). It is now moved to
+          settings.cfg.bad first (an older .bad is replaced; PREFS_BAD_PATH, platform/vp_storage.c) and the defaults are written under its name.
+      - id: VP-260
+        description: >
+          platform/vp_melody_store.c folder_scan: the room left for a name in custom_file was computed with an unsigned subtraction that
+          wrapped when the folder path filled the 95 characters (audit finding B2). The room is 0 then; a file needs len <= room, a folder
+          needs a shortest file name behind it (len + 6 <= room). vp_melody_dir_depth moved to core/vp_melody.c (pure, tested).
+      - id: VP-261
+        description: >
+          Clear Reports read the whole reports/ folder once per file it deleted (audit finding B3: 200 reports = 200 passes). It collects up
+          to 8 names per pass (CLEAR_BATCH, one heap block freed by the same call), closes the folder, deletes them, and stops when none is
+          found or the card keeps a file. Scenario clear_reports_many (50 reports).
+      - id: VP-262
+        description: >
+          worker_auto_due compared a tick difference with a period in milliseconds (audit finding B4); it now compares with
+          furi_ms_to_ticks(period_ms), as the rest of the code does.
+      - id: VP-263
+        description: >
+          platform/vp_sound.c: the exit waits SIREN_RELEASE_MS + 1000 ms (was 500) for a playing sound to end (audit finding B5); the
+          speaker is taken and released by the timer service's thread, so the exit must not release it from the main thread
+          (KNOWN_ISSUES KI-16). Stale comments brought up to date (finding B6: Remember Mode, the About row is the last one, "its .csv").
     breaking_changes:
       - >
         2.2: the settings menu has 26 rows in five groups (VP-248): the position of every row changed. Reset Settings ends the app and
@@ -283,11 +367,11 @@ versions:
         the device (KNOWN_ISSUES KI-10) and the levels with the narrow-band AGC (KI-05).
     verification:
       - >
-        Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset). Source tree e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02; build 2.0.0.202612021639 (law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap,
-        143,868 B, SHA-256 effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db). 1,864,698 logic checks, 306 source contracts, 106 files /
-        287 includes in the architecture check, 101 CC1101 checks, 1,319 firmware facts,
-        101 simulator scenarios (30,545 checks under ASan + UBSan, 30,544 under TSan;
-        88 in the build without the probe), 238 mutation rows, all caught. Image 57,387 B.
+        Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset; and for the sound of the melodies on the piezo, the heap with a 96-step melody, the time of Clear Reports with many files). Source tree 0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3; build 2.0.0.202612021639 (law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap,
+        170,688 B, SHA-256 e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a). 1,873,497 logic checks, 311 source contracts, 110 files /
+        299 includes in the architecture check, 101 CC1101 checks, 1,345 firmware facts,
+        113 simulator scenarios (39,685 checks under ASan + UBSan, 39,676 under TSan;
+        62 in the build without the probe), 242 mutation rows, all caught. Image 72,819 B.
         both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed.
 
   - version: "1.1.0"

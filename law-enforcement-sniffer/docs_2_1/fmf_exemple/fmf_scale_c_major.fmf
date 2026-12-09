@@ -1,0 +1,7 @@
+Filetype: Flipper Music Format
+Version: 0
+# C major scale up and down: the same file the Flipper Music Player plays.
+BPM: 240
+Duration: 4
+Octave: 5
+Notes: 4C, 4D, 4E, 4F, 4G, 4A, 4B, 4C6, 4B, 4A, 4G, 4F, 4E, 4D, 2C

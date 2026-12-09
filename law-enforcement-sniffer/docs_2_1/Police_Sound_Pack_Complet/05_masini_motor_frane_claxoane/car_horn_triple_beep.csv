@@ -1,0 +1,9 @@
+# Car horn: triple beep
+# Horn-like tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+440,440,120,100
+440,440,120,100
+440,440,120,100

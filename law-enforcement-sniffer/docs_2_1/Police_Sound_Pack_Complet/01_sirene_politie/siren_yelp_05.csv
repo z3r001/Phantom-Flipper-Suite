@@ -1,0 +1,14 @@
+# Yelp 05 (550-1250 Hz, 110 ms)
+# Fast repeated sweep, sharp urgent character.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+550,1250,110,95
+1250,550,110,95
+550,1250,110,95
+1250,550,110,95
+550,1250,110,95
+1250,550,110,95
+550,1250,110,95
+1250,550,110,95

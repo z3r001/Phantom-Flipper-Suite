@@ -1,0 +1,17 @@
+# Tire squeal 01
+# Wobbling tire-squeal with a falling tail.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1200,1700,70,95
+1700,1200,70,95
+1200,1700,70,95
+1700,1200,70,95
+1200,1700,70,95
+1700,1200,70,95
+1200,1700,70,95
+1700,1200,70,95
+1200,1700,70,95
+1700,1200,70,95
+1200,900,300,95
