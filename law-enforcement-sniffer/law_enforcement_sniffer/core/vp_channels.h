@@ -16,7 +16,7 @@
 
 // The operating modes, in the order of the screen (1.0): LEFT / RIGHT move along this order and STOP at both ends, there
 // is no wrap. The value of a mode is its position (the settings row "Mode" uses it as its value index).
-// The downlink discovery is not a mode any more: it is part of the full calibration (BACK long, "Calibrate + discover"), which
+// The downlink discovery is not a mode any more: it is part of the full calibration (BACK short, "Calibrate + discover"), which
 // sweeps the 200 downlink channels and saves the uplink of every carrier it confirms.
 typedef enum {
     ModeHybrid = 0, // alternate: one saved uplink, one PMR channel. The mode of every start.
@@ -41,16 +41,20 @@ typedef enum {
     SignalClassCount,
 } SignalClass;
 
+// 2.3: an uplink is kept as its index on the uplink grid (one byte, vp_channel_frequency(KindUplink, index) is its frequency), not
+// as Hz: 204 B instead of 804 B in the app. Only grid frequencies are ever admitted (vp_frequency_list_add checks vp_uplink_is_valid),
+// so nothing is lost; read an entry with vp_frequency_list_at().
 typedef struct {
-    uint32_t uplink[MAX_FREQUENCIES];
+    uint8_t uplink[MAX_FREQUENCIES]; // grid index of each uplink, in the order they were added
     uint32_t count;
 } FrequencyList;
 
 // The list is copied and cleared as plain memory (struct assignment, memset). Adding a
 // pointer or a lock to it would turn those into shallow copies: stop the build instead.
 _Static_assert(
-    sizeof(FrequencyList) == sizeof(uint32_t) * (MAX_FREQUENCIES + 1UL),
-    "FrequencyList must stay a plain uint32_t array plus a count");
+    sizeof(FrequencyList) == (MAX_FREQUENCIES + sizeof(uint32_t)),
+    "FrequencyList must stay a plain byte array of grid indices plus a count");
+_Static_assert(CHANNEL_COUNT <= 256UL, "a grid index must fit in a byte");
 
 typedef struct {
     uint32_t freq;
@@ -75,6 +79,8 @@ SignalClass vp_signal_class(ChannelKind kind, uint32_t freq);
 
 void vp_frequency_list_clear(FrequencyList* list);
 bool vp_frequency_list_contains(const FrequencyList* list, uint32_t uplink);
+// The frequency (Hz) of entry `i` (i < list->count).
+uint32_t vp_frequency_list_at(const FrequencyList* list, uint32_t i);
 // Appends an uplink. Returns true only when the list actually changed.
 bool vp_frequency_list_add(FrequencyList* list, uint32_t uplink);
 

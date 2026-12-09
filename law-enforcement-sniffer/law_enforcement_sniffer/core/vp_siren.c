@@ -78,6 +78,29 @@ bool vp_siren_preview_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
     return true;
 }
 
+bool vp_roger_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
+    whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
+    if(t_ms >= ROGER_MS) return false;
+    const bool low = (t_ms < ROGER_LOW_MS);
+    if(low || (t_ms >= (ROGER_LOW_MS + ROGER_GAP_MS))) {
+        out->sound = true;
+        out->freq_hz = low ? ROGER_LOW_HZ : ROGER_HIGH_HZ;
+        out->volume_permille = vp_siren_level_permille(level);
+    }
+    return true;
+}
+
+bool vp_exit_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
+    whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
+    if(t_ms >= EXIT_BEEP_MS) return false;
+    if((t_ms < EXIT_BEEP_ON_MS) || (t_ms >= (EXIT_BEEP_ON_MS + EXIT_BEEP_GAP_MS))) {
+        out->sound = true;
+        out->freq_hz = EXIT_BEEP_HZ;
+        out->volume_permille = vp_siren_level_permille(level);
+    }
+    return true;
+}
+
 bool vp_error_beep_frame(uint32_t t_ms, SirenFrame* out) {
     whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
     if(t_ms >= ERROR_BEEP_MS) return false;

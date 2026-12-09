@@ -102,6 +102,18 @@ static const char* const csv_event_words[VpLogEventCount][2] = {
     [VpLogSessionEnd] = {"Sf\xC3\xA2r\xC8\x99it de sesiune", "Session end"},
 };
 
+/* 2.3: the app copies line 1 from assets/report/note.txt (platform/vp_datadir.c vp_asset_copy): the file is CSVLOG_AI_NOTE, byte for byte */
+static size_t read_asset(const char* rel, char* buf, size_t cap) {
+    char path[512]; snprintf(path, sizeof path, "%s/%s", VP_ASSETS_DIR, rel);
+    FILE* f = fopen(path, "rb"); if(!f) return 0;
+    const size_t n = fread(buf, 1, cap, f); fclose(f); return n;
+}
+static void test_csvlog_note_asset(void) {
+    static char buf[4096];
+    const size_t n = read_asset("report/note.txt", buf, sizeof buf);
+    CHECK(n == strlen(CSVLOG_AI_NOTE) && !memcmp(buf, CSVLOG_AI_NOTE, n) && n <= ASSET_NOTE_MAX);
+}
+
 static void test_csvlog_header(void) {
     char b[CSVLOG_LINE_MAX];
     CHECK(VpLanguageRo == 0 && VpLanguageEn == 1 && VP_LANGUAGE_BUILTIN == 2U); /* the order of the tables above; 2.0: a pack language logs in English */
@@ -431,6 +443,7 @@ static void test_csvlog_fuzz(void) {
 }
 
 static void test_csvlog(void) {
+    test_csvlog_note_asset();
     test_csvlog_header();
     test_csvlog_field();
     test_csvlog_grid();

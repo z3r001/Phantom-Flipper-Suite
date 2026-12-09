@@ -258,7 +258,7 @@ static void app_quit_ms(const char* what, uint32_t limit_ms) {
         CHECK(sim_current_view() == 0, "%s: Back in the settings list did not return to the radar", what);
     }
     uint32_t t = sim_now_ms();
-    sim_tap(KBack);
+    sim_hold(KBack, 2); // 2.3: Back long leaves the app
     app_finish(what, t, limit_ms);
 }
 static void app_quit(const char* what) { app_quit_ms(what, 1500U); }
@@ -484,10 +484,10 @@ static bool start_in_tetra(int timeout_ms) {
     sim_tap(KRight);
     return wait_mode(ModeMonitorUl, 800);
 }
-// 1.0: the stations are discovered by the full calibration only (BACK long on the radar). Starts it and waits for its end.
+// 1.0: the stations are discovered by the full calibration only (BACK short on the radar). Starts it and waits for its end.
 // (1.1: the helpers read the texts of the world's language, so the scenarios built on them run in either world.)
 static bool discover_now(int timeout_ms) {
-    sim_hold(KBack, 2);
+    sim_tap(KBack);
     if(!sim_wait_frame_text(T(VpStrCalibrating), 800)) return false;
     const uint32_t t = sim_now_ms();
     while(frame_has(T(VpStrCalibrating)) && sim_now_ms() - t < (uint32_t)timeout_ms) usleep(50000);
@@ -511,7 +511,7 @@ static void s_fresh_start(void) {
     CHECK(sim_wait_frame_text("CALIBRATING", 1500), "no calibration screen at start");
     CHECK(sim_log_contains("below CC1101 spec"), "uplink band caveat not logged at start");
     CHECK(!sim_log_contains("uplinks from .tmp"), "nothing to recover on a fresh card");
-    // No uplink list on the card (1.0): the start-up calibration is the full one, the one BACK long starts. It sweeps the 200
+    // No uplink list on the card (1.0): the start-up calibration is the full one, the one BACK short starts. It sweeps the 200
     // downlinks and saves the uplinks of the two carriers without a key press.
     CHECK(sim_log_contains("no usable uplink list: full calibration (discovery)"), "the start without a list must announce the discovery");
     int last_pct = -1; bool grew = false; uint32_t t = sim_now_ms(); SimFrame f;
@@ -664,7 +664,7 @@ static void s_pmr_hybrid(void) {
         CHECK(banner, "PMR banner missing (channel 5, or a neighbour its carrier leaks into)"); }
     CHECK(sim_count_notifications("red_255") == 0, "red LED for a PMR alert");
     CHECK(sim_count_notifications("vibro_on,green_255") == 1, "PMR full alert sequence expected once");
-    CHECK(alert_notes() == 0 && sim_speaker_events == 0 && sim_count_notifications("delay_250,delay_100,delay_50") == 0, "the siren must never play for PMR, even at the threshold level (-65 dBm)");
+    CHECK(alert_notes() == 0 && sim_count_notifications("delay_250,delay_100,delay_50") == 0, "the siren must never play for PMR, even at the threshold level (-65 dBm): its sound there is the roger beep (scenario roger_pmr)");
     dump_frame("alert_pmr");
     sleep_ms(1500);
 
@@ -699,9 +699,9 @@ static void s_pmr_hybrid(void) {
     app_quit("pmr_hybrid");
 }
 
-// BACK long on the radar = a complete recalibration: all 200 downlink, all 200 uplink and all 16 PMR channels, the
+// BACK short on the radar = a complete recalibration: all 200 downlink, all 200 uplink and all 16 PMR channels, the
 // discovery in between, a progress bar that covers every phase, a sonar that speeds up with it, the saved list
-// extended (never cleared), the mode of the owner resumed, and one request only however long the key is held.
+// extended (never cleared), the mode of the owner resumed, and one request only however many times the key is pressed while it runs.
 static void s_full_calibration(void) {
     write_cfg("VPL3\n383012500\n"); // one saved uplink (grid index 120): it must survive the run
     app_start();
@@ -716,12 +716,12 @@ static void s_full_calibration(void) {
     const int mark = sim_tune_count;
     sim_clear_notifications(); // forget the start-up sonar
     const uint32_t t_req = sim_now_ms();
-    sim_hold(KBack, 6); // BACK long with repeats: one request
-    CHECK(sim_wait_frame_text("CALIBRATING", 800), "BACK long did not start the calibration");
-    CHECK(sim_current_view() == VIEW_RADAR, "BACK long left the radar view");
+    sim_tap(KBack); // BACK short: one request
+    CHECK(sim_wait_frame_text("CALIBRATING", 800), "BACK short did not start the calibration");
+    CHECK(sim_current_view() == VIEW_RADAR, "BACK short left the radar view");
     dump_frame("calibrating_full");
-    // everything below is ignored while the run is busy, a second BACK long included
-    sim_tap(KLeft); sim_tap(KRight); sim_hold(KOk, 0); sim_hold(KBack, 3); sim_hold(KBack, 0); sim_hold(KUp, 0); sim_tap(KUp);
+    // everything below is ignored while the run is busy, a second BACK short included
+    sim_tap(KLeft); sim_tap(KRight); sim_hold(KOk, 0); sim_tap(KBack); sim_tap(KBack); sim_hold(KUp, 0); sim_tap(KUp);
     CalWatch w; watch_calibration(&w, 800, 60000);
     const uint32_t took = w.t_end - t_req;
     NOTE("full calibration + discovery took %u ms; %d samples; progress %d -> %d, largest jump %d, longest still %u ms", took, w.samples, w.first, w.last, w.max_jump, w.max_still_ms);
@@ -757,12 +757,13 @@ static void s_full_calibration(void) {
     app_quit("full_calibration");
 }
 
-// The key map of the radar around the calibration: BACK short leaves (also while a calibration runs), BACK long is
-// a request and never navigation, UP long is the same request, and in the settings BACK only navigates.
+// The key map of the radar around the calibration (2.3, swapped): BACK short is the request and never navigation, BACK long
+// leaves the app (also while a calibration runs), UP long is the same request, and in the settings BACK only navigates.
 static void s_back_keys(void) {
     write_cfg("VPL3\n383012500\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
+    // radar: BACK short starts the full calibration and does not leave (checked in full_calibration too); here only the settings
     // settings: BACK short and BACK long both return to the radar, neither starts a calibration
     open_settings(); close_settings();
     sleep_ms(300); CHECK(!frame_has("CALIBRATING"), "BACK short in the settings started a calibration");
@@ -778,10 +779,10 @@ static void s_back_keys(void) {
     sim_hold(KUp, 3);
     CHECK(sim_wait_frame_text("CALIBRATING", 800), "UP long did not start the calibration");
     CHECK(sim_wait_frame_text("noise floor", 300), "the calibration screen is missing");
-    // BACK long while it runs: swallowed (the app does not exit, nothing is queued), the screen stays
-    sim_hold(KBack, 4); sleep_ms(400);
-    CHECK(frame_has("CALIBRATING") && sim_current_view() == VIEW_RADAR, "BACK long during the calibration must be ignored");
-    // BACK short while it runs still leaves the app, promptly (app_quit measures the exit time and the cleanup)
+    // BACK short while it runs: swallowed (nothing is queued), the screen stays
+    sim_tap(KBack); sim_tap(KBack); sleep_ms(400);
+    CHECK(frame_has("CALIBRATING") && sim_current_view() == VIEW_RADAR, "BACK short during the calibration must be ignored");
+    // BACK long while it runs still leaves the app, promptly (app_quit measures the exit time and the cleanup)
     app_quit("back_keys");
     CHECK(sim_count_tunes_in(390012500U, 390012500U) == dl0_before + 1, "one full calibration expected, the first downlink channel was measured %d times in it", sim_count_tunes_in(390012500U, 390012500U) - dl0_before);
 }
@@ -899,7 +900,7 @@ static void s_settings(void) {
     CHECK(sim_count_notifications_exact("display_backlight_on") == on_before + 1, "backlight not restored when quitting in stealth");
 }
 
-// No list: the start-up calibration is the full one (1.0, about 16 s). BACK short inside it leaves at once.
+// No list: the start-up calibration is the full one (1.0, about 16 s). BACK long inside it leaves at once.
 static void s_quit_in_calibration(void) {
     app_start();
     CHECK(sim_wait_frame_text("CALIBRATING", 1000), "calibrating");
@@ -1022,8 +1023,8 @@ static void s_rename_cut_restart(void) {
     CHECK(wait_mode(ModeHybrid, 7000), "start");
     sim_cut_in_rename = 1;
     sim_set_carrier(0, 392512500, -70, false, true);
-    sim_hold(KBack, 2); // the full calibration discovers the carrier and saves the list: the cut comes in that save
-    CHECK(sim_wait_frame_text("CALIBRATING", 800), "BACK long did not start the full calibration");
+    sim_tap(KBack); // the full calibration discovers the carrier and saves the list: the cut comes in that save
+    CHECK(sim_wait_frame_text("CALIBRATING", 800), "BACK short did not start the full calibration");
     uint32_t t = sim_now_ms();
     while(file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg") && sim_now_ms() - t < 40000) usleep(20000);
     CHECK(!file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the cut must have removed the old uplink.cfg");
@@ -1500,6 +1501,7 @@ static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_lang_packs.inc" // 2.0: the twelve language packs, the easter eggs
 #include "scenarios_gps_lock.inc" // 2.0: the GPS row locked, the silent module given up
 #include "scenarios_melody.inc" // the custom melody (.csv in sounds/)
+#include "scenarios_roger.inc" // 2.3: the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
 
 typedef struct { const char* name; void (*fn)(void); } Scenario;
 static const Scenario scenarios[] = {
@@ -1513,6 +1515,10 @@ static const Scenario scenarios[] = {
     {"siren_mute_mid", s_siren_mute_mid}, {"siren_quit_mid", s_siren_quit_mid}, {"siren_busy", s_siren_busy},
     {"siren_volume", s_siren_volume}, {"sonar_startup", s_sonar_startup}, {"sonar_policy", s_sonar_policy},
     {"about_accordion", s_about_accordion},
+    {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // 2.3: three short OK = Stealth
+    {"roger_pmr", s_roger_pmr}, {"roger_hybrid", s_roger_hybrid}, {"roger_custom", s_roger_custom}, {"roger_below", s_roger_below},
+    {"exit_beep", s_exit_beep}, {"exit_beep_muted", s_exit_beep_muted}, {"exit_beep_stealth", s_exit_beep_stealth}, {"exit_beep_off", s_exit_beep_off},
+    {"roger_muted", s_roger_muted}, {"roger_stealth", s_roger_stealth}, {"roger_off", s_roger_off}, // 2.3: the roger beep of a strong PMR446 transmission
     {"melody_example_fallback", s_melody_example_fallback}, {"melody_custom", s_melody_custom}, {"melody_missing", s_melody_missing},
     {"melody_folders", s_melody_folders}, {"melody_pack", s_melody_pack}, {"melody_long_paths", s_melody_long_paths}, {"melody_fmf", s_melody_fmf}, {"clear_reports", s_clear_reports}, {"clear_reports_many", s_clear_reports_many}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
     // 2.0: the session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)

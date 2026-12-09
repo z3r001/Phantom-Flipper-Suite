@@ -42,7 +42,7 @@
 #define PREFS_MAGIC_LINE "VPS1"
 #define PREFS_TEXT_MAX   1792U // 2.2: the formatted file: the magic line, fifteen keys and their comments (the longest image is checked by the tests)
 
-// 2.1: the automatic full scan (the calibration of BACK long): its period. The order is the order of the values of the row.
+// 2.1: the automatic full scan (the calibration of BACK short): its period. The order is the order of the values of the row.
 typedef enum {
     AutoScanOff = 0,
     AutoScan30,

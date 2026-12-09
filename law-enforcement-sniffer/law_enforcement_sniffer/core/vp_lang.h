@@ -53,7 +53,7 @@ typedef enum {
 typedef enum {
     // ---- the labels of the settings list (one per row of SettingsItem that has a translated label) ----
     VpStrRowMode = 0,
-    VpStrRowAutoScan, // 2.1: the full calibration of BACK long, repeated by itself (Off / 20 / 45 / 90 min)
+    VpStrRowAutoScan, // 2.1: the full calibration of BACK short, repeated by itself (Off / 20 / 45 / 90 min)
     VpStrRowAutoCal, // 2.2: a quick calibration, repeated by itself (Off / 5 .. 180 min)
     VpStrRowThreshold,
     VpStrRowSensitivity,

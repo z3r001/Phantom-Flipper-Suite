@@ -38,20 +38,11 @@ Vine Politia PRO. Generated from `CHANGELOG.yaml` by `tests/gen_changelog_md.py`
 
 ### Fixed
 
-- **VP-242** - A settings.cfg edited by hand was ignored at the start (report of the owner, 2026-12-08).
-- **VP-221** - Image size: the table of the built-in texts is one block with 16-bit offsets (X-macro VP_STRINGS in core/vp_lang.c, 736 B of pointers gone) and the longest log lines are shorter; the image is 73,907 B, under the 74,000 B limit (tests/verify_fap.py).
-- **VP-226** - Image and heap (request B): the accelerometer, the splash, the buzzer thread and the long stage texts are gone; the image is 67,935 B (README section 7).
-- **VP-227** - A lastrun.txt of an earlier version that names the accelerometer probe (bit 2, VP_OP_RETIRED) is read with that bit dropped: the other switched-off features stay off, nothing is in flight for the removed probe.
-- **VP-229** - Tests only (the app is unchanged).
-- **VP-234** - A handset next to the Flipper no longer gives about 20 alerts in 3 seconds on neighbouring channels (the skirt of the 58 kHz filter and the TDMA burst of one slot in four made each channel drop and confirm again).
-- **VP-259** - A settings.cfg that is there but is not a settings file (a wrong file copied over it, a hand edit into nonsense, more than 4096 B without a line end) was overwritten by the defaults at the first save (audit finding B1).
-- **VP-260** - platform/vp_melody_store.c folder_scan: the room left for a name in custom_file was computed with an unsigned subtraction that wrapped when the folder path filled the 95 characters (audit finding B2).
-- **VP-261** - Clear Reports read the whole reports/ folder once per file it deleted (audit finding B3: 200 reports = 200 passes).
-- **VP-262** - worker_auto_due compared a tick difference with a period in milliseconds (audit finding B4); it now compares with furi_ms_to_ticks(period_ms), as the rest of the code does.
-- **VP-263** - platform/vp_sound.c: the exit waits SIREN_RELEASE_MS + 1000 ms (was 500) for a playing sound to end (audit finding B5); the speaker is taken and released by the timer service's thread, so the exit must not release it from the main thread (KNOWN_ISSUES KI-16).
+- **VP-269** - RAM audit of 2.3 (measured on the debug ELF with gdb, sizeof): the app block VineApp went from 5,612 B to 4,148 B (1,464 B more heap for the whole run).
 
 ### Breaking changes
 
+- 2.3: the Back key of the radar is swapped (VP-267): short = full recalibration, long = leave the app (it was the other way round since 0.9.0). Muscle memory and the printed manuals of 2.0 - 2.2 are wrong for this key.
 - 2.2: the settings menu has 26 rows in five groups (VP-248): the position of every row changed. Reset Settings ends the app and starts it again (VP-249). The report: line 1 is a "#" comment for an AI and the header (line 2) is English in every language, so a spreadsheet import skips one line first; a session without an alert writes no report (VP-246). custom_file holds a path relative to sounds/ (a 2.1 base name is the same path at the top of sounds/).
 - About accordion "By Ciocanul lui Calin": the page is Romanian in every language; the English page and its constants (ABOUT_*_EN) are deleted from the sources and from the binary (VP-222). The GPS is Off by default and locked without an external board; a settings.cfg with gps=on is refused on such a unit.
 - Request B (VP-228): removed the accelerometer and Shake to Mute (workers/vp_motion, core/vp_shake, the settings row, the radar's ACC field, images/s_shake.png, every I2C call, VpOpMotionProbe, the keys row_shake and radar_acc_off of the packs), the splash (ui/vp_view_splash, images/splash.png, the overlay switches SPLASH_*, tests/check_splash.py, the nooverlay simulation): the app starts on the radar, and the thread LesBuzzer (workers/vp_buzzer, BuzzerFlag). The settings list has 30 rows (23 shown with the Custom band off). The stage lines of trace.txt and the serial log are codes (VP-224).

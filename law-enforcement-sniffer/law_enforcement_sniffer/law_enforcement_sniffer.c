@@ -9,7 +9,7 @@
  *              (2.1) the mode is kept at every change: the radar starts in the last mode chosen (the Remember Mode row is gone).
  *   MONITOR_UL ("Tetra") cycles through the saved uplinks (60 ms window = more than one TETRA frame) and alerts on activity.
  *   PMR        watches the 16 PMR446 channels (446.00625 + n * 12.5 kHz).
- *   Discovery: the full calibration (BACK long, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 .. 394.9875 MHz
+ *   Discovery: the full calibration (BACK short, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 .. 394.9875 MHz
  *   (ETSI variant A, 25 kHz, 200 channels); a carrier it confirms gets its uplink (downlink - 10 MHz) added to the saved list.
  *   Start-up: the saved list (/ext/apps_data/law_enforcement_sniffer/uplink.cfg; 2.0: the data of 1.x in
  *   /ext/apps_data/vine_politia/ is moved there once, at the first start) is loaded. With a list, a quick calibration measures
@@ -58,7 +58,7 @@
  *   OK          short: mute on/off   long: settings
  *   BACK        short: exits   long: full recalibration (200 downlink + 200 uplink + 16 PMR channels, discovery, the saved
  *               uplink list is kept and only extended)
- *   While a calibration runs only OK short, RIGHT long and Back short are accepted.
+ *   While a calibration runs only OK short, RIGHT long and Back long (leaves the app) are accepted.
  * Keys (settings screen: the app's own view, three rows at a time under a header with "n/N")
  *   UP / DOWN   the previous / next row (a held key keeps moving and stops at the ends; a short press wraps around); through
  *               the open About accordion they scroll its text line by line

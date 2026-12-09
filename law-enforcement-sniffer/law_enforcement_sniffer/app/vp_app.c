@@ -103,7 +103,7 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("E", "the state of the previous run is evaluated");
 
     // Persistence: the saved uplink list is loaded. A start begins in HYBRID (1.0), or (2.1) in the mode kept by settings.cfg. A start
-    // without a usable list (no file, an empty one, or two copies that cannot be read) runs the full calibration at once, the one BACK long starts: it
+    // without a usable list (no file, an empty one, or two copies that cannot be read) runs the full calibration at once, the one BACK short starts: it
     // discovers the TETRA stations and saves their uplinks. With a list the quick calibration only measures the noise floor.
     VP_BOOT("F", "before loading the uplink list");
     const bool loaded = vp_storage_load_config(&app->freq_list);
@@ -200,6 +200,8 @@ void vp_app_free(VineApp* app) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     app->app_running = false;
     const bool was_stealth = app->stealth;
+    const bool exit_quiet = app->stealth || app->muted;
+    const SirenLevel exit_level = app->siren_level;
     furi_mutex_release(app->state_lock);
 
     furi_thread_join(app->radio_thread);
@@ -208,6 +210,7 @@ void vp_app_free(VineApp* app) {
     app->gps = NULL;
     app->gps_started = false;
     vp_sound_deinit(app); // a sound that still plays fades out (SIREN_RELEASE_MS); every requester is gone
+    vp_sound_exit_beep(exit_quiet, exit_level); // 2.3: the short double beep of leaving the app
 
     // Leave the display the way the user's own backlight setting wants it.
     if(was_stealth) {

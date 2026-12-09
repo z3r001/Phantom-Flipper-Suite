@@ -94,11 +94,11 @@ Contează la pragul **Manual**. Are **31 de valori**, din dBm în dBm.
 Spune **ce radio măsoară**: **Internă** (cipul din Flipper) sau **Externă** (CC1101 de pe placa de dezvoltare). Se hotărăște o singură dată, când pornește radioul. Dacă nicio placă externă nu răspunde, aplicația rămâne pe cea internă și își eliberează pinii.
 
 ### 6. Scan auto *(Oprit / 30 m / 60 m / 90 m)*
-Repetă **singură** calibrarea completă pe care o pornești cu **Back lung** din radar (toate canalele de downlink, uplink și PMR, plus descoperirea stațiilor de bază), la intervalul ales.
+Repetă **singură** calibrarea completă pe care o pornești cu **Back scurt** din radar (toate canalele de downlink, uplink și PMR, plus descoperirea stațiilor de bază), la intervalul ales.
 - **Oprit** (implicit): nu pornește nimic singur.
 - **30 / 60 / 90 m**: după ce trece intervalul, aplicația pornește ea calibrarea completă. Cât ține (circa 16 secunde plus descoperirea) radarul arată ecranul de calibrare și **nu urmărește**, exact ca după Back lung.
 - **Nu pornește peste o activitate**: dacă o transmisie e urmărită, o alertă e activă sau o calibrare rulează deja, așteaptă și pornește în prima clipă liniștită.
-- **Orice calibrare repornește ceasul** (Back lung, cea de la pornire, una automată), iar schimbarea intervalului îl repornește și ea.
+- **Orice calibrare repornește ceasul** (Back scurt, cea de la pornire, una automată), iar schimbarea intervalului îl repornește și ea.
 
 *Se salvează între porniri. Înlocuiește vechiul rând „Reține modul”: modul radarului se păstrează acum mereu.*
 
@@ -107,7 +107,7 @@ Repetă **singură** calibrarea **rapidă** (zgomotul de fond al benzilor), la i
 - **Oprit** (implicit): după calibrarea de la pornire nu mai pornește nimic singur.
 - **5 / 20 / 40 / 60 / 120 / 180 m**: după ce trece intervalul, pornește calibrarea rapidă; radarul arată câteva secunde ecranul de calibrare.
 - **Nu pornește peste o activitate**: dacă o transmisie e urmărită, o alertă e activă sau o calibrare rulează, așteaptă prima clipă liniștită.
-- **Orice calibrare repornește ceasul** (Back lung, cea de la pornire, una automată, una din meniu). Dacă în aceeași clipă e scadentă și *Scan auto*, pornește întâi calibrarea completă (care măsoară oricum și zgomotul).
+- **Orice calibrare repornește ceasul** (Back scurt, cea de la pornire, una automată, una din meniu). Dacă în aceeași clipă e scadentă și *Scan auto*, pornește întâi calibrarea completă (care măsoară oricum și zgomotul).
 - Calibrarea rapidă de la **fiecare pornire** (când există `uplink.cfg` valid) rămâne, indiferent de acest rând.
 
 *Se salvează* (`auto_calibration=off|5|20|40|60|120|180`).
@@ -180,7 +180,7 @@ Dacă o calibrare rulează deja sau e în așteptare, butonul nu face nimic.
 
 ### 14. Calibrare completă *(buton)*
 La fel, dar **temeinic**: toate **200 de canale downlink**, **200 uplink** și cele **16 PMR**, plus **descoperirea stațiilor**. Dacă confirmă o purtătoare în downlink, adaugă uplink-ul ei (downlink − 10 MHz) în lista salvată. Lista veche **se păstrează și doar se completează**.
-Aceeași acțiune o ai din radar: **Back lung** sau **Sus lung**. Dacă aplicația pornește **fără o listă utilizabilă**, face singură calibrarea completă.
+Aceeași acțiune o ai din radar: **Back scurt** sau **Sus lung**. Din 2.3 tastele Back sunt inversate: **Back scurt** = recalibrare completă, **Back lung** = ieșire din aplicație, cu un **bip dublu** scurt (nu se aude cu Mut, Discret sau volumul sirenei Oprit). Dacă aplicația pornește **fără o listă utilizabilă**, face singură calibrarea completă.
 
 ### 15. Șterge lista uplink *(buton)*
 Golește lista de uplink-uri salvate (fișierul `uplink.cfg`). **Setările rămân**, pentru că stau în alt fișier (`settings.cfg`). Lista se poate reface printr-o calibrare completă.

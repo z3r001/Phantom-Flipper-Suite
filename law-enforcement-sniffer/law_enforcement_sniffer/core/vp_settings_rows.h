@@ -43,7 +43,7 @@ typedef enum {
     SettingsItemSensitivity,
     SettingsItemManual,
     SettingsItemAntenna, // read-only: the radio that measures (Internal / External), decided when the radio worker starts
-    SettingsItemAutoScan, // 2.1: Off / 30 / 60 / 90 min (Off by default): the full calibration of BACK long, repeated by itself
+    SettingsItemAutoScan, // 2.1: Off / 30 / 60 / 90 min (Off by default): the full calibration of BACK short, repeated by itself
     SettingsItemAutoCal, // 2.2: Off / 5 / 20 / 40 / 60 / 120 / 180 min (Off by default): a quick calibration, repeated by itself
     SettingsItemMute,
     SettingsItemStealth,

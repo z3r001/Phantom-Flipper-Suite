@@ -24,16 +24,18 @@ typedef enum {
     AlertStyleFull, // vibration + LED + screen
 } AlertStyle;
 
+// 2.3: 12 B (was 16 B with its padding): the two ticks first, the two flags share one byte. 216 of them live in the app (200 uplink +
+// 16 PMR): 864 B less. Only the radio worker reads and writes them (no other thread shares the byte of the flags).
 typedef struct {
-    uint8_t confirm; // consecutive windows above the high threshold
-    bool active; // latched until the level drops under the low threshold
     uint32_t last_alert_tick;
-    // the channel's own resting level (see BASELINE_* in vp_config.h)
-    bool baseline_set;
+    uint32_t steady_since; // the tick since which the channel has been holding steady_dbm
+    uint8_t confirm; // consecutive windows above the high threshold
+    bool active : 1; // latched until the level drops under the low threshold
+    bool baseline_set : 1; // the channel's own resting level (see BASELINE_* in vp_config.h) is known
     int8_t baseline_dbm; // the typical level of this channel when nothing transmits on it
-    int8_t steady_dbm; // the level the channel has been holding ...
-    uint32_t steady_since; // ... since this tick
+    int8_t steady_dbm; // the level the channel has been holding
 } DetectState;
+_Static_assert(sizeof(DetectState) == 12U, "DetectState must stay 12 bytes (216 of them live in the app)");
 
 typedef enum {
     DetectNone = 0,

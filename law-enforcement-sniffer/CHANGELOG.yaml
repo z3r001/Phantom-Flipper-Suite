@@ -197,7 +197,7 @@ versions:
           The .fmf parser uses 32-bit arithmetic only (audit finding A2): the length of a note in 1/100 ms is 24,000,000 / (bpm * length),
           the dots and the octave shift are integer steps, the scale is a table in 1/100 Hz of octave 4 shifted and rounded. libgcc's
           64-bit division (__aeabi_uldivmod, __aeabi_ldivmod, __udivmoddi4) is no longer in the image (checked in the linked ELF).
-          _Static_assert on every bound. Image 72,819 B at the end of this release (the limit is 74,000 B).
+          _Static_assert on every bound. Image 71,143 B at the end of this release (the limit is 74,000 B).
       - id: VP-257
         description: >
           Texts of the Custom File row no longer say "CSV" (audit finding A3): "Fisier sunet" / "Custom File"; the note of an empty folder
@@ -280,7 +280,62 @@ versions:
           platform/vp_sound.c: the exit waits SIREN_RELEASE_MS + 1000 ms (was 500) for a playing sound to end (audit finding B5); the
           speaker is taken and released by the timer service's thread, so the exit must not release it from the main thread
           (KNOWN_ISSUES KI-16). Stale comments brought up to date (finding B6: Remember Mode, the About row is the last one, "its .csv").
+      - id: VP-264
+        description: >
+          Three short OK on the radar switch Stealth (request of the owner, 2026-12-09). core/vp_keys.c vp_ok_taps_step(): the first two
+          are the mute toggle they always were, the third gives the mute back as it was before the first and switches Stealth (the same
+          action as RIGHT long, through vp_alert_apply_stealth); a gap above OK_TRIPLE_WINDOW_MS (400 ms) starts a new row; a long OK or any
+          event of another key ends it. OK short (mute) and OK long (Settings) are unchanged. The choice reaches settings.cfg through the
+          radio worker's usual save (vp_state_sync_prefs_locked), never from the key handler (a card write on the UI thread).
+      - id: VP-265
+        description: >
+          The roger beep of a strong PMR446 transmission (request of the owner, 2026-12-09): 1000 Hz 55 ms, 25 ms of silence, 1500 Hz 85 ms,
+          built into the image (core/vp_siren.c vp_roger_beep_frame(), VpSoundRoger of platform/vp_sound.c; nothing is read from the card),
+          on the sound timer at a 5 ms frame, in the Siren Volume. A PMR peak at or above RSSI_EXTREME_THRESHOLD_DBM raises it in the same
+          decision as the TETRA siren (vp_siren_due, the same SIREN_COOLDOWN_MS pause): in PMR and in HYBRID mode, also with sound_type=custom
+          (the melody replaces only the siren and its preview). Never with mute, stealth, the volume Off or the safe mode of the siren.
+      - id: VP-266
+        description: >
+          Tests of VP-264 / VP-265: logic tests (vp_ok_taps_step, vp_roger_beep_frame), nine simulator scenarios (ok_triple_stealth,
+          ok_triple_long, roger_pmr, roger_hybrid, roger_custom, roger_below, roger_muted, roger_stealth, roger_off), source contracts and
+          five mutation rows. A siren that a PMR alert never started is now a roger beep: the scenario pmr_hybrid no longer expects an
+          empty speaker log.
+      - id: VP-267
+        description: >
+          Back swapped on the radar (request of the owner, 2026-12-09): Back SHORT starts the full recalibration (RadarActionCalibrateFull,
+          consumed; swallowed while a calibration is queued or running), Back LONG leaves the app (not consumed: the ViewDispatcher
+          navigates on it, also while a calibration runs). Back in the settings is unchanged (short closes the accordion or returns to
+          the radar). core/vp_keys.c vp_radar_key(); the pure table is the one place of the rule. Logic tests, scenarios back_keys,
+          full_calibration, quit_in_calibration, csvlog_session and the helpers of the simulator follow the new keys; mutation rows
+          back-short-navigates (logic and sim), back-short-queues-calibrations, back-long-consumed.
+      - id: VP-268
+        description: >
+          The double beep of leaving the app (request of the owner, 2026-12-09): 1800 Hz 40 ms, 40 ms of silence, 1800 Hz 40 ms, built into
+          the image (core/vp_siren.c vp_exit_beep_frame(); nothing is read from the card), in the Siren Volume. platform/vp_sound.c
+          vp_sound_exit_beep() plays it frame by frame on the main thread after vp_sound_deinit (the exit waits about 120 ms for it);
+          silent with stealth, mute, the volume Off, the safe mode of the siren and when another app holds the speaker. Scenarios
+          exit_beep, exit_beep_muted, exit_beep_stealth, exit_beep_off; mutation rows exit-beep-in-stealth, exit-beep-missing,
+          exit-beep-single.
+    fixed:
+      - id: VP-269
+        description: >
+          RAM audit of 2.3 (measured on the debug ELF with gdb, sizeof): the app block VineApp went from 5,612 B to 4,148 B (1,464 B more
+          heap for the whole run). (1) core/vp_channels.h FrequencyList keeps the grid index of each uplink in one byte instead of its
+          frequency in four (804 -> 204 B); vp_frequency_list_at() gives the Hz back, only grid frequencies were ever admitted, the file
+          uplink.cfg is unchanged. (2) core/vp_detect.h DetectState is 12 B instead of 16 (the two ticks first, the two flags in one
+          byte; 216 of them: 864 B); only the radio worker touches them. (3) platform/vp_storage.c saves the list from a CONFIG_TEXT_MAX
+          (2,080 B) block instead of 4,096 B: 2 KB less heap at the moment of the save (reading still accepts a hand-edited 4 KB file).
+          The image went down too: 72,955 -> 72,787 B. (4) The two long fixed texts the app writes to the card left the image: the note
+          for an AI of every report (1,434 B, CSVLOG_AI_NOTE) and the example melody (562 B) are assets/report/note.txt and
+          assets/sounds/custom_melody.csv, in the .fapassets section that the loader does NOT copy into RAM (the firmware unpacks it to
+          apps_assets on the first start, as for the language packs; Flipper developer docs, "Apps Assets folder"). platform/vp_datadir.c
+          vp_asset_copy() copies them in 128-byte steps; without the asset a report starts with the header and no example is written.
+          application.fam: sources=["*.c", "!assets"] (the default mask *.c* would compile the .csv). Image 72,787 -> 71,143 B. Logic tests (the accessor, a full list in CONFIG_TEXT_MAX), the source contracts of
+          the speaker (the exit beep is the second, documented owner), mutation rows uplink-index-shifted and config-text-max-short.
     breaking_changes:
+      - >
+        2.3: the Back key of the radar is swapped (VP-267): short = full recalibration, long = leave the app (it was the other way round
+        since 0.9.0). Muscle memory and the printed manuals of 2.0 - 2.2 are wrong for this key.
       - >
         2.2: the settings menu has 26 rows in five groups (VP-248): the position of every row changed. Reset Settings ends the app and
         starts it again (VP-249). The report: line 1 is a "#" comment for an AI and the header (line 2) is English in every language, so
@@ -367,11 +422,11 @@ versions:
         the device (KNOWN_ISSUES KI-10) and the levels with the narrow-band AGC (KI-05).
     verification:
       - >
-        Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset; and for the sound of the melodies on the piezo, the heap with a 96-step melody, the time of Clear Reports with many files). Source tree 0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3; build 2.0.0.202612021639 (law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap,
-        170,688 B, SHA-256 e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a). 1,873,497 logic checks, 311 source contracts, 110 files /
-        299 includes in the architecture check, 101 CC1101 checks, 1,345 firmware facts,
-        113 simulator scenarios (39,685 checks under ASan + UBSan, 39,676 under TSan;
-        62 in the build without the probe), 242 mutation rows, all caught. Image 72,819 B.
+        Source tree digest 47ca2e8104a0f9fd86d0544349f7176ed80e866484632217bf7bd0da18358a76 (SHA-256 of dist/SOURCES.sha256). Host only, no radio bench and no second Flipper (HARDWARE REQUIRED for the de-duplication and the centring: they were verified against the simulator's model of a handset; and for the sound of the melodies on the piezo, the heap with a 96-step melody, the time of Clear Reports with many files). Source tree 0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3; build 2.0.0.202612021639 (law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap,
+        172,188 B, SHA-256 0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378). 1,873,741 logic checks, 315 source contracts, 112 files /
+        306 includes in the architecture check, 101 CC1101 checks, 1,345 firmware facts,
+        126 simulator scenarios (39,938 checks under ASan + UBSan, 39,907 under TSan;
+        62 in the build without the probe), 254 mutation rows, all caught. Image 71,143 B.
         both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed.
 
   - version: "1.1.0"

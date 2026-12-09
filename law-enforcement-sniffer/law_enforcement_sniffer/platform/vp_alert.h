@@ -19,8 +19,8 @@ typedef enum {
     StealthToggle,
 } StealthAction;
 
-// `siren` is honored for TETRA with the full style only; it replaces the red / blue alert: the lights and
-// the vibration come from a notification sequence, the sound from platform/vp_sound.c (same start).
+// `siren` is honored with the full style only: for TETRA it replaces the red / blue alert (the lights and
+// the vibration come from a notification sequence, the sound from platform/vp_sound.c, same start); for PMR (2.3) it adds the roger beep.
 void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren);
 
 // One whoop of the siren at the chosen volume (the settings row calls it when the volume changes). Silent when

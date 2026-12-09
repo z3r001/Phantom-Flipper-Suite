@@ -7,8 +7,8 @@
  *
  *   vp_radar_key()  radar screen: which action, and whether the key is "consumed". An unconsumed Back
  *                   (short OR long) is read by the ViewDispatcher as navigation and ends the app, so the
- *                   table is the one place where "Back long = full recalibration" (consumed) and "Back
- *                   short = leave" (not consumed) are told apart.
+ *                   table is the one place where "Back short = full recalibration" (consumed) and "Back
+ *                   long = leave" (not consumed) are told apart (swapped in 2.3).
  *   vp_settings_key() settings screen (1.2, a view of the app's own): UP / DOWN move the selection, LEFT / RIGHT change
  *                   the value of the selected row, OK short toggles or runs it, OK long opens or closes the About accordion
  *                   (2.0); Back short closes the accordion when it is open (the view consumes it then), otherwise the
@@ -18,6 +18,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef enum {
     VpKeyUp = 0,
@@ -55,8 +56,22 @@ typedef struct {
     bool consumed;
 } RadarKeyResult;
 
-// `busy`: a calibration is queued or running. While busy only mute, stealth and Back short keep their meaning;
-// Back long is swallowed (no second request).
+// 2.3: three short OK in a row switch Stealth. The first two are the mute toggle they always were; the third does not toggle the
+// mute: it puts the mute back to what it was before the first of the three, and Stealth is switched instead, so the two stay
+// independent. The state is the radar's own; it lives in the app and is touched under state_lock.
+typedef struct {
+    uint8_t count; // short OK presses of the sequence so far (0..2)
+    bool muted_at_start; // the mute as it was before the first press of the sequence
+    uint32_t last_tick; // furi_get_tick() of the last short OK
+} VpOkTaps;
+
+// Called for every radar key event, BEFORE the action of vp_radar_key() is applied, with the mute as it is at that moment. Any
+// event of another key, and a long OK, end the sequence; a short OK later than `window_ticks` after the one before starts a new one.
+// True on the third short OK in time: the caller sets the mute to *restore_muted and switches Stealth, and applies no mute toggle.
+bool vp_ok_taps_step(VpOkTaps* taps, VpKey key, VpPress press, uint32_t now_tick, uint32_t window_ticks, bool muted_now, bool* restore_muted);
+
+// `busy`: a calibration is queued or running. While busy only mute and stealth keep their meaning;
+// Back short is swallowed (no second request) and Back long still leaves the app.
 RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy);
 
 typedef enum {
@@ -81,5 +96,5 @@ typedef struct {
 // SettingsActionOkLong (2.0). Press, Release, the other Long presses and an OK repeat are consumed without an action. Back
 // (every event type) is NOT consumed by this table: Back short gives SettingsActionBack, which the view consumes only to
 // close an open accordion; otherwise the dispatcher navigates through the previous-view callback of the screen, which is the
-// radar, so Back long never reaches the radar's recalibration.
+// radar (the radar then reads a Back short as the recalibration, never the settings screen's own).
 SettingsKeyResult vp_settings_key(VpKey key, VpPress press);

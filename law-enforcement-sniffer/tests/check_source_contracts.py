@@ -69,8 +69,11 @@ def main() -> int:
     # ---- project folder: compile inputs only ------------------------------------------
     allowed = {".c", ".h", ".fam", ".png"}
     stray = [str(p.relative_to(APP)) for p in APP.rglob("*") if p.is_file() and p.suffix not in allowed
-             and not (p.suffix == ".lng" and p.parent == APP / "assets" / "lang")]
-    require(not stray, f"law_enforcement_sniffer/ holds compile inputs only (.c .h .fam .png; 2.0: assets/lang/*.lng){': ' + ', '.join(stray) if stray else ''}")
+             and not (p.suffix == ".lng" and p.parent == APP / "assets" / "lang")
+             and p not in (APP / "assets" / "report" / "note.txt", APP / "assets" / "sounds" / "custom_melody.csv")]
+    require(not stray, f"law_enforcement_sniffer/ holds compile inputs only (.c .h .fam .png; 2.0: assets/lang/*.lng; 2.3: the two text assets){': ' + ', '.join(stray) if stray else ''}")
+    require('sources=["*.c", "!assets"]' in (APP / "application.fam").read_text(encoding="utf-8"),
+            "2.3: the sources are C files outside assets/ (the default mask *.c* would compile assets/sounds/custom_melody.csv)")
     # 2.0: the twelve language packs: one per language that is not built in, each a valid pack (core/vp_lang_pack.h) that gives
     # every key it knows once, in printable ASCII, within LANG_PACK_VALUE_MAX, and the same keys in every pack
     pack_keys = re.findall(r'\[VpStr\w+\] = "(\w+)"', FILES["core/vp_lang_pack.c"])
@@ -413,8 +416,9 @@ def main() -> int:
     )
     reset_fn = function_body("workers/vp_radio_files.c", "void vp_radio_files_reset_uplinks(VineApp* app)")
     require(
-        "storage_simply_remove(storage, CONFIG_FULL_PATH)" in reset_fn
-        and "storage_simply_remove(storage, CONFIG_TEMP_PATH)" in reset_fn,
+        "if(!vp_storage_remove_config())" in reset_fn
+        and "storage_simply_remove(storage, CONFIG_FULL_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_config(void)")
+        and "storage_simply_remove(storage, CONFIG_TEMP_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_config(void)"),
         "deleting the list removes uplink.cfg and uplink.cfg.tmp",
     )
     # 2.2: Reset Settings restarts the app: the key only asks for it and stops the dispatcher (no storage call in the key handler); the
@@ -566,10 +570,15 @@ def main() -> int:
     # 2.1: no WAV player: the sound timer is the only owner of the speaker
     require(sum(text.count("furi_hal_speaker_") for name, text in FILES.items() if name != "platform/vp_sound.c") == 0,
             "2.1: the speaker is touched by platform/vp_sound.c only")
-    require(sound_c.count("furi_hal_speaker_acquire(") == 1 and "furi_hal_speaker_acquire(0U)" in callback
-            and sound_c.count("furi_hal_speaker_release()") == 1 and "furi_hal_speaker_release()" in finish
+    exit_beep = code(function_body("platform/vp_sound.c", "void vp_sound_exit_beep(bool quiet, SirenLevel level)"))
+    require(sound_c.count("furi_hal_speaker_acquire(") == 2 and "furi_hal_speaker_acquire(0U)" in callback
+            and sound_c.count("furi_hal_speaker_release()") == 2 and "furi_hal_speaker_release()" in finish
             and finish.index("furi_hal_speaker_release()") < finish.index("sound_set_flag(&sound->done);"),
             "the timer callback owns the speaker: one acquire (never waiting) and one release, both in the timer service, before `done`")
+    app_free = code(function_body("app/vp_app.c", "void vp_app_free(VineApp* app)"))
+    require("furi_hal_speaker_acquire(0U)" in exit_beep and exit_beep.count("furi_hal_speaker_release()") == 1
+            and "vp_sound_exit_beep(" in app_free and app_free.index("vp_sound_deinit(app);") < app_free.index("vp_sound_exit_beep("),
+            "2.3: the only other owner is the exit beep, on the main thread after vp_sound_deinit (the sound timer is gone): it never waits for the speaker and gives it back")
     start_fn = code(function_body("platform/vp_sound.c", "static bool sound_start(VineApp* app, VpSound* sound, VpSoundKind kind)"))
     reap_fn = code(function_body("platform/vp_sound.c", "static void sound_reap(VpSound* sound)"))
     require(start_fn.index("if(silent) return false;") < start_fn.index("vp_diag_quarantined(VpOpSiren)") < start_fn.index("vp_diag_enter(VpOpSiren)")
@@ -589,10 +598,19 @@ def main() -> int:
             and "vp_alert_vibrate_once(app);" in function_body("ui/vp_view_settings.c", "static void settings_accordion_open(")
             and FILES["ui/vp_view_settings.c"].count("vp_alert_vibrate_once(") == 1 and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
             "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes)")
-    require(ALL.count("furi_hal_speaker_acquire(") == 1, "the sound timer is the only one that acquires the speaker (the sonar plays through the notification service)")
+    require(ALL.count("furi_hal_speaker_acquire(") == 2, "the sound timer and the exit beep (2.3, after the timer is gone) are the only ones that acquire the speaker (the sonar plays through the notification service)")
     raise_fn = function_body("workers/vp_radio_tx.c", "static void tx_alert(")
-    require("(pick->kind != KindPmr)" in raise_fn and "(style == AlertStyleFull)" in raise_fn,
-            "no siren for PMR, none when muted or in stealth")
+    require("(style == AlertStyleFull)" in raise_fn and "(siren_level != SirenOff)" in raise_fn and "(pick->kind != KindPmr)" not in raise_fn,
+            "2.3: the siren (TETRA) and the roger beep (PMR446) need the full style (not muted, not stealth) and a volume other than Off")
+    play_body = function_body("platform/vp_alert.c", "void vp_alert_play(")
+    sound_c = FILES["platform/vp_sound.c"]
+    require("if(siren) vp_sound_request(app, VpSoundRoger);" in play_body and "(kind == VpSoundRoger)" in function_body("platform/vp_sound.c", "static bool sound_is_alert(")
+            and "vp_roger_beep_frame(t_ms, sound->level, frame)" in sound_c and function_body("platform/vp_sound.c", "static bool sound_frame(").index("VpSoundRoger") < function_body("platform/vp_sound.c", "static bool sound_frame(").index("session_melody"),
+            "2.3: the roger beep of a strong PMR446 transmission is a sound of the alert class (mute, Siren Volume Off, stealth, the quarantine) built into the image")
+    radar_c = FILES["ui/vp_view_radar.c"]
+    require("vp_ok_taps_step(&app->ok_taps" in radar_c and "furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS)" in radar_c and "app->muted = restore_muted;" in radar_c
+            and "RadarActionStealthToggle" in function_body("ui/vp_view_radar.c", "static bool radar_input_callback(") and "vp_storage_save_prefs" not in radar_c,
+            "2.3: three short OK switch Stealth through the same action as RIGHT long; the mute goes back to what it was; the card is written by the radio worker, never by the key handler")
     require("vp_siren_due(" in raise_fn and "vp_signal_is_extreme(peak_dbm)" in raise_fn and "furi_ms_to_ticks(SIREN_COOLDOWN_MS)" in raise_fn,
             "the siren decision is the pure rule; the pause after it is SIREN_COOLDOWN_MS (2.1: one classic sound, one length)")
     require(raise_fn.index("ALERT_COOLDOWN_MS") < raise_fn.index("vp_siren_due("), "the siren is subject to the notification cooldown too (never queued behind another sequence)")
@@ -616,9 +634,9 @@ def main() -> int:
     require("RadarActionOpenSettings" in radar_in and "vp_settings_open(app)" in radar_in and radar_in.index("furi_mutex_release(app->state_lock);") < radar_in.index("vp_settings_open(app)"),
             "the settings are opened after the state lock is released")
     require("case RadarActionCalibrateFull:\n        app->calibrate_request = CalibrateFull;" in radar_in,
-            "Back long / Up long ask for the full calibration through the existing request (the radio worker runs it)")
+            "Back short / Up long ask for the full calibration through the existing request (the radio worker runs it)")
     require("RadarActionResetList" not in ALL and "vp_radio_files_reset_uplinks(app)" in FILES["workers/vp_radio_worker.c"],
-            "Back long no longer clears the list; clearing stays a settings action")
+            "Back short no longer clears the list; clearing stays a settings action")
     # 1.2: the settings screen decodes its keys through the pure table too, and Back is never its own
     settings_in = function_body("ui/vp_view_settings.c", "static bool settings_input_callback(")
     require("vp_settings_key(key, press)" in settings_in
@@ -631,8 +649,8 @@ def main() -> int:
     previous = function_body("ui/vp_view_settings.c", "static uint32_t settings_previous_callback(")
     require("return ViewIdRadar;" in previous, "Back on the settings returns to the radar")
     keys_c = FILES["core/vp_keys.c"]
-    require(re.search(r"if\(key == VpKeyBack\) \{.*?press == VpPressLong\) \{\s*if\(!busy\) result\.action = RadarActionCalibrateFull;", keys_c, flags=re.S) is not None,
-            "the pure map starts the recalibration on Back long, never while busy")
+    require(re.search(r"if\(key == VpKeyBack\) \{.*?press == VpPressShort\) \{\s*if\(!busy\) result\.action = RadarActionCalibrateFull;", keys_c, flags=re.S) is not None,
+            "the pure map starts the recalibration on Back short (2.3), never while busy; Back long is left to the dispatcher (exit)")
 
     # ---- calibration coverage and the sonar (0.9.0) ---------------------------------------------------
     require(define("CAL_FULL_DL_STRIDE") == 1 and define("CAL_FULL_UL_STRIDE") == 1,

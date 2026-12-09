@@ -266,7 +266,7 @@ static void s_csvlog_session(void) {
     // 2.2: no alert yet: no report on the card, however long the session runs (its lines wait in RAM for the first alert)
     sleep_ms((int)CSVLOG_FLUSH_MS + 1500);
     CHECK(log_entries() <= 0, "2.2: a session without an alert leaves no report (%d entries)", log_entries());
-    CHECK(discover_now(40000), "the full calibration (BACK long) did not end");
+    CHECK(discover_now(40000), "the full calibration (BACK short) did not end");
     CHECK(wait_cfg_contains("382512500", 2000), "both uplinks must be discovered");
     sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT -> MONITOR_UL");
     sleep_ms(500); // the radio worker takes the new mode at its next pass: a handset that starts before that is alerted in Hybrid and ended by the change

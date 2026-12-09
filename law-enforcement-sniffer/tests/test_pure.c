@@ -73,12 +73,13 @@ static void test_keys(void) {
     K(VpKeyRight, VpPressLong, false, RadarActionStealthToggle, true); K(VpKeyRight, VpPressLong, true, RadarActionStealthToggle, true);
     /* BACK: long = full recalibration, consumed (else the dispatcher would exit; also consumed, with no action, while busy);
        short = left to the dispatcher (exit), busy or not */
-    K(VpKeyBack, VpPressLong, false, RadarActionCalibrateFull, true); K(VpKeyBack, VpPressLong, true, RadarActionNone, true);
-    K(VpKeyBack, VpPressShort, false, RadarActionNone, false);      K(VpKeyBack, VpPressShort, true, RadarActionNone, false);
+    /* 2.3: Back short = full recalibration (consumed, not while busy); Back long = leave the app (not consumed, also while busy) */
+    K(VpKeyBack, VpPressShort, false, RadarActionCalibrateFull, true); K(VpKeyBack, VpPressShort, true, RadarActionNone, true);
+    K(VpKeyBack, VpPressLong, false, RadarActionNone, false);       K(VpKeyBack, VpPressLong, true, RadarActionNone, false);
     K(VpKeyBack, VpPressRepeat, false, RadarActionNone, true);      K(VpKeyBack, VpPressPress, false, RadarActionNone, false);
     K(VpKeyBack, VpPressRelease, false, RadarActionNone, false);
 #undef K
-    /* a held key never repeats an action; Press and Release carry no action; only Back short is ever unconsumed with an event that ends the app */
+    /* a held key never repeats an action; Press and Release carry no action; only Back long is ever unconsumed with an event that ends the app */
     for(int k = 0; k < VpKeyCount; k++) for(int busy = 0; busy < 2; busy++) {
         CHECK(vp_radar_key((VpKey)k, VpPressRepeat, busy).action == RadarActionNone);
         CHECK(vp_radar_key((VpKey)k, VpPressPress, busy).action == RadarActionNone);
@@ -86,18 +87,18 @@ static void test_keys(void) {
         for(int p = 0; p < VpPressCount; p++) {
             const RadarKeyResult x = vp_radar_key((VpKey)k, (VpPress)p, busy);
             const bool navigates = (k == VpKeyBack) && (p == VpPressShort || p == VpPressLong);
-            CHECK(!navigates || x.consumed == (p == VpPressLong)); /* of the two navigation events exactly Back long is consumed */
+            CHECK(!navigates || x.consumed == (p == VpPressShort)); /* of the two navigation events exactly Back short is consumed */
             CHECK(k == VpKeyBack || x.consumed);               /* every other key is always consumed */
         }
     }
-    /* busy: only mute, stealth and the Back keys keep a meaning */
+    /* busy: only mute and stealth keep a meaning (Back long leaves the app, without an action) */
     for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) {
         const RadarKeyResult x = vp_radar_key((VpKey)k, (VpPress)p, true);
         const bool allowed = x.action == RadarActionNone || x.action == RadarActionMuteToggle || x.action == RadarActionStealthToggle;
         CHECK(allowed);
     }
 
-    /* a held Back is ONE request: Press and Repeat never carry the action, only the Long event does */
+    /* a held Back is ONE request: Press, Repeat and Long never carry the action, only the Short event does */
     for(int busy = 0; busy < 2; busy++) {
         int actions = 0;
         for(int p = 0; p < VpPressCount; p++) if(vp_radar_key(VpKeyBack, (VpPress)p, busy).action == RadarActionCalibrateFull) actions++;
@@ -111,6 +112,49 @@ static void test_keys(void) {
 
 
 /* ---- sonar interval and calibration progress ---- */
+/* ---- 2.3: three short OK in a row = Stealth, the mute back to what it was (core/vp_keys.c, vp_ok_taps_step) ---- */
+static bool taps(VpOkTaps* t, VpKey key, VpPress press, uint32_t now, bool muted, bool* restore) {
+    return vp_ok_taps_step(t, key, press, now, 400U, muted, restore);
+}
+
+static void test_ok_taps(void) {
+    VpOkTaps t = {0};
+    bool restore = true;
+    /* three in time: the third answers, with the mute as it was before the first (the first two toggled it twice) */
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 1000U, false, &restore));
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 1300U, true, &restore));
+    CHECK(taps(&t, VpKeyOk, VpPressShort, 1700U, false, &restore) && restore == false); /* 400 ms is still in time (inclusive) */
+    CHECK(t.count == 0U); /* a fourth press starts a new sequence */
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 1800U, false, &restore));
+    /* started muted: the third gives back muted */
+    t = (VpOkTaps){0};
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 0U, true, &restore) && !taps(&t, VpKeyOk, VpPressShort, 200U, false, &restore));
+    CHECK(taps(&t, VpKeyOk, VpPressShort, 400U, true, &restore) && restore == true);
+    /* a gap of 401 ms: the count starts again at that press */
+    t = (VpOkTaps){0};
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 0U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 200U, true, &restore));
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 601U, false, &restore)); /* 401 after the second: this is the first of a new row */
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 700U, true, &restore));
+    CHECK(taps(&t, VpKeyOk, VpPressShort, 800U, false, &restore) && restore == false); /* its own start state: false */
+    /* a long OK, or any event of another key, ends the row */
+    t = (VpOkTaps){0};
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 0U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 100U, true, &restore));
+    CHECK(!taps(&t, VpKeyOk, VpPressLong, 150U, false, &restore) && t.count == 0U);
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 200U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 250U, true, &restore));
+    CHECK(!taps(&t, VpKeyLeft, VpPressShort, 260U, false, &restore) && t.count == 0U);
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 300U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 350U, true, &restore));
+    CHECK(!taps(&t, VpKeyBack, VpPressPress, 360U, false, &restore) && t.count == 0U); /* even a Press of another key */
+    /* Press, Release and Repeat of the OK itself do not end it */
+    t = (VpOkTaps){0};
+    CHECK(!taps(&t, VpKeyOk, VpPressPress, 0U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 10U, false, &restore));
+    CHECK(!taps(&t, VpKeyOk, VpPressRelease, 20U, true, &restore) && !taps(&t, VpKeyOk, VpPressShort, 100U, true, &restore));
+    CHECK(taps(&t, VpKeyOk, VpPressShort, 200U, false, &restore) && restore == false);
+    /* the tick wraps: the unsigned difference holds */
+    t = (VpOkTaps){0};
+    CHECK(!taps(&t, VpKeyOk, VpPressShort, 0xFFFFFF00U, false, &restore) && !taps(&t, VpKeyOk, VpPressShort, 0xFFFFFFC0U, true, &restore));
+    CHECK(taps(&t, VpKeyOk, VpPressShort, 0x40U, false, &restore));
+}
+
 static void test_feedback(void) {
     CHECK(vp_sonar_interval_ms(0) == SONAR_START_INTERVAL_MS);
     CHECK(vp_sonar_interval_ms(100) == SONAR_END_INTERVAL_MS);
@@ -352,7 +396,7 @@ static void test_no_data_band(void) {
     Scheduler S; memset(&S, 0, sizeof S);
     ChannelPick pk; uint32_t visits[34] = {0};
     for(uint32_t i = 0; i < 3400; i++) {
-        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &R, &pk) && pk.kind == KindUplink && pk.index == (i % 34U) && pk.freq == R.uplink[pk.index]);
+        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &R, &pk) && pk.kind == KindUplink && pk.index == (i % 34U) && pk.freq == vp_frequency_list_at(&R, pk.index));
         visits[pk.index]++;
     }
     for(uint32_t i = 0; i < 34; i++) CHECK(visits[i] == 100U);
@@ -370,7 +414,7 @@ static void test_no_data_band(void) {
             const AppMode m = (AppMode)(rnd() % 4U);
             const bool ok = vp_scheduler_next(&S, m, &F, &pk);
             if(m == ModeMonitorUl && F.count == 0U) CHECK(!ok);
-            if(ok && pk.kind == KindUplink) CHECK(pk.index < F.count && pk.freq == F.uplink[pk.index]);
+            if(ok && pk.kind == KindUplink) CHECK(pk.index < F.count && pk.freq == vp_frequency_list_at(&F, pk.index));
         }
     }
 }
@@ -560,6 +604,7 @@ static void test_siren(void) {
 
 int main(void) {
     test_keys();
+    test_ok_taps();
     test_feedback();
     test_text();
     test_about();
@@ -649,7 +694,7 @@ int main(void) {
     CHECK(!vp_scheduler_next(&S, ModeMonitorUl, &E, &p));
     for(uint32_t i = 0; i < 10; i++) {
         CHECK(vp_scheduler_next(&S, ModeMonitorUl, &T, &p));
-        CHECK(p.kind == KindUplink && p.index == (i % 3) && p.freq == T.uplink[i % 3]);
+        CHECK(p.kind == KindUplink && p.index == (i % 3) && p.freq == vp_frequency_list_at(&T, i % 3));
     }
     memset(&S, 0, sizeof S);
     for(uint32_t i = 0; i < 40; i++) {
@@ -665,7 +710,7 @@ int main(void) {
         if(i == 0) CHECK(p.kind == KindUplink);
         if(i > 0) CHECK(p.kind != prevkind);
         prevkind = p.kind;
-        if(p.kind == KindUplink) { ulseen |= 1u << p.index; CHECK(p.freq == T.uplink[p.index]); }
+        if(p.kind == KindUplink) { ulseen |= 1u << p.index; CHECK(p.freq == vp_frequency_list_at(&T, p.index)); }
         else { pmrseen |= 1u << p.index; CHECK(p.freq == vp_pmr_channel(p.index)); }
     }
     CHECK(ulseen == 0x7u && pmrseen == 0xFFFFu);
@@ -831,13 +876,17 @@ int main(void) {
         CHECK(n > 0 && n < sizeof buf);
         r = vp_config_parse(buf, n, &out);
         CHECK(r.header_ok && r.accepted == in.count && r.skipped == 0 && out.count == in.count);
-        CHECK(memcmp(in.uplink, out.uplink, in.count * 4) == 0);
+        CHECK(memcmp(in.uplink, out.uplink, in.count) == 0);
         /* full list fits */
         vp_frequency_list_clear(&in); for(uint32_t i = 0; i < 200; i++) vp_frequency_list_add(&in, vp_channel_frequency(KindUplink, i));
         n = vp_config_format(&in, buf, sizeof buf);
         CHECK(n > 0 && n <= sizeof buf);
         r = vp_config_parse(buf, n, &out);
-        CHECK(r.header_ok && r.accepted == 200 && out.count == 200 && memcmp(in.uplink, out.uplink, 800) == 0);
+        CHECK(r.header_ok && r.accepted == 200 && out.count == 200 && memcmp(in.uplink, out.uplink, 200) == 0);
+        /* 2.3: the save buffer of vp_storage_save_config (CONFIG_TEXT_MAX) holds the longest list the app can write */
+        CHECK(n <= CONFIG_TEXT_MAX);
+        for(uint32_t i = 0; i < 200; i++) CHECK(vp_frequency_list_at(&in, i) == vp_channel_frequency(KindUplink, i));
+        CHECK(!vp_frequency_list_contains(&in, 380012501UL) && vp_frequency_list_contains(&in, vp_channel_frequency(KindUplink, 199)));
         /* too small buffers fail cleanly, never overflow */
         char* tight = malloc(n);
         CHECK(vp_config_format(&in, tight, n) == n);
@@ -850,7 +899,7 @@ int main(void) {
         FrequencyList out;
         const char* a = "# c\n\nVPL3\r\n380012500\r\n  380037500  \n\t380062500\n";
         ConfigParseResult r = vp_config_parse(a, strlen(a), &out);
-        CHECK(r.header_ok && r.accepted == 3 && r.skipped == 0 && out.count == 3 && out.uplink[2] == 380062500u);
+        CHECK(r.header_ok && r.accepted == 3 && r.skipped == 0 && out.count == 3 && vp_frequency_list_at(&out, 2) == 380062500u);
         const char* b = "VPL3\n380012500\nabc\n380012500\n380012501\n99999999999\n-5\n\n390012500\n380037500";   /* no final newline */
         r = vp_config_parse(b, strlen(b), &out);
         CHECK(r.header_ok && r.accepted == 2 && r.skipped == 6 && out.count == 2);
@@ -879,7 +928,7 @@ int main(void) {
             char* ex = malloc(fl ? fl : 1); memcpy(ex, fz, fl);
             r = vp_config_parse(ex, fl, &out); free(ex);
             CHECK(out.count <= MAX_FREQUENCIES);
-            for(uint32_t i = 0; i < out.count; i++) CHECK(vp_uplink_is_valid(out.uplink[i]));
+            for(uint32_t i = 0; i < out.count; i++) CHECK(vp_uplink_is_valid(vp_frequency_list_at(&out, i)));
             CHECK(r.accepted == out.count);
             if(!r.header_ok) CHECK(out.count == 0);
         }

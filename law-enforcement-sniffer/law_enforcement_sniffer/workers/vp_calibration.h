@@ -3,7 +3,7 @@
  *
  * Layer: 2 (workers)
  * Runs on the radio worker thread (it owns the CC1101). The quick run (start-up) samples every
- * CAL_QUICK_*_STRIDE-th channel; the full run (BACK long / UP long / settings row) measures all 200 downlink, all
+ * CAL_QUICK_*_STRIDE-th channel; the full run (BACK short / UP long / settings row) measures all 200 downlink, all
  * 200 uplink and all 16 PMR channels, discovers carriers and extends and saves the uplink list (it never clears
  * it). Progress (every phase, discovery included, never decreasing) is published through the shared state, and
  * a sonar pulse is queued between two measurements at a rate that rises with it (core/vp_feedback.c).

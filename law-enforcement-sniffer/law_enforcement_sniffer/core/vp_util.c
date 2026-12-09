@@ -7,6 +7,8 @@ int32_t vp_clamp_i32(int32_t value, int32_t low, int32_t high) {
 }
 
 // Wraparound-safe: true when at least `duration` ticks passed since `start`.
+const char VP_TAG[] = "LESniffer";
+
 bool vp_ticks_elapsed(uint32_t now, uint32_t start, uint32_t duration) {
     return (uint32_t)(now - start) >= duration;
 }

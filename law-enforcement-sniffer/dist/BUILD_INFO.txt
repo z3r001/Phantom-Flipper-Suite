@@ -1,9 +1,9 @@
 version=2.0.0
 build_stamp=202612021639
 version_full=2.0.0.202612021639
-release_size=170688
-release_sha256=e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a
-debug_size=194408
-debug_sha256=603faea87a7b0c4e5d7f28a08caa63c89934d94f09f34e8e7a614d98eb07d64b
-build_status=both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed
-build_controls=(checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2)
+release_size=172188
+release_sha256=0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378
+debug_size=195632
+debug_sha256=699d5d886b4c80f3fd4e9283f5d769bc982666505c9c59f7fda087edf749761a
+build_status=both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed; two clean rebuilds gave the same SHA-256 for both files
+build_controls=an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2), checked on the 2.3 tree

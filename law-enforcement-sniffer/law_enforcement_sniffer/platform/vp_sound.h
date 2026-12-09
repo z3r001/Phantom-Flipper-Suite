@@ -43,6 +43,7 @@ typedef enum {
     VpSoundConfirm, // CONFIRM_BEEP_HZ for CONFIRM_BEEP_MS (Romanian chosen on the Language row, Reset Settings, a melody chosen)
     VpSoundAudition, // one cycle of the melody of the file the Custom File row shows (the audition slot), Custom On or Off
     VpSoundError, // two low beeps: the file the Custom File row shows is not a valid melody
+    VpSoundRoger, // 2.3: the roger beep of a strong PMR446 transmission (1000 Hz, gap, 1500 Hz): built in, never replaced by the custom melody
     VpSoundKindCount,
 } VpSoundKind;
 _Static_assert((unsigned)VpSoundKindCount <= 8U, "the pending requests are a bitmask of 8 bits");
@@ -94,6 +95,10 @@ void vp_sound_deinit(struct VineApp* app);
 // cuts the sound of the settings that plays (it fades out at once) and replaces whatever of the settings waited; a siren is never cut.
 // An audition without a melody in its slot plays nothing.
 void vp_sound_request(struct VineApp* app, VpSoundKind kind);
+
+// 2.3: the double beep of leaving the app, blocking (about EXIT_BEEP_MS), called once by the main thread after vp_sound_deinit.
+// `quiet` = stealth or muted at the exit. Silent at volume Off too.
+void vp_sound_exit_beep(bool quiet, SirenLevel level);
 
 // The main thread's tick.
 void vp_sound_tick(struct VineApp* app);

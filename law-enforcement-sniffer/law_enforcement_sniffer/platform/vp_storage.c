@@ -1,4 +1,5 @@
 #include "platform/vp_storage.h"
+#include "platform/vp_datadir.h"
 
 #include <storage/storage.h>
 #include <stdlib.h>
@@ -20,8 +21,16 @@
 // is deleted when it is incomplete or when the real file exists and makes it redundant, and it
 // is kept when it is the only complete copy on the card. (FAT directory updates are not
 // power-fail safe in general; a damaged file system is outside what this code can repair.)
+bool vp_storage_remove_config(void) {
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    const bool removed = storage_simply_remove(storage, CONFIG_FULL_PATH);
+    (void)storage_simply_remove(storage, CONFIG_TEMP_PATH);
+    furi_record_close(RECORD_STORAGE);
+    return removed;
+}
+
 static bool storage_replace_file(Storage* storage, const char* temp_path, const char* full_path, const char* data, size_t length) {
-    if(!storage_simply_mkdir(storage, STORAGE_PARENT_PATH) || !storage_simply_mkdir(storage, STORAGE_PATH)) return false;
+    if(!vp_data_dir(storage)) return false;
 
     bool written = false; // temporary file complete and flushed
     File* file = storage_file_alloc(storage);
@@ -43,10 +52,10 @@ static bool storage_replace_file(Storage* storage, const char* temp_path, const 
 }
 
 bool vp_storage_save_config(VineApp* app) {
-    char* buffer = malloc(CONFIG_BUFFER_SIZE);
+    char* buffer = malloc(CONFIG_TEXT_MAX);
 
     furi_mutex_acquire(app->freq_list_lock, FuriWaitForever);
-    const size_t length = vp_config_format(&app->freq_list, buffer, CONFIG_BUFFER_SIZE);
+    const size_t length = vp_config_format(&app->freq_list, buffer, CONFIG_TEXT_MAX);
     furi_mutex_release(app->freq_list_lock);
 
     bool ok = false;
