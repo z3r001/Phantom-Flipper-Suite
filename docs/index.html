@@ -12,6 +12,10 @@
   <meta property="og:description" content="Receive-only Flipper Zero apps for Momentum firmware. LE Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
   <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/">
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Phantom Flipper Suite — Flipper Zero RF Tools">
+  <meta name="twitter:description" content="Receive-only Flipper Zero apps for Momentum firmware. LE Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
+  <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -28,6 +32,24 @@
         "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
         "applicationCategory": "UtilitiesApplication",
         "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is Phantom Flipper Suite?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, LE Sniffer, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits."}
+      },
+      {
+        "@type": "Question",
+        "name": "How do I install LE Sniffer?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Download the .fap from the v2.0.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band."}
       }
     ]
   }
@@ -67,19 +89,25 @@
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Receive-only embedded C applications for Flipper Zero on Momentum firmware: RF presence monitoring by RSSI, internal or external CC1101, a 69,919-byte program image.</p>
+      <p class="sub">Receive-only embedded C applications for Flipper Zero on Momentum firmware: RF presence monitoring by RSSI, internal or external CC1101, a 71,143-byte program image.</p>
       <div class="top-links">
         <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore LE Sniffer</a>
         <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">GitHub Repository</a>
       </div>
     </header>
 
+    <h2>What is Phantom Flipper Suite?</h2>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, LE Sniffer, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,741 logic checks, 126 simulator scenarios, 315 source contracts.</p>
+
+    <h2>How do I install LE Sniffer?</h2>
+    <p>Download the .fap from the v2.0.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band.</p>
+
     <h2>Applications</h2>
     <div class="grid">
       <article class="card">
         <div>
           <img src="./media/prezentare-black-flipper.jpg" alt="LE Sniffer presentation video">
-          <span class="tag">Active • v2.0.0 • Non-commercial copyleft</span>
+          <span class="tag">Active • LE Sniffer 2.3 • Non-commercial copyleft</span>
           <h3>LE Sniffer</h3>
           <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
