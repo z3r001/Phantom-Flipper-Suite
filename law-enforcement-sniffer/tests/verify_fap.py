@@ -11,7 +11,7 @@
   * the sizes of the sections that are loaded: the loader copies .text and .rodata into RAM before the app runs, so their sum is
     held under --max-image bytes (2.0: the image of 1.2, 77.5 KB, left the app too little heap and its start crashed)
 
-Usage: MOMENTUM_DIR=<checkout> PATH=<arm-none-eabi-gcc>:$PATH python3 tests/verify_fap.py <file.fap> [--expect-version 2.0.0] [--max-image 74000]
+Usage: MOMENTUM_DIR=<checkout> PATH=<arm-none-eabi-gcc>:$PATH python3 tests/verify_fap.py <file.fap> [--expect-version 2.3.0] [--max-image 74000]
 Exit code 0 = every check passed. It prints a `key=value` summary line block that tests/make_build_info.py stores in dist/BUILD_INFO.txt.
 """
 from __future__ import annotations

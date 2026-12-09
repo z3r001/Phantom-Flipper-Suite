@@ -39,7 +39,7 @@
  *   opens it under the row (Back or the same keys close it): the disclaimer "Works best with an external dev board and external
  *   antenna", the version and the build in words, the size of the .fap, the heap (free, total, lowest), the firmware and its
  *   API, the radio that measures, then the author (core/vp_about.c). Its text takes heap only while it is open.
- * Version: APP_VERSION_FULL = "2.0.0.YYYYMMDDHHMM", the release and the minute of the build (application.fam stamps it;
+ * Version: APP_VERSION_FULL = "2.3.0.YYYYMMDDHHMM", the release and the minute of the build (application.fam stamps it;
  *   VP_BUILD_STAMP in the environment fixes it), shown in the About accordion (there also in words) and
  *   written in the logs, the trace and the session log.
  * RAM (2.0): the image of the FAP (code and constants) lives in RAM next to the heap of the app, so everything optional takes its

@@ -591,18 +591,18 @@ static void test_custom_about_accordion(void) {
         AboutBlockContact, AboutBlockContact, AboutBlockContact, AboutBlockRule, AboutBlockContact, AboutBlockContact, AboutBlockContact, AboutBlockRule,
         AboutBlockHeading, AboutBlockBody, AboutBlockHeading, AboutBlockBody, AboutBlockRule, AboutBlockQuote, AboutBlockSource};
     static const struct { const char* lines[19]; } want[VP_LANGUAGE_BUILTIN] = {
-        [VpLanguageRo] = {{"Versiune: 2.0.0.202611241905", "Build: marti, 24 noiembrie 2026, ora 19:05, saptamana 48", "Fisierul aplicatiei: 142,1 KB",
+        [VpLanguageRo] = {{"Versiune: 2.3.0.202612021639", "Build: miercuri, 2 decembrie 2026, ora 16:39, saptamana 49", "Fisierul aplicatiei: 142,1 KB",
             "Memorie: 41,2 KB libera din 186,4 KB", "Minimul de memorie libera: 38,0 KB", "Firmware: mntm-012, API 87.1", "Radio: CC1101 intern", "",
             "Calin Catalin Alexandru", "E-mail: c4talin@gmail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
-        [VpLanguageEn] = {{"Version: 2.0.0.202611241905", "Build: Tuesday, 24 November 2026, at 19:05, week 48", "App file: 142.1 KB",
+        [VpLanguageEn] = {{"Version: 2.3.0.202612021639", "Build: Wednesday, 2 December 2026, at 16:39, week 49", "App file: 142.1 KB",
             "Heap: 41.2 KB free of 186.4 KB", "Lowest free heap: 38.0 KB", "Firmware: mntm-012, API 87.1", "Radio: internal CC1101", "",
             "Calin Catalin Alexandru", "E-mail: c4talin@gmail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
     };
     char folded[400];
     for(int lang = 0; lang < (int)VP_LANGUAGE_BUILTIN; lang++) {
-        const size_t n = vp_about_accordion_text((VpLanguage)lang, &info, "2.0.0.202611241905", "202611241905", &a);
+        const size_t n = vp_about_accordion_text((VpLanguage)lang, &info, "2.3.0.202612021639", "202612021639", &a);
         CHECK(n == 19U && a.count == 19U);
         for(size_t b = 0; b < n && b < 19U; b++) {
             CHECK(a.kind[b] == (uint8_t)kinds[b]);
@@ -635,14 +635,14 @@ static void test_custom_about_accordion(void) {
     /* a fact the Flipper did not give is said to be unknown, never invented; without the heap, no lowest heap either */
     VpSysInfo none;
     memset(&none, 0, sizeof none);
-    CHECK(vp_about_accordion_text(VpLanguageEn, &none, "2.0.0.202611241905", "000000000000", &a) == 18U);
+    CHECK(vp_about_accordion_text(VpLanguageEn, &none, "2.3.0.202612021639", "000000000000", &a) == 18U);
     CHECK(!strcmp(custom_about_text(&a, 1), "Build: -") && !strcmp(custom_about_text(&a, 2), "App file: unknown") && !strcmp(custom_about_text(&a, 3), "Heap: unknown"));
     CHECK(!strcmp(custom_about_text(&a, 4), "Firmware: unknown") && !strcmp(custom_about_text(&a, 5), "Radio: internal CC1101"));
     /* a language out of range shows the English texts */
     CHECK(vp_about_accordion_text((VpLanguage)99, &info, APP_VERSION_FULL, APP_BUILD_STAMP, &a) == 19U && !strncmp(custom_about_text(&a, 0), "Version:", 8U));
     /* the version of this build is the one written */
     (void)vp_about_accordion_text(VpLanguageEn, &info, APP_VERSION_FULL, APP_BUILD_STAMP, &a);
-    CHECK(!strncmp(custom_about_text(&a, 0), "Version: 2.0.0.", 15U) && strlen(custom_about_text(&a, 0)) == strlen("Version: 2.0.0.202611241905"));
+    CHECK(!strncmp(custom_about_text(&a, 0), "Version: 2.3.0.", 15U) && strlen(custom_about_text(&a, 0)) == strlen("Version: 2.3.0.202612021639"));
     /* kilobytes: one decimal, rounded, the decimal mark of the language; a buffer too small gives "" */
     static const struct { uint32_t bytes; const char* en; const char* ro; } kb[] = {
         {0U, "0.0 KB", "0,0 KB"}, {51U, "0.0 KB", "0,0 KB"}, {52U, "0.1 KB", "0,1 KB"}, {1023U, "1.0 KB", "1,0 KB"}, {1024U, "1.0 KB", "1,0 KB"},

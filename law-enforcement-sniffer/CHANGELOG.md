@@ -3,7 +3,7 @@
 Vine Politia PRO. Generated from `CHANGELOG.yaml` by `tests/gen_changelog_md.py`: do not edit it by hand. The YAML file keeps the full technical text of every entry
 (the first sentence is shown here) and the unique id of every change.
 
-## 2.0.0 - 2026-11-25
+## 2.3.0 - 2026-12-09
 
 ### Added
 

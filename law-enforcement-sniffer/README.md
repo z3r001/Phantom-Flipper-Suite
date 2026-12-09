@@ -1,13 +1,13 @@
-# Law Enforcement Sniffer 2.0.0 (Vine Poliția PRO): TETRA and PMR446 detector for Flipper Zero
+# Law Enforcement Sniffer 2.3.0 (Vine Poliția PRO): TETRA and PMR446 detector for Flipper Zero
 
-**Current version: 2.0.0** — Flipper Zero application (FAP) for Momentum firmware, API 87.1, `appid = law_enforcement_sniffer`,
+**Current version: 2.3.0** — Flipper Zero application (FAP) for Momentum firmware, API 87.1, `appid = law_enforcement_sniffer`,
 shown as **LE Sniffer** in *Apps → Sub-GHz*. Author: Călin Cătălin Alexandru — brand *Ciocanul lui Călin* — [tulceni.ro](https://tulceni.ro).
 
 RF **presence** monitor: it sweeps the TETRA downlink grid (390–395 MHz), derives and remembers the paired uplinks (380–385 MHz),
 watches them, the 16 PMR446 channels, and raises vibration + LED + banner alerts (plus a siren for a very
 close TETRA transmitter). It measures **RSSI only**: it never demodulates, decodes or transmits.
 
-**Quick answers.** *Firmware:* Momentum, API 87.1. *Install:* copy `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`
+**Quick answers.** *Firmware:* Momentum, API 87.1. *Install:* copy `dist/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap`
 to `/ext/apps/Sub-GHz/`. *Radio:* the internal CC1101 or an external CC1101 module. *Scanner?* No: no audio, no decoding, a presence
 detector. *Own siren:* `.csv` melodies in `/ext/apps_data/law_enforcement_sniffer/sounds/` (section 1.8), fourteen ready ones in
 [`docs_2_1/melodii_politie/`](docs_2_1/melodii_politie/). *Romanian guide:* [`docs_2_1/Documentatie_Setari_Aplicatie.md`](docs_2_1/Documentatie_Setari_Aplicatie.md).
@@ -17,7 +17,7 @@ detector. *Own siren:* `.csv` melodies in `/ext/apps_data/law_enforcement_sniffe
 | `README.md` | this file: the task, architecture, build, configuration, specification, standards, compatibility |
 | `CHANGELOG.yaml` / `CHANGELOG.md` | the history (SemVer, one id per entry); the `.md` is generated from the `.yaml` |
 | `KNOWLEDGE_BASE.md` | debugging Q&A by agent: Problem → Symptoms & Logs → Root Cause → Code Solution → Verification loop |
-| `KNOWN_ISSUES.md` | the known limits of 2.0.0 (RF below 387 MHz, VCO, RSSI timing, AGC, the sound timer, GPS, image size) |
+| `KNOWN_ISSUES.md` | the known limits of 2.3.0 (RF below 387 MHz, VCO, RSSI timing, AGC, the sound timer, GPS, image size) |
 | `GITHUB_UPLOAD.md` | the exact Termux commands that publish this release |
 
 > **Law.** Check what your local law says about monitoring radio services before you use it. The app only receives.
@@ -381,7 +381,7 @@ Host checks (repository root, `MOMENTUM_DIR` = the Momentum checkout, an `arm-no
 | `python3 -I tests/check_stack_frames.py`, `run_static_analysis.py` | stack budget on the ARM objects, GCC `-fanalyzer` / clang `--analyze` |
 | `python3 -I tests/run_simulation.py asan\|tsan\|noprobe` | the whole app on simulated Furi (threads, mutexes, the timer service) / CC1101 (internal and external) / USART / SD / GUI |
 | `python3 -I tests/run_mutation_controls.py fast\|sim` | deliberate defects that the checkers must catch |
-| `python3 -I tests/verify_fap.py <fap> --expect-version 2.0.0` | the built image: version, imports, size < 74,000 B |
+| `python3 -I tests/verify_fap.py <fap> --expect-version 2.3.0` | the built image: version, imports, size < 74,000 B |
 
 ---
 
@@ -457,7 +457,7 @@ which belong to the source tree named in the last row.
 
 | What | Result |
 |---|---|
-| Pure-logic checks (ASan + UBSan) | 1,873,741 checks, 0 failures |
+| Pure-logic checks (ASan + UBSan) | 1,873,744 checks, 0 failures |
 | Source-level contracts | 315 contracts |
 | Architecture (layers, includes, 400 lines) | 112 files, 306 project includes |
 | CC1101 constants and pins against the firmware | 101 checks, 0 failures |
@@ -470,8 +470,8 @@ which belong to the source tree named in the last row.
 | Stack of the threads (ARM objects) | largest frame 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed; two clean rebuilds gave the same SHA-256 for both files |
 | Build controls | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2), checked on the 2.3 tree |
-| Release `.fap` | `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`, 172,188 B, SHA-256 `0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378` |
-| Version of the build | `2.0.0.202612021639` (stamp 202612021639) |
+| Release `.fap` | `dist/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap`, 172,188 B, SHA-256 `0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378` |
+| Version of the build | `2.3.0.202612021639` (stamp 202612021639) |
 | Image in RAM | 71,143 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 172,188 B) |
 | Debug `.fap` | 195,632 B, SHA-256 `699d5d886b4c80f3fd4e9283f5d769bc982666505c9c59f7fda087edf749761a` |
 

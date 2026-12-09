@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer — Knowledge Base (v2.0.0)
+# Law Enforcement Sniffer — Knowledge Base (v2.3.0)
 
 Technical Q&A for the Flipper app (`law_enforcement_sniffer/`: 55 `.c` files with their headers in five layers, `application.fam`, `icon.png`,
 `images/*.png`, `assets/lang/*.lng`) and the repository tools around it. Every entry follows one loop: **Problem -> Symptoms & Logs ->
@@ -5601,7 +5601,7 @@ for o in $(find . -name "*.o"); do arm-none-eabi-objcopy -O binary --only-sectio
 **Verification & Debugging Loop**
 ```bash
 # [manual] needs the build tree
-python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_2.0.0_api87.1.fap --expect-version 2.0.0 | grep -E "image|PASS: all"
+python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_2.3.0_api87.1.fap --expect-version 2.3.0 | grep -E "image|PASS: all"
 ```
 
 ```bash

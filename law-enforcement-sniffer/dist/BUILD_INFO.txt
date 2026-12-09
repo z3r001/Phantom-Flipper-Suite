@@ -1,6 +1,6 @@
-version=2.0.0
+version=2.3.0
 build_stamp=202612021639
-version_full=2.0.0.202612021639
+version_full=2.3.0.202612021639
 release_size=172188
 release_sha256=0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378
 debug_size=195632

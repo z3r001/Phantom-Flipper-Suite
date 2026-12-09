@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer 2.0.0 — Known Issues and Limits
+# Law Enforcement Sniffer 2.3.0 — Known Issues and Limits
 
 Every item below is a limit that is known, measured or reasoned from a primary source, with what the app does about it.
 Nothing here was measured on a radio bench: the app was built, run on the host simulator (ASan + UBSan, TSan) and checked

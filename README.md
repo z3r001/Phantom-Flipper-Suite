@@ -1,6 +1,6 @@
 # Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
 
-[![Release](https://img.shields.io/github/v/release/z3r001/Phantom-Flipper-Suite)](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.0.0)
+[![Release](https://img.shields.io/github/v/release/z3r001/Phantom-Flipper-Suite)](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0)
 [![License](https://img.shields.io/badge/license-Vine%20Poli%C8%9Bia%20PRO%201.0-blue)](LICENSE)
 [![Momentum API](https://img.shields.io/badge/Momentum-API%2087.1-orange)](https://github.com/Next-Flip/Momentum-Firmware)
 
@@ -47,7 +47,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download [`law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`](https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.0.0/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap) from the [v2.0.0 release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.0.0) (SHA-256 in the release notes).
+1. Download [`law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap`](https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap) from the [v2.3.0 release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0) (SHA-256 in the release notes).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC).
 3. Start **Apps → Sub-GHz → LE Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 16 s plus the discovery).
 
@@ -67,7 +67,7 @@ Back short now starts a full recalibration; Back long leaves the app, with a dou
 
 ## How was it tested?
 
-On a host, not on a radio bench. The verification suite of the project runs 1,873,741 logic checks under AddressSanitizer and
+On a host, not on a radio bench. The verification suite of the project runs 1,873,744 logic checks under AddressSanitizer and
 UndefinedBehaviorSanitizer, 126 simulator scenarios of the whole app against modelled firmware services, 315 source contracts, 254
 mutation rows, a stack-frame check of 417 functions and a structural check of the `.fap`. What still needs real hardware is listed in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md) and

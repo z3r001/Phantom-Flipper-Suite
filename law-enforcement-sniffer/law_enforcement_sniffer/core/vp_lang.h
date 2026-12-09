@@ -111,7 +111,7 @@ typedef enum {
     VpStrCalFloorDiscovery, // a full calibration
     // ---- 2.0: the About accordion (core/vp_about.c): the disclaimer first, then the facts of the build and of the Flipper ----
     VpStrDisclaimer, // "Disclaimer: Works best with an external dev board and external antenna."
-    VpStrInfoVersion, // "Version: 2.0.0.202611241905"
+    VpStrInfoVersion, // "Version: 2.3.0.202612021639"
     VpStrInfoAppFile, // "App file: 136.4 KB" (the .fap on the card)
     VpStrInfoHeap, // "Heap: 41.2 KB free of 186.4 KB"
     VpStrInfoFree,
