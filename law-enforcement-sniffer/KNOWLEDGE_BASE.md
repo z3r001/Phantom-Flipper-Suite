@@ -146,7 +146,7 @@ python3 -I tests/check_architecture.py | tail -n 1
 ### Q90. 2.1: every setting is kept, and Auto Scan repeats the full calibration by itself
 
 **Problem**
-The owner asked for two things: the full calibration of BACK long, repeated by itself every 30, 60 or 90 mutes (row "Auto Scan",
+The owner asked for two things: the full calibration of BACK short, repeated by itself every 30, 60 or 90 mutes (row "Auto Scan",
 Off by default), and every setting of the list kept at every change (before, only the language, the session log, the debug trace,
 the GPS and the Remember Mode were).
 
@@ -163,11 +163,11 @@ three places (the settings rows, the radar's keys, the alert module). A setter i
 // platform/vp_state.c: one place mirrors the live fields into prefs (state_lock held); the radio worker calls it once per pass,
 // right before it takes the save request, so whoever changed a field needs no setter of its own.
 void vp_state_sync_prefs_locked(VineApp* app);
-// workers/vp_radio_worker.c: Auto Scan asks for exactly what BACK long asks for, only when the radio is quiet.
+// workers/vp_radio_worker.c: Auto Scan asks for exactly what BACK short asks for, only when the radio is quiet.
 static bool worker_auto_scan_due(VineApp* app, AutoScanClock* clock, VpAutoScan period, uint32_t now);
 //   due = the period passed (unsigned difference: safe across the 49.7 day tick wrap) && no transmission followed (both tracker lanes)
 //         && no alert && no calibration running or asked for; a scan held back runs in the first quiet pass.
-//   every calibration (BACK long, the start-up one, an automatic one) restarts the clock; another period restarts it too.
+//   every calibration (BACK short, the start-up one, an automatic one) restarts the clock; another period restarts it too.
 // core/vp_prefs.c: twelve keys; remember_mode is retired (read and dropped), saved_mode is read as mode, a number out of its range
 // (sensitivity 0..17, manual_dbm -90..-60) or an unknown word is skipped and counted.
 ```
@@ -435,12 +435,170 @@ service's thread can release. Each is a cause in the data or the unit, not a sym
 python3 tests/run_logic_tests.py && python3 tests/check_source_contracts.py && python3 tests/check_architecture.py
 MOMENTUM_DIR=... python3 tests/run_simulation.py asan   # melody_fmf, melody_long_paths, prefs_unusable_kept, clear_reports_many, melody_pack
 python3 tests/run_mutation_controls.py fast             # the four new .fmf rows
-python3 tests/verify_fap.py <fap>                       # image 72,819 B: no 64-bit division symbol in the ELF
+python3 tests/verify_fap.py <fap>                       # image 71,143 B: no 64-bit division symbol in the ELF
 ```
 **Honest scope**: everything above is host and simulator evidence. The sound, the heap with a 96-step melody, the time of Clear Reports
 with hundreds of files and the real relaunch of Reset Settings are HARDWARE REQUIRED (KNOWN_ISSUES KI-14, KI-15, KI-16).
 
 ---
+
+### Q97. 2.3: three short OK switch Stealth, and a strong PMR446 transmission ends with a roger beep
+
+**Problem**
+Two requests of the owner: (1) three quick OK presses on the radar must switch Stealth without disturbing the mute (OK short) or the
+Settings (OK long); (2) a strong PMR446 transmission must be announced by the walkie-talkie "roger beep" (1000 Hz 55 ms, 25 ms silence,
+1500 Hz 85 ms), built in, played also with a custom melody, and silent with mute, stealth and the siren volume Off.
+
+**Symptoms & Logs**
+Before: OK short only toggled the mute; the siren was TETRA only (`ALERT PMR ...` had LED + vibration and no sound). After, in the serial
+log: `Stealth ON` after three presses; `ALERT PMR 446.056250 Hz, peak -65 dBm, ROGER` for a strong PMR peak.
+
+**Root Cause**
+Nothing was missing in the structure: the radar key table already separated press types, and the alert decision (`tx_alert`) already
+had the full-style / volume-Off / extreme-peak rule for the siren, which was fenced off for PMR by `(pick->kind != KindPmr)`.
+
+**Code Solution**
+- `core/vp_keys.c`: `vp_ok_taps_step()` counts short OK in a row (state `VpOkTaps` in the app, under `state_lock`), window
+  `OK_TRIPLE_WINDOW_MS` (400 ms) between presses, tick arithmetic wrap-safe; a long OK or another key ends the row. On the third press it
+  returns the mute as it was before the first; `ui/vp_view_radar.c` sets it and runs the Stealth action instead of the mute toggle.
+- Stealth is saved by the radio worker (`vp_state_sync_prefs_locked` -> `vp_storage_save_prefs`), as every other choice: the key handler
+  never writes the card.
+- `core/vp_siren.c`: `vp_roger_beep_frame()`; `platform/vp_sound.c`: `VpSoundRoger`, an alert-class sound (mute and volume Off silence it, stealth
+  always), 5 ms frame, never replaced by the custom melody; `workers/vp_radio_tx.c`: the fence for PMR is gone, `platform/vp_alert.c`
+  requests the sound for a PMR alert with the full style.
+
+**Verification & Debugging Loop**
+```bash
+# [manual] about 10 minutes: the logic tests, nine simulator scenarios and the mutation rows
+python3 tests/run_logic_tests.py        # vp_ok_taps_step (gaps, long OK, other keys, tick wrap), vp_roger_beep_frame (edges 55 / 80 / 165 ms)
+MOMENTUM_DIR=$MOM SIM_SCENARIO=ok_triple_stealth,ok_triple_long,roger_pmr,roger_hybrid,roger_custom,roger_below,roger_muted,roger_stealth,roger_off python3 tests/run_simulation.py asan
+MUT_ONLY=roger python3 tests/run_mutation_controls.py fast   # and MUT_ONLY=ok-triple
+```
+A first mutation of the restore of the mute ("the third press leaves the mute toggled once more") turned out to be an equivalent mutant: the
+first two presses already toggled it twice, so the stored value equals the live one; the restore only matters if something else changes the
+mute inside the 400 ms. The row that matters removes the Stealth action of the third press (caught by `ok_triple_stealth`).
+
+Runnable check of the wiring (a few seconds, no build): the three-tap function and the Roger Beep frame exist and the radar view feeds the taps.
+```bash
+set -o pipefail
+python3 -I - <<'PYEND'
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+def has(rel, text): return text in (app / rel).read_text(encoding='utf-8')
+for rel, text, what in (('core/vp_keys.c', 'vp_ok_taps_step', 'the triple-OK step is in core/vp_keys.c'),
+                        ('core/vp_siren.c', 'vp_roger_beep_frame', 'the Roger Beep frame is in core/vp_siren.c'),
+                        ('platform/vp_sound.c', 'vp_roger_beep_frame', 'the sound timer renders the Roger Beep')):
+    print('PASS' if has(rel, text) else 'FAIL', what)
+PYEND
+```
+
+### Q98. 2.3: Back swapped (short = recalibration, long = leave) and the double beep of leaving the app
+
+**Problem**
+Two requests of the owner: (1) swap the Back key of the radar: short = the full recalibration, long = leave the app (until 2.2 it was the
+other way round); (2) leaving with Back long must end with a short double beep.
+
+**Symptoms & Logs**
+Before: Back short left the app at once; Back long started the calibration (`Calibration (full) started`). After: Back short logs
+`Calibration (full) started`, a second short press while it runs does nothing, Back long leaves also in the middle of a run. A silent exit
+before the change; after it the speaker log of the simulator shows acquire, 1800 Hz start, stop, 1800 Hz start, stop, release.
+
+**Root Cause**
+No structural problem: the rule "which press is navigation" lives in one pure table (`vp_radar_key`, Q45); the dispatcher navigates on every
+unconsumed Back (short or long), so the swap is: Short consumed (action unless busy), Long not consumed. The exit had no sound because
+`sound_read_live` silences every sound once `app_running` is false and the sound timer is gone after `vp_sound_deinit`.
+
+**Code Solution**
+- `core/vp_keys.c`: Back short -> `RadarActionCalibrateFull` when not busy, consumed; Back long / Press / Release not consumed.
+- `core/vp_siren.c`: `vp_exit_beep_frame()` (1800 Hz, 40 ms on, 40 ms off, 40 ms on, volume of the siren level, false from 120 ms);
+  `platform/vp_sound.c`: `vp_sound_exit_beep(quiet, level)` plays it blocking on the main thread, after the sound timer is freed, and
+  `app/vp_app.c vp_app_free` calls it with `quiet = stealth || muted` read before the workers stop. Not played at volume Off, in the safe
+  mode of the siren, or when the speaker is held by another app.
+
+**Verification & Debugging Loop**
+```bash
+# [manual] about 10 minutes: the logic tests, the simulator scenarios of the keys and of the exit, the mutation rows
+python3 tests/run_logic_tests.py        # test_keys (the new table), test_exit_beep (edges 40 / 80 / 120 ms)
+MOMENTUM_DIR=$MOM SIM_SCENARIO=back_keys,full_calibration,quit_in_calibration,exit_beep,exit_beep_muted,exit_beep_stealth,exit_beep_off python3 tests/run_simulation.py asan
+MUT_ONLY=back- python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=exit-beep
+```
+If Back short leaves the app, the table returned `consumed = false` for it; if the exit is silent with sound on, `quiet` was read after the
+state was cleared, or the speaker was held (`sim_speaker_unavailable` models it).
+
+Runnable check of the contract (a few seconds, no build): the Back table and the exit beep call.
+```bash
+set -o pipefail
+python3 -I - <<'PYEND'
+import re
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+keys = (app / 'core/vp_keys.c').read_text(encoding='utf-8')
+branch = keys[keys.index('if(key == VpKeyBack)'):]
+branch = branch[:branch.index('return result;')]
+print('PASS' if 'RadarActionCalibrateFull' in branch and 'VpPressLong' in branch and 'consumed = false' in branch else 'FAIL', 'Back short recalibrates, Back long is left unconsumed')
+appc = (app / 'app/vp_app.c').read_text(encoding='utf-8')
+print('PASS' if re.search(r'vp_sound_deinit\(app\);.*?vp_sound_exit_beep\(', appc, flags=re.S) else 'FAIL', 'vp_app_free plays the exit beep after the sound timer is freed')
+PYEND
+```
+
+### Q99. 2.3: RAM audit: 1,464 B of heap back without touching the radio
+
+**Problem**
+The owner asked for more free RAM. The image (.text + .rodata, copied into RAM by the loader) had 1,045 B left under its 74,000 B limit;
+the heap the app holds for the whole run is its block `VineApp`, allocated once in `vp_app_alloc`.
+
+**Symptoms & Logs**
+`arm-none-eabi-gdb -batch -ex "p sizeof(VineApp)" law_enforcement_sniffer_d.elf` gave 5612; `ptype /o VineApp` showed the big members:
+`DetectState uplink_detect[200]` 3,200 B, `FrequencyList freq_list` 804 B, `FreqWatchdog watchdog` 516 B, `DetectState pmr_detect[16]` 256 B.
+
+**Root Cause**
+Two representations were wider than their content. An uplink is always a channel of the 200-channel grid (vp_frequency_list_add
+admits nothing else), so its frequency carries 8 bits of information in 32. `DetectState` had 3 bytes of padding after `active` and
+one after `steady_dbm`. And the uplink save borrowed the 4 KB read buffer although what it writes is at most 2,073 B.
+
+**Code Solution**
+- `FrequencyList.uplink` is `uint8_t[MAX_FREQUENCIES]` (grid indices); `vp_frequency_list_at(list, i)` = `vp_channel_frequency(KindUplink,
+  index)`; `_Static_assert(CHANNEL_COUNT <= 256)`. The scheduler and the file formatter read through it; `uplink.cfg` keeps Hz.
+- `DetectState`: `last_alert_tick`, `steady_since`, then `confirm`, `active : 1`, `baseline_set : 1`, `baseline_dbm`, `steady_dbm`;
+  `_Static_assert(sizeof(DetectState) == 12U)`. Only the radio worker writes it, so the shared byte of the two flags has one writer.
+- `CONFIG_TEXT_MAX` = 80 + 200 x 10 for the save; `CONFIG_BUFFER_SIZE` (4 KB) stays for reading.
+Result: `sizeof(VineApp)` 4148, image 72,787 B (it fell by 168 B: byte loads and fewer padding stores).
+- Research (Flipper developer docs, "FAP" and "Apps Assets folder"; firmware `scripts/fbt_tools/fbt_extapps.py`): the `.fapassets`
+  section is added with the flags `contents,noload,readonly,data`, so the loader never copies it into RAM; the firmware unpacks it to
+  `/ext/apps_assets/<appid>` when the app starts and its signature changed. The two long texts the app only WRITES to the card went
+  there: `assets/report/note.txt` (line 1 of a report, `CSVLOG_AI_NOTE` byte for byte, checked by the logic tests) and
+  `assets/sounds/custom_melody.csv` (the example melody). `vp_asset_copy()` (platform/vp_datadir.c) copies an asset into an open file in
+  128-byte steps; a missing asset gives a report without its note and no example, logged once. `application.fam` gets
+  `sources=["*.c", "!assets"]`: the default mask `*.c*` matched `custom_melody.csv` and the linker read it as a script.
+  Image 71,143 B (-1,644 B).
+
+Not changed, and why: the radio worker's stack (4,096 B; the static chain measures 1,728 B but the firmware's log and storage calls are
+outside the measurement, so 3 KB needs the stack marks S00 .. S12 of a real run first: **HARDWARE REQUIRED**); `FreqWatchdogEntry`
+(16 B x 32: packing the mute flag into the frequency would save 128 B for a less readable table).
+
+**Verification & Debugging Loop**
+```bash
+# [manual] about 5 minutes: the logic tests and the mutation rows of the three changes
+python3 tests/run_logic_tests.py
+MUT_ONLY=uplink-index-shifted python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=config-text-max-short
+```
+If a TETRA alert names the wrong uplink, read `vp_frequency_list_at`; if a full list is no longer saved, `CONFIG_TEXT_MAX` became smaller
+than the comment line + `VPL3` + 200 lines of 10 bytes.
+
+Runnable check of the assets and of the packed state (a few seconds, no build).
+```bash
+set -o pipefail
+python3 -I - <<'PYEND'
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+fam = (app / 'application.fam').read_text(encoding='utf-8')
+print('PASS' if 'sources=["*.c", "!assets"]' in fam and 'fap_file_assets="assets"' in fam else 'FAIL', 'application.fam: assets are packed, and kept out of the sources')
+for rel in ('assets/report/note.txt', 'assets/sounds/custom_melody.csv'):
+    print('PASS' if (app / rel).is_file() and (app / rel).stat().st_size > 0 else 'FAIL', rel + ' is shipped')
+detect = (app / 'core/vp_detect.h').read_text(encoding='utf-8')
+print('PASS' if 'sizeof(DetectState) == 12U' in detect.replace(' ', ' ') or 'sizeof(DetectState)==12U' in detect.replace(' ', '') else 'FAIL', 'DetectState is held at 12 bytes by a static assert')
+PYEND
+```
 
 ### Q85. 2.0 (request B): what was removed (the accelerometer, the splash, the buzzer thread) and why old files still work
 
@@ -932,8 +1090,8 @@ if(press == VpPressShort) { switch(key) { case VpKeyUp: if(!busy) result.action 
 else if(press == VpPressLong) { switch(key) { case VpKeyUp: if(!busy) result.action = RadarActionCalibrateFull; break; case VpKeyRight: result.action = RadarActionStealthToggle; break; ... } }
 // Press, Release and Repeat: consumed, no action (a held key never repeats an action).
 ```
-While a calibration runs (`busy`), only OK short (mute), RIGHT long (stealth) and Back short (leave) act; the radar cannot change the
-mode or the level in the middle of a measurement run, and a long Back is swallowed.
+While a calibration runs (`busy`), only OK short (mute), RIGHT long (stealth) and Back long (leave, since 2.3) act; the radar cannot change the
+mode or the level in the middle of a measurement run, and a short Back is swallowed (2.3: it was a long Back until 2.2).
 
 **Verification & Debugging Loop**
 The program compiles the shipped `core/vp_keys.c` and checks the whole table: no action on Press / Release / Repeat, no key whose short and long press do the same thing, and that the busy flag removes every action that would start or change a measurement.
@@ -1134,10 +1292,10 @@ r = vp_config_parse(nohdr, strlen(nohdr), &l);
 CHECK(!r.header_ok && l.count == 0);                                         /* no magic: rejected whole */
 const char* crlf = "VPL3\r\n380012500\r\n";
 r = vp_config_parse(crlf, strlen(crlf), &l);
-CHECK(r.header_ok && l.count == 1 && l.uplink[0] == 380012500UL);          /* Windows line ends */
+CHECK(r.header_ok && l.count == 1 && vp_frequency_list_at(&l, 0) == 380012500UL);          /* Windows line ends */
 size_t n = vp_config_format(&l, buf, sizeof buf);
 FrequencyList m; r = vp_config_parse(buf, n, &m);
-CHECK(n > 0 && r.header_ok && m.count == 1 && m.uplink[0] == 380012500UL); /* round trip */
+CHECK(n > 0 && r.header_ok && m.count == 1 && vp_frequency_list_at(&m, 0) == 380012500UL); /* round trip */
 CHECK(vp_config_format(&l, buf, 10) == 0);                                      /* too small: refuses, never overruns */
 '
 grep -q 'storage_common_rename(storage, CONFIG_TEMP_PATH, CONFIG_FULL_PATH)' law_enforcement_sniffer/platform/vp_storage.c && echo "PASS save = tmp + sync + rename (not atomic, see Q29)" || echo "FAIL save sequence"
@@ -1286,6 +1444,7 @@ The layers (a file may include its own layer and the layers below, never above):
 | L1 | `platform/vp_input.h` `platform/vp_input.c` | Furi `InputEvent` to the pure key / press enums | 60 | `core/vp_keys.h` |
 | L1 | `platform/vp_alert.h` `platform/vp_alert.c` | LED / vibration alerts, siren and sonar requests, stealth | 208 | `core/vp_detect.h`, `platform/vp_state.h` |
 | L1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: save (tmp + sync + rename) and load with recovery | 280 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_state.h` |
+| L1 | `platform/vp_datadir.h` `platform/vp_datadir.c` | 2.3: the app data folder made once for every writer (diagnostics, session log, melody store) | 21 | `core/vp_config.h` |
 | L1 | `platform/vp_diag.h` `platform/vp_diag.c` | the breadcrumb file `lastrun.txt` and the run trace (`trace.txt` while a run is in progress, `last_trace.txt` after a clean end, `crash_trace.txt` after a crash), the stage codes (B.., R.., RP.., G.., S.., 2.0) | 371 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h` |
 | L1 | `platform/vp_radio.h` `platform/vp_radio.c` | one RSSI measurement window, the band guard | 71 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
 | L1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | the SPI link to an external CC1101: one call is one complete chip access (ready wait, strobe, register, burst, state change) | 181 | `core/vp_cc1101.h` |
@@ -2289,7 +2448,7 @@ Up to 0.9.3 the radar had four modes, SCAN_DL > MONITOR_UL > HYBRID > PMR, and L
 
 **Root Cause**
 1. *A circle in the arithmetic.* `vp_mode_next()` was `(mode + 1) % ModeCount` and `vp_mode_prev()` `(mode + ModeCount - 1) % ModeCount`: the modulo is the wrap.
-2. *A fourth mode that duplicated a feature.* SCAN_DL swept the 200 downlink channels and saved the uplink of every carrier it confirmed. The full calibration (BACK long, settings row "Calibrate + discover") does the same sweep, with the same confirmation, and saves the list too (`workers/vp_calibration.c`).
+2. *A fourth mode that duplicated a feature.* SCAN_DL swept the 200 downlink channels and saved the uplink of every carrier it confirmed. The full calibration (BACK short, settings row "Calibrate + discover") does the same sweep, with the same confirmation, and saves the list too (`workers/vp_calibration.c`).
 3. *The start mode followed the list.* `app->mode = have_list ? ModeMonitorUl : ModeScanDl;`.
 
 **Code Solution**
@@ -2318,7 +2477,7 @@ AppMode vp_mode_prev(AppMode mode) {
 // app/vp_app.c: every start
 app->mode = MODE_AT_START;
 ```
-The scheduler has no downlink case any more and the radio worker no discovery branch; "Clear uplink list" keeps the mode (MONITOR_UL then has nothing to measure until BACK long, or until the next start, which has no list and discovers by itself: Q63). The settings row "Mode" has the three values in the same order; the firmware's list never wraps, so it stops at both ends as well.
+The scheduler has no downlink case any more and the radio worker no discovery branch; "Clear uplink list" keeps the mode (MONITOR_UL then has nothing to measure until BACK short, or until the next start, which has no list and discovers by itself: Q63). The settings row "Mode" has the three values in the same order; the firmware's list never wraps, so it stops at both ends as well.
 
 **Verification & Debugging Loop**
 The program walks the modes in both directions from both ends and checks that the ends stop; the `MUT_ONLY` line puts the old wrap back in a copy and checks that the logic tests catch it. The simulation scenario `pmr_hybrid` does the same with the keys on the radar (start in HYBRID, RIGHT twice to PMR, RIGHT on PMR does nothing, LEFT twice to HYBRID, LEFT on HYBRID does nothing, six presses each way). On the device: start the app, the radar must read `Mode: HYBRID`; LEFT must not change it; RIGHT, RIGHT gives `Mode: MONITOR_UL`, `Mode: PMR`; RIGHT again must not change it.
@@ -3135,7 +3294,7 @@ the worker sets a moment *after* the request is queued.
 ```c
 // floor per band = median of the window peaks of many channels (carriers occupy few channels)
 quick (start-up): DL every 4th (50 ch), UL every 10th (20 ch), PMR all (16 ch)   -> 86 windows, about 2.4 s
-full  (UP long, Back long, settings): DL all 200 (+ discovery), UL all 200 (CAL_FULL_UL_STRIDE 1), PMR all
+full  (UP long, Back short, settings): DL all 200 (+ discovery), UL all 200 (CAL_FULL_UL_STRIDE 1), PMR all
 // AUTO threshold = floor + (20 - sensitivity) dB, sensitivity 0..17, default 14 (= +6 dB)
 int32_t vp_threshold_high_dbm(ThresholdMode mode, int32_t noise_floor_dbm, uint8_t sensitivity, int32_t manual_dbm);
 // MANUAL: -90 ... -60 dBm, default -80 (UP = more sensitive = lower dBm)
@@ -3165,7 +3324,7 @@ CHECK(vp_manual_threshold_step(-80, 1) == -81 && vp_manual_threshold_step(-60, -
 '
 grep -q 'snap->calibrating = app->calibrating || (app->calibrate_request != CalibrateNone);' law_enforcement_sniffer/platform/vp_state.c && echo "PASS queued request counts as calibrating" || echo "FAIL queued request"
 ```
-**0.9.0 update.** The full run now samples every uplink grid channel (it was every 5th) and the key that starts it is UP long, Back long or the settings row; the progress bar and the sonar pulses follow the planned number of windows (`core/vp_feedback.c`, Q44), and the calibration thread's frame is the largest on the app's stacks (336 B, TECHNICAL_GAPS 3.9). The AUTO threshold arithmetic and the median are unchanged.
+**0.9.0 update.** The full run now samples every uplink grid channel (it was every 5th) and the key that starts it is UP long, Back (short since 2.3) or the settings row; the progress bar and the sonar pulses follow the planned number of windows (`core/vp_feedback.c`, Q44), and the calibration thread's frame is the largest on the app's stacks (336 B, TECHNICAL_GAPS 3.9). The AUTO threshold arithmetic and the median are unchanged.
 
 Host simulation: `fresh_start` (CALIBRATING screen first, progress grows, the quick run takes about 2.4 s, then the radar),
 `full_calibration` (4 carriers discovered, floors visible in the list, keys ignored meanwhile).
@@ -3610,7 +3769,7 @@ grep -q 'FuriHalSubGhzPath433' "$F" && echo "PASS 433 MHz RF path serves 378-481
 # expected: RSSI at 380-385 MHz reacts to a known source at a level comparable to 391-394 MHz; otherwise record the unit as "UL not usable"
 ```
 Debugging loop: no alert in MONITOR_UL but alerts in PMR or a discovery by the full calibration means the band, not the code (the
-logic is covered by 113 simulation scenarios); lower the AUTO margin only after the noise floors in the settings list
+logic is covered by 126 simulation scenarios); lower the AUTO margin only after the noise floors in the settings list
 (Noise UL) look plausible, because a flat UL floor of about -110 dBm with no reaction to a nearby transmitter is the
 signature of a chip that is not receiving there.
 
@@ -3942,7 +4101,7 @@ EOF
 
 ---
 
-### Q45. Back long = full recalibration, three-band calibration and the sonar: a progress you can follow without looking
+### Q45. Back = full recalibration (2.3: SHORT; it was long until 2.2), three-band calibration and the sonar: a progress you can follow without looking
 
 **Problem**
 Three requests of the 0.9.0 audit meet in one place. (1) A long press of Back must start a full recalibration, and a short press must still leave the app; on the Flipper an unconsumed Back (short or long) is read by the ViewDispatcher as navigation and ends the app, so the table of keys has to
@@ -3950,14 +4109,14 @@ say exactly which presses are consumed. (2) The calibration must cover all three
 far the run is: a sonar whose pulses come faster as the run advances.
 
 **Symptoms & Logs**
-* Back long during a calibration must not start a second one and must not leave the app: it is swallowed (`consumed` true, no action). Back short during a calibration still leaves (the worker finishes cleanly, Q14).
+* 2.3 swap: Back SHORT during a calibration must not start a second one: it is swallowed (`consumed` true, no action). Back LONG during a calibration still leaves (the worker finishes cleanly, Q14). Until 2.2 the two were the other way round.
 * The log of a full run: `Noise floor DL -105 / UL -103 / PMR -101 dBm` (example values) once, after the last measurement; a run cut short by Back leaves the three floors as they were, so a half-measured band can never be mixed with an old one.
 * The screen shows `CALIBRATING`, the progress bar and the frequency under measurement; the bar never moves backwards and reads 100 only after the last measurement. The pulse interval falls from 900 ms at 0 % to 160 ms at 100 %: 900, 715, 530, 345, 160 ms at 0, 25, 50, 75, 100 %.
 * With MUTE the pulses keep only the vibration, with STEALTH nothing (the simulation scenarios `sonar_startup`, `sonar_policy`).
 
 **Root Cause**
-1. *The key table is data.* `vp_radar_key(key, press, busy)` in `core/vp_keys.c` returns an action and a `consumed` flag; `ui/vp_view_radar.c` applies it. Back long is `RadarActionCalibrateFull`, consumed; Back short is `RadarActionNone`, **not** consumed, which is how the dispatcher still leaves. While `busy` (a calibration queued or running)
-   only mute (OK short), stealth (RIGHT long) and Back short keep their meaning; Back long is swallowed. The loop at the end of the probe asserts that no key / press / busy combination ever returns a calibration while busy. The old LEFT long "delete the list" is now the settings row "Clear uplink list" (Q16): a destructive action does not belong on a gesture that can be made by accident.
+1. *The key table is data.* `vp_radar_key(key, press, busy)` in `core/vp_keys.c` returns an action and a `consumed` flag; `ui/vp_view_radar.c` applies it. Back short is `RadarActionCalibrateFull`, consumed; Back long is `RadarActionNone`, **not** consumed, which is how the dispatcher leaves (2.3: swapped). While `busy` (a calibration queued or running)
+   only mute (OK short) and stealth (RIGHT long) keep their meaning; Back short is swallowed and Back long still leaves. The loop at the end of the probe asserts that no key / press / busy combination ever returns a calibration while busy. The old LEFT long "delete the list" is now the settings row "Clear uplink list" (Q16): a destructive action does not belong on a gesture that can be made by accident.
 2. *One plan, one percent.* `vp_calibration_plan()` gives each phase a weight in units (one unit = one channel measurement): quick = 50 downlink (every 4th) + 20 uplink (every 10th) + 16 PMR = 86; full = 200 downlink + 20 discovery (`CAL_DISCOVERY_UNITS`) + 200 uplink + 16 PMR = 436.
    `vp_calibration_progress(plan, phase, done, of)` is the percent inside the plan: `done` is clamped to `of`, an empty phase counts as complete, the result is capped so that 100 is reached only when the last measurement of the last phase is done. The worker keeps the maximum of what it has published, so the bar is monotonic by construction.
 3. *The three floors change together.* `vp_calibration_run()` measures the bands into a local `floors` array and copies it to `noise_floor_dbm` only when the run completed (`vp_state_keep_measuring()` stayed true throughout); a discovery that already added uplinks still saves the list. The uplink and PMR passes only estimate a floor: a peak in them is never counted as traffic. The discovery pass of a full run measures again every downlink channel above the threshold of the fresh floor and adds the confirmed ones to the saved list (never clears it).
@@ -3971,11 +4130,9 @@ far the run is: a sonar whose pulses come faster as the run advances.
 // core/vp_keys.c: the Back key (the whole point of "consumed")
 if(key == VpKeyBack) {
     if(press == VpPressShort) {
-        result.consumed = false;                          /* the dispatcher navigates back: the app ends */
-    } else if(press == VpPressLong) {
-        if(!busy) result.action = RadarActionCalibrateFull;   /* consumed: an unconsumed long Back would end the app too */
-    } else if(press == VpPressPress || press == VpPressRelease) {
-        result.consumed = false;
+        if(!busy) result.action = RadarActionCalibrateFull;   /* 2.3: consumed: an unconsumed Back would end the app too */
+    } else if(press == VpPressLong || press == VpPressPress || press == VpPressRelease) {
+        result.consumed = false;                          /* the dispatcher navigates back: the app ends (Long), or sees the raw event */
     }
     return result;
 }
@@ -4034,12 +4191,12 @@ int main(void) {
     CHECK(vp_sonar_interval_ms(0) == SONAR_START_INTERVAL_MS && vp_sonar_interval_ms(100) == SONAR_END_INTERVAL_MS && vp_sonar_interval_ms(200) == SONAR_END_INTERVAL_MS);
     for(unsigned pct = 1; pct <= 100; pct++) CHECK(vp_sonar_interval_ms((uint8_t)pct) <= vp_sonar_interval_ms((uint8_t)(pct - 1U)) && vp_sonar_interval_ms((uint8_t)pct) > 0U);
     CHECK(SONAR_PULSE_MS < SONAR_END_INTERVAL_MS);                                         /* the pulse is shorter than the shortest gap */
-    /* 4. the keys: Back long = full recalibration, consumed; Back short = leave, NOT consumed (the dispatcher ends the app) */
-    RadarKeyResult r = vp_radar_key(VpKeyBack, VpPressLong, false);
+    /* 4. the keys (2.3): Back short = full recalibration, consumed; Back long = leave, NOT consumed (the dispatcher ends the app) */
+    RadarKeyResult r = vp_radar_key(VpKeyBack, VpPressShort, false);
     CHECK(r.action == RadarActionCalibrateFull && r.consumed);
-    r = vp_radar_key(VpKeyBack, VpPressShort, false); CHECK(r.action == RadarActionNone && !r.consumed);
-    r = vp_radar_key(VpKeyBack, VpPressLong, true);   CHECK(r.action == RadarActionNone && r.consumed);      /* busy: swallowed, no second request, no exit */
-    r = vp_radar_key(VpKeyBack, VpPressShort, true);  CHECK(r.action == RadarActionNone && !r.consumed);     /* busy: Back short still leaves */
+    r = vp_radar_key(VpKeyBack, VpPressLong, false);  CHECK(r.action == RadarActionNone && !r.consumed);
+    r = vp_radar_key(VpKeyBack, VpPressShort, true);  CHECK(r.action == RadarActionNone && r.consumed);      /* busy: swallowed, no second request, no exit */
+    r = vp_radar_key(VpKeyBack, VpPressLong, true);   CHECK(r.action == RadarActionNone && !r.consumed);     /* busy: Back long still leaves */
     r = vp_radar_key(VpKeyUp, VpPressLong, false);    CHECK(r.action == RadarActionCalibrateFull && r.consumed);
     r = vp_radar_key(VpKeyOk, VpPressShort, false);   CHECK(r.action == RadarActionMuteToggle && r.consumed);
     r = vp_radar_key(VpKeyOk, VpPressLong, false);    CHECK(r.action == RadarActionOpenSettings && r.consumed);
@@ -4065,7 +4222,7 @@ gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforce
 grep -q "void vp_calibration_plan(CalibrationPlan\* plan, bool full);" law_enforcement_sniffer/core/vp_feedback.h && echo "PASS the plan is quick or full (2.1: no Custom band samples)" || echo "FAIL the plan signature"
 python3 -I tests/run_logic_tests.py | tail -n 1 | grep -q " 0 failures$" && echo "PASS the logic tests (core/, host build with the sanitizers)" || echo "FAIL the logic tests"
 ```
-If Back long exits the app, the table returned `consumed = false` for it (read the first lines of `vp_radar_key()`); if the bar jumps back, a phase was published with a `done` that is smaller than the previous one (`calibration_progress()` keeps the maximum, so look at the plan weights); if the pulses delay the sampling, a sleep or a blocking notification crept into `workers/vp_calibration.c`.
+If Back short exits the app (2.3), the table returned `consumed = false` for it (read the first lines of `vp_radar_key()`); if the bar jumps back, a phase was published with a `done` that is smaller than the previous one (`calibration_progress()` keeps the maximum, so look at the plan weights); if the pulses delay the sampling, a sleep or a blocking notification crept into `workers/vp_calibration.c`.
 
 ---
 
@@ -5684,10 +5841,10 @@ ls -l build/f7-firmware-C/.extapps/law_enforcement_sniffer.fap
 # copy it to the Flipper (SD card): /ext/apps/Sub-GHz/law_enforcement_sniffer.fap, then start it and check, in this order:
 #  1. the splash picture with "v1.1.0." and the build stamp, and a progress bar, for at most 3 s (a key after 0.3 s skips it),
 #     then the radar screen with the title "VINE POLITIA PRO", in Romanian at the first start ("Mod: Hibrid")   (Q3, Q17, Q33, Q70, Q74)
-#  2. keys react (OK long = settings, Back long = full recalibration), Back short returns to the Apps menu   (Q4, Q5, Q45)
+#  2. keys react (OK long = settings, Back short = full recalibration since 2.3), Back long returns to the Apps menu with a double beep   (Q4, Q5, Q45)
 #  3. CLI `log` shows "v1.1.0.<stamp> start: N uplinks loaded", "Preferences: language ro, siren tone classic (defaults)", the
 #     "Siren: ..." line, the "Radio: ..." line (the antenna in use, Q50), the band caveat of 380-385 MHz (Q30) and the noise floors
-#  4. BACK long (full calibration, 1.0): the frequency changes and a strong site adds "Discovery added N uplinks, config saved"
+#  4. BACK short (full calibration, 1.0; 2.3): the frequency changes and a strong site adds "Discovery added N uplinks, config saved"
 #  5. restart: the app opens in HYBRID with the same UL count (1.0: every start is HYBRID); settings row RO/EN to the right:
 #     every screen is English, and stays English after the next restart                              (Q62, Q71)
 #  6. CLI `ps`: VineRadio, VineMotion and VineBuzzer keep at least 512 B of stack free     (TECHNICAL_GAPS 3.9)
@@ -5759,7 +5916,7 @@ The application is hardware code, but most of its decisions are not. They are sp
 | `python3 tests/run_logic_tests.py` | `core/*.c` compiled exactly as they are, with `tests/test_pure.c`, under ASan + UBSan: 1,873,497 checks (grid, list, config, thresholds, detector, siren rule and pause, siren waveform, scheduler, calibration math and progress, key tables, sensor decoding, shake, splash arithmetic, text folding and wrapping, report records, Markdown chunks and their checks, the crash breadcrumb, CC1101 byte decoding) | the decision logic is correct and free of undefined behavior | anything that needs Furi, a radio or timing |
 | `python3 tests/probe_pure.py '<C>'` | the same `core/` code, a few statements of your own | quick experiments, the KB blocks | same as above |
 | `python3 tests/check_architecture.py` | the include graph and the exports of all 104 source files: layers, `core/` without Furi, `vp_*` names, every export declared and used, headers that compile alone, no file over 400 lines | the layering is real, not a convention | behavior |
-| `python3 tests/check_source_contracts.py` | the source text: 311 contracts (exact key map, ranges, I2C timeout, no transmit call, teardown order, config recovery, malloc notes, RF caveat, splash rules, siren rules, report rules, author data, radio HAL pins and reset, ...) | a refactor did not silently drop a requirement | behavior |
+| `python3 tests/check_source_contracts.py` | the source text: 315 contracts (exact key map, ranges, I2C timeout, no transmit call, teardown order, config recovery, malloc notes, RF caveat, splash rules, siren rules, report rules, author data, radio HAL pins and reset, ...) | a refactor did not silently drop a requirement | behavior |
 | `python3 tests/check_splash.py` | `images/splash.png`: 128 x 64, strictly black / white, not blank, the strip below `SPLASH_STRIP_Y` free of picture pixels for the overlay, equal to what fbt's converter builds and (with a built tree) to the heatshrink data inside the build | the picture on the device is the PNG | how it looks on the LCD |
 | `python3 tests/check_docs.py` | the documents: CHANGELOG fields, SemVer order and unique ids, README sections, the Problem -> ... -> Verification loop of every KB entry, one version everywhere, the SHA-256 of the source tree and of the `.fap`, every source file named, the contract and scenario counts quoted in the text | a document cannot silently lose the required structure or drift from the code | whether the prose is true beyond the numbers and headings it checks |
 | `python3 tests/check_api_symbols.py` | the source against `api_symbols.csv` | only exported symbols are used | that they are used correctly |
@@ -5770,7 +5927,7 @@ The application is hardware code, but most of its decisions are not. They are sp
 | `python3 tests/freeze_sources.py`, `python3 tests/run_release_checks.py` | the source tree digest (`dist/SOURCES.sha256`) and every check of the release, one after the other, with a log per step in `dist/verification/` that starts with that digest (Q58) | the logs belong to the tree they sit next to | the real device |
 | `python3 tests/run_static_analysis.py` | GCC `-fanalyzer` and clang `--analyze` over every `.c` file with the firmware's flags and headers; the warnings are printed for a person to judge | the tools ran and what they said | whether a warning is a defect: the verdicts of 1.1 are in `archive/1.1.0/AUDIT_REPORT.md` |
 | `python3 tests/gen_changelog_md.py` | `CHANGELOG.md` from `CHANGELOG.yaml`; `--check` fails when they differ | the short changelog is never edited by hand | |
-| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 113 scenarios, 39,685 checks under ASan + UBSan and 113 scenarios, 39,676 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
+| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 126 scenarios, 39,938 checks under ASan + UBSan and 126 scenarios, 39,907 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
 | `python3 tests/run_mutation_controls.py` | 242 deliberate defects, one at a time, each given to the tool that must catch it | every checker above can fail on the defect it guards (Q38) | defects nobody thought of |
 | `python3 tests/run_kb_checks.py` | every verification block of this file | the claims of the entries stay true | the manual blocks |
 
@@ -5801,7 +5958,7 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_api_symbol
 ```bash
 # [manual] a few minutes per sanitizer
 MOMENTUM_DIR=/root/Momentum-Firmware python3 tests/run_simulation.py asan
-# expected last lines: "113 scenarios, 39,685 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 39,676 checks)
+# expected last lines: "126 scenarios, 39,938 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 39,907 checks)
 ```
 A control for the simulation itself: a scenario that is expected to fail (for example a carrier that is never
 generated) must fail; the harness aborts with an explicit message when the app calls the fake HAL in an illegal
@@ -5962,12 +6119,13 @@ import re
 from pathlib import Path
 app = Path('law_enforcement_sniffer')
 files = sorted(str(p.relative_to(app)) for p in app.rglob('*') if p.is_file())
-allowed = lambda f: re.fullmatch(r'(app|core|platform|ui|workers)/vp_[a-z0-9_]+\.[ch]|law_enforcement_sniffer\.c|application\.fam|icon\.png|images/[a-z0-9_]+\.png|assets/lang/[a-z]{2}\.lng', f)
+allowed = lambda f: re.fullmatch(r'(app|core|platform|ui|workers)/vp_[a-z0-9_]+\.[ch]|law_enforcement_sniffer\.c|application\.fam|icon\.png|images/[a-z0-9_]+\.png|assets/lang/[a-z]{2}\.lng|assets/report/note\.txt|assets/sounds/custom_melody\.csv', f)
 stray = [f for f in files if not allowed(f)]
 print('PASS' if not stray else 'FAIL', '%d files in law_enforcement_sniffer/, none outside the compile inputs %s' % (len(files), stray or ''))
 print('PASS' if (app / 'application.fam').is_file() else 'FAIL', 'application.fam is a direct child of the app folder')
 print('PASS' if not [p for p in app.rglob('*') if p.is_dir() and p.name == 'lib'] else 'FAIL', 'no folder is called lib (excluded by GatherSources)')
-print('PASS' if not [f for f in files if re.search(r'\.c', f) and not f.endswith(('.c', '.h'))] else 'FAIL', 'no non-source file matches the *.c* glob')
+print('PASS' if not [f for f in files if re.search(r'\.c', f) and not f.endswith(('.c', '.h')) and not f.startswith('assets/')] else 'FAIL', 'no non-source file outside assets/ matches the *.c* glob')
+print('PASS' if 'sources=["*.c", "!assets"]' in (app / 'application.fam').read_text() else 'FAIL', 'application.fam excludes assets/ from the sources (2.3: the .csv example melody would match *.c*)')
 PYEND
 MOM="${MOM:-/root/Momentum-Firmware}"
 [ -f "$MOM/scripts/fbt_tools/sconsrecursiveglob.py" ] || { echo "SKIP (no Momentum checkout at $MOM)"; exit 0; }

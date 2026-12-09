@@ -25,7 +25,7 @@ size_t vp_config_format(const FrequencyList* list, char* buf, size_t cap) {
         "# Law Enforcement Sniffer uplink list: one frequency in Hz per line\n" CONFIG_MAGIC_LINE "\n");
     for(uint32_t i = 0; (i < list->count) && (pos != (size_t)-1); i++) {
         char digits[10];
-        const size_t len = vp_u32_to_dec(list->uplink[i], digits);
+        const size_t len = vp_u32_to_dec(vp_frequency_list_at(list, i), digits);
         if((pos + len + 1U) > cap) return 0;
         memcpy(buf + pos, digits, len);
         pos += len;

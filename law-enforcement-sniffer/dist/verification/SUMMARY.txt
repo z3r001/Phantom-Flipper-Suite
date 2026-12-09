@@ -1,6 +1,6 @@
-TREE 0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3
+TREE 47ca2e8104a0f9fd86d0544349f7176ed80e866484632217bf7bd0da18358a76
 logic 0 7 TREE-OK
-arch 0 6 TREE-OK
+arch 0 5 TREE-OK
 contracts 0 0 TREE-OK
 api 0 0 TREE-OK
 apiself 0 0 TREE-OK
@@ -8,15 +8,15 @@ cc1101 0 0 TREE-OK
 fw_facts 0 1 TREE-OK
 icons 0 0 TREE-OK
 decode_fault 0 0 TREE-OK
-stack 0 5 TREE-OK
-static 0 32 TREE-OK
+stack 0 4 TREE-OK
+static 0 31 TREE-OK
 melody_files 0 0 TREE-OK
 custom_sound 0 44 TREE-OK
-sim_asan 0 1475 TREE-OK
-sim_tsan 0 1471 TREE-OK
-sim_noprobe 0 16 TREE-OK
-sim_ext_pa4 0 1477 TREE-OK
-sim_ext_pc3 0 1477 TREE-OK
-mut_fast 0 853 TREE-OK
-mut_sim 0 6175 TREE-OK
-kb 0 2716 TREE-OK
+sim_asan 0 1565 TREE-OK
+sim_tsan 0 1561 TREE-OK
+sim_noprobe 0 14 TREE-OK
+sim_ext_pa4 0 1566 TREE-OK
+sim_ext_pc3 0 1567 TREE-OK
+mut_fast 0 801 TREE-OK
+mut_sim 0 6299 TREE-OK
+kb 0 2964 TREE-OK

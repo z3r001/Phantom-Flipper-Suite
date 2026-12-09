@@ -47,9 +47,15 @@ void vp_frequency_list_clear(FrequencyList* list) {
     memset(list, 0, sizeof(*list));
 }
 
+uint32_t vp_frequency_list_at(const FrequencyList* list, uint32_t i) {
+    return vp_channel_frequency(KindUplink, list->uplink[i]);
+}
+
 bool vp_frequency_list_contains(const FrequencyList* list, uint32_t uplink) {
+    if(!vp_uplink_is_valid(uplink)) return false; // only grid frequencies are ever in the list
+    const uint8_t index = (uint8_t)((uplink - UPLINK_MIN) / DOWNLINK_STEP);
     for(uint32_t i = 0; i < list->count; i++) {
-        if(list->uplink[i] == uplink) {
+        if(list->uplink[i] == index) {
             return true;
         }
     }
@@ -61,7 +67,7 @@ bool vp_frequency_list_add(FrequencyList* list, uint32_t uplink) {
     if(!vp_uplink_is_valid(uplink)) return false;
     if(vp_frequency_list_contains(list, uplink)) return false;
     if(list->count >= MAX_FREQUENCIES) return false;
-    list->uplink[list->count] = uplink;
+    list->uplink[list->count] = (uint8_t)((uplink - UPLINK_MIN) / DOWNLINK_STEP);
     list->count++;
     return true;
 }
@@ -125,7 +131,7 @@ uint32_t vp_window_ms_for_kind(ChannelKind kind) {
 }
 
 static void scheduler_fill_uplink(const FrequencyList* list, uint32_t index, ChannelPick* out) {
-    out->freq = list->uplink[index];
+    out->freq = vp_frequency_list_at(list, index);
     out->kind = KindUplink;
     out->index = index;
 }

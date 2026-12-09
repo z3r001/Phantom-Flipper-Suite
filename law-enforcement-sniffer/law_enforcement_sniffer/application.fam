@@ -29,5 +29,7 @@ App(
     fap_version="2.0.0",
     fap_icon="icon.png",
     fap_icon_assets="images",
+    # 2.3: the default source mask "*.c*" would take assets/sounds/custom_melody.csv for a source: C files only, never from assets/
+    sources=["*.c", "!assets"],
     fap_file_assets="assets",  # 2.0: assets/lang/<token>.lng, the twelve language packs (core/vp_lang_pack.h), unpacked by the firmware
 )

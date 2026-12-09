@@ -43,3 +43,9 @@ bool vp_siren_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);
 bool vp_siren_preview_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);
 // The error beep of the Custom File row: ERROR_BEEP_HZ, on - gap - on. False once `t_ms` is past ERROR_BEEP_MS.
 bool vp_error_beep_frame(uint32_t t_ms, SirenFrame* out);
+// 2.3: the roger beep of a strong PMR446 transmission: ROGER_LOW_HZ for ROGER_LOW_MS, ROGER_GAP_MS of silence, ROGER_HIGH_HZ for
+// ROGER_HIGH_MS, in the volume of `level`. False once `t_ms` is past ROGER_MS.
+bool vp_roger_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);
+// 2.3: the exit beep (Back long leaves the app): EXIT_BEEP_HZ for EXIT_BEEP_ON_MS, EXIT_BEEP_GAP_MS of silence, again, in the
+// volume of `level`. False once `t_ms` is past EXIT_BEEP_MS.
+bool vp_exit_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);

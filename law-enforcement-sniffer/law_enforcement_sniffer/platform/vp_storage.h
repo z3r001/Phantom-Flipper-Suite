@@ -36,3 +36,6 @@ bool vp_storage_save_prefs(const VpPrefs* prefs);
 
 // 2.1 (Reset Settings): deletes settings.cfg and its temporary copy (uplink.cfg stays). True when neither is left.
 bool vp_storage_remove_prefs(void);
+
+// 2.3: deletes uplink.cfg and its temporary copy. True when uplink.cfg is gone.
+bool vp_storage_remove_config(void);

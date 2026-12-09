@@ -532,7 +532,7 @@ static void s_settings_persist(void) {
     app_quit("settings_persist (damaged)");
 }
 
-// ---- 2.1, Auto Scan: the full calibration of BACK long, by itself, every 30 / 60 / 90 mutes (the tick is moved forward: the minutes are not waited for) ----
+// ---- 2.1, Auto Scan: the full calibration of BACK short, by itself, every 30 / 60 / 90 mutes (the tick is moved forward: the minutes are not waited for) ----
 #define MIN_MS 60000U
 // A scan that was started has run to its end: its last line (the noise floors) is in the log, and the radar shows its mode again.
 static bool scan_done(void) {
@@ -551,14 +551,14 @@ static void s_auto_scan(void) {
     sleep_ms(1500);
     CHECK(!sim_log_contains("Auto full scan") && !sim_log_contains("Calibration (full) started"), "29 minutes after the start: no scan yet");
     sim_tick_jump(2U * MIN_MS);
-    CHECK(wait_log("Auto full scan", 3000) && wait_log("Calibration (full) started", 3000), "31 minutes: the full scan starts by itself, the one of BACK long");
+    CHECK(wait_log("Auto full scan", 3000) && wait_log("Calibration (full) started", 3000), "31 minutes: the full scan starts by itself, the one of BACK short");
     CHECK(scan_done(), "the scan ran to its end, the radar is back");
     // the scan restarted the clock: 19 minutes later nothing, 2 more and the next one
     sim_log_clear();
     sim_tick_jump(29U * MIN_MS);
     sleep_ms(1500);
     CHECK(!sim_log_contains("Auto full scan"), "the clock restarted at the end of the scan: nothing after 29 minutes");
-    // a key of the owner (BACK long) restarts the clock too
+    // a key of the owner (BACK short) restarts the clock too
     sim_tick_jump(2U * MIN_MS);
     CHECK(wait_log("Auto full scan", 3000), "and the second scan comes");
     CHECK(scan_done(), "the second scan ends");
@@ -594,7 +594,7 @@ static void s_auto_scan(void) {
     sim_tick_jump(2U * MIN_MS);
     CHECK(wait_log("Auto full scan", 3000), "90 m: the scan after 91");
     CHECK(scan_done(), "the scan ends");
-    // BACK long by the owner restarts the clock too: 30 m, 19 minutes, the owner's full calibration, 2 more minutes: nothing
+    // BACK short by the owner restarts the clock too: 30 m, 19 minutes, the owner's full calibration, 2 more minutes: nothing
     open_settings();
     item_set(SettingsItemAutoScan, 1);
     close_settings();
@@ -602,7 +602,7 @@ static void s_auto_scan(void) {
     sim_log_clear();
     sim_tick_jump(29U * MIN_MS);
     sleep_ms(800);
-    CHECK(discover_now(40000), "the owner's full calibration (BACK long) ran");
+    CHECK(discover_now(40000), "the owner's full calibration (BACK short) ran");
     sleep_ms(400);
     sim_tick_jump(2U * MIN_MS);
     sleep_ms(1500);

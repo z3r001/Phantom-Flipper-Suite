@@ -1,4 +1,5 @@
 #include "platform/vp_diag.h"
+#include "platform/vp_datadir.h"
 
 #include <storage/storage.h>
 #include <stdio.h>
@@ -45,7 +46,7 @@ static void diag_write(const VpBreadcrumb* crumb) {
 
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
-    if(storage_simply_mkdir(storage, STORAGE_PARENT_PATH) && storage_simply_mkdir(storage, STORAGE_PATH) &&
+    if(vp_data_dir(storage) &&
        storage_file_open(file, DIAG_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS)) {
         if(storage_file_write(file, line, length) != length) FURI_LOG_W(TAG, "Breadcrumb: short write");
         storage_file_close(file);
@@ -92,7 +93,7 @@ static void trace_line(const char* text) {
 static bool trace_begin(bool open_new) {
     bool kept = false;
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    if(storage_simply_mkdir(storage, STORAGE_PARENT_PATH) && storage_simply_mkdir(storage, STORAGE_PATH)) {
+    if(vp_data_dir(storage)) {
         if(storage_common_exists(storage, TRACE_PATH)) {
             kept = (storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH) == FSE_OK);
             FURI_LOG_W(TAG, "The previous run left a trace: %s", kept ? "kept as " CRASH_TRACE_PATH : "it could not be kept");

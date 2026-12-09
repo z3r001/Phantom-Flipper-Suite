@@ -7,7 +7,9 @@
  */
 #pragma once
 
-#define TAG "LESniffer"
+// 2.3: one copy of the log tag for the whole image (a literal here was stored once per source file: 16 copies). Defined in core/vp_util.c.
+extern const char VP_TAG[];
+#define TAG VP_TAG
 
 #define APP_VERSION "2.0.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
 // 2.0: the name of the app. Law Enforcement Sniffer everywhere (the launcher shows "LE Sniffer", application.fam), "Vine Poliția PRO"
@@ -178,6 +180,26 @@ _Static_assert(SIREN_COOLDOWN_MS >= (ALERT_SEQUENCE_MS + ALERT_PAUSE_MS), "The p
 #define ERROR_BEEP_GAP_MS          70U
 #define ERROR_BEEP_MS              (ERROR_BEEP_ON_MS + ERROR_BEEP_GAP_MS + ERROR_BEEP_ON_MS)
 #define ERROR_BEEP_PERMILLE        500U
+// 2.3: the roger beep of a strong PMR446 transmission (the walkie-talkie "end of message" chirp): 1000 Hz, a gap, 1500 Hz, in the volume
+// of the Siren Volume row. Built into the image: nothing is read from the card, the custom melody does not replace it.
+#define ROGER_LOW_HZ               1000U
+#define ROGER_LOW_MS               55U
+#define ROGER_GAP_MS               25U
+#define ROGER_HIGH_HZ              1500U
+#define ROGER_HIGH_MS              85U
+#define ROGER_MS                   (ROGER_LOW_MS + ROGER_GAP_MS + ROGER_HIGH_MS)
+#define EXIT_BEEP_HZ               1800U // 2.3: the double beep of leaving the app (Back long): on - gap - on, in the volume of the siren level
+#define EXIT_BEEP_ON_MS            40U
+#define EXIT_BEEP_GAP_MS           40U
+#define EXIT_BEEP_MS               ((2U * EXIT_BEEP_ON_MS) + EXIT_BEEP_GAP_MS)
+#define EXIT_BEEP_FRAME_MS         10U // the blocking loop of platform/vp_sound.c steps by this: the 40 / 40 / 40 ms edges fall on frames
+_Static_assert((EXIT_BEEP_ON_MS % EXIT_BEEP_FRAME_MS) == 0U && (EXIT_BEEP_GAP_MS % EXIT_BEEP_FRAME_MS) == 0U, "exit beep edges on frames");
+#define ROGER_FRAME_MS             5U // the timer frame of this sound: the 55 / 25 / 85 ms edges fall on frames
+// 2.3: three short OK in a row (each within this time of the one before) switch Stealth. Between 350 and 400 ms by the specification.
+#define OK_TRIPLE_WINDOW_MS        400U
+_Static_assert((ROGER_LOW_MS % ROGER_FRAME_MS) == 0U && (ROGER_GAP_MS % ROGER_FRAME_MS) == 0U && (ROGER_HIGH_MS % ROGER_FRAME_MS) == 0U,
+               "The roger beep edges must fall on timer frames");
+_Static_assert(OK_TRIPLE_WINDOW_MS >= 350U && OK_TRIPLE_WINDOW_MS <= 400U, "The triple click window is 350..400 ms");
 _Static_assert((SIREN_YELPS * SIREN_YELP_MS) == ALERT_SEQUENCE_MS, "The whoops must fill the alert sequence exactly");
 _Static_assert(SIREN_SWEEP_MS < SIREN_YELP_MS, "Each whoop ends with a pause");
 _Static_assert(SIREN_FREQ_HIGH_HZ == (2U * SIREN_FREQ_LOW_HZ), "The glide table is for exactly one octave");
@@ -274,7 +296,10 @@ _Static_assert(LAST_HIT_HOT_MS >= ALERT_BANNER_MS, "A fresh hit stays marked at 
 #define PREFS_BAD_PATH  STORAGE_PATH "/settings.cfg.bad" // 2.2: a settings.cfg that was there but is not one is kept here (the defaults are then written)
 #define PREFS_FILE_MAX  4096U // 2.2: the largest settings.cfg that is read whole (the app writes about 1.6 KB with its comments); a larger one
                               // (a hand-edited file full of notes) is read up to its last whole line within this size, never ignored
-#define CONFIG_BUFFER_SIZE  4096U
+#define CONFIG_BUFFER_SIZE  4096U // the largest uplink.cfg that is read (a hand-edited file may carry comments)
+// 2.3: what the app writes is at most the comment line, the magic line and MAX_FREQUENCIES lines of 9 digits: the save needs only this
+// (2 KB less on the heap of the radio worker while it saves the list; tests/test_pure.c formats a full list into exactly this).
+#define CONFIG_TEXT_MAX     (80U + (MAX_FREQUENCIES * 10U))
 #define CONFIG_MAGIC_LINE   "VPL3"
 
 // ---- Diagnostics (0.9.1) ----
@@ -317,6 +342,8 @@ _Static_assert(EXT_LOST_MIN_FAILURES >= 1U && EXT_LOST_MS >= 1000U, "A lost modu
 #define CSVLOG_BASE_MAX        24U // the name of a session without its extension ("2026-11-24_14-01-03", "session_1A2B3C4D"), NUL included
 #define CSVLOG_NAME_MAX        32U // the name of its file: the base, "_99" when that name exists, ".csv", NUL
 #define CSVLOG_NAME_ATTEMPTS   99U // names tried when the name of the session exists: a file is never overwritten
+#define ASSET_COPY_CHUNK       128U // 2.3: platform/vp_datadir.c copies an asset in steps of this many bytes (on the caller's stack)
+#define ASSET_NOTE_MAX         2048U // 2.3: the largest note of a report that is copied from assets/report/note.txt
 #define CSVLOG_BUFFER          1024U // the lines waiting for the next write (on the heap only while the log is on)
 // 2.0: Furi's malloc() never returns NULL: a block the heap cannot give stops the Flipper (furi_check). Every block of a feature
 // the owner switches on (the log's buffer, the About accordion, the GPS) is taken only when the

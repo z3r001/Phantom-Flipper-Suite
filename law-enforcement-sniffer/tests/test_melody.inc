@@ -380,7 +380,46 @@ static void test_melody_error_beep(void) {
     CHECK(ERROR_BEEP_HZ < SIREN_FREQ_LOW_HZ && ERROR_BEEP_HZ < (uint32_t)CONFIRM_BEEP_HZ); /* low: never mistaken for the siren or the confirmation */
 }
 
+/* 2.3: the roger beep of a strong PMR446 transmission: 1000 Hz 55 ms, 25 ms of silence, 1500 Hz 85 ms, in the volume of the level */
+static void test_roger_beep(void) {
+    SirenFrame f;
+    CHECK(vp_roger_beep_frame(0U, SirenHigh, &f) && f.sound && f.freq_hz == 1000U && f.volume_permille == SIREN_VOLUME_HIGH_PERMILLE);
+    CHECK(vp_roger_beep_frame(54U, SirenHigh, &f) && f.sound && f.freq_hz == 1000U);
+    CHECK(vp_roger_beep_frame(55U, SirenHigh, &f) && !f.sound); /* the gap */
+    CHECK(vp_roger_beep_frame(79U, SirenHigh, &f) && !f.sound);
+    CHECK(vp_roger_beep_frame(80U, SirenMid, &f) && f.sound && f.freq_hz == 1500U && f.volume_permille == SIREN_VOLUME_MID_PERMILLE);
+    CHECK(vp_roger_beep_frame(164U, SirenLow, &f) && f.sound && f.freq_hz == 1500U && f.volume_permille == SIREN_VOLUME_LOW_PERMILLE);
+    CHECK(!vp_roger_beep_frame(165U, SirenHigh, &f) && !f.sound);
+    CHECK(ROGER_MS == 165U);
+    CHECK(vp_roger_beep_frame(0U, SirenOff, &f) && f.volume_permille == 0U); /* Off: silent volume (the sound is not even started) */
+}
+
+static void test_exit_beep(void) {
+    SirenFrame f;
+    CHECK(vp_exit_beep_frame(0U, SirenHigh, &f) && f.sound && f.freq_hz == EXIT_BEEP_HZ && f.volume_permille == SIREN_VOLUME_HIGH_PERMILLE);
+    CHECK(vp_exit_beep_frame(39U, SirenHigh, &f) && f.sound);
+    CHECK(vp_exit_beep_frame(40U, SirenHigh, &f) && !f.sound && f.volume_permille == 0U); /* the gap */
+    CHECK(vp_exit_beep_frame(79U, SirenHigh, &f) && !f.sound);
+    CHECK(vp_exit_beep_frame(80U, SirenLow, &f) && f.sound && f.freq_hz == EXIT_BEEP_HZ && f.volume_permille == SIREN_VOLUME_LOW_PERMILLE);
+    CHECK(vp_exit_beep_frame(119U, SirenMid, &f) && f.sound);
+    CHECK(!vp_exit_beep_frame(120U, SirenHigh, &f) && !f.sound);
+    CHECK(EXIT_BEEP_MS == 120U);
+    CHECK(vp_exit_beep_frame(0U, SirenOff, &f) && f.volume_permille == 0U);
+}
+
+/* 2.3: the example written into an empty sounds/ is the asset assets/sounds/custom_melody.csv: a valid melody of 7 steps, repeated twice */
+static void test_melody_example_asset(void) {
+    static char buf[MELODY_FILE_MAX + 1U];
+    const size_t n = read_asset("sounds/custom_melody.csv", buf, MELODY_FILE_MAX);
+    buf[n] = 0;
+    VpMelody m;
+    CHECK(n > 0U && n <= MELODY_FILE_MAX && buf[n - 1U] == '\n' && melody_parse_str(buf, &m).error == MelodyOk && m.steps == 7U && m.repeat == 2U && m.pause_ms == 200U);
+}
+
 static void test_melody(void) {
+    test_melody_example_asset();
+    test_roger_beep();
+    test_exit_beep();
     test_melody_error_beep();
     test_melody_owner_file();
     test_melody_parse();

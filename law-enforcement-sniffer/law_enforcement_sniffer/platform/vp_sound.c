@@ -24,9 +24,9 @@ static void sound_set_flag(bool* flag) {
     __atomic_store_n(flag, true, __ATOMIC_RELEASE);
 }
 
-// The alerts obey mute and the Siren Volume (the siren, its preview, the audition of a melody); the beeps only stealth.
+// The alerts obey mute and the Siren Volume (the siren, its preview, the audition of a melody, the roger beep); the beeps only stealth.
 static bool sound_is_alert(VpSoundKind kind) {
-    return (kind == VpSoundSiren) || (kind == VpSoundPreview) || (kind == VpSoundAudition);
+    return (kind == VpSoundSiren) || (kind == VpSoundPreview) || (kind == VpSoundAudition) || (kind == VpSoundRoger);
 }
 
 // Milliseconds since `since`, in 32 bits (the image carries no 64-bit division; the same truncation as 1.x).
@@ -83,6 +83,7 @@ static void sound_stop_now(VpSound* sound) {
 // The frame of the moment, whatever the kind: the whoops, a melody, the error beep.
 static bool sound_frame(VpSound* sound, uint32_t t_ms, SirenFrame* frame) {
     if(sound->kind == VpSoundError) return vp_error_beep_frame(t_ms, frame);
+    if(sound->kind == VpSoundRoger) return vp_roger_beep_frame(t_ms, sound->level, frame);
     const bool preview = (sound->kind != VpSoundSiren);
     if(sound->session_melody != NULL) return vp_melody_frame(sound->session_melody, t_ms, sound->level, preview, frame);
     return preview ? vp_siren_preview_frame(t_ms, sound->level, frame) : vp_siren_frame(t_ms, sound->level, frame);
@@ -164,7 +165,8 @@ static void sound_start_timer(VpSound* sound) {
     __atomic_store_n(&sound->cut, false, __ATOMIC_RELEASE);
     __atomic_store_n(&sound->done, false, __ATOMIC_RELEASE);
     sound->active = true;
-    const uint32_t frame_ms = ((sound->kind == VpSoundConfirm) || (sound->kind == VpSoundError)) ? BEEP_FRAME_MS : SIREN_FRAME_MS;
+    const uint32_t frame_ms = (sound->kind == VpSoundRoger) ? ROGER_FRAME_MS :
+                              ((sound->kind == VpSoundConfirm) || (sound->kind == VpSoundError)) ? BEEP_FRAME_MS : SIREN_FRAME_MS;
     furi_check(furi_timer_start(sound->timer, furi_ms_to_ticks(frame_ms)) == FuriStatusOk);
 }
 
@@ -220,7 +222,7 @@ static void sound_reap(VpSound* sound) {
 // Under sound->lock, no session active: the request that waited, by importance (the siren first, a siren replaces a preview that
 // waited, as in 1.x; then the preview, the audition, the error beep, the confirmation).
 static void sound_start_pending(VineApp* app, VpSound* sound) {
-    static const VpSoundKind order[] = {VpSoundSiren, VpSoundPreview, VpSoundAudition, VpSoundError, VpSoundConfirm};
+    static const VpSoundKind order[] = {VpSoundSiren, VpSoundRoger, VpSoundPreview, VpSoundAudition, VpSoundError, VpSoundConfirm};
     if((sound->pending & (1U << VpSoundSiren)) != 0U) sound->pending &= (uint8_t)~(1U << VpSoundPreview);
     for(size_t i = 0; i < (sizeof(order) / sizeof(order[0])); i++) {
         const VpSoundKind kind = order[i];
@@ -317,4 +319,26 @@ void vp_sound_deinit(VineApp* app) {
     furi_mutex_release(sound->lock);
     furi_timer_free(sound->timer);
     furi_mutex_free(sound->lock);
+}
+
+// 2.3: the double beep of leaving the app (Back long). Main thread, after vp_sound_deinit (the timer service no longer owns the
+// speaker): blocks for EXIT_BEEP_MS, frame by frame from the same pure function the tests run. Nothing in stealth, while muted,
+// at volume Off, in safe mode after a crash while the speaker sounded, or when the speaker is held by another app.
+void vp_sound_exit_beep(bool quiet, SirenLevel level) {
+    if(quiet || (vp_siren_level_permille(level) == 0U) || vp_diag_quarantined(VpOpSiren)) return;
+    if(!furi_hal_speaker_acquire(0U)) return;
+    SirenFrame frame;
+    bool playing = false;
+    for(uint32_t t = 0U; vp_exit_beep_frame(t, level, &frame); t += EXIT_BEEP_FRAME_MS) {
+        if(frame.sound && !playing) {
+            furi_hal_speaker_start((float)frame.freq_hz, (float)frame.volume_permille / 1000.0f);
+            playing = true;
+        } else if(!frame.sound && playing) {
+            furi_hal_speaker_stop();
+            playing = false;
+        }
+        furi_delay_ms(EXIT_BEEP_FRAME_MS);
+    }
+    if(playing) furi_hal_speaker_stop();
+    furi_hal_speaker_release();
 }

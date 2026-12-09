@@ -1,4 +1,5 @@
 #include "platform/vp_csvlog_file.h"
+#include "platform/vp_datadir.h"
 
 #include <furi.h>
 #include <furi_hal.h>
@@ -66,20 +67,24 @@ static bool csvlog_pick_name(VpCsvLogFile* log, Storage* storage) {
 // header buffer stays out of the frame of the flush (tests/check_stack_frames.py, frames <= 400 B on the radio thread).
 static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* storage, File* file, char* path, size_t cap) {
     if(!log->created) {
-        static const char note[] = CSVLOG_BOM CSVLOG_AI_NOTE; // 2.2: line 1, written from the image
+        static const char bom[] = CSVLOG_BOM;
         char header[CSVLOG_HEADER_MAX]; // line 2, the header
-        const size_t note_length = sizeof(note) - 1U;
         const size_t header_length = vp_csvlog_header(log->language, header, sizeof(header));
         if((header_length == 0U) || !csvlog_pick_name(log, storage)) return false;
         snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
         if(!storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_NEW)) return false; // never another file
-        if((storage_file_write(file, note, note_length) != note_length) || (storage_file_write(file, header, header_length) != header_length)) {
+        const bool bom_ok = (storage_file_write(file, bom, sizeof(bom) - 1U) == (sizeof(bom) - 1U));
+        // 2.3: line 1, the note for an AI (CSVLOG_AI_NOTE), is copied from the app's assets instead of the image (1.4 KB of RAM); without
+        // the asset (assets not unpacked) the report starts with the header, as before 2.2.
+        const uint32_t note_length = bom_ok ? vp_asset_copy(storage, ASSET_REPORT_NOTE, file, ASSET_NOTE_MAX) : 0U;
+        if(bom_ok && (note_length == 0U)) FURI_LOG_W(TAG, "Report: no note (%s)", ASSET_REPORT_NOTE);
+        if(!bom_ok || (storage_file_write(file, header, header_length) != header_length)) {
             storage_file_close(file);
             (void)storage_simply_remove(storage, path); // the next write starts the file over (under a free name)
             return false;
         }
         log->created = true;
-        log->bytes = (uint32_t)(note_length + header_length);
+        log->bytes = (uint32_t)((sizeof(bom) - 1U) + note_length + header_length);
         return true;
     }
     snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
@@ -104,8 +109,7 @@ bool vp_csvlog_file_flush(VpCsvLogFile* log) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
     char path[sizeof(REPORT_DIR) + CSVLOG_NAME_MAX + 2U];
-    if(storage_simply_mkdir(storage, STORAGE_PARENT_PATH) && storage_simply_mkdir(storage, STORAGE_PATH) &&
-       storage_simply_mkdir(storage, REPORT_DIR) && csvlog_open(log, storage, file, path, sizeof(path))) {
+    if(vp_data_dir(storage) && storage_simply_mkdir(storage, REPORT_DIR) && csvlog_open(log, storage, file, path, sizeof(path))) {
         const size_t written = storage_file_write(file, log->buffer, log->used);
         ok = (written == log->used);
         if(ok) {

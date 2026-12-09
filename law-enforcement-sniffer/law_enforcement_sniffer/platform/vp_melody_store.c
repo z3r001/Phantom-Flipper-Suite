@@ -1,4 +1,5 @@
 #include "platform/vp_melody_store.h"
+#include "platform/vp_datadir.h"
 
 #include <furi.h>
 #include <stdio.h>
@@ -17,23 +18,6 @@
 #define DIR_NAME_CHARS 64U
 // 2.2: the full path of a file or a folder on the card: MELODY_DIR, "/", the path relative to it.
 #define PATH_CHARS (sizeof(MELODY_DIR) + 1U + MELODY_PATH_CHARS)
-
-// The example: a fixed tone, a rising and a falling glide, a pause, twice with a pause between (2 x 980 ms + 200 ms).
-static const char example_text[] =
-    "# Law Enforcement Sniffer - custom melody (the siren while Settings -> Custom is On)\n"
-    "# One step per line: freq_hz,freq_end_hz,duration_ms,volume_pct\n"
-    "#   freq 100..5000 Hz (0,0 = a pause), duration 10..5000 ms in steps of 10, volume 0..100 % of Siren Volume\n"
-    "#   freq_hz = freq_end_hz: a fixed tone; different: a glide. At most 96 steps, the whole sound at most 10 s.\n"
-    "# repeat_count=2\n"
-    "# pause_between_cycles_ms=200\n"
-    MELODY_HEADER "\n"
-    "1200,1200,120,70\n"
-    "1500,1900,180,85\n"
-    "1900,1500,180,85\n"
-    "0,0,100,0\n"
-    "2400,2400,150,100\n"
-    "0,0,50,0\n"
-    "2400,2400,200,100\n";
 
 // 2.2: one entry of a folder: "..", a subfolder or a file (VpMelodyEntry), and its name.
 typedef struct {
@@ -123,12 +107,18 @@ static bool folder_scan(Storage* storage, const char* dir, const Entry* current,
 // The example, only into a folder without any .csv or .fmf; FSOM_CREATE_NEW never opens an existing file.
 static void example_write(Storage* storage) {
     File* file = storage_file_alloc(storage);
+    bool failed = false;
     if(storage_file_open(file, MELODY_DIR "/" MELODY_EXAMPLE_NAME, FSAM_WRITE, FSOM_CREATE_NEW)) {
-        const size_t length = sizeof(example_text) - 1U;
-        if(storage_file_write(file, example_text, length) != length) FURI_LOG_W(TAG, "Melody: the example was not written whole");
+        // 2.3: from the app's assets (assets/sounds/custom_melody.csv), not from the image: a fixed tone, a rising and a falling
+        // glide, a pause, twice with a pause between. Without the asset no half file stays.
+        failed = (vp_asset_copy(storage, ASSET_MELODY_EXAMPLE, file, MELODY_FILE_MAX) == 0U);
     }
     storage_file_close(file);
     storage_file_free(file);
+    if(failed) {
+        (void)storage_simply_remove(storage, MELODY_DIR "/" MELODY_EXAMPLE_NAME);
+        FURI_LOG_W(TAG, "Melody: no example (%s)", ASSET_MELODY_EXAMPLE);
+    }
 }
 
 // Reads and checks the file `name` of the folder `dir`: a new melody (heap) when it is valid, NULL otherwise (one log line says why).
@@ -240,8 +230,7 @@ store_show(VineApp* app, Storage* storage, FolderScan* scan, const char* dir, co
 
 void vp_melody_store_init(VineApp* app) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    if(storage_simply_mkdir(storage, STORAGE_PARENT_PATH) && storage_simply_mkdir(storage, STORAGE_PATH) &&
-       storage_simply_mkdir(storage, MELODY_DIR)) {
+    if(vp_data_dir(storage) && storage_simply_mkdir(storage, MELODY_DIR)) {
         Work* work = work_alloc();
         (void)folder_scan(storage, "", &work->entry, &work->scan); // entry: none
         if(work->scan.count == 0U) example_write(storage); // an empty sounds/ (a folder of melodies counts: no example then)

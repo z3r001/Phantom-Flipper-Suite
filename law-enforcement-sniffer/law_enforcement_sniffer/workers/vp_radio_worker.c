@@ -176,7 +176,7 @@ static void worker_requeue_calibration(VineApp* app, CalibrateRequest request) {
 }
 
 // 2.1: Auto Scan, 2.2: Auto Calibration. The clock of an automatic calibration (a full scan, a quick one): it starts with the worker,
-// restarts when the owner picks another period and whenever a calibration ends (the one of BACK long, the one of a start, the one of a
+// restarts when the owner picks another period and whenever a calibration ends (the one of BACK short, the one of a start, the one of a
 // row, an automatic one).
 typedef struct {
     uint32_t since_tick;
@@ -306,7 +306,7 @@ int32_t vp_radio_worker(void* context) {
         if(worker_auto_due(app, &auto_scan, vp_auto_scan_period_ms(snap.prefs.auto_scan), furi_get_tick())) {
             FURI_LOG_I(TAG, "Auto full scan");
             auto_scan.since_tick = furi_get_tick();
-            worker_requeue_calibration(app, CalibrateFull); // exactly what BACK long asks for
+            worker_requeue_calibration(app, CalibrateFull); // exactly what BACK short asks for
             continue;
         }
         if(worker_auto_due(app, &auto_cal, vp_auto_cal_period_ms(snap.prefs.auto_calibration), furi_get_tick())) {

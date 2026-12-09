@@ -63,8 +63,8 @@ void vp_radar_tick(VineApp* app) {
 // core/vp_keys.c (vp_radar_key); this function only applies the action under state_lock.
 //   Short = released before the long-press threshold, Long = held. They never both fire,
 //   and the Repeat events that follow a Long press do nothing.
-// The return value is the table's "consumed" flag: an unconsumed Back short leaves the app (the dispatcher
-// reads it as navigation); Back long is consumed because it queues a full recalibration.
+// The return value is the table's "consumed" flag: an unconsumed Back long leaves the app (the dispatcher
+// reads it as navigation); Back short is consumed because it queues a full recalibration (swapped in 2.3).
 static bool radar_input_callback(InputEvent* event, void* context) {
     VineApp* app = context;
     VpKey key;
@@ -76,7 +76,13 @@ static bool radar_input_callback(InputEvent* event, void* context) {
 
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->calibrating || (app->calibrate_request != CalibrateNone);
-    const RadarKeyResult result = vp_radar_key(key, press, busy);
+    RadarKeyResult result = vp_radar_key(key, press, busy);
+    // 2.3: the third short OK of a row switches Stealth instead of the mute (the mute goes back to what it was before the first).
+    bool restore_muted = false;
+    if(vp_ok_taps_step(&app->ok_taps, key, press, furi_get_tick(), furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS), app->muted, &restore_muted)) {
+        app->muted = restore_muted;
+        result.action = RadarActionStealthToggle;
+    }
 
     switch(result.action) {
     case RadarActionLevelUp:

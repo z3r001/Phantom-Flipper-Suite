@@ -124,6 +124,7 @@ RESPONSIBILITY = {
     'platform/vp_cc1101_spi': ('L1', 'the SPI link to an external CC1101: one call is one complete chip access (ready wait, strobe, register, burst, state change)'),
     'platform/vp_radio_hal': ('L1', "dual radio: the Flipper's own CC1101 or an external CC1101 module (5 V of the header, detection, reset proof, preset, GDO2, EXTI self-test, tune, RSSI, failover to the internal chip)"),
     'platform/vp_csvlog_file': ('L1', 'the session log on the card (2.0): its file, its 1 KB buffer, its writes (open, append, close)'),
+    'platform/vp_datadir': ('L1', 'the data folder of the app on the card and the read-only assets unpacked by the firmware (`/assets`): `vp_asset_copy` copies the report note and the example melody to the card without holding them in RAM'),
     'platform/vp_lang_store': ('L1', 'a language pack read from the card into the heap while it is in use (2.0)'),
     'platform/vp_power': ('L1', 'the 5 V of the GPIO header shared by the external CC1101 and the GPS (2.0)'),
     'platform/vp_sound': ('L1', "the speaker without a thread of the app (2.0): the siren, its preview and the beep rendered by a timer of the firmware's timer service, reaped by the main tick"),

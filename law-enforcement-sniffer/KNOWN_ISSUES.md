@@ -145,8 +145,8 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
 
 ## KI-13 — Auto Scan and the persistent settings: tested in the simulator, not for hours on a Flipper (2.1)
 
-* Auto Scan (`SettingsItemAutoScan`, Off / 30 / 60 / 90 m, Off by default) asks for the full calibration of BACK long: for its
-  duration (about 16 s plus the discovery) the radar shows the calibration screen and does not watch, exactly as after BACK long.
+* Auto Scan (`SettingsItemAutoScan`, Off / 30 / 60 / 90 m, Off by default) asks for the full calibration of BACK short: for its
+  duration (about 16 s plus the discovery) the radar shows the calibration screen and does not watch, exactly as after BACK short.
   It starts only while no transmission is followed, no alert is on and no calibration runs; a scan held back by a long transmission
   runs in the first quiet pass. The clock is the tick counter (wrap-safe); the simulator moves it forward (`auto_scan`), the real
   30 / 60 / 90 mutes were not run on a Flipper (HARDWARE REQUIRED). A scan that discovers nothing new keeps the saved uplinks.
@@ -168,6 +168,29 @@ against the firmware sources (Momentum API 87.1); the owner's Flipper is the onl
   (1,024 B) of lines wait: the first lines (start, calibrations) are kept, later ones are dropped (not counted as lost).
 - **Auto Calibration** runs a quick calibration every N minutes; its clock was moved forward in the simulator, not run for hours on a
   Flipper (**HARDWARE REQUIRED**). During a calibration the radar does not alert (a few seconds).
+
+## KI-18 — 2.3: Back swapped and the exit beep: tested in the simulator, not on a Flipper
+
+- **Back**: short = full recalibration, long = leave the app (the radar). The long press needs the firmware's hold time (about 0.5 s)
+  before the app ends, so leaving takes half a second longer than the short press of 2.0 - 2.2. A short Back during a calibration is
+  swallowed on purpose (no second request); to stop a run, hold Back.
+- **Exit beep**: 1800 Hz, 2 x 40 ms, computed exactly and checked against the speaker log of the simulator; how it sounds on the piezo is
+  **HARDWARE REQUIRED**. It blocks the exit for about 120 ms (the main thread, after the radio worker is gone). It is not played in stealth,
+  with mute, with the volume Off, in the safe mode of the siren, or when another app holds the speaker.
+- **Assets (RAM audit)**: the note for an AI of a report and the example melody are copied from `/ext/apps_assets/law_enforcement_sniffer`
+  (unpacked by the firmware from the .fap). If that folder is deleted while its `.assets.signature` stays, the firmware does not unpack it
+  again: reports then start with the header (no note) and no example melody is written, as for the language packs. Deleting the whole
+  `apps_assets/law_enforcement_sniffer` folder (signature included) restores them at the next start.
+
+## KI-17 — 2.3: the triple OK and the roger beep: tested in the simulator, not on a Flipper
+
+- **Triple OK**: the window between two short OK is 400 ms (`OK_TRIPLE_WINDOW_MS`); the simulator presses with exact times, a hand may
+  need practice. The first two presses toggle the mute at once (the HUD shows it), the third puts it back: for a moment the mute flickers.
+  A long OK after one or two short ones keeps the mute they toggled (the row is cut, nothing is restored).
+- **Roger beep**: the sound is computed exactly (55 / 25 / 85 ms on a 5 ms frame, checked in the simulator against the speaker log), but
+  how loud and how clean it is on the piezo is **HARDWARE REQUIRED**. The beep ends with the 50 ms fade-out of every sound of the app
+  (no click), so the second tone is heard for about 85 ms plus that fade. It shares the pause of the TETRA siren (`SIREN_COOLDOWN_MS`):
+  a siren and a roger beep within that pause are not both heard.
 
 ## KI-16 — 2.2: the sound's exit and a blocked timer service
 

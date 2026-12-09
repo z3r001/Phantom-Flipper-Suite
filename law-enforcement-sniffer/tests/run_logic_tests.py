@@ -40,7 +40,7 @@ def main() -> int:
             compiler, "-std=gnu2x", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-Wundef",
             "-Wdouble-promotion", "-Wredundant-decls",
             "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
-            "-fno-omit-frame-pointer", "-DVP_HOST_TESTS", f"-I{APP}", str(TEST), *sources, "-o", str(exe), "-lm",
+            "-fno-omit-frame-pointer", "-DVP_HOST_TESTS", f"-DVP_ASSETS_DIR=\"{APP / 'assets'}\"", f"-I{APP}", str(TEST), *sources, "-o", str(exe), "-lm",
         ]
         subprocess.run(command, check=True)
         subprocess.run([str(exe)], check=True)

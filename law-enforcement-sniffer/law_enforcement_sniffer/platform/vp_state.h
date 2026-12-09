@@ -103,6 +103,7 @@ struct VineApp {
     bool app_running;
     bool muted;
     bool stealth;
+    VpOkTaps ok_taps; // 2.3: the triple OK of the radar (core/vp_keys.h)
     SirenLevel siren_level; // volume of the siren sound; Off = LED and vibration only
     // ---- the choices kept in settings.cfg (1.1): loaded by main before the workers start (platform/vp_storage.c), changed by the
     //      settings list, written to the card by the radio worker when prefs_save_request is set (it consumes the flag) ----

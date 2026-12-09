@@ -101,6 +101,7 @@ void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren)
     if(kind == KindPmr) {
         if(full) {
             notification_message(app->notifier, &sequence_alert_pmr_full);
+            if(siren) vp_sound_request(app, VpSoundRoger); // 2.3: a strong PMR446 transmission ends the lights with the roger beep
         } else {
             notification_message(app->notifier, &sequence_alert_pmr_silent);
         }

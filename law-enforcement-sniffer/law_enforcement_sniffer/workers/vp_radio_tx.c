@@ -33,10 +33,10 @@ static void tx_alert(VineApp* app, const ChannelPick* pick, int32_t peak_dbm, ui
     bool siren = false;
     if(vp_ticks_elapsed(now, app->last_notify_tick, furi_ms_to_ticks(ALERT_COOLDOWN_MS))) {
         app->last_notify_tick = now;
-        // The siren is for TETRA, never PMR; it needs the full style (not muted, not stealth), a volume other than Off (Off keeps LED +
-        // vibration and does not start the pause) and a peak at or above RSSI_EXTREME_THRESHOLD_DBM. The pause after it is
+        // The siren (TETRA) or the roger beep (PMR446, 2.3) needs the full style (not muted, not stealth), a volume other than Off (Off
+        // keeps LED + vibration and does not start the pause) and a peak at or above RSSI_EXTREME_THRESHOLD_DBM. The pause after it is
         // SIREN_COOLDOWN_MS, counted from the start tick (the notification call does not block).
-        siren = (pick->kind != KindPmr) && (style == AlertStyleFull) && (siren_level != SirenOff) &&
+        siren = (style == AlertStyleFull) && (siren_level != SirenOff) &&
                 vp_siren_due(
                     vp_signal_is_extreme(peak_dbm),
                     app->siren_played,
@@ -55,7 +55,7 @@ static void tx_alert(VineApp* app, const ChannelPick* pick, int32_t peak_dbm, ui
         vp_hit_band_name(vp_hit_band(pick->kind, pick->freq)), // TETRA UL or PMR
         pick->freq,
         peak_dbm,
-        siren ? ", SIREN" : "");
+        siren ? ((pick->kind == KindPmr) ? ", ROGER" : ", SIREN") : "");
 }
 
 // The grid neighbour `k` channels from `pick` inside its own band (a TETRA uplink: 25 kHz, PMR446: 12.5 kHz). False off the grid:

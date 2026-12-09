@@ -11,7 +11,7 @@ Versiunea aplicatiei ramane **2.0.0** (fara crestere de versiune), Momentum API 
 6. **Compatibilitate**: un `settings.cfg` vechi cu cheile scoase (`siren_tone`, `sound_mode`, `wav_duration`, `wav_path`, `custom*`) se incarca fara eroare (cheile sunt ignorate), `saved_mode=custom` se citeste ca hibrid; `custom.cfg` de pe card nu se mai citeste si NU se sterge.
 7. **Defect gasit de simulare si reparat**: la iesire / schimbarea modului / resetare, o transmisie activa ramanea fara linia „Activity ended” si totalurile jurnalului nu se potriveau; acum `vp_radio_tx_finish()` o inchide.
 
-8. **Scan auto** (rand nou, locul vechiului „Retine modul”, randul 2 din 22): Oprit (implicit) / 30 / 60 / 90 m; repeta singura calibrarea completa de la Back lung. Nu porneste peste o transmisie urmarita, o alerta sau o calibrare; orice calibrare reporneste ceasul.
+8. **Scan auto** (rand nou, locul vechiului „Retine modul”, randul 2 din 22): Oprit (implicit) / 30 / 60 / 90 m; repeta singura calibrarea completa de la Back scurt (din 2.3). Nu porneste peste o transmisie urmarita, o alerta sau o calibrare; orice calibrare reporneste ceasul.
 9. **Toate setarile sunt persistente**: modul, pragul, sensibilitatea, pragul manual, Mute, Discret, volumul sirenei, Scan auto (plus cele de dinainte) se scriu in `settings.cfg` la fiecare schimbare si revin la pornire. „Retine modul” a disparut (modul se pastreaza mereu); un `settings.cfg` de 2.0 cu `remember_mode=off` si `saved_mode=pmr` porneste acum in PMR.
 
 ## Ce a fost verificat si ce NU

@@ -138,6 +138,7 @@ than 400 lines, every build uses `-Werror`.
 | `platform/vp_sound.c`, `platform/vp_sound.h` | the speaker without a thread: siren, preview and beep rendered by a timer of the timer service |
 | `platform/vp_melody_store.c`, `platform/vp_melody_store.h` | the melodies on the card: sounds/, the example, the choice of a file, its check |
 | `platform/vp_storage.c`, `platform/vp_storage.h` | uplink.cfg / settings.cfg with tmp + rename |
+| `platform/vp_datadir.c`, `platform/vp_datadir.h` | 2.3: the app data folder, made once for every writer (diagnostics, session log, melody store) |
 | `platform/vp_sysinfo.c`, `platform/vp_sysinfo.h` | the facts of the accordion, the heap guard (`vp_heap_allows`) |
 | `ui/vp_radar_draw.c`, `ui/vp_radar_draw.h` | the radar picture |
 | `ui/vp_settings_draw.c`, `ui/vp_settings_draw.h` | the settings picture: disclaimer head, rows, accordion, GPS note |
@@ -311,6 +312,24 @@ only `repeat_count` and `pause_between_cycles_ms` are directives (any other `# w
 silently a comment), `#` comments and blank lines anywhere. A file that breaks a rule is not played at all: the built-in siren plays, the row says so, the log has one line with the reason and the
 line number. Mute, Stealth, the volume, a busy speaker and safe mode rule the melody as they rule the siren.
 
+**2.3: three short OK = Stealth, the roger beep.** On the radar, OK short toggles the mute and OK long opens the Settings, as before;
+three short OK in a row (each within 400 ms of the one before) switch Stealth instead: the first two toggle the mute, the third gives it
+back as it was and switches Stealth (the same action as RIGHT long; it is kept in `settings.cfg`). A strong PMR446 transmission (a peak
+at or above the siren threshold, in PMR and in HYBRID mode) ends the alert with the walkie-talkie **roger beep**, built into the image:
+1000 Hz 55 ms, a 25 ms pause, 1500 Hz 85 ms, in the Siren Volume; it is heard with `sound_type=custom` too (the melody replaces the siren
+only), and never with mute, stealth, the volume Off or the safe mode of the siren. It shares the pause of the TETRA siren. See KNOWLEDGE_BASE Q97, KNOWN_ISSUES KI-17.
+
+**2.3: Back swapped, exit beep.** On the radar, **Back short** now starts the full recalibration (not while one is already queued or
+running) and **Back long** leaves the app, also in the middle of a calibration; in 2.0 - 2.2 it was the other way round. Leaving with Back
+long ends with a short **double beep** (1800 Hz 40 ms, 40 ms pause, 1800 Hz 40 ms, in the Siren Volume), silent with mute, stealth and the
+volume Off. See KNOWLEDGE_BASE Q98, KNOWN_ISSUES KI-18.
+
+**2.3: more free RAM.** The block the app keeps for the whole run is 1,464 B smaller (5,612 -> 4,148 B: the uplink list in one byte per
+entry, a 12-byte detection state per channel), the save of the uplink list asks for 2 KB less, and the image is 71,143 B: the note for an AI of the reports and the example melody
+are now files of the app's assets (`assets/report/note.txt`, `assets/sounds/custom_melody.csv`), which the loader does not copy into
+RAM. See
+KNOWLEDGE_BASE Q99.
+
 **`.fmf` songs (2.2).** The Flipper Music Player's own file (`Filetype: Flipper Music Format`, `Version: 0`, `BPM`, `Duration`, `Octave`,
 `Notes: 4A, 8D#., 4P`) is accepted next to the `.csv`, in the same folders, with the same browser, audition, OK and `settings.cfg` entry.
 One note is one step at 100 % of the Siren Volume; keys in any case and order, `#` comments, a BOM and CRLF are fine; `repeat_count` and
@@ -373,7 +392,7 @@ Host checks (repository root, `MOMENTUM_DIR` = the Momentum checkout, an `arm-no
 | Basic | Tune 380–385 MHz on either chip | `vp_cc1101_frequency_regs`, `vp_radio_hal_set_frequency` | unit tests, sim `ext_pa4`, `vco_bands_internal` |
 | Basic | GPS row On / Off, Off by default | `SettingsItemGps`, `gps=` in settings.cfg | unit tests, sim `gps` |
 | Basic | Every setting is kept at every change and comes back at the next start | `vp_state_sync_prefs_locked`, `VpPrefs`, `vp_prefs_parse` / `vp_prefs_format` | unit tests, sim `settings_persist`, `reset_settings` |
-| Intermediate | Auto Scan: the full calibration of BACK long by itself, Off / 30 / 60 / 90 m, Off by default | `SettingsItemAutoScan`, `worker_auto_due`, `vp_auto_scan_period_ms` | unit tests, sim `auto_scan` (the tick is moved forward; HARDWARE REQUIRED for the real clock) |
+| Intermediate | Auto Scan: the full calibration of BACK short by itself, Off / 30 / 60 / 90 m, Off by default | `SettingsItemAutoScan`, `worker_auto_due`, `vp_auto_scan_period_ms` | unit tests, sim `auto_scan` (the tick is moved forward; HARDWARE REQUIRED for the real clock) |
 | Intermediate | 2.2: Auto Calibration: a quick calibration by itself, Off / 5 / 20 / 40 / 60 / 120 / 180 m, the uplink list kept | `SettingsItemAutoCal`, `worker_auto_due`, `vp_auto_cal_period_ms` | unit tests, sim `auto_calibration` (the tick moved forward) |
 | Advanced | 2.2: settings.cfg edited by hand is taken as meant; written whole with comments, tmp + sync + rename | `vp_prefs_parse`, `vp_prefs_format`, `storage_read_head`, `storage_replace_file` | unit tests, sim `prefs_hand_edit`, `settings_persist` |
 | Advanced | 2.2: folders of sounds/ (3 deep), path in custom_file, no list in RAM | `platform/vp_melody_store.c` (`folder_scan`, `Work`), `vp_melody_path_ok` | unit tests, sim `melody_folders`, `melody_missing` |
@@ -429,12 +448,8 @@ every path (stop, failure, exit). A crash switches the risky feature off at the 
 
 ## 7. Verification status
 
-> **The custom melody (Q91, KI-14) was verified with a subset, not with the full chain.** The numbers further down (the source tree
-> digest, the release SHA-256, the scenario and contract counts, the TSan and mutation runs) are those of the full release chain on the
-> source tree before it. For the current tree, see `dist/verification/CUSTOM_MELODY_VERIFICATION.txt`: logic tests, architecture,
-> source contracts, API symbols, stack frames, static analysis, the steps `melody_files` and `custom_sound`, the full ASan simulation (113 scenarios),
-> TSan on the melody and siren scenarios, and both builds (image 63,715 B of 74,000 B). Run
-> `python3 tests/run_release_checks.py` and `python3 tests/fill_doc_tokens.py` to refresh every number below.
+> The numbers below are those of the full release chain (`python3 tests/run_release_checks.py`, then `python3 tests/fill_doc_tokens.py`)
+> on the source tree named in the last row; the logs are in `dist/verification/`.
 
 Everything below ran on a host (the simulator of `tests/sim/`, the ARM objects of the real build); nothing was measured on a radio
 bench (KNOWN_ISSUES KI-09). The numbers are written into this file by `tests/fill_doc_tokens.py` from the logs in `dist/verification/`,
@@ -442,22 +457,22 @@ which belong to the source tree named in the last row.
 
 | What | Result |
 |---|---|
-| Pure-logic checks (ASan + UBSan) | 1,873,497 checks, 0 failures |
-| Source-level contracts | 311 contracts |
-| Architecture (layers, includes, 400 lines) | 110 files, 299 project includes |
+| Pure-logic checks (ASan + UBSan) | 1,873,741 checks, 0 failures |
+| Source-level contracts | 315 contracts |
+| Architecture (layers, includes, 400 lines) | 112 files, 306 project includes |
 | CC1101 constants and pins against the firmware | 101 checks, 0 failures |
 | Firmware facts the app depends on | 1,345 checks, 0 failures |
-| Whole-app simulation, ASan + UBSan | 113 scenarios, 39,685 checks, 0 failures (about 25 min) |
-| Whole-app simulation, ThreadSanitizer | 113 scenarios, 39,676 checks, 0 failures |
+| Whole-app simulation, ASan + UBSan | 126 scenarios, 39,938 checks, 0 failures (about 26 min) |
+| Whole-app simulation, ThreadSanitizer | 126 scenarios, 39,907 checks, 0 failures |
 | Probe of the external CC1101 compiled out | 62 checks, 0 failures |
-| Mutation controls (deliberate defects) | 242 defects, all caught |
+| Mutation controls (deliberate defects) | 254 defects, all caught |
 | Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
 | Stack of the threads (ARM objects) | largest frame 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
-| Build | both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed |
-| Build controls | (checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2) |
-| Release `.fap` | `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`, 170,688 B, SHA-256 `e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a` |
+| Build | both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed; two clean rebuilds gave the same SHA-256 for both files |
+| Build controls | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2), checked on the 2.3 tree |
+| Release `.fap` | `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`, 172,188 B, SHA-256 `0b2ee9e4f7cdfd4ca41863d47f61f7dbe8a2605ba6ee79b8a611a0f615f78378` |
 | Version of the build | `2.0.0.202612021639` (stamp 202612021639) |
-| Image in RAM | 72,819 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 170,688 B) |
-| Debug `.fap` | 194,408 B, SHA-256 `603faea87a7b0c4e5d7f28a08caa63c89934d94f09f34e8e7a614d98eb07d64b` |
+| Image in RAM | 71,143 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 172,188 B) |
+| Debug `.fap` | 195,632 B, SHA-256 `699d5d886b4c80f3fd4e9283f5d769bc982666505c9c59f7fda087edf749761a` |
 
-Source tree digest `0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3` (156 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `47ca2e8104a0f9fd86d0544349f7176ed80e866484632217bf7bd0da18358a76` (160 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
