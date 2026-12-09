@@ -1,0 +1,18 @@
+# Romanian party siren motif
+# Original festive motif with short siren-like sweeps and a melodic hook.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+900,1450,90,92
+1450,900,90,96
+900,1500,90,90
+1500,900,90,96
+1175,1175,140,94
+1397,1397,140,94
+1568,1568,240,98
+1568,1568,120,92
+1397,1397,120,90
+1175,1175,240,94
+1047,1047,180,88
+1175,1175,300,96

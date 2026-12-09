@@ -1,0 +1,14 @@
+# Alert: critical alert
+# General notification / alert tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100
+1800,1800,100,100

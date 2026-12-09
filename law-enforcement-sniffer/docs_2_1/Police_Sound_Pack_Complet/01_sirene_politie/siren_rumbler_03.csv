@@ -1,0 +1,12 @@
+# Rumbler 03 (100-350 Hz)
+# Low-frequency rumbling sweep like a rumbler/bass siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+100,350,300,100
+350,100,300,100
+100,350,300,100
+350,100,300,100
+100,350,300,100
+350,100,300,100

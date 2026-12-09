@@ -11,7 +11,7 @@ row_stealth=Rejtett mod
 row_siren_volume=Hangero
 row_custom=Egyedi
 row_custom_file=Fajl
-custom_no_file=Nincs ervenyes CSV: sounds/
+custom_no_file=Nincs ervenyes dallam: sounds/
 custom_invalid=hibas, alap szirena
 custom_ok_hint=OK = kivalaszt
 custom_open_hint=OK = megnyit

@@ -1,0 +1,20 @@
+# Romanian "Fugi, ca vine politzia" run
+# Original fast scurrying descending run ending in a siren yelp.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1319,1319,70,90
+1175,1175,70,90
+1047,1047,70,90
+988,988,70,90
+880,880,70,90
+784,784,70,90
+659,659,140,92
+1319,1319,70,92
+1175,1175,70,92
+1047,1047,70,92
+988,988,70,92
+800,1500,100,95
+1500,800,100,95
+800,1500,100,95

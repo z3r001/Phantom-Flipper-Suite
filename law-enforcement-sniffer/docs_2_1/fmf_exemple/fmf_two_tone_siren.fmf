@@ -1,0 +1,9 @@
+Filetype: Flipper Music Format
+Version: 0
+# Two-tone siren: A5 / D5, six notes of a quarter at 120 BPM (3 s), played twice with a short pause.
+BPM: 120
+Duration: 4
+Octave: 5
+repeat_count: 2
+pause_between_cycles_ms: 200
+Notes: 4A, 4D, 4A, 4D, 4A, 4D

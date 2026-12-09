@@ -1,0 +1,17 @@
+# "Karma Police" vibe: pensive piano feel
+# Original slow, melancholic rising figure; no melody copied.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+659,659,420,70
+784,784,420,72
+988,988,560,76
+880,880,420,72
+784,784,420,70
+740,740,700,70
+659,659,300,72
+740,740,300,74
+784,784,300,76
+880,880,300,78
+988,988,900,82

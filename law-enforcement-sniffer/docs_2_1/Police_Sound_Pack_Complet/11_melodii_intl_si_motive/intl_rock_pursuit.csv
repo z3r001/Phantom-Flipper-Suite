@@ -1,0 +1,20 @@
+# Rock Pursuit
+# category=International-inspired melody
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+659,659,110,90
+659,659,110,88
+784,784,220,94
+0,0,80,0
+880,880,110,92
+880,880,110,90
+988,988,240,96
+0,0,90,0
+784,784,110,90
+880,880,110,92
+988,988,180,96
+1175,1175,300,98
+0,0,130,0

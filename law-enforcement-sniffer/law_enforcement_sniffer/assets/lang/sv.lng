@@ -11,7 +11,7 @@ row_stealth=Dolt lage
 row_siren_volume=Sirenvolym
 row_custom=Egen
 row_custom_file=Fil
-custom_no_file=Ingen giltig CSV i sounds/
+custom_no_file=Ingen giltig melodi i sounds/
 custom_invalid=ogiltig, standardsiren
 custom_ok_hint=OK = anvand den
 custom_open_hint=OK = oppna

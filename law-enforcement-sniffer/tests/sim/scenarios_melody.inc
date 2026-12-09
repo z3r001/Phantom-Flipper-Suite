@@ -84,7 +84,7 @@ static void s_melody_custom(void) {
     write_cfg("VPL3\n381012500\n");
     melody_write("b_tone.csv", "# repeat_count=2\n# pause_between_cycles_ms=100\n" MELODY_HEADER "\n1234,1234,200,100\n0,0,50,0\n1500,2500,200,80\n");
     melody_write("a_tone.csv", MELODY_HEADER "\n880,880,150,100\n");
-    melody_write("c_bad.csv", MELODY_HEADER "\n880,880,15,100\n");
+    melody_write("c_bad.csv", MELODY_HEADER "\n880,880,4,100\n");
     melody_write("notes.txt", "not a melody");
     write_named(PREFS_REL, "VPS1\nlanguage=en\nsiren=mid\nsound_type=custom\ncustom_file=b_tone.csv\n");
     app_start();
@@ -245,7 +245,7 @@ static void s_melody_missing(void) {
     char note[96];
     vp_settings_custom_note(&m.values, note, sizeof note);
     CHECK(m.values.custom.count == 0U && !m.values.custom.valid && !strcmp(sim_list_text(row_of_item(SettingsItemCustomFile)), "--") &&
-          !strcmp(note, "No valid CSV in sounds/"), "an empty folder: '--' and the note ('%s')", note);
+          !strcmp(note, "No valid melody in sounds/"), "an empty folder: '--' and the note ('%s')", note);
     const int pre = spk_events();
     level_walk(row_of_item(SettingsItemSiren), 3);
     CHECK(wait_starts_at(pre, SIREN_FREQ_LOW_HZ, 1, 2000), "no file: the built-in whoop");
@@ -348,4 +348,144 @@ static void s_melody_folders(void) {
     CHECK(wait_starts_at(pre_siren, 2345U, 1, 2000), "the siren's preview plays the deep file");
     close_settings();
     app_quit("melody_folders_2");
+}
+
+// 2.2 (audit B2): the longest paths. Two folders of 31 characters hold a file of 31 characters (path = 95, the longest that custom_file keeps);
+// a third folder of 31 characters there would leave no room for any file: it is not listed (no entering a folder that holds nothing usable).
+static void s_melody_long_paths(void) {
+    static const char tone[] = MELODY_HEADER "\n1234,1234,100,100\n";
+    const char* a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; // 31
+    const char* b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"; // 31
+    const char* c = "ccccccccccccccccccccccccccccccc"; // 31
+    char d[400], r[400];
+    sdpath(d, sizeof d, "/apps_data"); mkdir(d, 0755);
+    sdpath(d, sizeof d, CFG_DIR); mkdir(d, 0755);
+    sdpath(d, sizeof d, MELODY_DIR_REL); mkdir(d, 0755);
+    snprintf(r, sizeof r, MELODY_DIR_REL "/%s", a); sdpath(d, sizeof d, r); mkdir(d, 0755);
+    snprintf(r, sizeof r, MELODY_DIR_REL "/%s/%s", a, b); sdpath(d, sizeof d, r); mkdir(d, 0755);
+    snprintf(r, sizeof r, MELODY_DIR_REL "/%s/%s/%s", a, b, c); sdpath(d, sizeof d, r); mkdir(d, 0755);
+    snprintf(r, sizeof r, MELODY_DIR_REL "/%s/%s/fffffffffffffffffffffffffff.csv", a, b); write_named(r, tone);
+    snprintf(r, sizeof r, MELODY_DIR_REL "/%s/%s/%s/ggggg.csv", a, b, c); write_named(r, tone);
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(start_in_tetra(9000), "start");
+    open_settings();
+    sim_list_select(row_of_item(SettingsItemCustomFile));
+    SimSettingsModel m = melody_model();
+    CHECK(m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, a), "sounds/: the first folder");
+    sim_tap(KOk); sleep_ms(300);
+    m = melody_model();
+    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, b), "level 2: the second folder");
+    sim_tap(KOk); sleep_ms(300);
+    m = melody_model();
+    CHECK(m.values.custom.in_folder && m.values.custom.count == 2U && m.values.custom.kind == MelodyEntryFile && m.values.custom.valid &&
+          !strcmp(m.values.custom.name, "fffffffffffffffffffffffffff.csv") && !m.values.custom.has_next,
+          "level 3: '..' and the file of 31 characters, valid; the folder of 31 is not listed (count %u '%s')", m.values.custom.count, m.values.custom.name);
+    sim_tap(KOk); sleep_ms(400); // the file of the longest path is kept (95 characters) and browsing ends
+    CHECK(wait_prefs_has("fffffffffffffffffffffffffff.csv\n", 3000), "the longest path is kept in settings.cfg");
+    sim_list_select(row_of_item(SettingsItemSiren)); // leave the file row: Back would go up a folder there
+    close_settings();
+    app_quit("melody_long_paths");
+}
+
+// 2.2: the owner's Police Sound Pack (docs_2_1/Police_Sound_Pack_Complet: 422 files in 15 folders, two levels under the pack) copied
+// whole into sounds/: browsed folder by folder, a Morse phrase of 89 steps three folders deep is valid, chosen, kept and played.
+static void s_melody_pack(void) {
+    char cmd[1400], dst[400];
+    sdpath(dst, sizeof dst, MELODY_DIR_REL);
+    const char* pack = getenv("SIM_PACK_DIR"); // the folder docs_2_1/Police_Sound_Pack_Complet (tests/run_simulation.py sets it)
+    CHECK(pack != NULL && pack[0] != '\0', "SIM_PACK_DIR names the pack folder (a missing pack is a failure, not a skip)");
+    if(!pack || !pack[0]) return;
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s' && cp -r '%s' '%s/'", dst, pack, dst);
+    CHECK(system(cmd) == 0, "the pack is copied into sounds/");
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(start_in_tetra(9000), "start");
+    CHECK(!file_exists(MELODY_DIR_REL "/custom_melody.csv"), "sounds/ holds the pack: no example next to it");
+    open_settings();
+    sim_list_select(row_of_item(SettingsItemCustomFile));
+    SimSettingsModel m = melody_model();
+    CHECK(m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, "Police_Sound_Pack_Complet") && m.values.custom.count == 1U, "sounds/: the pack, one folder");
+    sim_tap(KOk); sleep_ms(400);
+    m = melody_model();
+    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "01_sirene_politie") && m.values.custom.count == 13U, "the pack: '..', 12 folders ('%s' %u)",
+          m.values.custom.name, m.values.custom.count);
+    for(int i = 0; i < 11; i++) { sim_tap(KRight); sleep_ms(120); }
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "12_morse") && !m.values.custom.has_next, "RIGHT x11: 12_morse, the last folder ('%s')", m.values.custom.name);
+    sim_tap(KOk); sleep_ms(400);
+    for(int i = 0; i < 3; i++) { sim_tap(KRight); sleep_ms(120); }
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "injuraturi_romana"), "the Romanian phrases ('%s')", m.values.custom.name);
+    sim_tap(KOk); sleep_ms(500);
+    m = melody_model();
+    CHECK(m.values.custom.kind == MelodyEntryFile && m.values.custom.valid && m.values.custom.count == 11U, "three folders deep: the first phrase is valid ('%s' %u)",
+          m.values.custom.name, m.values.custom.count);
+    // the longest phrase of the pack (89 steps)
+    for(int i = 0; i < 10 && strcmp(melody_model().values.custom.name, "morse_muie_politzia_garda.csv") != 0; i++) { sim_tap(KRight); sleep_ms(250); }
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "morse_muie_politzia_garda.csv") && m.values.custom.valid, "the 85-step phrase is valid (2.2: 96 steps)");
+    sim_tap(KOk); sleep_ms(500);
+    CHECK(wait_prefs_has("\ncustom_file=Police_Sound_Pack_Complet/12_morse/injuraturi_romana/morse_muie_politzia_garda.csv\n", 3000),
+          "kept in settings.cfg by its path, three folders deep");
+    const int pre = spk_events();
+    level_walk(row_of_item(SettingsItemSiren), 3);
+    CHECK(wait_starts_at(pre, 800U, 3, 4000), "the siren's preview plays the Morse phrase (800 Hz)");
+    close_settings();
+    app_quit("melody_pack");
+}
+
+// 2.2: a .fmf (the Flipper Music Player's file) next to a .csv in sounds/: both are listed in the byte order of the names, the .fmf is
+// heard when shown, made the siren's melody by OK (kept by its name), a refused one (a wrong note) gives the two low beeps; a song over 10 s is cut, not refused and changes nothing.
+static void s_melody_fmf(void) {
+    write_cfg("VPL3\n381012500\n");
+    melody_write("a_song.fmf", "Filetype: Flipper Music Format\nVersion: 0\nBPM: 120\nDuration: 4\nOctave: 5\nNotes: 4A, 4P, 8D\n");
+    melody_write("b_bad.fmf", "Filetype: Flipper Music Format\nVersion: 0\nBPM: 120\nDuration: 4\nOctave: 5\nNotes: 4A, 4H\n");
+    melody_write("c_tone.csv", MELODY_HEADER "\n1234,1234,200,100\n");
+    melody_write("d_long.fmf", "Filetype: Flipper Music Format\nVersion: 0\nBPM: 60\nDuration: 1\nOctave: 5\nNotes: C, D, E\n");
+    app_start();
+    CHECK(start_in_tetra(9000), "start");
+    CHECK(!file_exists(MELODY_DIR_REL "/custom_melody.csv"), "no example next to the owner's .fmf files");
+    open_settings();
+    const int file_row = row_of_item(SettingsItemCustomFile);
+    sim_list_select(file_row);
+    SimSettingsModel m = melody_model();
+    CHECK(m.values.custom.count == 4U && m.values.custom.kind == MelodyEntryFile && !strcmp(m.values.custom.name, "a_song.fmf") && m.values.custom.valid,
+          "the folder lists the .fmf and the .csv: 4 files, a_song.fmf first and valid (count %u '%s')", m.values.custom.count, m.values.custom.name);
+    // RIGHT: b_bad.fmf is refused (the note 4H): the two low beeps, nothing is kept
+    const int pre_bad = spk_events();
+    sim_tap(KRight); sleep_ms(400);
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "b_bad.fmf") && !m.values.custom.valid && wait_starts_at(pre_bad, ERROR_BEEP_HZ, 2, 2000), "a refused .fmf: the two low beeps");
+    sim_tap(KOk); sleep_ms(300);
+    CHECK(!m.values.custom.active_valid || !wait_prefs_has("\ncustom_file=b_bad.fmf\n", 300), "OK on a refused file keeps nothing");
+    // RIGHT: the .csv between them still works; RIGHT again: the long .fmf (three whole notes of 4 s each: 12 s) is valid, cut after the second note
+    sim_tap(KRight); sleep_ms(300);
+    CHECK(!strcmp(melody_model().values.custom.name, "c_tone.csv") && melody_model().values.custom.valid, "the .csv next to the .fmf files is valid");
+    sim_tap(KRight); sleep_ms(300);
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "d_long.fmf") && m.values.custom.valid && !m.values.custom.has_next, "a .fmf over 10 s is valid: the song is cut at 10 s");
+    // back to a_song.fmf, OK: the siren's melody, kept by its name
+    sim_tap(KLeft); sleep_ms(200); sim_tap(KLeft); sleep_ms(200);
+    const int pre_song = spk_events();
+    sim_tap(KLeft); sleep_ms(300);
+    m = melody_model();
+    CHECK(!strcmp(m.values.custom.name, "a_song.fmf") && wait_starts_at(pre_song, 880U, 1, 2000), "LEFT x3: a_song.fmf, its first note heard (A5, 880 Hz) ('%s')", m.values.custom.name);
+    sim_tap(KOk); sleep_ms(400);
+    m = melody_model();
+    CHECK(m.values.custom.on && m.values.custom.active_valid && !vp_settings_custom_browsing(&m.values), "OK: a_song.fmf is in use");
+    CHECK(wait_prefs_has("\nsound_type=custom\n", 3000) && wait_prefs_has("\ncustom_file=a_song.fmf\n", 3000), "kept in settings.cfg by its name");
+    const int pre_siren = spk_events();
+    level_walk(row_of_item(SettingsItemSiren), 3);
+    CHECK(wait_starts_at(pre_siren, 880U, 1, 2000) && wait_starts_at(pre_siren, 587U, 1, 2500), "the siren's preview plays the notes: A5 then D5 (587 Hz), the pause between");
+    close_settings();
+    app_quit("melody_fmf");
+    // the next start: the row opens on the .fmf in use
+    app_start();
+    CHECK(start_in_tetra(9000), "start again");
+    open_settings();
+    m = melody_model();
+    CHECK(m.values.custom.on && m.values.custom.active_valid && !strcmp(m.values.custom.name, "a_song.fmf"), "the row opens on the .fmf of settings.cfg ('%s')", m.values.custom.name);
+    close_settings();
+    app_quit("melody_fmf_2");
 }

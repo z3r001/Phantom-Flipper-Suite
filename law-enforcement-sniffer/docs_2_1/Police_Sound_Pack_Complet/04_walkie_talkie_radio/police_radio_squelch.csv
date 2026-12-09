@@ -1,0 +1,11 @@
+# Radio squelch + call
+# Walkie-talkie roger-beep and dispatch tone pair.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2000,500,60,95
+1200,1200,120,85
+900,900,120,85
+1200,1200,120,85
+500,2000,60,95

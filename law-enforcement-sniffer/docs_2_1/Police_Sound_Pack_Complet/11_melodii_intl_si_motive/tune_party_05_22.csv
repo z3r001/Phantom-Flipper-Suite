@@ -1,0 +1,20 @@
+# Generated party motif 22
+# Original generated motif (scale-based), police/chase/party flavour.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+740,740,240,94
+988,988,120,94
+988,988,120,88
+880,880,120,93
+740,740,180,86
+659,659,240,97
+740,740,120,98
+740,740,120,93
+880,880,120,98
+740,740,180,94
+740,740,120,95
+587,587,360,98
+900,1500,100,95
+1500,900,100,95

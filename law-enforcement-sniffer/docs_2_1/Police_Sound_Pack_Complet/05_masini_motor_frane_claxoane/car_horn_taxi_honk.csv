@@ -1,0 +1,9 @@
+# Car horn: taxi honk
+# Horn-like tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+523,523,140,100
+523,523,140,100
+523,523,300,100

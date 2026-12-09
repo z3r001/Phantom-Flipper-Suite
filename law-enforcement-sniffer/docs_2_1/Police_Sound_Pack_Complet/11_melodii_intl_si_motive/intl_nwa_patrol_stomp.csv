@@ -1,0 +1,13 @@
+# "F*** tha Police" vibe: West-Coast stomp
+# Original heavy low stomp with a siren sweep over the beat; vibe only.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+196,196,120,100
+196,196,120,100
+262,262,180,98
+196,196,120,100
+175,175,200,98
+700,1400,240,95
+1400,700,240,95

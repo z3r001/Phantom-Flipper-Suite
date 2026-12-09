@@ -1,0 +1,10 @@
+# Wail 08 (800-2000 Hz, 1700 ms)
+# Smooth up/down electronic wail sweep.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+800,2000,1700,95
+2000,800,1700,95
+800,2000,1700,95
+2000,800,1700,95

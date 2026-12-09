@@ -1,0 +1,18 @@
+# US Yelp (pulsed)
+# Fast sweeps with a short gap, like switching to Yelp mode.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+650,1400,110,95
+1400,650,110,95
+650,1400,110,95
+1400,650,110,95
+650,1400,110,95
+1400,650,110,95
+650,1400,110,95
+1400,650,110,95
+650,1400,110,95
+1400,650,110,95
+650,1400,110,95
+1400,650,110,95

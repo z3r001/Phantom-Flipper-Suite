@@ -421,6 +421,28 @@ static void s_clear_reports(void) {
           "the new report: one start, the one alert after the clearing (%d alerts)", log_count(VpLogAlert, NULL));
 }
 
+// 2.2 (audit B3): Clear Reports with many reports: collected in batches per pass over the folder, every one deleted, the others kept.
+static void s_clear_reports_many(void) {
+    set_rtc(2026, 11, 5, 14, 7, 9);
+    for(int i = 0; i < 50; i++) {
+        char name[64]; snprintf(name, sizeof name, "2025-03-%02d_10-00-%02d.csv", 1 + i / 30, i % 30);
+        write_log_dir_file(name, "old\r\n");
+    }
+    write_log_dir_file("keep_me.txt", "the owner's own file\n");
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 9000), "start");
+    open_settings();
+    const int row = row_of_item(SettingsItemClearReports);
+    sim_list_select(row);
+    sim_tap(KOk);
+    CHECK(wait_item_text(SettingsItemClearReports, "50", 6000), "the button shows 50 reports deleted ('%s')", item_text(SettingsItemClearReports));
+    char names[8][128];
+    CHECK(log_names(names, 8) == 0 && file_exists(LOG_REL "/keep_me.txt"), "no report is left, the owner's file stays");
+    close_settings();
+    app_quit_ms("clear_reports_many", 3000U);
+}
+
 // ---- 2.2: a settings.cfg edited by hand on a phone: a byte order mark, CR LF, any case, comments, no magic line, longer than 640 B ----
 static void s_prefs_hand_edit(void) {
     char file[2600];

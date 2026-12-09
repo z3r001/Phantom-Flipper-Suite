@@ -1,0 +1,12 @@
+# Two-tone 06 (1400/1000 Hz)
+# Alternating high/low European-style two-tone siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1400,1400,260,96
+1000,1000,260,96
+1400,1400,260,96
+1000,1000,260,96
+1400,1400,260,96
+1000,1000,260,96

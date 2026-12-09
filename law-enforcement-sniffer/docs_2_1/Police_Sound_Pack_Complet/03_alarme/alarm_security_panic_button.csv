@@ -1,0 +1,18 @@
+# Security alarm: panic button
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2400,2400,200,100
+1200,1200,200,100
+2400,2400,200,100
+1200,1200,200,100
+2400,2400,200,100
+1200,1200,200,100
+2400,2400,200,100
+1200,1200,200,100
+2400,2400,200,100
+1200,1200,200,100
+2400,2400,200,100
+1200,1200,200,100

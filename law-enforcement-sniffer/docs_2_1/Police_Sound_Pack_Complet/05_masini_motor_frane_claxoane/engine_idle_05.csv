@@ -1,0 +1,12 @@
+# Engine idle 05
+# Low rhythmic idle pulses.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+120,120,100,100
+120,120,100,100
+120,120,100,100
+120,120,100,100
+120,120,100,100
+120,120,100,100

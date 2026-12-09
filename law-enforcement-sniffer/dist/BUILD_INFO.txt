@@ -1,9 +1,9 @@
 version=2.0.0
 build_stamp=202612021639
 version_full=2.0.0.202612021639
-release_size=166736
-release_sha256=1258d36725a7aae16c41102fc85b82ca575847a1f81940b507219a8a510b4acc
-debug_size=189196
-debug_sha256=660d72e1a5f7e362523e83d2a966a7e81cdc04a55ff5ba7b3733118510bcd259
+release_size=170688
+release_sha256=e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a
+debug_size=194408
+debug_sha256=603faea87a7b0c4e5d7f28a08caa63c89934d94f09f34e8e7a614d98eb07d64b
 build_status=both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed
 build_controls=(checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2)

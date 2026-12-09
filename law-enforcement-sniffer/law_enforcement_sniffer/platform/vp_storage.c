@@ -188,6 +188,13 @@ bool vp_storage_load_prefs(VpPrefs* prefs) {
     char* buffer = malloc(PREFS_FILE_MAX);
     Storage* storage = furi_record_open(RECORD_STORAGE);
     bool ok = storage_load_prefs_file(storage, PREFS_FULL_PATH, buffer, prefs);
+    if(!ok && storage_common_exists(storage, PREFS_FULL_PATH)) {
+        // 2.2: a file that is there but is not a settings file (hand-edited into nonsense, a wrong file copied over it) is kept as
+        // settings.cfg.bad (an older .bad is replaced) before the defaults are written over its name: the owner's text is never lost
+        (void)storage_simply_remove(storage, PREFS_BAD_PATH);
+        const bool kept = (storage_common_rename(storage, PREFS_FULL_PATH, PREFS_BAD_PATH) == FSE_OK);
+        FURI_LOG_W(TAG, "settings.cfg is not a settings file: %s", kept ? "kept as settings.cfg.bad, the defaults are written" : "could not be moved aside");
+    }
     if(!ok && storage_common_exists(storage, PREFS_TEMP_PATH)) {
         ok = storage_load_prefs_file(storage, PREFS_TEMP_PATH, buffer, prefs);
         if(ok) {

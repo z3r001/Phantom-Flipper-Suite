@@ -1,0 +1,12 @@
+# Walkie-talkie: selcall dtmf like
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+697,697,100,90
+1209,1209,100,90
+770,770,100,90
+1336,1336,100,90
+852,852,100,90
+1477,1477,100,90

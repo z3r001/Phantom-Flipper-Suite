@@ -1,0 +1,19 @@
+# Radio Dispatch Chirp
+# category=Original police/detective-themed motif
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1200,1200,80,92
+0,0,60,0
+1500,1500,80,96
+0,0,100,0
+1200,1200,80,92
+0,0,60,0
+1500,1500,80,96
+0,0,100,0
+1200,1200,80,92
+0,0,60,0
+1500,1500,80,96
+0,0,100,0

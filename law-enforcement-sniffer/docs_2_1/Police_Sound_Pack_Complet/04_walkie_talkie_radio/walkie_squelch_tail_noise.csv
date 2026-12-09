@@ -1,0 +1,10 @@
+# Walkie-talkie: squelch tail noise
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2400,2400,40,70
+1600,1600,40,60
+900,900,40,50
+400,400,60,40

@@ -39,9 +39,9 @@ static void test_melody_parse(void) {
     {
         char text[MELODY_FILE_MAX];
         size_t at = (size_t)snprintf(text, sizeof(text), MH);
-        for(uint32_t i = 0; i < MELODY_STEPS_MAX; i++) at += (size_t)snprintf(&text[at], sizeof(text) - at, "%u,%u,150,50\n", 200U + i, 300U + i);
+        for(uint32_t i = 0; i < MELODY_STEPS_MAX; i++) at += (size_t)snprintf(&text[at], sizeof(text) - at, "%u,%u,100,50\n", 200U + i, 300U + i);
         r = vp_melody_parse(text, at, &m);
-        CHECK(r.error == MelodyOk && m.steps == MELODY_STEPS_MAX && m.total_ms == MELODY_STEPS_MAX * 150U);
+        CHECK(MELODY_STEPS_MAX == 96U && r.error == MelodyOk && m.steps == MELODY_STEPS_MAX && m.total_ms == MELODY_STEPS_MAX * 100U); /* 2.2: 96 steps */
         (void)snprintf(&text[at], sizeof(text) - at, "200,200,10,50\n");
         melody_expect_error(text, MelodyErrSteps, MELODY_STEPS_MAX + 2U);
         /* the file size: exactly the limit is read, one byte more is not */
@@ -82,21 +82,34 @@ static void test_melody_parse(void) {
     melody_expect_error(MH "0,1200,120,0\n", MelodyErrFrequency, 2U); /* a pause needs both 0 */
     melody_expect_error(MH "1200,0,120,0\n", MelodyErrFrequency, 2U);
     melody_expect_error(MH "1200,1200,0,70\n", MelodyErrDuration, 2U);
-    melody_expect_error(MH "1200,1200,5,70\n", MelodyErrDuration, 2U);
-    melody_expect_error(MH "1200,1200,125,70\n", MelodyErrDuration, 2U); /* not whole frames */
+    melody_expect_error(MH "1200,1200,4,70\n", MelodyErrDuration, 2U); /* 2.2: rounded to 0 frames */
+    melody_expect_error(MH "1200,1200,5005,70\n", MelodyErrDuration, 2U); /* rounded to 5010: over */
     melody_expect_error(MH "1200,1200,5010,70\n", MelodyErrDuration, 2U);
     melody_expect_error(MH "1200,1200,120,101\n", MelodyErrVolume, 2U);
     melody_expect_error(MH "5000,5000,5000,100\n5000,5000,5000,100\n5000,5000,10,1\n", MelodyErrTooLong, 4U); /* one cycle over */
     melody_expect_error("# repeat_count=2\n" MH "1200,1200,5010,70\n", MelodyErrDuration, 3U);
-    melody_expect_error("# repeat_count=2\n# pause_between_cycles_ms=10\n" MH "1200,1200,5000,70\n", MelodyErrTooLong, 0U); /* 2 x 5000 + 10 */
+
     melody_expect_error("# repeat_count=0\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
     melody_expect_error("# repeat_count=11\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
     melody_expect_error("# repeat_count=two\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
     melody_expect_error("# repeat_count=\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
     melody_expect_error("# pause_between_cycles_ms=5010\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
-    melody_expect_error("# pause_between_cycles_ms=15\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
+    melody_expect_error("# pause_between_cycles_ms=5005\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U); /* rounded over the limit */
     melody_expect_error("# repeat_count=2\n# repeat_count=2\n" MH "1200,1200,120,70\n", MelodyErrDuplicate, 2U);
-    melody_expect_error("# tempo=120\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U); /* unknown: refused, not guessed */
+    /* 2.2: the tolerance of real files: "# other=..." is a comment, times between two frames are rounded, too many repeats play fewer */
+    {   VpMelody t;
+        VpMelodyParse q = melody_parse_str("# tempo=120\n# category=Generic siren/alert effect\n" MH "# note=x\n1200,1200,120,70\n", &t);
+        CHECK(q.error == MelodyOk && t.steps == 1U && t.total_ms == 120U);
+        q = melody_parse_str(MH "1200,1200,125,70\n1300,1300,55,70\n1400,1400,54,70\n1500,1500,5,70\n", &t);
+        CHECK(q.error == MelodyOk && t.step[0].duration_ms == 130U && t.step[1].duration_ms == 60U && t.step[2].duration_ms == 50U && t.step[3].duration_ms == 10U && t.cycle_ms == 250U);
+        q = melody_parse_str("# repeat_count=2\n# pause_between_cycles_ms=15\n" MH "1200,1200,120,70\n", &t);
+        CHECK(q.error == MelodyOk && t.pause_ms == 20U && t.total_ms == 260U);
+        q = melody_parse_str("# repeat_count=2\n# pause_between_cycles_ms=10\n" MH "1200,1200,5000,70\n", &t);   /* 2 x 5000 + 10: one cycle fits */
+        CHECK(q.error == MelodyOk && t.repeat == 1U && t.total_ms == 5000U);
+        q = melody_parse_str("# repeat_count=3\n# pause_between_cycles_ms=500\n" MH "1200,1200,3000,70\n", &t);   /* 3 x 3000 + 2 x 500 = 10000: all fit */
+        CHECK(q.error == MelodyOk && t.repeat == 3U && t.total_ms == 10000U);
+        q = melody_parse_str("# repeat_count=10\n# pause_between_cycles_ms=500\n" MH "1200,1200,3000,70\n", &t);  /* as many as fit: 3 */
+        CHECK(q.error == MelodyOk && t.repeat == 3U && t.total_ms == 10000U); }
     melody_expect_error(MH "# repeat_count=2\n1200,1200,120,70\n", MelodyErrDirective, 2U); /* after the header */
     melody_expect_error("\xEF\xBB\xBF" MH "1200,1200,120,70\n", MelodyErrNotAscii, 1U); /* a BOM */
     melody_expect_error(MH "# m\xC3\xA9lodie\n1200,1200,120,70\n", MelodyErrNotAscii, 2U);
@@ -193,6 +206,7 @@ static void test_melody_names_prefs(void) {
         memcpy(&longest[MELODY_PATH_CHARS - 1U - 4U], ".csv", 4U);
         longest[31] = '/'; longest[63] = '/';
         CHECK(vp_melody_path_ok(longest, MELODY_PATH_CHARS - 1U) && !vp_melody_path_ok(longest, MELODY_PATH_CHARS)); }
+    CHECK(vp_melody_dir_depth("") == 0U && vp_melody_dir_depth("a") == 1U && vp_melody_dir_depth("a/b") == 2U && vp_melody_dir_depth("a/b/c") == 3U);
     CHECK(vp_melody_path_dir_len("a/b/x.csv", 9U) == 3U && vp_melody_path_dir_len("x.csv", 5U) == 0U);
     {   char j[MELODY_PATH_CHARS];
         CHECK(vp_melody_join("a/b", "x.csv", j, sizeof j) && !strcmp(j, "a/b/x.csv"));
@@ -258,7 +272,7 @@ static void test_melody_rows(void) {
     CHECK(vp_settings_effect(&v, SettingsItemCustomFile, SettingsActionRight).kind == SettingsEffectNone);
     CHECK(vp_settings_effect(&v, SettingsItemCustomFile, SettingsActionOk).kind == SettingsEffectNone); /* nothing to apply */
     vp_settings_custom_note(&v, note, sizeof(note));
-    CHECK(strcmp(note, "No valid CSV in sounds/") == 0);
+    CHECK(strcmp(note, "No valid melody in sounds/") == 0);
     /* three files, the middle one chosen and valid */
     v.custom.count = 3U;
     v.custom.rank = 1U;

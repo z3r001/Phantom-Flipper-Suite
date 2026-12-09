@@ -11,7 +11,7 @@ row_stealth=Tarnmodus
 row_siren_volume=Sirenenpegel
 row_custom=Eigen
 row_custom_file=Datei
-custom_no_file=Keine CSV in sounds/
+custom_no_file=Keine gueltige Melodie in sounds/
 custom_invalid=ungueltig, Standardsirene
 custom_ok_hint=OK = verwenden
 custom_open_hint=OK = oeffnen

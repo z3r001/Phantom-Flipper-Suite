@@ -1,0 +1,12 @@
+# Race launch 05
+# Rev, bounce limiter, launch, and lift.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+130,900,300,100
+900,700,100,100
+180,900,260,100
+900,650,100,100
+230,1100,350,100
+1100,130,500,100

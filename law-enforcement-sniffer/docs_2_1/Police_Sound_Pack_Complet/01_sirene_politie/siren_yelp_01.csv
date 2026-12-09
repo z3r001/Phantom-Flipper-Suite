@@ -1,0 +1,16 @@
+# Yelp 01 (650-1400 Hz, 70 ms)
+# Fast repeated sweep, sharp urgent character.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+650,1400,70,95
+1400,650,70,95
+650,1400,70,95
+1400,650,70,95
+650,1400,70,95
+1400,650,70,95
+650,1400,70,95
+1400,650,70,95
+650,1400,70,95
+1400,650,70,95

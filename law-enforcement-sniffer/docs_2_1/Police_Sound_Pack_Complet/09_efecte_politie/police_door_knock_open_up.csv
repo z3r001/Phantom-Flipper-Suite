@@ -1,0 +1,9 @@
+# "Open up" knock
+# Three firm knocks, pause, three more.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+180,180,70,100
+180,180,70,100
+180,180,70,100

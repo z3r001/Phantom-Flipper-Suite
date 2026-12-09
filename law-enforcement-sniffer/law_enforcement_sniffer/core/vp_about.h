@@ -1,8 +1,8 @@
 /**
- * vp_about.h - the content of the About accordion (2.0: the first row of the settings, "By Ciocanul lui Calin")
+ * vp_about.h - the content of the About accordion (the last row of the settings since 2.2, "By Ciocanul lui Calin")
  *
  * Layer: 0 (core, pure)
- * 2.0: the About screen of 1.x is gone; its content lies under the first row of the settings while that row is open (the
+ * 2.0: the About screen of 1.x is gone; its content lies under its row of the settings (the last one) while that row is open (the
  * accordion, core/vp_settings_nav.h). In this order:
  *   - the disclaimer the owner asked for at the top: "Disclaimer: Works best with an external dev board and external antenna."
  *     (core/vp_lang.c, in the language of the screens);

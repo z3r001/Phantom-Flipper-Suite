@@ -62,7 +62,7 @@ typedef enum {
     VpStrRowStealth,
     VpStrRowSirenVolume,
     VpStrRowCustom, // the switch of the custom melody
-    VpStrRowCustomFile, // the choice of its .csv
+    VpStrRowCustomFile, // the choice of its file (.csv or .fmf)
     VpStrCustomNoFile, // the note under Custom File when the folder holds no file
     VpStrCustomInvalid, // ... after the name of a file that is not played
     VpStrCustomOkHint, // ... after the name of a file shown while browsing: OK makes it the siren's melody

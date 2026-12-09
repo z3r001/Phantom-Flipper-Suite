@@ -1,0 +1,15 @@
+# City Watch Theme
+# category=Original police/detective-themed motif
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+523,523,220,78
+659,659,180,82
+784,784,280,86
+659,659,180,80
+587,587,240,78
+698,698,180,82
+880,880,320,86
+0,0,160,0

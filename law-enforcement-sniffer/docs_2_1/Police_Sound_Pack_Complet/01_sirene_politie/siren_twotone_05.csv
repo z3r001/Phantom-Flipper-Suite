@@ -1,0 +1,12 @@
+# Two-tone 05 (700/550 Hz)
+# Alternating high/low European-style two-tone siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+700,700,420,96
+550,550,420,96
+700,700,420,96
+550,550,420,96
+700,700,420,96
+550,550,420,96

@@ -275,13 +275,17 @@ static void s_lang_radar_ro(void) {
 
 // ---- settings.cfg damaged, cut or partly understood: the app starts with what it can read, never stops ----
 static void s_prefs_damaged(void) {
-    // nothing in it is a setting: the defaults, the file is ignored and left as it is
+    // nothing in it is a setting: the defaults; 2.2: the file is kept as settings.cfg.bad, the defaults are written under its name
+    remove_rel(PREFS_REL ".bad");
     write_named(PREFS_REL, "VPX9\nhello world\n");
     g_lang = VpLanguageEn;
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "a foreign settings.cfg: English (the default, 1.2)");
     CHECK(sim_log_contains("settings.cfg: 0 accepted, 2 skipped (no setting in it: ignored)") && sim_log_contains("Preferences: language en (defaults)"), "the ignored file must be logged");
+    char kept[64] = "";
+    CHECK(wait_prefs_has("VPS1", 3000) && read_named(PREFS_REL ".bad", kept, sizeof kept) && !strcmp(kept, "VPX9\nhello world\n") && sim_log_contains("kept as settings.cfg.bad"),
+          "the foreign file is kept whole as settings.cfg.bad and the defaults are written");
     app_quit("prefs_damaged (foreign)");
     // 2.2: its magic line damaged by hand, its settings whole: they are applied (the line that is not one is skipped)
     write_named(PREFS_REL, "VPX9\nlanguage=ro\n");
@@ -318,6 +322,23 @@ static void s_prefs_damaged(void) {
     CHECK(wait_mode(ModeHybrid, 7000) && sim_log_contains("B, the first 17 read") && sim_log_contains("Preferences: language ro (settings.cfg)"),
           "an oversized settings.cfg is read up to its last whole line");
     app_quit("prefs_damaged (oversized)");
+}
+
+// 2.2: a settings.cfg that is there but cannot be read as one (5000 bytes, no line end) is never overwritten blind: it is moved to
+// settings.cfg.bad first, an older .bad is replaced, and the defaults are written as a new settings.cfg.
+static void s_prefs_unusable_kept(void) {
+    char big[5001]; memset(big, 'x', sizeof big - 1U); big[sizeof big - 1U] = 0;
+    write_named(PREFS_REL, big);
+    write_named(PREFS_REL ".bad", "an older copy\n");
+    g_lang = VpLanguageEn;
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 7000), "the app starts with the defaults");
+    CHECK(wait_prefs_has("VPS1", 3000), "the defaults are written as a new settings.cfg");
+    static char got[5100];
+    CHECK(read_named(PREFS_REL ".bad", got, sizeof got) && strlen(got) == 5000U && got[0] == 'x' && got[4999] == 'x', "settings.cfg.bad holds the original 5000 bytes, the older copy is replaced");
+    CHECK(sim_log_contains("kept as settings.cfg.bad"), "the move is logged");
+    app_quit("prefs_unusable_kept");
 }
 
 // ---- the card refuses the save: the choice holds for the session, the error is logged, the next start has the old one ----

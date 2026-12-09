@@ -1,0 +1,17 @@
+# Romanian party: "Alo, politzia!" hook
+# Original call-and-response jingle: rising shout, then bouncy answer.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,120,92
+988,988,120,94
+1175,1175,240,98
+1175,1175,100,92
+988,988,100,90
+784,784,100,90
+988,988,100,92
+1175,1175,100,94
+1568,1568,300,98
+900,1500,120,95
+1500,900,120,95

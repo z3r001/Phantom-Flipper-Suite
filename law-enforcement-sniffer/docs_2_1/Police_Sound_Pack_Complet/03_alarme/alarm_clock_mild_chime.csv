@@ -1,0 +1,9 @@
+# Alarm clock: mild chime
+# Wake-up tone pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,300,70
+988,988,300,70
+1175,1175,500,70

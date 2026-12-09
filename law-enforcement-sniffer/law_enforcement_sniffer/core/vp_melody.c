@@ -49,31 +49,34 @@ static bool directive_split(const char* line, size_t len, const char** key, size
     return true;
 }
 
+// 2.2: a time to the nearest whole frame of the sound timer (55 -> 60 ms, 54 -> 50 ms; below half a frame: 0). What plays is what is kept.
+static uint32_t frames_rounded(uint32_t ms) {
+    return ((ms + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS;
+}
+
 static VpMelodyError parse_directive(ParseState* state, const char* line, size_t len) {
     const char* key = NULL;
     const char* value = NULL;
     size_t key_len = 0U;
     size_t value_len = 0U;
     if(!directive_split(line, len, &key, &key_len, &value, &value_len)) return MelodyOk; // a plain comment
+    // 2.2: only the two directives are directives; any other "# word=..." is a comment of the author ("# category=siren"), read past
+    const bool repeat = equals(key, key_len, DIRECTIVE_REPEAT);
+    if(!repeat && !equals(key, key_len, DIRECTIVE_PAUSE)) return MelodyOk;
     if(state->header) return MelodyErrDirective; // the directives belong before the header
     uint32_t number = 0U;
-    if(equals(key, key_len, DIRECTIVE_REPEAT)) {
+    if(repeat) {
         if(state->have_repeat) return MelodyErrDuplicate;
         if(!parse_number(value, value_len, &number) || (number < 1U) || (number > MELODY_REPEAT_MAX)) return MelodyErrDirective;
         state->repeat = number;
         state->have_repeat = true;
         return MelodyOk;
     }
-    if(equals(key, key_len, DIRECTIVE_PAUSE)) {
-        if(state->have_pause) return MelodyErrDuplicate;
-        if(!parse_number(value, value_len, &number) || (number > MELODY_PAUSE_MAX_MS) || ((number % SIREN_FRAME_MS) != 0U)) {
-            return MelodyErrDirective;
-        }
-        state->pause_ms = number;
-        state->have_pause = true;
-        return MelodyOk;
-    }
-    return MelodyErrDirective; // an unknown directive is refused, never guessed
+    if(state->have_pause) return MelodyErrDuplicate;
+    if(!parse_number(value, value_len, &number) || (number > (MELODY_PAUSE_MAX_MS + (SIREN_FRAME_MS / 2U) - 1U))) return MelodyErrDirective;
+    state->pause_ms = frames_rounded(number); // 2.2: to the nearest whole frame (225 -> 230)
+    state->have_pause = true;
+    return MelodyOk;
 }
 
 static VpMelodyError parse_row(ParseState* state, const char* line, size_t len, VpMelody* out) {
@@ -89,17 +92,17 @@ static VpMelodyError parse_row(ParseState* state, const char* line, size_t len, 
     if(count != 4U) return MelodyErrRow;
     const uint32_t freq = field[0];
     const uint32_t freq_end = field[1];
-    const uint32_t duration = field[2];
+    const uint32_t duration = frames_rounded(field[2]); // 2.2: 55 ms plays 60 ms (whole frames), never refused for it
     const uint32_t volume = field[3];
     const bool pause = (freq == 0U) || (freq_end == 0U);
     if(pause && ((freq != 0U) || (freq_end != 0U))) return MelodyErrFrequency;
     if(!pause && ((freq < MELODY_FREQ_MIN_HZ) || (freq > MELODY_FREQ_MAX_HZ) || (freq_end < MELODY_FREQ_MIN_HZ) || (freq_end > MELODY_FREQ_MAX_HZ))) {
         return MelodyErrFrequency;
     }
-    if((duration < MELODY_STEP_MIN_MS) || (duration > MELODY_STEP_MAX_MS) || ((duration % SIREN_FRAME_MS) != 0U)) return MelodyErrDuration;
+    if((field[2] > (MELODY_STEP_MAX_MS + (SIREN_FRAME_MS / 2U) - 1U)) || (duration < MELODY_STEP_MIN_MS) || (duration > MELODY_STEP_MAX_MS)) return MelodyErrDuration;
     if(volume > MELODY_VOLUME_MAX) return MelodyErrVolume;
     if(out->steps >= MELODY_STEPS_MAX) return MelodyErrSteps;
-    state->cycle_ms += duration; // at most 64 x 5000: no overflow in 32 bits
+    state->cycle_ms += duration; // at most MELODY_STEPS_MAX x 5000: no overflow in 32 bits
     if(state->cycle_ms > MELODY_TOTAL_MAX_MS) return MelodyErrTooLong;
     VpMelodyStep* step = &out->step[out->steps++];
     step->freq_hz = (uint16_t)freq;
@@ -153,9 +156,13 @@ VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out) {
     }
     if(!state.header) return parse_fail(out, MelodyErrHeader, 0U);
     if(out->steps == 0U) return parse_fail(out, MelodyErrNoSteps, 0U);
-    // repeat <= 10, cycle <= 10000, pause <= 5000: the sum stays below 150000, far inside 32 bits
-    const uint32_t total = (state.repeat * state.cycle_ms) + ((state.repeat - 1U) * state.pause_ms);
-    if(total > MELODY_TOTAL_MAX_MS) return parse_fail(out, MelodyErrTooLong, 0U);
+    // repeat <= 10, cycle <= 10000, pause <= 5000: the sum stays below 150000, far inside 32 bits. 2.2: a melody whose repeats pass
+    // MELODY_TOTAL_MAX_MS plays as many whole cycles as fit (one cycle at least: a single cycle longer than that was refused above)
+    uint32_t total = (state.repeat * state.cycle_ms) + ((state.repeat - 1U) * state.pause_ms);
+    while((state.repeat > 1U) && (total > MELODY_TOTAL_MAX_MS)) {
+        state.repeat--;
+        total = (state.repeat * state.cycle_ms) + ((state.repeat - 1U) * state.pause_ms);
+    }
     out->cycle_ms = (uint16_t)state.cycle_ms;
     out->pause_ms = (uint16_t)state.pause_ms;
     out->repeat = (uint8_t)state.repeat;
@@ -203,9 +210,17 @@ static bool component_ok(const char* name, size_t len, size_t min) {
     return true;
 }
 
+static bool name_ends_in(const char* name, size_t len, const char* ext) {
+    return (len >= 5U) && (name[len - 4U] == '.') && (lower(name[len - 3U]) == ext[0]) && (lower(name[len - 2U]) == ext[1]) && (lower(name[len - 1U]) == ext[2]);
+}
+
 bool vp_melody_name_ok(const char* name, size_t len) {
     if(!component_ok(name, len, 5U)) return false;
-    return (name[len - 4U] == '.') && (lower(name[len - 3U]) == 'c') && (lower(name[len - 2U]) == 's') && (lower(name[len - 1U]) == 'v');
+    return name_ends_in(name, len, "csv") || name_ends_in(name, len, "fmf");
+}
+
+bool vp_melody_name_is_fmf(const char* name, size_t len) {
+    return (name != NULL) && name_ends_in(name, len, "fmf");
 }
 
 bool vp_melody_dir_ok(const char* name, size_t len) {
@@ -230,6 +245,15 @@ size_t vp_melody_path_dir_len(const char* path, size_t len) {
         if(path[i] == '/') dir = i;
     }
     return dir;
+}
+
+uint32_t vp_melody_dir_depth(const char* dir) {
+    if(dir[0] == '\0') return 0U;
+    uint32_t depth = 1U;
+    for(const char* c = dir; *c != '\0'; c++) {
+        if(*c == '/') depth++;
+    }
+    return depth;
 }
 
 bool vp_melody_join(const char* dir, const char* name, char* out, size_t cap) {

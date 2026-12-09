@@ -1,0 +1,22 @@
+# Phaser 03
+# Rapid stepped warble, piercing electronic alert.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=220
+freq_hz,freq_end_hz,duration_ms,volume_pct
+800,1150,45,95
+1150,1500,45,95
+1500,1150,45,95
+1150,800,45,95
+800,1150,45,95
+1150,1500,45,95
+1500,1150,45,95
+1150,800,45,95
+800,1150,45,95
+1150,1500,45,95
+1500,1150,45,95
+1150,800,45,95
+800,1150,45,95
+1150,1500,45,95
+1500,1150,45,95
+1150,800,45,95

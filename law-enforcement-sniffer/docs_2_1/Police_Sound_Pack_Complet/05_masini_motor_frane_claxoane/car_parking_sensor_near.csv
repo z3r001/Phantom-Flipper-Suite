@@ -1,0 +1,14 @@
+# Car: parking sensor near
+# Vehicle UI/chime sound.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90
+1800,1800,100,90

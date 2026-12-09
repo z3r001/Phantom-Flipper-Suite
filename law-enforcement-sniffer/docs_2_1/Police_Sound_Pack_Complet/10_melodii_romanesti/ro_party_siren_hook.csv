@@ -1,0 +1,21 @@
+# Romanian Party Siren Hook
+# category=Romanian-inspired melody
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+900,1450,90,92
+1450,900,90,96
+900,1500,90,90
+1500,900,90,96
+1175,1175,140,94
+1397,1397,140,94
+1568,1568,240,98
+0,0,80,0
+1568,1568,120,92
+1397,1397,120,90
+1175,1175,240,94
+1047,1047,180,88
+1175,1175,300,96
+0,0,120,0

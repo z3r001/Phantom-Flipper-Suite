@@ -1,0 +1,27 @@
+# Police whistle trill
+# Fast pea-whistle trill, a high tone flicking against a slightly lower one.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,40,100
+2150,2150,40,100
+2300,2300,400,100

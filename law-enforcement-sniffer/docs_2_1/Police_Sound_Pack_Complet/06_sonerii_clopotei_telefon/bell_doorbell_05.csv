@@ -1,0 +1,8 @@
+# Doorbell chime 05
+# Short chime/doorbell.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=900
+freq_hz,freq_end_hz,duration_ms,volume_pct
+823,823,300,90
+659,659,600,90

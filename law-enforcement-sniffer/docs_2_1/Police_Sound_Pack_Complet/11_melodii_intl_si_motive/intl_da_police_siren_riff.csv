@@ -1,0 +1,20 @@
+# Sound-of-da-Police style siren + riff
+# Original: two wail sweeps then a stuttering hook; inspired by the genre, not a transcription.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1150,1950,90,95
+1950,2180,40,100
+2180,1050,110,90
+1150,1950,90,95
+1950,2240,40,100
+2240,980,120,90
+1175,1175,210,100
+1175,1175,110,92
+1397,1397,170,100
+1568,1568,220,100
+1397,1397,120,85
+1175,1175,240,100
+1047,1047,140,85
+1175,1175,280,100

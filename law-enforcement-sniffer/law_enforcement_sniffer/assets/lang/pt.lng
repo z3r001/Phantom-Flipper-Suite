@@ -11,7 +11,7 @@ row_stealth=Modo furtivo
 row_siren_volume=Vol. sirene
 row_custom=Proprio
 row_custom_file=Ficheiro
-custom_no_file=Nenhum CSV valido em sounds/
+custom_no_file=Nenhuma melodia valida em sounds/
 custom_invalid=invalido, sirene padrao
 custom_ok_hint=OK = usar
 custom_open_hint=OK = abrir

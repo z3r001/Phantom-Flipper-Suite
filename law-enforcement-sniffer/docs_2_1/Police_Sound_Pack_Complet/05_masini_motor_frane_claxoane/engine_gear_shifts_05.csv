@@ -1,0 +1,10 @@
+# Gear shifts 05
+# Rev, shift, rev again.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+100,450,200,100
+120,430,200,100
+140,410,200,100
+160,390,200,100

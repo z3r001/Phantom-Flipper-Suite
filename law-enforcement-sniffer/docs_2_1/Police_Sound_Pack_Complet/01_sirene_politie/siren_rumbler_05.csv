@@ -1,0 +1,12 @@
+# Rumbler 05 (130-450 Hz)
+# Low-frequency rumbling sweep like a rumbler/bass siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+130,450,250,100
+450,130,250,100
+130,450,250,100
+450,130,250,100
+130,450,250,100
+450,130,250,100

@@ -1,0 +1,14 @@
+# Morse: HOT
+# Morse-code beep sequence.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=1000
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1100,1100,80,95
+1100,1100,80,95
+1100,1100,80,95
+1100,1100,80,95
+1100,1100,240,95
+1100,1100,240,95
+1100,1100,240,95
+1100,1100,240,95

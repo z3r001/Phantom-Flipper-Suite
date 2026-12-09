@@ -1,0 +1,12 @@
+# Two-tone 07 (1100/880 Hz)
+# Alternating high/low European-style two-tone siren.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1100,1100,340,96
+880,880,340,96
+1100,1100,340,96
+880,880,340,96
+1100,1100,340,96
+880,880,340,96

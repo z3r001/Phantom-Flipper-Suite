@@ -26,8 +26,8 @@
     X(VpStrRowStealth, "Mod discret", "Stealth Mode") \
     X(VpStrRowSirenVolume, "Volum sirena", "Siren Volume") \
     X(VpStrRowCustom, "Custom", "Custom") \
-    X(VpStrRowCustomFile, "Fisier CSV", "Custom File") \
-    X(VpStrCustomNoFile, "Niciun CSV valid in sounds/", "No valid CSV in sounds/") \
+    X(VpStrRowCustomFile, "Fisier sunet", "Custom File") \
+    X(VpStrCustomNoFile, "Nicio melodie valida in sounds/", "No valid melody in sounds/") \
     X(VpStrCustomInvalid, "invalid, sirena standard", "invalid, built-in siren") \
     X(VpStrCustomOkHint, "OK = o alegi", "OK = use it") \
     X(VpStrCustomOpenHint, "OK = deschide", "OK = open") /* 2.2 */ \

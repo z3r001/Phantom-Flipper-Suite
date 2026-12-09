@@ -1,0 +1,19 @@
+# Patrol March
+# category=Romanian-inspired melody
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,180,84
+784,784,180,84
+988,988,260,90
+784,784,180,84
+1047,1047,360,92
+0,0,100,0
+880,880,180,86
+880,880,180,86
+1175,1175,260,92
+1047,1047,180,88
+988,988,360,90
+0,0,140,0

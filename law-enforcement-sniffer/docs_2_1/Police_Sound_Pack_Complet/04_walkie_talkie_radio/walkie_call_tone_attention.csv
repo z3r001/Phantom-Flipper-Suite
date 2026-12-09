@@ -1,0 +1,9 @@
+# Walkie-talkie: call tone attention
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,250,90
+1000,1000,250,90
+1500,1500,500,90

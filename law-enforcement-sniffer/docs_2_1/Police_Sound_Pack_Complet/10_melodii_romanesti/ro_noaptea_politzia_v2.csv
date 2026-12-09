@@ -1,0 +1,19 @@
+# Romanian night-patrol motif
+# Original nocturnal, restrained motif.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+659,659,220,76
+784,784,180,80
+988,988,260,84
+784,784,180,78
+698,698,260,78
+880,880,180,82
+1047,1047,320,86
+784,784,180,80
+988,988,180,84
+1175,1175,300,88
+988,988,180,82
+880,880,260,80
+784,784,340,78

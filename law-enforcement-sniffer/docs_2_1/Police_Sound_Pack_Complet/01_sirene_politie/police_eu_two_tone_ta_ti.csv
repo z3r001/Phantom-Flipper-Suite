@@ -1,0 +1,12 @@
+# EU Ta-Ti (two-tone)
+# Classic European two-tone: high note then lower note, fast cadence.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=4
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+960,960,380,96
+770,770,380,96
+960,960,380,96
+770,770,380,96
+960,960,380,96
+770,770,380,96

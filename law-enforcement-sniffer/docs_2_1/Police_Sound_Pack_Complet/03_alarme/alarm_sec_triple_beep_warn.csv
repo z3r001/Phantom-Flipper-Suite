@@ -1,0 +1,12 @@
+# Security alarm: triple beep warn
+# Generic burglar/security alarm pattern.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2000,2000,150,90
+2000,2000,150,90
+2000,2000,150,90
+2000,2000,150,90
+2000,2000,150,90
+2000,2000,150,90

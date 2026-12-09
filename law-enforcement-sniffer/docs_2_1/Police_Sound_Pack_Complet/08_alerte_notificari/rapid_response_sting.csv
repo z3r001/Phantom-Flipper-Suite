@@ -1,0 +1,12 @@
+# Rapid Response Sting
+# category=Original police/detective-themed motif
+# Original tone sequence.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1319,1319,70,96
+1568,1568,70,98
+1760,1760,150,100
+1976,1976,240,100
+0,0,120,0

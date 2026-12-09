@@ -1,0 +1,10 @@
+# Wail 07 (400-900 Hz, 1400 ms)
+# Smooth up/down electronic wail sweep.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+400,900,1400,95
+900,400,1400,95
+400,900,1400,95
+900,400,1400,95

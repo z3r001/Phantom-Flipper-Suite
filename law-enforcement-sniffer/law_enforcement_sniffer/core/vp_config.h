@@ -271,6 +271,7 @@ _Static_assert(LAST_HIT_HOT_MS >= ALERT_BANNER_MS, "A fresh hit stays marked at 
 // The language and the other settings (1.1, core/vp_prefs.h): a file of their own, so clearing the uplink list keeps them.
 #define PREFS_FULL_PATH STORAGE_PATH "/settings.cfg"
 #define PREFS_TEMP_PATH STORAGE_PATH "/settings.cfg.tmp"
+#define PREFS_BAD_PATH  STORAGE_PATH "/settings.cfg.bad" // 2.2: a settings.cfg that was there but is not one is kept here (the defaults are then written)
 #define PREFS_FILE_MAX  4096U // 2.2: the largest settings.cfg that is read whole (the app writes about 1.6 KB with its comments); a larger one
                               // (a hand-edited file full of notes) is read up to its last whole line within this size, never ignored
 #define CONFIG_BUFFER_SIZE  4096U
@@ -324,9 +325,9 @@ _Static_assert(EXT_LOST_MIN_FAILURES >= 1U && EXT_LOST_MS >= 1000U, "A lost modu
 #define HEAP_RESERVE_BYTES     4096U
 #define HEAP_NAME_ACCORDION    "the About accordion" // the name of a refusal in the log (not a text of the screens)
 #define HEAP_NAME_MELODY       "the custom melody" // the file buffer and the parsed melody (platform/vp_melody_store.c)
-// ---- Custom melody (a .csv of tones for the siren, core/vp_melody.h): the one folder the files are taken from ----
+// ---- Custom melody (a .csv of tones or, 2.2, a .fmf of notes for the siren, core/vp_melody.h): the one folder the files are taken from ----
 #define MELODY_DIR             STORAGE_PATH "/sounds"
-#define MELODY_EXAMPLE_NAME    "custom_melody.csv" // written only when the folder holds no .csv at all, never over an existing file
+#define MELODY_EXAMPLE_NAME    "custom_melody.csv" // written only when the folder holds no .csv or .fmf at all, never over an existing file
 #define CSVLOG_FLUSH_MS        5000U // the longest a line waits in RAM: a crash or a pulled card loses at most this much of the log
 // The RTC of a Flipper that was never set reads 2000-01-01: a year below this is "no valid clock", never a date to print.
 #define REPORT_MIN_VALID_YEAR  2024U

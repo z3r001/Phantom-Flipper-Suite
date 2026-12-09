@@ -1,0 +1,16 @@
+# EU Two-tone fast
+# Faster two-tone variant for urgent response feel.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=5
+# pause_between_cycles_ms=200
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,200,98
+800,800,200,98
+1000,1000,200,98
+800,800,200,98
+1000,1000,200,98
+800,800,200,98
+1000,1000,200,98
+800,800,200,98
+1000,1000,200,98
+800,800,200,98

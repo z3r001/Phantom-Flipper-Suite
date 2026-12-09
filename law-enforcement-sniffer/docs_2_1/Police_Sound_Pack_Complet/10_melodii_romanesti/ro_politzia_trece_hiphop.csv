@@ -1,0 +1,13 @@
+# Romanian "Politzia trece" hip-hop beat
+# Original boom-bap style stuttering low motif with a siren stab.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+131,131,140,100
+131,131,90,95
+165,165,140,98
+131,131,140,100
+196,196,200,98
+800,1500,160,90
+1500,800,160,90

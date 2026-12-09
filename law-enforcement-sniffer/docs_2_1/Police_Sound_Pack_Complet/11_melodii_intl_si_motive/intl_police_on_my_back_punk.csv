@@ -1,0 +1,15 @@
+# "Police on My Back" vibe: punk drive
+# Original driving punk bassline, repeated hammering low notes with a jump.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=250
+freq_hz,freq_end_hz,duration_ms,volume_pct
+659,659,330,95
+784,784,110,92
+659,659,220,95
+880,880,160,96
+784,784,110,90
+988,988,130,98
+880,880,110,92
+784,784,110,92
+659,659,260,95

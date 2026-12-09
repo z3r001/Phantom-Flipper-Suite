@@ -1,0 +1,14 @@
+# "Bad Boys" chase vibe
+# Original reggae-skank off-beat chase groove, cop-show energy.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=300
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1175,1175,110,92
+1175,1175,110,92
+1397,1397,110,95
+1175,1175,110,92
+1047,1047,110,90
+1047,1047,110,90
+932,932,110,92
+880,880,220,95

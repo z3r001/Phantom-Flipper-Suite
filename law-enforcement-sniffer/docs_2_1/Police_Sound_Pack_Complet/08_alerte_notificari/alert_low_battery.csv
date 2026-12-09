@@ -1,0 +1,9 @@
+# Alert: low battery
+# General notification / alert tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=600
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,200,90
+700,700,200,90
+500,500,400,90

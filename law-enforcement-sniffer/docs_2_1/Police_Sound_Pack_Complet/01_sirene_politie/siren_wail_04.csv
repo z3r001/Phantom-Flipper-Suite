@@ -1,0 +1,12 @@
+# Wail 04 (450-1000 Hz, 1000 ms)
+# Smooth up/down electronic wail sweep.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+450,1000,1000,95
+1000,450,1000,95
+450,1000,1000,95
+1000,450,1000,95
+450,1000,1000,95
+1000,450,1000,95

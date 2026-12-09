@@ -462,24 +462,25 @@ def main() -> int:
             "2.2: Auto Calibration waits for the same quiet radio and asks for a quick calibration (the uplink list kept); a due full scan goes first")
     clear_fn = function_body("platform/vp_csvlog_file.c", "int32_t vp_csvlog_reports_clear(")
     require("storage_dir_close(dir);" in clear_fn and clear_fn.index("storage_dir_close(dir);") < clear_fn.index("storage_simply_remove(storage, path)")
-            and "csvlog_is_report(name, len)" in clear_fn and "storage_common_exists(storage, path)" in clear_fn,
-            "2.2: Clear Reports deletes the .csv / .tmp files with the folder closed, one per pass, and stops on a file the card keeps (never an endless loop)")
+            and "csvlog_is_report(name, len)" in clear_fn and "storage_common_exists(storage, path)" in clear_fn and "CLEAR_BATCH" in clear_fn,
+            "2.2: Clear Reports deletes the .csv / .tmp files with the folder closed, up to a batch (CLEAR_BATCH) per pass, and stops on a file the card keeps (never an endless loop)")
     require("if(!log->armed) return false;" in function_body("platform/vp_csvlog_file.c", "bool vp_csvlog_file_add(")
             and "!log->armed) return true;" in function_body("platform/vp_csvlog_file.c", "bool vp_csvlog_file_flush(")
             and "vp_csvlog_file_arm(&log->file);" in function_body("workers/vp_radio_log.c", "bool vp_radio_log_alert("),
             "2.2: the report is created by the first alert only; before it the lines wait (the first ones kept)")
     # ---- memory: Furi's malloc never returns NULL, and every use is accounted for ------
     require(
-        len(re.findall(r"=\s*malloc\(", ALL)) == 12
+        len(re.findall(r"=\s*malloc\(", ALL)) == 13
+        and "free(names);" in code(FILES["platform/vp_csvlog_file.c"])
         and code(FILES["platform/vp_melody_store.c"]).count("Work* work = work_alloc();") == 5 and code(FILES["platform/vp_melody_store.c"]).count("free(work);") == 7
         and "never returns NULL" in FILES["platform/vp_storage.c"]
         and "out of memory" in FILES["platform/vp_storage.c"]
         and "free(accordion);" in FILES["ui/vp_view_settings.c"]
         and code(FILES["workers/vp_gps.c"]).count("malloc(") == 1 and code(FILES["workers/vp_gps.c"]).count("free(gps);") == 2,
-        "twelve malloc() calls (2.2: the work block of one key of the Custom File row, freed by the same call; config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the About accordion while "
+        "thirteen malloc() calls (2.2: the names of one batch of Clear Reports, freed by the same call; the work block of one key of the Custom File row, freed by the same call; config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the About accordion while "
         "it is open, the GPS while it is on (freed by its stop and by a start the busy USART refused), the language pack in use; the write buffer of "
         "settings.cfg; 2.1: no Custom band, no CSV import, no WAV player any more; the custom melody: the file buffer and the parsed melody), "
-        "documented as non-NULL by Furi (a thirteenth needs a decision)",
+        "documented as non-NULL by Furi (a fourteenth needs a decision)",
     )
     # the custom melody: the heap is asked first; the sound timer and the draw callback never touch the card; the melody block is
     # freed only where no timer callback can read it (the reap after furi_timer_flush, a set while no melody session plays, the exit)
@@ -793,8 +794,8 @@ def main() -> int:
     require("w.fields != CSVLOG_COLUMNS" in line_fn and "row->has_time && vp_datetime_valid(&row->when)" in line_fn, "a line has its 17 fields or none, and a date only from a valid clock")
     require("vp_datetime_valid(start)" in function_body("platform/vp_csvlog_file.c", "void vp_csvlog_file_begin(") and "session_%08lX" in log_file,
             "the file is named by the clock when it is valid, by a random session number otherwise (never a made-up date)")
-    require(log_file.count("malloc(") == 1 and "log->buffer = malloc(CSVLOG_BUFFER);" in add_fn and "free(log->buffer);" in end_fn,
-            "the buffer of the waiting lines is the log's only heap block: allocated at its first line, freed when the log ends or is switched off")
+    require(log_file.count("malloc(") == 2 and "log->buffer = malloc(CSVLOG_BUFFER);" in add_fn and "free(log->buffer);" in end_fn,
+            "the buffer of the waiting lines is allocated at its first line, freed when the log ends or is switched off; the only other heap block of the file is the names of one batch of Clear Reports (2.2)")
     require("CSVLOG_FLUSH_MS" in function_body("platform/vp_csvlog_file.c", "void vp_csvlog_file_tick(") and "vp_radio_log_tick(" in function_body("workers/vp_calibration.c", "static void calibration_progress(")
             and "vp_radio_log_tick(&app->session_log);" in FILES["workers/vp_radio_worker.c"], "the waiting lines reach the card every CSVLOG_FLUSH_MS, a long calibration included")
     worker = FILES["workers/vp_radio_worker.c"]

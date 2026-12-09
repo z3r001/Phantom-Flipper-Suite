@@ -1,0 +1,9 @@
+# Police: whistle short
+# Police-related effect sound.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2300,2300,200,100
+2300,2300,200,100
+2300,2300,500,100

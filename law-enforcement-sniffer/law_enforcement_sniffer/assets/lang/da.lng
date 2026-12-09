@@ -11,7 +11,7 @@ row_stealth=Skjult tilstand
 row_siren_volume=Sirenestyrke
 row_custom=Egen
 row_custom_file=Fil
-custom_no_file=Ingen gyldig CSV i sounds/
+custom_no_file=Ingen gyldig melodi i sounds/
 custom_invalid=ugyldig, standardsirene
 custom_ok_hint=OK = brug den
 custom_open_hint=OK = aabn

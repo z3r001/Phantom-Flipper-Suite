@@ -1,0 +1,20 @@
+# Generated hiphop motif 04
+# Original generated motif (scale-based), police/chase/party flavour.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+262,262,140,86
+262,262,180,98
+311,311,180,100
+262,262,180,99
+262,262,180,89
+349,349,140,94
+311,311,180,87
+262,262,90,92
+349,349,90,93
+262,262,140,100
+311,311,140,86
+262,262,280,100
+900,1500,100,95
+1500,900,100,95

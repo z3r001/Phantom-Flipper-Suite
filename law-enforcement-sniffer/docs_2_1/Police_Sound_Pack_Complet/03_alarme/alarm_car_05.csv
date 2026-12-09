@@ -1,0 +1,18 @@
+# Car alarm 05 (warble)
+# Typical car-alarm cycle.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,80,90
+1400,1400,80,90
+1000,1000,80,90
+1400,1400,80,90
+1000,1000,80,90
+1400,1400,80,90
+1000,1000,80,90
+1400,1400,80,90
+1000,1000,80,90
+1400,1400,80,90
+1000,1000,80,90
+1400,1400,80,90

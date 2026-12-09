@@ -1,0 +1,14 @@
+# Police: handcuff ratchet
+# Police-related effect sound.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2000,2000,40,85
+2040,2040,40,85
+2080,2080,40,85
+2120,2120,40,85
+2160,2160,40,85
+2200,2200,40,85
+2240,2240,40,85
+2280,2280,40,85

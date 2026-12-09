@@ -118,6 +118,7 @@ than 400 lines, every build uses `-Werror`.
 | `core/vp_settings_text.c`, `core/vp_settings_text.h` | the numbers of the settings screen as text |
 | `core/vp_siren.c`, `core/vp_siren.h` | the siren sound as a function of time |
 | `core/vp_melody.c`, `core/vp_melody.h` | the custom melody: the .csv grammar and limits, the table of steps, the frame of a moment |
+| `core/vp_melody_fmf.c`, `core/vp_melody_fmf.h` | the .fmf (Flipper Music Format) reader: notes to steps in 32-bit arithmetic, a long song cut at 10 s / 96 steps |
 | `core/vp_telemetry.c`, `core/vp_telemetry.h` | the radar telemetry |
 | `core/vp_text.c`, `core/vp_text.h` | UTF-8 fold to ASCII, word wrap |
 | `core/vp_trace.c`, `core/vp_trace.h` | the run trace lines |
@@ -263,7 +264,7 @@ short is cut back to the last whole line; lost lines are counted. **Settings →
 
 Title bar, then **the disclaimer** ("Disclaimer: Works best with an external dev board and external antenna.", translated),
 wrapped to 118 px in at most three lines, then the rows. Whenever the first row is selected the window stands at the head
-(disclaimer and first row whole). The first row is the About accordion **"By Ciocanul lui Calin"** (three quick OK or OK long):
+(disclaimer and first row whole). The last row is the About accordion **"By Ciocanul lui Calin"** (three quick OK or OK long):
 the facts read when it opens (version, build in words, size of the .fap, heap free / total / lowest, firmware and API, the radio),
 then the author's Romanian page in every language: name, e-mail c4talin@gmail.com, tulceni.ro, DESPRE MINE, STATUS and the
 quote „Toate războaiele se bazează pe înșelăciune." (Sun Tzu, Arta războiului, cap. I, adaptare), folded to ASCII for the
@@ -282,7 +283,7 @@ once (Custom On or Off): one cycle of a valid melody, or two low beeps (400 Hz) 
 sound of the key before. The shown file is not applied yet (the pill is raised, the note says "<name> - OK = use it"); **OK**
 makes it the siren's melody (Custom On, kept, a confirmation beep), on the file in use OK plays it again, on an invalid file OK gives
 the error beep and changes nothing. Leaving the row without OK shows the file in use again. The note under the row: the whole name,
-"No valid CSV in sounds/", "<name> - invalid, built-in siren", "<folder>/ - OK = open" or ".. - OK/Back = up". Both choices are kept in
+"No valid melody in sounds/", "<name> - invalid, built-in siren", "<folder>/ - OK = open" or ".. - OK/Back = up". Both choices are kept in
 `settings.cfg` (`sound_type=builtin|custom`, `custom_file=<path relative to sounds/>`, e.g. `custom_file=Sirene RO/rapid/yelp.csv`);
 the row opens in the folder of the file in use. Reset Settings leaves the files.
 
@@ -297,18 +298,25 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
 
 | Limit | Value | Why |
 |---|---|---|
-| file | 2048 B | 64 rows of the longest step are 1280 B; a heap block only while a file is read |
-| steps | 64 | 10 B each: the melody is one block of about 650 B while Custom is On |
+| file | 2048 B (.csv and .fmf) | 96 rows of the longest step are 1920 B; a heap block only while a file is read |
+| steps | 96 (a .csv row or a .fmf note) | 10 B each: the melody is one block of about 970 B while Custom is On |
 | frequency | 100..5000 Hz, or 0,0 | the speaker HAL divides 128 kHz by it into a 16-bit autoreload; above 5 kHz the pitch is off by > 2 % |
-| duration | 10..5000 ms, whole 10 ms | the sound timer's frame: what is written is what plays |
+| duration | 10..5000 ms, rounded to 10 ms | the sound timer's frame: a .csv time such as 55 becomes 60 (2.2); a note of a .fmf longer than 5 s is refused |
 | volume | 0..100 % | of the Siren Volume level (Low / Mid / High); Off is silent |
-| whole sound | <= 10 s | repeat x cycle + (repeat - 1) x pause; an alert must not hold the speaker longer |
-| name | 5..31 characters, `A-Z a-z 0-9 _ - .`, `.csv` | a base name only: no path, no `..` |
+| whole sound | <= 10 s | repeat x cycle + (repeat - 1) x pause; an alert must not hold the speaker longer. A .csv whose repeats pass it plays fewer cycles; a .fmf song longer than that is cut |
+| name | 5..31 characters, `A-Z a-z 0-9 _ - .`, `.csv` or `.fmf` (any case) | a base name; the path (up to 3 folders) at most 95 characters |
 
-Strict grammar: ASCII, LF or CRLF, the header exactly once, four plain decimal numbers per row (no sign, point, blank or quote),
-directives (`# key=value`) only before the header, unknown or repeated ones refused; `#` comments and blank lines anywhere. A file
-that breaks a rule is not played at all: the built-in siren plays, the row says so, the log has one line with the reason and the
+Grammar of a .csv: ASCII, LF or CRLF, the header exactly once, four plain decimal numbers per row (no sign, point, blank or quote),
+only `repeat_count` and `pause_between_cycles_ms` are directives (any other `# word=value` is a comment, so a misspelled directive is
+silently a comment), `#` comments and blank lines anywhere. A file that breaks a rule is not played at all: the built-in siren plays, the row says so, the log has one line with the reason and the
 line number. Mute, Stealth, the volume, a busy speaker and safe mode rule the melody as they rule the siren.
+
+**`.fmf` songs (2.2).** The Flipper Music Player's own file (`Filetype: Flipper Music Format`, `Version: 0`, `BPM`, `Duration`, `Octave`,
+`Notes: 4A, 8D#., 4P`) is accepted next to the `.csv`, in the same folders, with the same browser, audition, OK and `settings.cfg` entry.
+One note is one step at 100 % of the Siren Volume; keys in any case and order, `#` comments, a BOM and CRLF are fine; `repeat_count` and
+`pause_between_cycles_ms` are optional additions of this app. A song longer than 10 s or 96 notes is **cut** where it stops fitting (the
+log says after how many notes), a `.fmf` over 2048 B is read in part, a note or pause over 5 s or outside 100..5000 Hz refuses the file.
+Examples and the exact rules: `docs_2_1/fmf_exemple/`. The sound on a real piezo was not heard (KNOWN_ISSUES KI-14).
 
 Ready melodies: `docs_2_1/melodii_politie/` (fourteen files: siren patterns of several countries, Morse "POLITIE", original jingles,
 the owner's `sound_of_da_police.csv`; list in `CITESTE_MELODII.txt`), generated by `tools/make_melodies.py` and checked by the app's
@@ -424,7 +432,7 @@ every path (stop, failure, exit). A crash switches the risky feature off at the 
 > **The custom melody (Q91, KI-14) was verified with a subset, not with the full chain.** The numbers further down (the source tree
 > digest, the release SHA-256, the scenario and contract counts, the TSan and mutation runs) are those of the full release chain on the
 > source tree before it. For the current tree, see `dist/verification/CUSTOM_MELODY_VERIFICATION.txt`: logic tests, architecture,
-> source contracts, API symbols, stack frames, static analysis, the steps `melody_files` and `custom_sound`, the full ASan simulation (104 scenarios),
+> source contracts, API symbols, stack frames, static analysis, the steps `melody_files` and `custom_sound`, the full ASan simulation (113 scenarios),
 > TSan on the melody and siren scenarios, and both builds (image 63,715 B of 74,000 B). Run
 > `python3 tests/run_release_checks.py` and `python3 tests/fill_doc_tokens.py` to refresh every number below.
 
@@ -434,22 +442,22 @@ which belong to the source tree named in the last row.
 
 | What | Result |
 |---|---|
-| Pure-logic checks (ASan + UBSan) | 1,864,698 checks, 0 failures |
-| Source-level contracts | 306 contracts |
-| Architecture (layers, includes, 400 lines) | 106 files, 287 project includes |
+| Pure-logic checks (ASan + UBSan) | 1,873,497 checks, 0 failures |
+| Source-level contracts | 311 contracts |
+| Architecture (layers, includes, 400 lines) | 110 files, 299 project includes |
 | CC1101 constants and pins against the firmware | 101 checks, 0 failures |
-| Firmware facts the app depends on | 1,319 checks, 0 failures |
-| Whole-app simulation, ASan + UBSan | 101 scenarios, 30,545 checks, 0 failures (about 22 min) |
-| Whole-app simulation, ThreadSanitizer | 101 scenarios, 30,544 checks, 0 failures |
-| Probe of the external CC1101 compiled out | 88 checks, 0 failures |
-| Mutation controls (deliberate defects) | 238 defects, all caught |
-| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 4 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
+| Firmware facts the app depends on | 1,345 checks, 0 failures |
+| Whole-app simulation, ASan + UBSan | 113 scenarios, 39,685 checks, 0 failures (about 25 min) |
+| Whole-app simulation, ThreadSanitizer | 113 scenarios, 39,676 checks, 0 failures |
+| Probe of the external CC1101 compiled out | 62 checks, 0 failures |
+| Mutation controls (deliberate defects) | 242 defects, all caught |
+| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
 | Stack of the threads (ARM objects) | largest frame 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed |
-| Build controls | an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2); a fresh extraction of the frozen tree rebuilt from scratch gives byte-identical release and debug .fap files |
-| Release `.fap` | `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`, 143,868 B, SHA-256 `effb6bb343129b5ff1cf27526ffcf108ecb955eae689a51010148c51373a82db` |
+| Build controls | (checked on an earlier source tree, not re-run for 2.2) an unused static variable added to one source file stops the build (-Werror=unused-variable, exit code 2) |
+| Release `.fap` | `dist/law_enforcement_sniffer_2.0.0.202612021639_api87.1.fap`, 170,688 B, SHA-256 `e6efdbcfb5e529c80747de01b76a9798e4c03a7044790a784895cd18a7dfd69a` |
 | Version of the build | `2.0.0.202612021639` (stamp 202612021639) |
-| Image in RAM | 57,387 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 143,868 B) |
-| Debug `.fap` | 162,200 B, SHA-256 `ff5155e8bcce4851cdb929576fca90c74f45753b73be9515ee84857c5a260d52` |
+| Image in RAM | 72,819 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 170,688 B) |
+| Debug `.fap` | 194,408 B, SHA-256 `603faea87a7b0c4e5d7f28a08caa63c89934d94f09f34e8e7a614d98eb07d64b` |
 
-Source tree digest `e97bcb346e23f404c224b87d785ec373feb147a1473baf312b690df66f9f0e02` (152 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `0eb3620b93cec85c5a1fbb3716ba73ba6bea1f1eb823635708b835492de657e3` (156 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).

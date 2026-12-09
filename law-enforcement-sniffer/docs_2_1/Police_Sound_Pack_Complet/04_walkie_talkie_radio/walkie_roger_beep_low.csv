@@ -1,0 +1,8 @@
+# Walkie-talkie: roger beep low
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+880,880,100,90
+660,660,140,90

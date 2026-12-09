@@ -142,7 +142,7 @@ RESPONSIBILITY = {
     'core/vp_txtrack': ('L0', 'one transmission = one alert (2.1): the transmissions the scan follows, one per band (TETRA uplinks, PMR), and what a window says about them (new, repeat, moved, end)'),
     'core/vp_settings_text': ('L0', 'the numbers of the settings screen as text (2.1)'),
     'workers/vp_radio_tx': ('L2', 'one transmission = one alert (2.1): centring on the strongest neighbour, the alert (banner, LED, vibration, siren), the end of a transmission'),
-    'ui/vp_settings_reset': ('L3', 'the Reset Settings row (2.1): every choice back to its default through its own setter'),
+    'core/vp_melody_fmf': ('L0', 'the Flipper Music Format (.fmf) of the firmware Music Player read into the same melody table (pure, host tested)'),
     'core/vp_melody': ('L0', 'the custom melody: the strict .csv grammar and its limits, the fixed table of steps, the frame of a moment (pure, host tested)'),
     'platform/vp_melody_store': ('L1', 'the melodies on the card (main thread): the sounds/ folder, the example, the choice of a file in name order, its check and its hand-over to the sound'),
 }

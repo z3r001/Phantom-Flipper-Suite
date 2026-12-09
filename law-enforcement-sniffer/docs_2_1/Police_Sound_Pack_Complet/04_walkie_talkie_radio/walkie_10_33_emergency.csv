@@ -1,0 +1,16 @@
+# Walkie-talkie: ten thirtythree emergency
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2000,2000,150,100
+1000,1000,150,100
+2000,2000,150,100
+1000,1000,150,100
+2000,2000,150,100
+1000,1000,150,100
+2000,2000,150,100
+1000,1000,150,100
+2000,2000,150,100
+1000,1000,150,100

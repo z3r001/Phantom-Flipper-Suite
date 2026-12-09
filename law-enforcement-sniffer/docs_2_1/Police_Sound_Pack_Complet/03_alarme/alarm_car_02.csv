@@ -1,0 +1,12 @@
+# Car alarm 02 (chirp)
+# Typical car-alarm cycle.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=3
+# pause_between_cycles_ms=350
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1800,1800,150,100
+1800,1800,150,100
+1800,1800,150,100
+1800,1800,150,100
+1800,1800,150,100
+1800,1800,150,100

@@ -1,0 +1,12 @@
+# Sci-fi: klaxon slow
+# Sci-fi / alarm style effect.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+500,500,500,100
+350,350,500,100
+500,500,500,100
+350,350,500,100
+500,500,500,100
+350,350,500,100

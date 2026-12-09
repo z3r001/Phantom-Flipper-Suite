@@ -1,0 +1,20 @@
+# Romanian "Domnule politzai" manele feel
+# Original oriental-scale (harmonic minor) turn with ornaments; vibe only.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=400
+freq_hz,freq_end_hz,duration_ms,volume_pct
+880,880,180,92
+932,932,100,88
+880,880,100,86
+831,831,100,84
+880,880,260,92
+1175,1175,180,94
+1109,1109,100,88
+1175,1175,100,90
+1319,1319,260,96
+1397,1397,180,94
+1319,1319,100,88
+1175,1175,100,86
+1109,1109,100,84
+880,880,360,92

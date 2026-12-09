@@ -1,0 +1,12 @@
+# Handcuff clicks
+# Ratcheting clicks rising in pitch.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+2200,2200,40,90
+2260,2260,40,90
+2320,2320,40,90
+2380,2380,40,90
+2440,2440,40,90
+2500,2500,40,90

@@ -1,6 +1,6 @@
 # Law Enforcement Sniffer — Knowledge Base (v2.0.0)
 
-Technical Q&A for the Flipper app (`law_enforcement_sniffer/`: 53 `.c` files with their headers in five layers, `application.fam`, `icon.png`,
+Technical Q&A for the Flipper app (`law_enforcement_sniffer/`: 55 `.c` files with their headers in five layers, `application.fam`, `icon.png`,
 `images/*.png`, `assets/lang/*.lng`) and the repository tools around it. Every entry follows one loop: **Problem -> Symptoms & Logs ->
 Root Cause -> Code Solution -> Verification & Debugging Loop**. The verification blocks are shell commands meant to be
 run from the **repository root** (the folder that holds `law_enforcement_sniffer/` and `tests/`); each prints `PASS` or `FAIL`.
@@ -208,7 +208,7 @@ the sound session had no object it could own while the main thread replaces it.
 // core/vp_melody.c (pure, host tested): a strict grammar, a fixed table, the frame of a moment by halves (no walk through history).
 VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out); // MelodyOk or the error and its line; on an error steps = 0
 bool vp_melody_frame(const VpMelody* m, uint32_t t_ms, SirenLevel level, bool preview, SirenFrame* out);
-//   limits: 2048 B file, 64 steps, 100..5000 Hz (the speaker HAL: 128 kHz / f into a 16-bit autoreload), 10..5000 ms in whole
+//   limits: 2048 B file, 96 steps, 100..5000 Hz (the speaker HAL: 128 kHz / f into a 16-bit autoreload), 10..5000 ms in whole
 //   10 ms frames, volume 0..100 % of Siren Volume, repeat_count 1..10, pause_between_cycles_ms 0..5000, the whole sound <= 10 s.
 // platform/vp_melody_store.c (main thread only): sounds/ made at the start, the example written only into a folder without any .csv
 // (FSOM_CREATE_NEW: never over a file), one pass over the folder per key (no list in RAM), the file read into a heap buffer after
@@ -226,7 +226,7 @@ the shown file the one in USE (`active`, custom_file, Custom On) or gives the er
 **Verification & Debugging Loop**
 ```bash
 set -o pipefail
-python3 -I tests/probe_pure.py 'VpMelody m; const char* f = "# repeat_count=2\r\n" MELODY_HEADER "\r\n1500,1900,180,85\r\n0,0,100,0\r\n"; const VpMelodyParse r = vp_melody_parse(f, strlen(f), &m); SirenFrame fr; CHECK(r.error == MelodyOk && m.steps == 2U && m.total_ms == 560U && vp_melody_frame(&m, 0U, SirenHigh, false, &fr) && fr.freq_hz == 1500U && fr.volume_permille == 850U); const char* g = MELODY_HEADER "\n1500,1900,185,85\n"; CHECK(vp_melody_parse(g, strlen(g), &m).error == MelodyErrDuration && m.steps == 0U);' && echo "PASS: CRLF and a directive read, a duration that is not whole frames refused, nothing kept"
+python3 -I tests/probe_pure.py 'VpMelody m; const char* f = "# repeat_count=2\r\n" MELODY_HEADER "\r\n1500,1900,180,85\r\n0,0,100,0\r\n"; const VpMelodyParse r = vp_melody_parse(f, strlen(f), &m); SirenFrame fr; CHECK(r.error == MelodyOk && m.steps == 2U && m.total_ms == 560U && vp_melody_frame(&m, 0U, SirenHigh, false, &fr) && fr.freq_hz == 1500U && fr.volume_permille == 850U); const char* g = MELODY_HEADER "\n1500,1900,5005,85\n"; CHECK(vp_melody_parse(g, strlen(g), &m).error == MelodyErrDuration && m.steps == 0U);' && echo "PASS: CRLF and a directive read, a single step longer than 5 s refused, nothing kept"
 python3 -I tests/check_source_contracts.py | grep -c "the custom melody: heap asked before both blocks"
 ```
 **Honest scope**: the grammar, the limits and the frames are host tests (`tests/test_melody.inc`, ASan + UBSan); the folder, the
@@ -268,7 +268,7 @@ static size_t storage_read_head(Storage* storage, const char* path, char* buffer
 **Verification & Debugging Loop**
 ```bash
 python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "\xEF\xBB\xBFLanguage = RO # ro\r\nMODE=TETRA\r\nmute=ON\r\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 3U && p.language == VpLanguageRo && p.mode == ModeMonitorUl && p.muted);' && echo "PASS: a BOM, CRLF, capitals, a comment after a value, no magic line"
-MOMENTUM_DIR=$HOME/Momentum-Firmware SIM_SCENARIO=prefs_hand_edit python3 tests/run_simulation.py asan   # a 1.6 KB file from a phone, read at the start
+MOMENTUM_DIR=$MOM SIM_SCENARIO=prefs_hand_edit python3 tests/run_simulation.py asan   # a 1.6 KB file from a phone, read at the start
 ```
 **Honest scope**: host tests and the simulator; the FAT driver of the Flipper and the editors of the owner's phone are not modelled
 beyond their bytes (HARDWARE REQUIRED: one edit on the real card).
@@ -304,13 +304,141 @@ first line; Reset had no way to free the heap and run the start-up again from in
 
 **Verification & Debugging Loop**
 ```bash
-MOMENTUM_DIR=$HOME/Momentum-Firmware SIM_SCENARIO=melody_folders,clear_reports,reset_settings,auto_calibration,csvlog_session python3 tests/run_simulation.py asan
+MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_folders,clear_reports,reset_settings,auto_calibration,csvlog_session python3 tests/run_simulation.py asan
 python3 -I tests/check_source_contracts.py | grep -E "2.2: (Reset Settings ends|Clear Reports deletes|the report is created)"
 python3 tests/check_stack_frames.py   # the paths of 96 B live on the heap block of a key, not on the stacks of the settings view
 ```
 **Honest scope**: the loader's queue is modelled in the simulator (the request and its path are checked; the real relaunch is
 HARDWARE REQUIRED); a folder pass on a card with 500 files is real-time in the simulator but its duration on the Flipper's SD bus is
 not measured (HARDWARE REQUIRED).
+
+---
+
+### Q94. 2.2: the Police Sound Pack (422 melodies) was refused by the parser
+
+**Problem**
+The owner's pack of 422 .csv melodies had to work with the whole project. The first run of the app's own parser and path rules over
+the pack accepted 295 files and refused 127.
+
+**Symptoms & Logs**
+`check` program over every file (`vp_melody_path_ok` + `vp_melody_parse`): `MelodyErrDirective` for `# category=siren`-style lines,
+`MelodyErrDuration` for times such as 55 and 225 ms, `MelodyErrSteps` for Morse phrases of up to 89 steps (the table held 64),
+`MelodyErrTooLong` for a repeat_count whose cycles pass 10 s; 8 file names and 1 folder name longer than 31 characters.
+
+**Root Cause**
+The 2.1 grammar was written for the files the app itself wrote: every unknown directive was an error, a time had to be a multiple of
+the 10 ms frame, the step table was sized for sirens, and the repeat count was all-or-nothing. A real pack, written by hand, breaks
+each rule in a way that does not change the sound the author meant.
+
+**Code Solution**
+```c
+// core/vp_melody.c
+static uint32_t frames_rounded(uint32_t ms) { return ((ms + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS; }
+// parse_directive: only repeat_count and pause_between_cycles_ms are directives, any other "# word=value" is a comment
+// parse_row: duration = frames_rounded(field[2]) (55 -> 60), still refused when < 10 ms or > 5000 ms after rounding
+// vp_melody_parse: while(total > MELODY_TOTAL_MAX_MS && repeat > 1) repeat--;   one cycle > 10 s: MelodyErrTooLong
+// core/vp_melody.h: MELODY_STEPS_MAX 96 (2048 B file limit unchanged)
+```
+
+**Verification & Debugging Loop**
+```bash
+python3 tests/check_melody_files.py     # PASS: all 441 melody files are accepted by the app's parser (422 of the pack)
+MOMENTUM_DIR=$MOM SIM_PACK_DIR=$PWD/docs_2_1/Police_Sound_Pack_Complet SIM_SCENARIO=melody_pack,melody_custom python3 tests/run_simulation.py asan
+python3 tests/run_logic_tests.py         # the new parser cases of tests/test_melody.inc
+```
+**Honest scope**: the sound of the pack on the Flipper's piezo was not heard (HARDWARE REQUIRED); 15 files get fewer repeats than
+written, because the whole sound is limited to 10 s. A directive spelled wrongly in a file (`# repeat_cout=3`) is now only a comment:
+the file is accepted and the repeat is not applied (the log does not say so).
+
+---
+
+### Q95. 2.2: .fmf (Flipper Music Format) melodies next to the .csv
+
+**Problem**
+The owner asked for the Flipper Music Format, the file of the firmware's Music Player, as a second kind of melody. The siren's sound is
+a pure function of a table of steps (frequency, duration, volume); a note list had to become that table without a second player.
+
+**Symptoms & Logs**
+`Melody song.fmf: bad or missing header (line 0)`, `... frequency out of range (line N)`, `... duration out of range (line N)` (one note
+or pause over 5 s) in the firmware log (one line per refused file; the two low beeps in the app). A song longer than the limits is not
+refused: `Melody song.fmf: 20 steps, 10000 ms` and `Melody song.fmf: the song is cut after 20 notes`.
+
+**Root Cause**
+Nothing to repair: a new input format. The decisions that follow from the speaker and the alert: one note = one step (the same table and
+frame function as a .csv, so the preview, the audition and the alert needed no change); the firmware's float maths (powf, ticks)
+replaced by 32-bit integers (a table of the 12 notes of octave 4 in 1/100 Hz, shifted by the octave; a length in 1/100 ms, +50 % per
+dot as the firmware does; no 64-bit division, so libgcc's __aeabi_uldivmod is not linked); the piezo and the HAL's clip decide the
+100..5000 Hz window; the firmware restarts its speaker between notes, so two equal notes get one 10 ms frame of silence taken from the
+first. A song is a different thing from a siren table: the Momentum songs run to 18 s and more, so the limits (10 s, 96 steps, 2048 B)
+cut it where it stops fitting instead of refusing it (the first version refused it: audit finding A1).
+
+**Code Solution**
+```c
+// core/vp_melody_fmf.c
+VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, VpMelody* out); // the same VpMelody as vp_melody_parse
+// note_hz(): c4_centi[12] = {26163, 27718, ... 49388}; octave >= 4: << (octave - 4), below: rounded >> (4 - octave)
+// add_note(): centi = 24000000UL / (bpm * length); per dot centi += centi / 2; rounded to SIREN_FRAME_MS, at least one frame
+//   room check BEFORE writing: cycle + duration > MELODY_TOTAL_MAX_MS or steps + (gap ? 2 : 1) > MELODY_STEPS_MAX -> build->full = true
+// vp_melody_parse_fmf(): cut = full || part; when cut: repeat = 1 and parse.cut_at = notes kept (the notes after it are not read)
+// core/vp_melody.c: vp_melody_name_ok() accepts ".csv" and ".fmf"; vp_melody_name_is_fmf()
+// platform/vp_melody_store.c melody_read(): a .fmf over 2048 B is read in part (in_part), a .csv over 2048 B is refused
+```
+
+**Verification & Debugging Loop**
+```bash
+# [manual]
+python3 tests/run_logic_tests.py        # tests/test_fmf.inc: A4 = 440 Hz, C6 = 1047 Hz, 4A.. = 1130 ms, cut cases, partial reads, refusals
+python3 tests/check_melody_files.py     # the .fmf of docs_2_1/fmf_exemple/ with the parser the app uses
+MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_fmf python3 tests/run_simulation.py asan
+python3 tests/verify_fap.py <fap>       # image size against the 74,000 B limit (a WARN under 2,000 B of headroom)
+MUT_ONLY=fmf- python3 tests/run_mutation_controls.py fast   # 4 rows: dot x2, no silence between equal notes, name not valid, long song refused
+```
+**Honest scope**: the notes were not heard on a real Flipper (HARDWARE REQUIRED); a single note over 5 s is refused (a step lasts at most
+5000 ms); with 96 steps the melody block is about 970 B of heap, not measured on a Flipper.
+
+---
+
+### Q96. 2.2: the complete audit (FMF + the rest of the code) and what it changed
+
+**Problem**
+After the .fmf support the owner asked for a complete audit of the project, not only of the new part (written on Opus, repaired on
+Sonnet). The audit found one serious defect (A1: a long song refused whole), medium ones (A2 64-bit division in the image, A3 texts
+that still said CSV, A4 a .fmf over 2048 B refused although its beginning is usable, B1 a settings.cfg overwritten blind, B7 only 1,141 B
+of image headroom) and several minor ones; nothing critical (no memory corruption, no data race, no security finding). The 32-bit
+arithmetic removed libgcc's 64-bit division from the image, but the new cut and partial-read code took the space back: the headroom is
+only a few dozen bytes more than before (the exact figure is in the table of the README), so the next feature must make room first;
+tests/verify_fap.py now warns under 2,000 B.
+
+**Symptoms & Logs**
+`rick.fmf` refused (`Melody rick.fmf: sound too long`); `__aeabi_uldivmod` in the map of the .fap; the row "Fisier CSV" with a `.fmf`
+chosen; a settings.cfg of 5000 bytes without a line end replaced by the defaults, its text lost; Clear Reports reading the folder once per
+file; `worker_auto_due` comparing ticks with milliseconds.
+
+**Root Cause**
+A1: a song was treated as a siren table (all or nothing). A2: a 64-bit division in the note length. A3: the first texts were written for
+.csv only. A4: a .csv is a table that must be whole, a .fmf is a song whose beginning is already a song. B1: "ignore an unusable file" meant "overwrite it". B2: an unsigned subtraction that wrapped for a 95-character folder
+path. B3: one pass over the folder per deleted file. B4: ms against ticks. B5: a 500 ms wait for a sound whose speaker only the timer
+service's thread can release. Each is a cause in the data or the unit, not a symptom.
+
+**Code Solution**
+```c
+// R1/R2 core/vp_melody_fmf.c: cut instead of refuse; 32-bit only          // R3 core/vp_lang.c: "Fisier sunet", "Nicio melodie valida in sounds/"
+// R6 platform/vp_storage.c: rename(settings.cfg, settings.cfg.bad) before the defaults are written (PREFS_BAD_PATH)
+// R7 platform/vp_melody_store.c: used = strlen(dir) + (dir[0] ? 1 : 0); room = used < 95 ? 95 - used : 0; folders need len + 6 <= room
+// R8 platform/vp_csvlog_file.c: names[CLEAR_BATCH = 8] on the heap, the folder closed, then deleted        // R9 furi_ms_to_ticks(period_ms)
+// R10 platform/vp_sound.c: SOUND_EXIT_WAIT_MS = SIREN_RELEASE_MS + 1000U
+```
+
+**Verification & Debugging Loop**
+```bash
+# [manual]
+python3 tests/run_logic_tests.py && python3 tests/check_source_contracts.py && python3 tests/check_architecture.py
+MOMENTUM_DIR=... python3 tests/run_simulation.py asan   # melody_fmf, melody_long_paths, prefs_unusable_kept, clear_reports_many, melody_pack
+python3 tests/run_mutation_controls.py fast             # the four new .fmf rows
+python3 tests/verify_fap.py <fap>                       # image 72,819 B: no 64-bit division symbol in the ELF
+```
+**Honest scope**: everything above is host and simulator evidence. The sound, the heap with a 96-step melody, the time of Clear Reports
+with hundreds of files and the real relaunch of Reset Settings are HARDWARE REQUIRED (KNOWN_ISSUES KI-14, KI-15, KI-16).
 
 ---
 
@@ -1129,13 +1257,13 @@ The layers (a file may include its own layer and the layers below, never above):
 
 | Layer | Files | Single responsibility | Lines | Project includes |
 |---|---|---|---|---|
-| L0 | `core/vp_config.h` | every tunable constant, the version and its build stamp (APP_VERSION_FULL), compile-time assertions (grid, timing, transmission tracking, siren, diagnostics switch, settings geometry) | 351 | C library only |
+| L0 | `core/vp_config.h` | every tunable constant, the version and its build stamp (APP_VERSION_FULL), compile-time assertions (grid, timing, transmission tracking, siren, diagnostics switch, settings geometry) | 353 | C library only |
 | L0 | `core/vp_util.h` `core/vp_util.c` | clamp, wrap-safe tick comparison, integer to decimal text | 49 | C library only |
 | L0 | `core/vp_text.h` `core/vp_text.c` | UTF-8 stepping, folding of Romanian letters to ASCII for the fonts, word wrap on a pixel width | 218 | C library only |
 | L0 | `core/vp_about.h` `core/vp_about.c` | author, brand, biography, status and quotation blocks, the Romanian page (2.0: the English page is deleted): the single source of the author data (the About accordion) | 271 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |
-| L0 | `core/vp_lang.h` `core/vp_lang.c` | the two languages of the screens (Romanian, the default, and English): one table with every on-screen text in both columns, the names of the values of the settings list | 444 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
-| L0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 24 rows of the settings list in their order, and the label of each row in the language of the screens | 511 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
-| L0 | `core/vp_prefs.h` `core/vp_prefs.c` | settings.cfg text format and tolerant parser: the language and the switches that survive a restart; keys of older versions are read and dropped (no file I/O) | 350 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
+| L0 | `core/vp_lang.h` `core/vp_lang.c` | the two languages of the screens (Romanian, the default, and English): one table with every on-screen text in both columns, the names of the values of the settings list | 450 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
+| L0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 24 rows of the settings list in their order, and the label of each row in the language of the screens | 531 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
+| L0 | `core/vp_prefs.h` `core/vp_prefs.c` | settings.cfg text format and tolerant parser: the language and the switches that survive a restart; keys of older versions are read and dropped (no file I/O) | 454 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
 | L0 | `core/vp_present.h` `core/vp_present.c` | frequency and meter arithmetic for the screens | 40 | `core/vp_util.h` |
 | L0 | `core/vp_channels.h` `core/vp_channels.c` | downlink and PMR grids, uplink list, signal class (VOICE / PMR), mode cycle (Hybrid, Tetra, PMR), scan scheduler | 264 | `core/vp_config.h` |
 | L0 | `core/vp_profile.h` `core/vp_profile.c` | the detection profile of a signal class (window, hits, confirmation) | 43 | `core/vp_channels.h`, `core/vp_config.h` |
@@ -1148,43 +1276,43 @@ The layers (a file may include its own layer and the layers below, never above):
 | L0 | `core/vp_datetime.h` `core/vp_datetime.c` | a calendar date and time and the rule that decides whether the device clock may be printed | 109 | `core/vp_config.h` |
 | L0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash breadcrumb: format, strict parser (2.0: the retired bit of the accelerometer probe is dropped), recovery after a crash, which feature is switched off | 250 | `core/vp_util.h` |
 | L0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace kept on the card (tick, free heap, sanitised text, cut marker) and the limit of the file | 73 | C library only |
-| L0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the session log line by line (2.0): one CSV line per event, the header, the BOM, the file names, escaping of data text | 439 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |
-| L0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the twelve language packs (2.0): the .lng format, the strict parser, one pack on the heap | 321 | `core/vp_lang.h` |
+| L0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the session log line by line (2.0): one CSV line per event, the header, the BOM, the file names, escaping of data text | 442 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |
+| L0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the twelve language packs (2.0): the .lng format, the strict parser, one pack on the heap | 327 | `core/vp_lang.h` |
 | L0 | `core/vp_nmea.h` `core/vp_nmea.c` | NMEA 0183 sentences of a GPS: checksum, talker rule ($GP / $GN only), latitude / longitude / satellites | 293 | C library only |
 | L0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list in pixels (2.0): rows, text blocks, the disclaimer head and its stop | 241 | `core/vp_settings_rows.h` |
 | L0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the live telemetry of the radar (1.2): confirmed events per band (TDL, TUL, PMR) and the last hit | 174 | `core/vp_channels.h`, `core/vp_util.h` |
 | L0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | the carrier watchdog: a carrier that never goes away is muted | 171 | `core/vp_config.h` |
-| L1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp` (the shared state), view model, UI snapshot, run flag, the transmission tracker | 423 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
+| L1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp` (the shared state), view model, UI snapshot, run flag, the transmission tracker | 456 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
 | L1 | `platform/vp_input.h` `platform/vp_input.c` | Furi `InputEvent` to the pure key / press enums | 60 | `core/vp_keys.h` |
 | L1 | `platform/vp_alert.h` `platform/vp_alert.c` | LED / vibration alerts, siren and sonar requests, stealth | 208 | `core/vp_detect.h`, `platform/vp_state.h` |
-| L1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: save (tmp + sync + rename) and load with recovery | 250 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_state.h` |
+| L1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: save (tmp + sync + rename) and load with recovery | 280 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_state.h` |
 | L1 | `platform/vp_diag.h` `platform/vp_diag.c` | the breadcrumb file `lastrun.txt` and the run trace (`trace.txt` while a run is in progress, `last_trace.txt` after a clean end, `crash_trace.txt` after a crash), the stage codes (B.., R.., RP.., G.., S.., 2.0) | 371 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h` |
 | L1 | `platform/vp_radio.h` `platform/vp_radio.c` | one RSSI measurement window, the band guard | 71 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
 | L1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | the SPI link to an external CC1101: one call is one complete chip access (ready wait, strobe, register, burst, state change) | 181 | `core/vp_cc1101.h` |
 | L1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | dual radio: the Flipper's own CC1101 or an external CC1101 module (5 V of the header, detection, reset proof, preset, GDO2, EXTI self-test, tune, RSSI, failover to the internal chip) | 462 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |
-| L1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the session log on the card (2.0): its file, its 1 KB buffer, its writes (open, append, close) | 258 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
+| L1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the session log on the card (2.0): its file, its 1 KB buffer, its writes (open, append, close) | 339 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
 | L1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card into the heap while it is in use (2.0) | 83 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
 | L1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the GPIO header shared by the external CC1101 and the GPS (2.0) | 78 | `core/vp_cc1101.h` |
-| L1 | `platform/vp_sound.h` `platform/vp_sound.c` | the speaker without a thread of the app (2.0): the siren, its preview and the beep rendered by a timer of the firmware's timer service, reaped by the main tick | 420 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |
+| L1 | `platform/vp_sound.h` `platform/vp_sound.c` | the speaker without a thread of the app (2.0): the siren, its preview and the beep rendered by a timer of the firmware's timer service, reaped by the main tick | 423 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |
 | L1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | the facts of this Flipper that the About accordion shows (heap, firmware, size of the app) | 75 | `core/vp_about.h`, `core/vp_config.h` |
-| L2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: scan, detect, discovery, uplink.cfg and settings.cfg writes; every window goes to the transmission tracker | 335 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
+| L2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: scan, detect, discovery, uplink.cfg and settings.cfg writes; every window goes to the transmission tracker | 355 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
 | L2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | noise-floor calibration (quick and full, three bands) and carrier discovery, progress and sonar | 249 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |
 | L2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread on the USART 13 / 14 at 9600 bps (2.0): on only while the switch is On, gives everything back when it stops | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
 | L2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | the file work of the radio worker: the uplink list | 52 | `core/vp_config.h`, `platform/vp_state.h` |
-| L2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio worker writes in the session log: the events of the scan (2.0), one Alert line per transmission (2.1) | 255 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
+| L2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio worker writes in the session log: the events of the scan (2.0), one Alert line per transmission (2.1) | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
 | L3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar and calibration screens in the language of the screens: drawing, key handling, repaint tick | 159 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |
-| L3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings list (22 rows, looked up by position, never kept as pointers; labels and values in the language of the screens, the RO/EN switch) | 402 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h`, `ui/vp_settings_reset.h` |
+| L3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings list (22 rows, looked up by position, never kept as pointers; labels and values in the language of the screens, the RO/EN switch) | 422 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |
 | L3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, the calibration and the telemetry (1.2) | 250 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |
-| L3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings screen (1.2; 2.0: the disclaimer head, the notes, the About accordion) | 413 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |
+| L3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings screen (1.2; 2.0: the disclaimer head, the notes, the About accordion) | 416 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |
 | L3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | the 1-bit controls the screens are drawn with: switch, pill, button, badges (1.2) | 288 | `law_enforcement_sniffer_icons.h` |
-| L4 | `app/vp_app.h` `app/vp_app.c` | allocation, view dispatcher, tick (radar, settings, GPS, the end of a sound), run loop, shutdown order | 265 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
+| L4 | `app/vp_app.h` `app/vp_app.c` | allocation, view dispatcher, tick (radar, settings, GPS, the end of a sound), run loop, shutdown order | 287 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
 | L0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | one transmission = one alert (2.1): the transmissions the scan follows, one per band (TETRA uplinks, PMR), and what a window says about them (new, repeat, moved, end) | 210 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
 | L0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen as text (2.1) | 42 | `core/vp_util.h` |
 | L2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | one transmission = one alert (2.1): centring on the strongest neighbour, the alert (banner, LED, vibration, siren), the end of a transmission | 199 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
-| L3 | `ui/vp_settings_reset.h` `ui/vp_settings_reset.c` | the Reset Settings row (2.1): every choice back to its default through its own setter | 52 | `core/vp_config.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_melody_store.h`, `platform/vp_state.h` |
-| L0 | `core/vp_melody.h` `core/vp_melody.c` | the custom melody: the strict .csv grammar and its limits, the fixed table of steps, the frame of a moment (pure, host tested) | 384 | `core/vp_config.h`, `core/vp_siren.h` |
-| L1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card (main thread): the sounds/ folder, the example, the choice of a file in name order, its check and its hand-over to the sound | 272 | `core/vp_config.h`, `core/vp_melody.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
-| entry | `law_enforcement_sniffer.c` | `law_enforcement_sniffer_app()` only: allocate, run, free | 139 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_storage.h` |
+| L0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the Flipper Music Format (.fmf) of the firmware Music Player read into the same melody table (pure, host tested) | 336 | `core/vp_melody.h` |
+| L0 | `core/vp_melody.h` `core/vp_melody.c` | the custom melody: the strict .csv grammar and its limits, the fixed table of steps, the frame of a moment (pure, host tested) | 501 | `core/vp_config.h`, `core/vp_siren.h` |
+| L1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card (main thread): the sounds/ folder, the example, the choice of a file in name order, its check and its hand-over to the sound | 446 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
+| entry | `law_enforcement_sniffer.c` | `law_enforcement_sniffer_app()` only: allocate, run, free | 142 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
 
 Measured effect: no source file exceeds 400 lines (the largest is `ui/vp_view_settings.c` since 1.1; the SPI primitives of the radio HAL moved into `platform/vp_cc1101_spi.c` in 1.1 to keep `platform/vp_radio_hal.c` under the limit); the whole `core/` layer compiles and is tested on the host without a single Furi header; `law_enforcement_sniffer.c` is the entry point only. The cost is file size, measured with `readelf -S` on the two release `.fap` files (23,796 B for 0.6.1, 32,244 B for 0.8.2, +8,445 B in section sizes): `.text` +1,488 B and `.rodata` +774 B (the splash picture is 348 B of it) are code and data that are new in 0.7.0 - 0.8.2 (splash, siren, module glue); the symbol and string tables grow by 3,796 B and the relocation tables by 2,387 B, which is metadata: every function keeps a name, every cross-module call is a relocation (the build uses `-mlong-calls -mword-relocations`). About 73 % of the growth is therefore metadata that does not occupy RAM as code does; only the allocated sections are loaded, but the loaded size was not measured on a device (TECHNICAL_GAPS 8.3). **0.9.0 update.** The layout grew from 34 (0.8.2) to 86 source files (the report, the dual-radio HAL, the buzzer thread, the key tables, the About screen); the release `.fap` of 0.9.0 is 113,984 B (TECHNICAL_GAPS 8.3), and the layer rule did not change: `tests/check_architecture.py` still passes with the same five layers.
 
@@ -3482,7 +3610,7 @@ grep -q 'FuriHalSubGhzPath433' "$F" && echo "PASS 433 MHz RF path serves 378-481
 # expected: RSSI at 380-385 MHz reacts to a known source at a level comparable to 391-394 MHz; otherwise record the unit as "UL not usable"
 ```
 Debugging loop: no alert in MONITOR_UL but alerts in PMR or a discovery by the full calibration means the band, not the code (the
-logic is covered by 101 simulation scenarios); lower the AUTO margin only after the noise floors in the settings list
+logic is covered by 113 simulation scenarios); lower the AUTO margin only after the noise floors in the settings list
 (Noise UL) look plausible, because a flat UL floor of about -110 dBm with no reaction to a nearby transmitter is the
 signature of a chip that is not receiving there.
 
@@ -3532,7 +3660,7 @@ python3 -I - <<'KBPY'
 import glob, re
 c = ''.join(open(p, encoding='utf-8').read() for p in sorted(glob.glob('law_enforcement_sniffer/**/*.[ch]', recursive=True)))
 calls = re.findall(r'=\s*malloc\(', c)
-print('PASS' if len(calls) == 11 else 'FAIL', 'exactly eleven malloc() calls (found %d; the custom melody added the file buffer and the melody): a new one needs a decision' % len(calls))
+print('PASS' if len(calls) == 13 else 'FAIL', 'exactly thirteen malloc() calls (found %d; 2.2 added the Clear Reports batch and the in-part .fmf read): a new one needs a decision' % len(calls))
 print('PASS' if "never returns NULL" in c and 'out of memory' in c else 'FAIL', 'the allocation note is in the source')
 KBPY
 python3 -I tests/check_source_contracts.py | tail -n 1
@@ -5628,10 +5756,10 @@ The application is hardware code, but most of its decisions are not. They are sp
 
 | Tool | What it runs | Proves | Does not prove |
 |---|---|---|---|
-| `python3 tests/run_logic_tests.py` | `core/*.c` compiled exactly as they are, with `tests/test_pure.c`, under ASan + UBSan: 1,864,698 checks (grid, list, config, thresholds, detector, siren rule and pause, siren waveform, scheduler, calibration math and progress, key tables, sensor decoding, shake, splash arithmetic, text folding and wrapping, report records, Markdown chunks and their checks, the crash breadcrumb, CC1101 byte decoding) | the decision logic is correct and free of undefined behavior | anything that needs Furi, a radio or timing |
+| `python3 tests/run_logic_tests.py` | `core/*.c` compiled exactly as they are, with `tests/test_pure.c`, under ASan + UBSan: 1,873,497 checks (grid, list, config, thresholds, detector, siren rule and pause, siren waveform, scheduler, calibration math and progress, key tables, sensor decoding, shake, splash arithmetic, text folding and wrapping, report records, Markdown chunks and their checks, the crash breadcrumb, CC1101 byte decoding) | the decision logic is correct and free of undefined behavior | anything that needs Furi, a radio or timing |
 | `python3 tests/probe_pure.py '<C>'` | the same `core/` code, a few statements of your own | quick experiments, the KB blocks | same as above |
 | `python3 tests/check_architecture.py` | the include graph and the exports of all 104 source files: layers, `core/` without Furi, `vp_*` names, every export declared and used, headers that compile alone, no file over 400 lines | the layering is real, not a convention | behavior |
-| `python3 tests/check_source_contracts.py` | the source text: 306 contracts (exact key map, ranges, I2C timeout, no transmit call, teardown order, config recovery, malloc notes, RF caveat, splash rules, siren rules, report rules, author data, radio HAL pins and reset, ...) | a refactor did not silently drop a requirement | behavior |
+| `python3 tests/check_source_contracts.py` | the source text: 311 contracts (exact key map, ranges, I2C timeout, no transmit call, teardown order, config recovery, malloc notes, RF caveat, splash rules, siren rules, report rules, author data, radio HAL pins and reset, ...) | a refactor did not silently drop a requirement | behavior |
 | `python3 tests/check_splash.py` | `images/splash.png`: 128 x 64, strictly black / white, not blank, the strip below `SPLASH_STRIP_Y` free of picture pixels for the overlay, equal to what fbt's converter builds and (with a built tree) to the heatshrink data inside the build | the picture on the device is the PNG | how it looks on the LCD |
 | `python3 tests/check_docs.py` | the documents: CHANGELOG fields, SemVer order and unique ids, README sections, the Problem -> ... -> Verification loop of every KB entry, one version everywhere, the SHA-256 of the source tree and of the `.fap`, every source file named, the contract and scenario counts quoted in the text | a document cannot silently lose the required structure or drift from the code | whether the prose is true beyond the numbers and headings it checks |
 | `python3 tests/check_api_symbols.py` | the source against `api_symbols.csv` | only exported symbols are used | that they are used correctly |
@@ -5642,8 +5770,8 @@ The application is hardware code, but most of its decisions are not. They are sp
 | `python3 tests/freeze_sources.py`, `python3 tests/run_release_checks.py` | the source tree digest (`dist/SOURCES.sha256`) and every check of the release, one after the other, with a log per step in `dist/verification/` that starts with that digest (Q58) | the logs belong to the tree they sit next to | the real device |
 | `python3 tests/run_static_analysis.py` | GCC `-fanalyzer` and clang `--analyze` over every `.c` file with the firmware's flags and headers; the warnings are printed for a person to judge | the tools ran and what they said | whether a warning is a defect: the verdicts of 1.1 are in `archive/1.1.0/AUDIT_REPORT.md` |
 | `python3 tests/gen_changelog_md.py` | `CHANGELOG.md` from `CHANGELOG.yaml`; `--check` fails when they differ | the short changelog is never edited by hand | |
-| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 101 scenarios, 30,545 checks under ASan + UBSan and 101 scenarios, 30,544 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
-| `python3 tests/run_mutation_controls.py` | 238 deliberate defects, one at a time, each given to the tool that must catch it | every checker above can fail on the defect it guards (Q38) | defects nobody thought of |
+| `python3 tests/run_simulation.py` | **every module**, unmodified, against fake Furi / CC1101 / I2C / SD / GUI (real u8g2 + real Flipper fonts) and the icon header built the way fbt builds it: 113 scenarios, 39,685 checks under ASan + UBSan and 113 scenarios, 39,676 checks under TSan, plus the splash overlay switched off, plus the whole suite once more on the external-module model (`SIM_EXT=pa4` and `SIM_EXT=pc3`, Q50) | start-up, splash, key handling, screens (no text leaves 128 x 64), scheduling, calibration, discovery, config files, alerts, siren, stealth, sensor, exit order, no data race or leak in the model | real RSSI values, real `furi_delay_ms` jitter, Furi scheduler behavior, SD card behavior, the sound of the buzzer, real I2C devices, battery |
+| `python3 tests/run_mutation_controls.py` | 242 deliberate defects, one at a time, each given to the tool that must catch it | every checker above can fail on the defect it guards (Q38) | defects nobody thought of |
 | `python3 tests/run_kb_checks.py` | every verification block of this file | the claims of the entries stay true | the manual blocks |
 
 The simulation is timing based (it runs in real time, about 14 minutes per sanitizer for the whole suite) and uses the host's scheduler: on a
@@ -5673,7 +5801,7 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_api_symbol
 ```bash
 # [manual] a few minutes per sanitizer
 MOMENTUM_DIR=/root/Momentum-Firmware python3 tests/run_simulation.py asan
-# expected last lines: "101 scenarios, 30,545 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 30,544 checks)
+# expected last lines: "113 scenarios, 39,685 checks, 0 failures" and "== asan: exit code 0 ==" (TSan: 39,676 checks)
 ```
 A control for the simulation itself: a scenario that is expected to fail (for example a carrier that is never
 generated) must fail; the harness aborts with an explicit message when the app calls the fake HAL in an illegal

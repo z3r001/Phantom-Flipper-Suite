@@ -1,0 +1,14 @@
+# Romanian "Vine politzia!" alert
+# Original sneak-then-panic motif: quiet creeping notes, then a loud siren run.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=450
+freq_hz,freq_end_hz,duration_ms,volume_pct
+659,659,200,60
+659,659,200,62
+784,784,200,66
+659,659,200,64
+988,988,200,96
+1319,1319,100,98
+900,1600,150,95
+1600,900,150,95

@@ -1,0 +1,25 @@
+# Alert Dispatch Pattern
+# category=Generic siren/alert effect
+# Generic electronic alert pattern; not an official vehicle warning signal.
+# Original tone sequence; not a transcription of a commercial recording.
+# repeat_count=2
+# pause_between_cycles_ms=260
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1000,1000,80,90
+0,0,60,0
+1400,1400,80,96
+0,0,60,0
+1800,1800,180,100
+0,0,180,0
+1000,1000,80,90
+0,0,60,0
+1400,1400,80,96
+0,0,60,0
+1800,1800,180,100
+0,0,180,0
+1000,1000,80,90
+0,0,60,0
+1400,1400,80,96
+0,0,60,0
+1800,1800,180,100
+0,0,180,0

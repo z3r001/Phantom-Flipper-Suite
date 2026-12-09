@@ -1,0 +1,18 @@
+# International detective theme
+# Original suspenseful detective-style motif.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=380
+freq_hz,freq_end_hz,duration_ms,volume_pct
+784,784,220,78
+932,932,160,82
+1109,1109,240,86
+932,932,180,80
+831,831,260,82
+988,988,160,84
+1175,1175,320,88
+698,698,220,76
+831,831,160,80
+988,988,260,84
+831,831,180,78
+784,784,360,82

@@ -1,0 +1,12 @@
+# Walkie-talkie: selcall 5tone
+# Radio / walkie-talkie signalling tone.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=700
+freq_hz,freq_end_hz,duration_ms,volume_pct
+1124,1124,70,90
+1197,1197,70,90
+1275,1275,70,90
+1358,1358,70,90
+1446,1446,70,90
+1540,1540,70,90

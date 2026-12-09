@@ -1,0 +1,12 @@
+# Sci-fi: power up
+# Sci-fi / alarm style effect.
+# Original tone sequence; no copyrighted song melody is reproduced.
+# repeat_count=2
+# pause_between_cycles_ms=500
+freq_hz,freq_end_hz,duration_ms,volume_pct
+300,300,80,90
+400,400,80,90
+500,500,80,90
+700,700,80,90
+1000,1000,80,90
+1500,1500,200,100
