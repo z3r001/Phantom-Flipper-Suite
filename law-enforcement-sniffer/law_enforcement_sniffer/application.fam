@@ -1,5 +1,5 @@
 # The build stamp of the version (1.1): the year, month, day, hour and minute of this build (YYYYMMDDHHMM, the local time of the
-# machine that builds), appended to the version as "1.2.0.YYYYMMDDHHMM" (core/vp_config.h, APP_VERSION_FULL). VP_BUILD_STAMP in the
+# machine that builds), appended to the version as "2.3.0.YYYYMMDDHHMM" (core/vp_config.h, APP_VERSION_FULL). VP_BUILD_STAMP in the
 # environment fixes it: two builds with the same stamp give the same bytes.
 import os as _vp_os
 import re as _vp_re
@@ -26,7 +26,7 @@ App(
     fap_description="LE Sniffer: TETRA 380-395 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
     fap_author="Călin Cătălin Alexandru",
     fap_weburl="https://github.com/z3r001/Phantom-Flipper-Suite",
-    fap_version="2.0.0",
+    fap_version="2.3.0",
     fap_icon="icon.png",
     fap_icon_assets="images",
     # 2.3: the default source mask "*.c*" would take assets/sounds/custom_melody.csv for a source: C files only, never from assets/

@@ -44,7 +44,7 @@ INCLUDES = """-Ifuri -Iapplications/services -Iapplications/main -Itargets/furi_
 FLAGS = """-std=gnu2x -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -mthumb -Wall -Wextra -fdata-sections -ffunction-sections
 -fsingle-precision-constant -fno-math-errno -Os -mword-relocations -mlong-calls -fno-common -nostdlib -D_GNU_SOURCE -DFW_CFG_default
 -DSTM32WB -DSTM32WB55xx -DUSE_FULL_ASSERT -DUSE_FULL_LL_DRIVER -DPB_ENABLE_MALLOC -DFW_ORIGIN_Momentum -DFURI_NDEBUG -DNDEBUG
--DFAP_VERSION="2.0.0" -DM_MEMORY_FULL(x)=abort()""".split()
+-DFAP_VERSION="2.3.0" -DM_MEMORY_FULL(x)=abort()""".split()
 FRAME_LIMIT = 400
 ROOT_LIMITS = (  # (name suffix, limit, thread stack, what)
     ("draw_callback", 768, 2048, "GUI thread"),
