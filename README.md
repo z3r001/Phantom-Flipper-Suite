@@ -1,5 +1,9 @@
 # Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
 
+[![Release](https://img.shields.io/github/v/release/z3r001/Phantom-Flipper-Suite)](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.0.0)
+[![License](https://img.shields.io/badge/license-Vine%20Poli%C8%9Bia%20PRO%201.0-blue)](LICENSE)
+[![Momentum API](https://img.shields.io/badge/Momentum-API%2087.1-orange)](https://github.com/Next-Flip/Momentum-Firmware)
+
 **Phantom Flipper Suite** is a set of receive-only Sub-GHz tools for the **Flipper Zero** on **Momentum firmware**. Its main app,
 **LE Sniffer**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
 and a siren. It never decodes, records audio or transmits.
@@ -28,7 +32,7 @@ It runs on the internal CC1101 or on an external CC1101 module.
 - **Alerts:** vibration, LED, an on-screen banner and, for a very strong TETRA signal, a siren (built-in or your own `.csv` melody).
 - **Extras:** a CSV report on the SD card for every session with an alert (its first line tells an AI how to explain it in your language),
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
-- **Footprint:** a 69,919-byte program image (limit 74,000 B), no thread of its own for sound.
+- **Footprint:** a 71,143-byte program image (limit 74,000 B), no thread of its own for sound.
 
 ## Is it a police scanner?
 
@@ -57,11 +61,15 @@ error beep), OK opens a folder or picks a file, Back goes up a folder.
 Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", original jingles) are in
 [`law-enforcement-sniffer/docs_2_1/melodii_politie/`](law-enforcement-sniffer/docs_2_1/melodii_politie/).
 
+## What is new in LE Sniffer 2.3?
+
+Back short now starts a full recalibration; Back long leaves the app, with a double beep on exit (silent in stealth, mute, or siren off). A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B), and the report note and example melody moved out of the RAM image into assets. Program image: 71,143 B of a 74,000 B limit.
+
 ## How was it tested?
 
-On a host, not on a radio bench. The verification suite of the project runs 1,873,407 logic checks under AddressSanitizer and
-UndefinedBehaviorSanitizer, 108 simulator scenarios of the whole app against modelled firmware services, 312 source contracts, a
-stack-frame check of 417 functions and a structural check of the `.fap`. What still needs real hardware is listed in
+On a host, not on a radio bench. The verification suite of the project runs 1,873,741 logic checks under AddressSanitizer and
+UndefinedBehaviorSanitizer, 126 simulator scenarios of the whole app against modelled firmware services, 315 source contracts, 254
+mutation rows, a stack-frame check of 417 functions and a structural check of the `.fap`. What still needs real hardware is listed in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md) and
 [`CUSTOM_MELODY_VERIFICATION.txt`](law-enforcement-sniffer/dist/verification/CUSTOM_MELODY_VERIFICATION.txt). No RF figure was
 measured on a bench: the uplink band 380–385 MHz is below the range Texas Instruments specifies for the CC1101.
