@@ -42,7 +42,7 @@ that something nearby is transmitting. TETRA traffic is encrypted and digital; t
 
 ## Which Flipper Zero firmware does it need?
 
-**Momentum firmware**, API 87.1 (built and checked against Momentum commit `d3f89dfe`). The `.fap` imports 169 firmware functions,
+**Momentum firmware**, API 87.1 (built and checked against Momentum commit `d3f89dfe`). The `.fap` imports 173 firmware functions,
 all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unleashed, RogueMaster) are not tested.
 
 ## How do I install it?

@@ -475,4 +475,4 @@ which belong to the source tree named in the last row.
 | Image in RAM | 71,143 B (.text + .rodata + .data, `tests/verify_fap.py`; the limit is 74,000 B; the `.fap` file is 172,188 B) |
 | Debug `.fap` | 195,632 B, SHA-256 `699d5d886b4c80f3fd4e9283f5d769bc982666505c9c59f7fda087edf749761a` |
 
-Source tree digest `47ca2e8104a0f9fd86d0544349f7176ed80e866484632217bf7bd0da18358a76` (160 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `6a32bcec7666d49d368ad30e81726aba7b238f05d060578f30798e9945046137` (160 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
