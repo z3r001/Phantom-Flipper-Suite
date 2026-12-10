@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phantom Flipper Suite — aplicații Flipper Zero RF</title>
+  <meta name="description" content="Phantom Flipper Suite: aplicații Flipper Zero pentru firmware Momentum. LE Sniffer detectează activitatea TETRA și PMR446 după RSSI.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/">
+  <link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/">
+  <link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
+  <link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ro_RO">
+  <meta property="og:title" content="Phantom Flipper Suite — aplicații RF Flipper Zero">
+  <meta property="og:description" content="Aplicații Flipper Zero doar-recepție pentru firmware Momentum. LE Sniffer: prezență TETRA și PMR446 după RSSI, fără decodare.">
+  <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/ro/">
+  <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="LE Sniffer — Vine Poliția PRO pentru Flipper Zero">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Phantom Flipper Suite — aplicații RF Flipper Zero">
+  <meta name="twitter:description" content="Aplicații Flipper Zero doar-recepție pentru firmware Momentum. LE Sniffer: prezență TETRA și PMR446 după RSSI, fără decodare.">
+  <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Phantom Flipper Suite",
+    "url": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/",
+    "description": "Aplicații Flipper Zero doar-recepție pentru firmware Momentum. LE Sniffer detectează activitatea radio TETRA și PMR446 după RSSI.",
+    "inLanguage": "ro",
+    "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
+    "author": { "@type": "Person", "name": "Călin Cătălin Alexandru", "alternateName": "z3r001" },
+    "hasPart": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "LE Sniffer",
+        "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
+        "applicationCategory": "UtilitiesApplication",
+        "url": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "inLanguage": "ro",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Ce este Phantom Flipper Suite?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Phantom Flipper Suite este un set de aplicații Sub-GHz, doar-recepție, pentru Flipper Zero cu firmware Momentum. Aplicația principală, LE Sniffer, detectează activitatea radio TETRA și PMR446 după puterea semnalului (RSSI) și avertizează prin vibrație, LED și sirenă. Nu decodează, nu înregistrează audio și nu emite."}
+      },
+      {
+        "@type": "Question",
+        "name": "Cum instalez LE Sniffer?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Descarcă fișierul .fap din lansarea v2.3.0 de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, LE Sniffer. Prima pornire măsoară zgomotul de fond al fiecărei benzi."}
+      },
+      {
+        "@type": "Question",
+        "name": "Pentru cine este Phantom Flipper Suite?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Oricine are un Flipper Zero cu firmware Momentum și vrea să știe când un radio TETRA sau PMR446 emite în apropiere. Se potrivește radioamatorilor, organizatorilor de evenimente și echipelor de securitate care au nevoie de alerte de prezență, nu de audio. Nu este un scanner de poliție și nu decodează niciodată traficul."}
+      },
+      {
+        "@type": "Question",
+        "name": "Ce detectează LE Sniffer?",
+        "acceptedAnswer": {"@type": "Answer", "text": "LE Sniffer urmărește activitatea TETRA pe benzile 380–395 MHz și toate cele 16 canale PMR446, doar după puterea semnalului recepționat. O apăsare a butonului PTT al unei stații dă o singură alertă, centrată pe cel mai puternic canal. O purtătoare care nu dispare niciodată este redusă la tăcere după 12 s."}
+      },
+      {
+        "@type": "Question",
+        "name": "Cum a fost verificat LE Sniffer?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Pe un calculator gazdă, nu pe un banc de probe radio: 1.873.744 de verificări logice, 126 de scenarii de simulator, 315 contracte de sursă și 254 de rânduri de mutație, plus o verificare structurală a fișierului .fap. Imaginea de program este de 71.143 B dintr-o limită de 74.000 B, iar toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum."}
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#090b10; --card:#111622; --border:#1f293d; --accent:#ff6b00; --accent2:#00d4ff; --text:#e8edf5; --muted:#8f9bb3; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at top,#131b2e 0%,var(--bg) 60%); color:var(--text); line-height:1.6; overflow-x:hidden; }
+    .wrap { max-width:960px; margin:0 auto; padding:40px 20px 64px; }
+    header { text-align:center; padding:24px 0 40px; border-bottom:1px solid var(--border); }
+    .badge { display:inline-block; padding:4px 12px; border:1px solid var(--accent); color:var(--accent); border-radius:999px; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+    h1 { font-size:clamp(28px,5vw,44px); margin:16px 0 10px; letter-spacing:-0.5px; }
+    .sub { color:var(--muted); max-width:640px; margin:0 auto 24px; font-size:16px; }
+    .top-links { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn { display:inline-block; padding:10px 18px; border-radius:10px; text-decoration:none; font-weight:600; font-size:14px; transition:.2s; }
+    .btn-primary { background:var(--accent); color:#090b10; }
+    .btn-primary:hover { filter:brightness(1.1); }
+    .btn-ghost { border:1px solid var(--border); color:var(--text); background:rgba(255,255,255,.03); }
+    .btn-ghost:hover { border-color:var(--accent2); color:var(--accent2); }
+    h2 { font-size:20px; margin:36px 0 18px; color:var(--text); }
+    table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+    th, td { text-align:left; border-bottom:1px solid var(--border); padding:8px 10px; vertical-align:top; }
+    th { color:var(--accent2); }
+    td code, p code { color:var(--accent2); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .2s,border-color .2s; }
+    .card:hover { transform:translateY(-3px); border-color:var(--accent); }
+    .card img { width:100%; border-radius:10px; margin-bottom:14px; border:1px solid var(--border); }
+    .tag { font-size:11px; color:var(--accent2); font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
+    .card h3 { margin:6px 0 8px; font-size:20px; }
+    .card p { color:var(--muted); font-size:14px; margin:0 0 18px; }
+    .card-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .card-soon { opacity:.65; border-style:dashed; }
+    .card-soon:hover { transform:none; border-color:var(--border); }
+    .hero { width:100%; border-radius:12px; border:1px solid var(--border); margin:0 auto 24px; display:block; }
+    footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:13px; }
+    footer a { color:var(--accent2); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">Flipper Zero • Momentum API 87.1</span>
+      <h1>Phantom Flipper Suite</h1>
+      <p class="sub">Aplicații embedded C, doar-recepție, pentru Flipper Zero cu firmware Momentum: monitorizarea prezenței RF după RSSI, CC1101 intern sau extern, imagine de program de 71.143 de octeți.</p>
+      <img class="hero" src="../media/VPP_social_banner_1920x1080.png" alt="LE Sniffer — Vine Poliția PRO pentru Flipper Zero" width="1920" height="1080">
+      <div class="top-links">
+        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explorează LE Sniffer</a>
+        <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">Depozit GitHub</a>
+        <a class="btn btn-ghost" href="../" lang="en">English</a>
+      </div>
+    </header>
+
+    <h2>Ce este Phantom Flipper Suite?</h2>
+    <p>Phantom Flipper Suite este un set de aplicații Sub-GHz, doar-recepție, pentru Flipper Zero cu firmware Momentum. Aplicația principală, <a href="./law-enforcement-sniffer/">LE Sniffer</a>, detectează activitatea radio TETRA și PMR446 după puterea semnalului (RSSI) și avertizează prin vibrație, LED și sirenă. Nu decodează, nu înregistrează audio și nu emite. Verificare: 1.873.744 de verificări logice, 126 de scenarii de simulator, 315 contracte de sursă.</p>
+
+    <h2>Pentru cine este Phantom Flipper Suite?</h2>
+    <p>Oricine are un Flipper Zero cu firmware Momentum și vrea să știe când un radio TETRA sau PMR446 emite în apropiere. Se potrivește radioamatorilor, organizatorilor de evenimente și echipelor de securitate care au nevoie de alerte de prezență, nu de audio. Nu este un scanner de poliție și nu decodează niciodată traficul.</p>
+    <p>Suita rulează pe CC1101 intern al Flipperului sau pe un modul CC1101 extern și vorbește 14 limbi de interfață, inclusiv româna. Licența este copyleft necomercial: gratuită, nu de vânzare, iar sursa rămâne deschisă.</p>
+
+    <h2>Ce detectează LE Sniffer?</h2>
+    <p>LE Sniffer urmărește activitatea TETRA pe benzile 380–395 MHz și toate cele 16 canale PMR446, doar după puterea semnalului recepționat. O apăsare a butonului PTT al unei stații dă o singură alertă, centrată pe cel mai puternic canal. O purtătoare care nu dispare niciodată este redusă la tăcere după 12 s.</p>
+    <table>
+      <tr><th>Bandă</th><th>Ce urmărește</th></tr>
+      <tr><td>Uplink TETRA, 380–385 MHz</td><td>Stațiile portabile care emit lângă Flipper</td></tr>
+      <tr><td>Downlink TETRA, 390–395 MHz</td><td>Stațiile de bază și rafalele lor de trafic</td></tr>
+      <tr><td>PMR446, 446,00625–446,19375 MHz</td><td>Toate cele 16 canale fără licență</td></tr>
+    </table>
+    <p>Alertele vin ca vibrație, LED și banner pe ecran, cu sirenă la un semnal TETRA foarte puternic. O transmisie PMR446 puternică se încheie cu un bip roger, iar trei apăsări scurte pe OK pornesc sau opresc modul Stealth. Fiecare sesiune cu alertă lasă un raport CSV pe cardul SD, cu poziție GPS opțională.</p>
+
+    <h2>Cum instalez LE Sniffer?</h2>
+    <p>Descarcă fișierul .fap din lansarea v2.3.0 de pe GitHub, copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, LE Sniffer. Prima pornire măsoară zgomotul de fond al fiecărei benzi.</p>
+    <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap">Descarcă LE Sniffer 2.3.0 (.fap, 172 kB)</a></p>
+
+    <h2>Cum a fost verificat LE Sniffer?</h2>
+    <p>Pe un calculator gazdă, nu pe un banc de probe radio: 1.873.744 de verificări logice, 126 de scenarii de simulator, 315 contracte de sursă și 254 de rânduri de mutație, plus o verificare structurală a fișierului .fap. Imaginea de program este de 71.143 B dintr-o limită de 74.000 B, iar toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum.</p>
+    <p>Nicio cifră radio nu a fost măsurată pe banc: banda uplink TETRA, 380–385 MHz, se află sub intervalul specificat de Texas Instruments pentru CC1101. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">problemele cunoscute</a>. Fiecare schimbare este listată în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">jurnalul de modificări</a>, iar pagina completă a aplicației este la <a href="./law-enforcement-sniffer/">LE Sniffer</a>.</p>
+
+    <h2>Ce aplicații conține Phantom Flipper Suite?</h2>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <img src="../media/VPP_youtube_thumbnail_1280x720.png" alt="LE Sniffer — video de prezentare">
+          <span class="tag">Activ • LE Sniffer 2.3.0 • Copyleft necomercial</span>
+          <h3>LE Sniffer</h3>
+          <p>Detector TETRA (380–395 MHz) și PMR446 după RSSI, cu suport CC1101 extern pe SPI, jurnal GPS, 14 limbi și melodii de sirenă proprii, cu audiție live.</p>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="./law-enforcement-sniffer/">Deschide pagina aplicației</a>
+          <a class="btn btn-ghost" href="./law-enforcement-sniffer/#video">Vezi demo</a>
+        </div>
+      </article>
+
+    </div>
+
+    <footer>
+      Creat de <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, România •
+      <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">Licență: copyleft necomercial (nu open source OSI, nu GPL)</a> •
+      <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">Jurnal de modificări</a> •
+      <a href="../sitemap.xml">Hartă site</a>
+    </footer>
+  </div>
+</body>
+</html>
