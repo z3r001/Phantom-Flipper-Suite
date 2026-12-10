@@ -15,12 +15,12 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ro_RO">
 <meta property="og:title" content="LE Sniffer: detector TETRA și PMR446 pentru Flipper Zero">
-<meta property="og:description" content="Aplicație Flipper Zero doar-recepție (firmware Momentum) care avertizează când un radio TETRA sau PMR446 emite în apropiere. Doar RSSI: fără decodare, fără emisie.">
+<meta property="og:description" content="Aplicație Flipper Zero doar-recepție (Momentum) care avertizează când un radio TETRA sau PMR446 emite în apropiere. Doar RSSI, nu emite.">
 <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/">
 <meta property="og:site_name" content="Phantom Flipper Suite">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LE Sniffer: detector TETRA și PMR446 pentru Flipper Zero">
-<meta name="twitter:description" content="Aplicație Flipper Zero doar-recepție (firmware Momentum) care avertizează când un radio TETRA sau PMR446 emite în apropiere. Doar RSSI: fără decodare, fără emisie.">
+<meta name="twitter:description" content="Aplicație Flipper Zero doar-recepție (Momentum) care avertizează când un radio TETRA sau PMR446 emite în apropiere. Doar RSSI, nu emite.">
 <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
 <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
 <meta property="og:image:width" content="1920">
@@ -108,10 +108,10 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "mainEntity": [
         {"@type": "Question", "name": "Ce este LE Sniffer pentru Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "LE Sniffer este o aplicație Flipper Zero cu firmware Momentum care măsoară prezența radio, nu conținutul. Scanează banda downlink TETRA (390–395 MHz), învață uplink-urile pereche (380–385 MHz), verifică cele 16 canale PMR446 și avertizează când o stație din apropiere emite."}},
         {"@type": "Question", "name": "Este LE Sniffer un scanner de poliție?", "acceptedAnswer": {"@type": "Answer", "text": "Nu. Un scanner demodulează și redă audio; LE Sniffer citește doar puterea semnalului recepționat (RSSI) a fiecărui canal și îți spune că ceva emite în apropiere. Nu decodează TETRA, care este digital și criptat."}},
-        {"@type": "Question", "name": "Ce firmware Flipper Zero îi trebuie?", "acceptedAnswer": {"@type": "Answer", "text": "Firmware Momentum, API 87.1. Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum. Alte firmware-uri nu sunt testate."}},
+        {"@type": "Question", "name": "Ce firmware Flipper Zero îi trebuie?", "acceptedAnswer": {"@type": "Answer", "text": "Are nevoie de firmware Momentum (API 87.1). Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum. Alte firmware-uri nu sunt testate."}},
         {"@type": "Question", "name": "Cum instalez LE Sniffer pe un Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "Descarcă fișierul .fap din lansarea v2.3.0 de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, LE Sniffer. Prima pornire măsoară zgomotul de fond al fiecărei benzi."}},
         {"@type": "Question", "name": "Pot folosi propriul sunet de sirenă?", "acceptedAnswer": {"@type": "Answer", "text": "Da. Pune melodii CSV în /ext/apps_data/law_enforcement_sniffer/sounds/. În Setări, Fișier propriu, STÂNGA și DREAPTA redau fiecare fișier pe loc, un fișier nevalid dă un bip jos de eroare, iar OK alege fișierul."}},
-        {"@type": "Question", "name": "Ce este nou în LE Sniffer 2.3?", "acceptedAnswer": {"@type": "Answer", "text": "Back scurt pornește acum o recalibrare completă, iar Back lung iese din aplicație, cu un bip dublu la ieșire. O transmisie PMR446 puternică se încheie cu un bip roger, trei apăsări scurte pe OK comută modul Stealth, iar blocul aplicației este mai mic cu 1.464 B. Imaginea de program: 71.143 B dintr-o limită de 74.000 B."}}
+        {"@type": "Question", "name": "Ce este nou în LE Sniffer 2.3?", "acceptedAnswer": {"@type": "Answer", "text": "Back scurt pornește acum o recalibrare completă, iar Back lung iese din aplicație, cu un bip dublu la ieșire. O transmisie PMR446 puternică se încheie cu un bip roger, trei apăsări scurte pe OK comută modul Stealth, iar blocul aplicației este mai mic cu 1.464 B. Imaginea de program are 71.143 B dintr-o limită de 74.000 B."}}
       ]
     }
   ]
@@ -121,7 +121,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <body>
 <main>
 <h1>LE Sniffer: detector TETRA și PMR446 pentru Flipper Zero</h1>
-<p class="lead">O aplicație gratuită, doar-recepție, pentru Flipper Zero cu firmware Momentum. Te avertizează când un radio TETRA sau PMR446 emite în apropiere, doar după puterea semnalului. Fără decodare, fără audio, fără emisie.</p>
+<p class="lead">O aplicație gratuită, doar-recepție, pentru Flipper Zero cu firmware Momentum. Te avertizează când un radio TETRA sau PMR446 emite în apropiere, doar după puterea semnalului. Nu decodează, nu redă audio și nu emite.</p>
 <figure>
 <img src="../../media/screen_02_radar_tetra_framed.png" alt="Ecranul radar LE Sniffer pe Flipper Zero, cu puterea semnalului TETRA" width="1400" height="860">
 <figcaption>Vedere radar în modul TETRA: cel mai puternic canal, cu puterea semnalului în dBm.</figcaption>
@@ -146,11 +146,11 @@ din apropiere emite. Rulează pe CC1101 intern al Flipperului sau pe un modul CC
 <tr><th>Detectare</th><td>O apăsare a butonului PTT al unei stații dă o singură alertă, centrată pe cel mai puternic canal; o purtătoare continuă este redusă la tăcere după 12 s</td></tr>
 <tr><th>Alerte</th><td>Vibrație, LED, banner; o sirenă la un semnal TETRA foarte puternic (încorporată sau melodia ta)</td></tr>
 <tr><th>Extra</th><td>Jurnal CSV al sesiunii pe cardul SD, poziție GPS opțională, 14 limbi, recalibrare automată la fiecare 30 / 60 / 90 min</td></tr>
-<tr><th>Firmware</th><td>Momentum, API 87.1</td></tr>
+<tr><th>Firmware</th><td>Firmware Momentum (API 87.1)</td></tr>
 </table>
 
 <h2>Ce este nou în LE Sniffer 2.3?</h2>
-<p>Back scurt pornește acum o recalibrare completă; Back lung iese din aplicație, cu un bip dublu la ieșire (tăcut în stealth, mut sau sirenă oprită). O transmisie PMR446 puternică se încheie cu un bip roger, iar trei apăsări scurte pe OK pornesc sau opresc modul Stealth. Blocul aplicației este mai mic cu 1.464 B (VineApp 5.612 → 4.148 B). Imaginea de program: 71.143 B dintr-o limită de 74.000 B.</p>
+<p>Back scurt pornește acum o recalibrare completă; Back lung iese din aplicație, cu un bip dublu la ieșire (tăcut în stealth, mut sau sirenă oprită). O transmisie PMR446 puternică se încheie cu un bip roger, iar trei apăsări scurte pe OK pornesc sau opresc modul Stealth. Blocul aplicației este mai mic cu 1.464 B (VineApp 5.612 → 4.148 B). Imaginea de program are 71.143 B dintr-o limită de 74.000 B.</p>
 
 <h2>Este LE Sniffer un scanner de poliție?</h2>
 <p>Nu. Un scanner demodulează și redă audio. LE Sniffer citește doar puterea semnalului recepționat (RSSI) a fiecărui canal și îți spune
@@ -158,8 +158,7 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 <strong>detector radio de poliție</strong>, nu un scanner.</p>
 
 <h2>Ce firmware Flipper Zero îi trebuie?</h2>
-<p><strong>Firmware Momentum</strong>, API 87.1. Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu
-<code>api_symbols.csv</code> de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate.</p>
+<p>Are nevoie de <strong>firmware Momentum (API 87.1)</strong>. Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu <code>api_symbols.csv</code> de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate.</p>
 
 <h2>Cum îl instalez?</h2>
 <ol>
@@ -169,31 +168,30 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 </ol>
 <figure>
 <img src="../../media/screen_01_calibration_full_framed.png" alt="Ecranul de calibrare LE Sniffer pe Flipper Zero, măsurarea zgomotului de fond" width="1400" height="860">
-<figcaption>Prima pornire: calibrarea completă măsoară zgomotul de fond al fiecărei benzi.</figcaption>
+<figcaption>La prima pornire, calibrarea completă măsoară zgomotul de fond al fiecărei benzi.</figcaption>
 </figure>
 
 <h2>Pot folosi propriul sunet de sirenă?</h2>
-<p>Da. Pune melodii <code>.csv</code> în <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code>, câte un pas pe linie:
-<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>. În <strong>Setări → Fișier propriu</strong>, STÂNGA / DREAPTA redau fiecare fișier pe
-loc (un fișier nevalid dă un bip jos de eroare), iar OK îl alege. Paisprezece melodii gata făcute vin cu proiectul: modele de sirenă din
+<p>Da. Pune melodii <code>.csv</code> în <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code>, câte un pas pe linie (<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>). În <strong>Setări → Fișier propriu</strong>, STÂNGA / DREAPTA redau fiecare fișier pe
+loc (un fișier nevalid dă un bip jos de eroare), iar OK îl alege. Paisprezece melodii gata făcute vin cu proiectul, inclusiv modele de sirenă din
 mai multe țări, Morse „POLITIE” și jingle-uri originale.</p>
 <figure>
 <img src="../../media/screen_04_settings_disclaimer_mode_framed.png" alt="Ecranul de setări LE Sniffer pe Flipper Zero, avertisment și mod" width="1400" height="860">
-<figcaption>Setări, primul rând: avertisment și modul de detecție.</figcaption>
+<figcaption>În Setări, primul rând conține avertismentul și modul de detecție.</figcaption>
 </figure>
 <figure>
 <img src="../../media/screen_08_settings_sound_framed.png" alt="Ecranul de setări LE Sniffer pe Flipper Zero, volumul sirenei și fișierul de sunet" width="1400" height="860">
-<figcaption>Setări, rândul de sunet: volumul sirenei și fișierul de sunet propriu.</figcaption>
+<figcaption>În Setări, rândul de sunet conține volumul sirenei și fișierul de sunet propriu.</figcaption>
 </figure>
 
 <h2>Cum a fost testat?</h2>
-<p>Pe un calculator, nu pe un banc de probe radio: 1.873.744 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 126 de scenarii
+<p>Testat pe un calculator, nu pe un banc de probe radio. 1.873.744 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 126 de scenarii
 de simulator ale aplicației întregi, 315 contracte de sursă, 254 de rânduri de mutație, o verificare a stivei de 417 funcții și o verificare structurală a fișierului <code>.fap</code>
 (imagine de program 71.143 B dintr-o limită de 74.000 B). Ce mai are nevoie de hardware real este listat în
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Este legal?</h2>
-<p>Aplicația doar recepționează. Nu demodulează, nu decodează, nu înregistrează și nu emite: arată că un canal este ocupat, nu ce se spune.
+<p>Aplicația doar recepționează. Nu demodulează, nu decodează, nu înregistrează și nu emite. Arată că un canal este ocupat, nu ce se spune.
 Interceptarea conținutului comunicațiilor este infracțiune în România și în majoritatea țărilor, iar regulile de monitorizare a serviciilor radio
 diferă. Nu folosi aplicația ca să împiedici, să eviți sau să urmărești echipaje de poliție sau de urgență; verifică legea locală.</p>
 
