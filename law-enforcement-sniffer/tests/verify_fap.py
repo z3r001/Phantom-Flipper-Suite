@@ -2,7 +2,7 @@
 """Structural check of a built .fap (not a run: nothing here executes the file).
 
   * an ELF, 32-bit, little endian, machine ARM, with the `.fapmeta` section
-  * the manifest says API 87.1, target f7 and the name "LE Sniffer" (application.fam)
+  * the manifest says API 87.1, target f7 and the name "Law Enforcement Sniffer" (application.fam)
   * every undefined symbol of the file is exported by the firmware (`+` in api_symbols.csv): the check fbt calls APPCHK, repeated independently
   * the functions of the session log (2.0), the diagnostics and the run trace (0.9.2) are in it, and no function of the removed
     Markdown report is
@@ -60,7 +60,7 @@ def main() -> int:
         print(f"WARN: only {max_image - image} B left before the {max_image} B limit of the image: the next feature must make room first")  # 2.2: a warning, never a failure
 
     strings = tool("strings", "-a", str(fap))
-    check("LE Sniffer" in strings.splitlines(), "the manifest names the app \"LE Sniffer\" (application.fam)")
+    check("Law Enforcement Sniffer" in strings.splitlines(), "the manifest names the app \"Law Enforcement Sniffer\" (application.fam)")
     if expected_version:
         check(expected_version in strings, f"the version string {expected_version} is in the file")
     check(".csv" in strings and "/reports" in strings, "the session log's extension and its folder are in the file (2.0)")

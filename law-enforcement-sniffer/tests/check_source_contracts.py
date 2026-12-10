@@ -111,10 +111,10 @@ def main() -> int:
     require(ast.literal_eval(args["entry_point"]) == "law_enforcement_sniffer_app", "entry point is law_enforcement_sniffer_app")
     require("int32_t law_enforcement_sniffer_app(void* p)" in FILES["law_enforcement_sniffer.c"], "the entry point is defined in law_enforcement_sniffer.c")
     require(ast.literal_eval(args["targets"]) == ["f7"], "FAP is limited to the F7 (Flipper Zero) target")
-    # 2.0: the manifest name is the short name of Law Enforcement Sniffer, the name the launcher shows. fbt packs it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py, "32s";
+    # 2.0: the manifest name is Law Enforcement Sniffer, the name the launcher shows. fbt packs it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py, "32s";
     # tests/check_firmware_facts.py reads that rule in the firmware): 31 ASCII characters at most
     app_name = ast.literal_eval(args["name"])
-    require(app_name == "LE Sniffer" and app_name.isascii() and len(app_name) <= 31,
+    require(app_name == "Law Enforcement Sniffer" and app_name.isascii() and len(app_name) <= 31,
             f"the app's name is the official UI name, ASCII and fits the manifest's 31 characters ({app_name!r}, {len(app_name)})")
     # 2.0: the name is Law Enforcement Sniffer (no PRO); the Romanian session log and screens keep the name of 1.x, with its t-comma
     config_h = FILES["core/vp_config.h"]

@@ -1,6 +1,6 @@
 # Setările aplicației — ghid pe înțelesul tuturor
 
-**Aplicație:** Law Enforcement Sniffer („LE Sniffer”) pentru Flipper Zero · **Versiune:** 2.3.0 (include modificările 2.2 și 2.3) (meniul în 5 grupe, Calibrare auto, Șterge rapoartele, foldere în `sounds/`, resetare cu repornire)
+**Aplicație:** Law Enforcement Sniffer pentru Flipper Zero · **Versiune:** 2.3.0 (include modificările 2.2 și 2.3) (meniul în 5 grupe, Calibrare auto, Șterge rapoartele, foldere în `sounds/`, resetare cu repornire)
 **Autor:** Călin Cătălin Alexandru — „Ciocanul lui Călin” (tulceni.ro)
 
 > Ghidul explică meniul **Setări** rând cu rând, în ordinea de pe ecran. Valorile, intervalele și valorile implicite sunt luate din sursă.
