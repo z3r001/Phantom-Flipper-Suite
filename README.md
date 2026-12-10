@@ -25,7 +25,7 @@ or open the file: [`docs/media/prezentare-black-flipper.mp4`](docs/media/prezent
 |---|---|---|---|
 | **Law Enforcement Sniffer** | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`law-enforcement-sniffer/`](law-enforcement-sniffer/) |
 
-Website: [z3r001.github.io/Phantom-Flipper-Suite](https://z3r001.github.io/Phantom-Flipper-Suite/)
+Website: [Phantom Flipper Suite category](https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/) — one category on the [personal landing page](https://z3r001.github.io/Phantom-Flipper-Suite/) of Călin Cătălin Alexandru.
 
 ## What is Law Enforcement Sniffer for Flipper Zero?
 
