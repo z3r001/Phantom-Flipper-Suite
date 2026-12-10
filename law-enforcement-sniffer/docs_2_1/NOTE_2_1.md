@@ -1,4 +1,4 @@
-# Nota de livrare 2.1 — Law Enforcement Sniffer (LE Sniffer)
+# Nota de livrare 2.1 — Law Enforcement Sniffer
 
 Versiunea aplicatiei ramane **2.0.0** (fara crestere de versiune), Momentum API 87.1. Documentele proiectului descriu aceste modificari ca „2.1”.
 

@@ -31,7 +31,7 @@ the crash breadcrumb and safe mode, the staged start-up log, the probe switches,
 end of the section of their agent. Entries that an earlier version wrote and a later one superseded keep their text and carry a
 "0.9.0 update", "0.9.1 update" or "1.1 update" paragraph that says what changed; Q43 was rewritten in 0.9.1 (the CSV report of 0.9.0 became a Markdown report).
 
-**2.0.0.** The project folder is `law_enforcement_sniffer/` (the app `law_enforcement_sniffer`, "LE Sniffer"; the Romanian screens
+**2.0.0.** The project folder is `law_enforcement_sniffer/` (the app `law_enforcement_sniffer`, "Law Enforcement Sniffer"; the Romanian screens
 keep the name Vine Poliția PRO). Q76–Q83 are the 2.0 entries and sit at the top of the section of their agent: the VCO core per
 band (Q76), the texts as one block (Q77), the disclaimer at the head of the settings (Q78), the PLL lock and the fallback core
 (Q79), the GPS that gives everything back (Q80), the streamed session log (Q81), the image budget (Q82) and the simulator's model

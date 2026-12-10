@@ -1,4 +1,4 @@
-LAW ENFORCEMENT SNIFFER (LE Sniffer) - arhiva completa
+LAW ENFORCEMENT SNIFFER - arhiva completa
 =======================================================
 Continut:
   law_enforcement_sniffer/   sursele aplicatiei (C, Momentum API 87.1) + assets (limbi, imagini)

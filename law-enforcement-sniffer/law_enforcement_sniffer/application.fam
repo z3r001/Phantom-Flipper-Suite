@@ -12,10 +12,10 @@ if not _vp_re.fullmatch(r"20[0-9]{10}", _vp_stamp):
 App(
     appid="law_enforcement_sniffer",
     # 2.0: Law Enforcement Sniffer (the project was "Vine Poliția PRO" until 1.2; the Romanian screens keep that name). The
-    # launcher shows the short name: fbt encodes it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py: "32s"),
+    # launcher shows the name: fbt encodes it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py: "32s"),
     # 31 ASCII characters at most (core/vp_config.h, APP_SHORT_NAME). The data folder of 1.x (/ext/apps_data/vine_politia) is
     # taken over by the first start (platform/vp_storage.c). The on-screen title per language is core/vp_lang.c (VpStrAppName).
-    name="LE Sniffer",
+    name="Law Enforcement Sniffer",
     apptype=FlipperAppType.EXTERNAL,
     entry_point="law_enforcement_sniffer_app",
     stack_size=4096,
@@ -23,7 +23,7 @@ App(
     cdefines=[("VP_BUILD_STAMP", _vp_stamp)],
     targets=["f7"],
     fap_category="Sub-GHz",
-    fap_description="LE Sniffer: TETRA 380-395 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
+    fap_description="Law Enforcement Sniffer: TETRA 380-395 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
     fap_author="Călin Cătălin Alexandru",
     fap_weburl="https://github.com/z3r001/Phantom-Flipper-Suite",
     fap_version="2.3.0",
