@@ -1,7 +1,7 @@
 # Law Enforcement Sniffer 2.3.0 (Vine Poliția PRO): TETRA and PMR446 detector for Flipper Zero
 
 **Current version: 2.3.0** — Flipper Zero application (FAP) for Momentum firmware, API 87.1, `appid = law_enforcement_sniffer`,
-shown as **LE Sniffer** in *Apps → Sub-GHz*. Author: Călin Cătălin Alexandru — brand *Ciocanul lui Călin* — [tulceni.ro](https://tulceni.ro).
+shown as **Law Enforcement Sniffer** in *Apps → Sub-GHz*. Author: Călin Cătălin Alexandru — brand *Ciocanul lui Călin* — [tulceni.ro](https://tulceni.ro).
 
 RF **presence** monitor: it sweeps the TETRA downlink grid (390–395 MHz), derives and remembers the paired uplinks (380–385 MHz),
 watches them, the 16 PMR446 channels, and raises vibration + LED + banner alerts (plus a siren for a very
@@ -359,7 +359,7 @@ cd /root/Momentum-Firmware
 # result: build/f7-firmware-C/.extapps/law_enforcement_sniffer.fap
 ```
 
-Copy the `.fap` to `/ext/apps/Sub-GHz/` and start **Apps → Sub-GHz → LE Sniffer**. The language packs are unpacked by the
+Copy the `.fap` to `/ext/apps/Sub-GHz/` and start **Apps → Sub-GHz → Law Enforcement Sniffer**. The language packs are unpacked by the
 firmware from `fap_file_assets="assets"` at the first start. `VP_BUILD_STAMP=YYYYMMDDHHMM ./fbt fap_law_enforcement_sniffer`
 gives several builds the same stamp.
 

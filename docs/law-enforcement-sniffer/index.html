@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LE Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero</title>
+<title>Law Enforcement Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero</title>
 <meta name="description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
 <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -13,18 +13,18 @@
 <meta name="robots" content="index, follow">
 <meta name="author" content="Călin Cătălin Alexandru">
 <meta property="og:type" content="website">
-<meta property="og:title" content="LE Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero">
+<meta property="og:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero">
 <meta property="og:description" content="Receive-only Flipper Zero app (Momentum firmware) that warns when a TETRA or PMR446 radio transmits nearby. RSSI only; it never transmits.">
 <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/">
 <meta property="og:site_name" content="Phantom Flipper Suite">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="LE Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero">
+<meta name="twitter:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 Detector for Flipper Zero">
 <meta name="twitter:description" content="Receive-only Flipper Zero app (Momentum firmware) that warns when a TETRA or PMR446 radio transmits nearby. RSSI only; it never transmits.">
 <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="LE Sniffer — Law Enforcement Sniffer for Flipper Zero">
+<meta property="og:image:alt" content="Law Enforcement Sniffer — Law Enforcement Sniffer for Flipper Zero">
 <style>
 :root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5c5a55;--line:#e2ded6;--accent:#b3261e;--code:#f1eee8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#ecebe6;--muted:#a8a59d;--line:#2c2b28;--accent:#ff8a80;--code:#1f1e1c}}
@@ -54,7 +54,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     {
       "@type": "SoftwareApplication",
       "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#app",
-      "name": "LE Sniffer",
+      "name": "Law Enforcement Sniffer",
       "alternateName": "Vine Poliția PRO",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Flipper Zero, Momentum firmware (API 87.1)",
@@ -92,7 +92,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     {
       "@type": "VideoObject",
       "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video",
-      "name": "LE Sniffer presentation video",
+      "name": "Law Enforcement Sniffer presentation video",
       "description": "Ten-second presentation video: \"Spectrul radio are un nou arhitect.\"",
       "thumbnailUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_youtube_thumbnail_1280x720.png",
       "contentUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4",
@@ -104,12 +104,12 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "@type": "FAQPage",
       "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#faq",
       "mainEntity": [
-        {"@type": "Question", "name": "What is LE Sniffer for Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "LE Sniffer is a Flipper Zero app for Momentum firmware that measures radio presence, not content. It sweeps the TETRA downlink band (390-395 MHz), learns the paired uplinks (380-385 MHz), checks the 16 PMR446 channels and alerts when a nearby transmitter keys up."}},
-        {"@type": "Question", "name": "Is LE Sniffer a police scanner?", "acceptedAnswer": {"@type": "Answer", "text": "No. A scanner demodulates and plays audio; LE Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. It does not decode TETRA, which is digital and encrypted."}},
-        {"@type": "Question", "name": "Which Flipper Zero firmware does LE Sniffer need?", "acceptedAnswer": {"@type": "Answer", "text": "It needs Momentum firmware (API 87.1). All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Other firmwares are not tested."}},
-        {"@type": "Question", "name": "How do I install LE Sniffer on a Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band."}},
+        {"@type": "Question", "name": "What is Law Enforcement Sniffer for Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "Law Enforcement Sniffer is a Flipper Zero app for Momentum firmware that measures radio presence, not content. It sweeps the TETRA downlink band (390-395 MHz), learns the paired uplinks (380-385 MHz), checks the 16 PMR446 channels and alerts when a nearby transmitter keys up."}},
+        {"@type": "Question", "name": "Is Law Enforcement Sniffer a police scanner?", "acceptedAnswer": {"@type": "Answer", "text": "No. A scanner demodulates and plays audio; Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. It does not decode TETRA, which is digital and encrypted."}},
+        {"@type": "Question", "name": "Which Flipper Zero firmware does Law Enforcement Sniffer need?", "acceptedAnswer": {"@type": "Answer", "text": "It needs Momentum firmware (API 87.1). All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Other firmwares are not tested."}},
+        {"@type": "Question", "name": "How do I install Law Enforcement Sniffer on a Flipper Zero?", "acceptedAnswer": {"@type": "Answer", "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band."}},
         {"@type": "Question", "name": "Can I use my own siren sound?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Put CSV melodies in /ext/apps_data/law_enforcement_sniffer/sounds/. In Settings, Custom File, LEFT and RIGHT play each file at once, an invalid file gives a low error beep, and OK picks the file."}},
-        {"@type": "Question", "name": "What changed in LE Sniffer 2.3?", "acceptedAnswer": {"@type": "Answer", "text": "Back short now starts a full recalibration and Back long leaves the app, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, three short OK presses switch Stealth, and the app block is 1,464 B smaller. The program image is 71,143 B of a 74,000 B limit."}}
+        {"@type": "Question", "name": "What changed in Law Enforcement Sniffer 2.3?", "acceptedAnswer": {"@type": "Answer", "text": "Back short now starts a full recalibration and Back long leaves the app, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, three short OK presses switch Stealth, and the app block is 1,464 B smaller. The program image is 71,143 B of a 74,000 B limit."}}
       ]
     }
   ]
@@ -118,10 +118,10 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </head>
 <body>
 <main>
-<h1>LE Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
+<h1>Law Enforcement Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
 <p class="lead">A no-cost, receive-only Flipper Zero app for Momentum firmware. It warns you when a TETRA or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
 <figure>
-<img src="../media/screen_02_radar_tetra_framed.png" alt="LE Sniffer radar screen on Flipper Zero showing TETRA signal strength" width="1400" height="860">
+<img src="../media/screen_02_radar_tetra_framed.png" alt="Law Enforcement Sniffer radar screen on Flipper Zero showing TETRA signal strength" width="1400" height="860">
 <figcaption>Radar view in TETRA mode: the strongest channel, with signal strength in dBm.</figcaption>
 </figure>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Download the .fap (v2.3.0)</a>
@@ -135,8 +135,8 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </video>
 <p lang="ro"><em>„Spectrul radio are un nou arhitect.”</em> (10 s)</p>
 
-<h2>What is LE Sniffer for Flipper Zero?</h2>
-<p>LE Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
+<h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
+<p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
 downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby
 transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module.</p>
 <table>
@@ -147,11 +147,11 @@ transmitter keys up. It runs on the Flipper's internal CC1101 or on an external 
 <tr><th>Firmware</th><td>Momentum firmware (API 87.1)</td></tr>
 </table>
 
-<h2>What is new in LE Sniffer 2.3?</h2>
+<h2>What is new in Law Enforcement Sniffer 2.3?</h2>
 <p>Back short now starts a full recalibration; Back long leaves the app, with a double beep on exit (silent in stealth, mute, or siren off). A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit.</p>
 
 <h2>Is it a police scanner?</h2>
-<p>No. A scanner demodulates and plays audio. LE Sniffer only reads the received signal strength (RSSI) of each channel and tells you
+<p>No. A scanner demodulates and plays audio. Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you
 that something nearby is transmitting. TETRA is digital and encrypted; the app does not try to decode it. It is a
 <strong>police radio detector</strong>, not a scanner.</p>
 
@@ -162,10 +162,10 @@ that something nearby is transmitting. TETRA is digital and encrypted; the app d
 <ol>
 <li>Download <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> from the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">v2.3.0 release</a>.</li>
 <li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
-<li>Start <strong>Apps → Sub-GHz → LE Sniffer</strong>. The first start measures the noise floor of every band.</li>
+<li>Start <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. The first start measures the noise floor of every band.</li>
 </ol>
 <figure>
-<img src="../media/screen_01_calibration_full_framed.png" alt="LE Sniffer calibration screen on Flipper Zero measuring the noise floor" width="1400" height="860">
+<img src="../media/screen_01_calibration_full_framed.png" alt="Law Enforcement Sniffer calibration screen on Flipper Zero measuring the noise floor" width="1400" height="860">
 <figcaption>At first start, a full calibration measures the noise floor of every band.</figcaption>
 </figure>
 
@@ -174,11 +174,11 @@ that something nearby is transmitting. TETRA is digital and encrypted; the app d
 once (an invalid file gives a low error beep) and OK picks it. Fourteen ready melodies ship with the project, including siren patterns of
 several countries, Morse “POLITIE” and original jingles.</p>
 <figure>
-<img src="../media/screen_04_settings_disclaimer_mode_framed.png" alt="LE Sniffer settings screen on Flipper Zero showing the disclaimer and mode" width="1400" height="860">
+<img src="../media/screen_04_settings_disclaimer_mode_framed.png" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing the disclaimer and mode" width="1400" height="860">
 <figcaption>In Settings, the first row holds the disclaimer and detection mode.</figcaption>
 </figure>
 <figure>
-<img src="../media/screen_08_settings_sound_framed.png" alt="LE Sniffer settings screen on Flipper Zero showing siren volume and sound file" width="1400" height="860">
+<img src="../media/screen_08_settings_sound_framed.png" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing siren volume and sound file" width="1400" height="860">
 <figcaption>In Settings, the sound row holds the siren volume and the custom sound file.</figcaption>
 </figure>
 
@@ -193,7 +193,7 @@ scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack che
 Intercepting the content of communications is a criminal offence in Romania and in most countries, and rules on monitoring radio
 services differ. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
 
-<p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">LE Sniffer în română</a>.</p>
+<p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">Law Enforcement Sniffer în română</a>.</p>
 
 <footer>
 <p>Author: Călin Cătălin Alexandru (Ciocanul lui Călin, <a href="https://tulceni.ro">tulceni.ro</a>), Tulcea, Romania ·
