@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps</title>
-  <meta name="description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. LE Sniffer detects TETRA and PMR446 activity by RSSI. Non-commercial.">
+  <meta name="description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. Law Enforcement Sniffer detects TETRA and PMR446 activity by RSSI. Non-commercial.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
   <link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/">
@@ -13,15 +13,15 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Phantom Flipper Suite — Flipper Zero RF Tools">
-  <meta property="og:description" content="Receive-only Flipper Zero apps for Momentum firmware. LE Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
+  <meta property="og:description" content="Receive-only Flipper Zero apps for Momentum firmware. Law Enforcement Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
   <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/">
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="LE Sniffer — Law Enforcement Sniffer for Flipper Zero">
+  <meta property="og:image:alt" content="Law Enforcement Sniffer — Law Enforcement Sniffer for Flipper Zero">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Phantom Flipper Suite — Flipper Zero RF Tools">
-  <meta name="twitter:description" content="Receive-only Flipper Zero apps for Momentum firmware. LE Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
+  <meta name="twitter:description" content="Receive-only Flipper Zero apps for Momentum firmware. Law Enforcement Sniffer: TETRA and PMR446 presence by RSSI, no decoding.">
   <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
   <script type="application/ld+json">
   {
@@ -29,13 +29,13 @@
     "@type": "CollectionPage",
     "name": "Phantom Flipper Suite",
     "url": "https://z3r001.github.io/Phantom-Flipper-Suite/",
-    "description": "Receive-only Flipper Zero applications for Momentum firmware. LE Sniffer detects TETRA and PMR446 radio activity by RSSI.",
+    "description": "Receive-only Flipper Zero applications for Momentum firmware. Law Enforcement Sniffer detects TETRA and PMR446 radio activity by RSSI.",
     "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
     "author": { "@type": "Person", "name": "Călin Cătălin Alexandru", "alternateName": "z3r001" },
     "hasPart": [
       {
         "@type": "SoftwareApplication",
-        "name": "LE Sniffer",
+        "name": "Law Enforcement Sniffer",
         "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
         "applicationCategory": "UtilitiesApplication",
         "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
@@ -51,12 +51,12 @@
       {
         "@type": "Question",
         "name": "What is Phantom Flipper Suite?",
-        "acceptedAnswer": {"@type": "Answer", "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, LE Sniffer, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits."}
+        "acceptedAnswer": {"@type": "Answer", "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, Law Enforcement Sniffer, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits."}
       },
       {
         "@type": "Question",
-        "name": "How do I install LE Sniffer?",
-        "acceptedAnswer": {"@type": "Answer", "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band."}
+        "name": "How do I install Law Enforcement Sniffer?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band."}
       },
       {
         "@type": "Question",
@@ -65,12 +65,12 @@
       },
       {
         "@type": "Question",
-        "name": "What does LE Sniffer detect?",
-        "acceptedAnswer": {"@type": "Answer", "text": "LE Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s."}
+        "name": "What does Law Enforcement Sniffer detect?",
+        "acceptedAnswer": {"@type": "Answer", "text": "Law Enforcement Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s."}
       },
       {
         "@type": "Question",
-        "name": "How was LE Sniffer verified?",
+        "name": "How was Law Enforcement Sniffer verified?",
         "acceptedAnswer": {"@type": "Answer", "text": "On a host computer, not a radio bench: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts and 254 mutation rows, plus a structural check of the .fap. The program image is 71,143 B of a 74,000 B limit, and all 173 firmware functions the app imports are checked against Momentum's api_symbols.csv."}
       }
     ]
@@ -117,23 +117,23 @@
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
       <p class="sub">Receive-only embedded C applications for Flipper Zero on Momentum firmware: RF presence monitoring by RSSI, internal or external CC1101, a 71,143-byte program image.</p>
-      <img class="hero" src="./media/LES_social_banner_1920x1080.png" alt="LE Sniffer — Law Enforcement Sniffer for Flipper Zero" width="1920" height="1080">
+      <img class="hero" src="./media/LES_social_banner_1920x1080.png" alt="Law Enforcement Sniffer — Law Enforcement Sniffer for Flipper Zero" width="1920" height="1080">
       <div class="top-links">
-        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore LE Sniffer</a>
+        <a class="btn btn-primary" href="./law-enforcement-sniffer/">Explore Law Enforcement Sniffer</a>
         <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">GitHub Repository</a>
         <a class="btn btn-ghost" href="./ro/" lang="ro">Română</a>
       </div>
     </header>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="./law-enforcement-sniffer/">LE Sniffer</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts.</p>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="./law-enforcement-sniffer/">Law Enforcement Sniffer</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts.</p>
 
     <h2>Who is Phantom Flipper Suite for?</h2>
     <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
     <p>The suite runs on the Flipper's internal CC1101 or on an external CC1101 module, and it speaks 14 interface languages, including Romanian. The licence is non-commercial copyleft: free to use, not for sale, and the source stays open.</p>
 
-    <h2>What does LE Sniffer detect?</h2>
-    <p>LE Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s.</p>
+    <h2>What does Law Enforcement Sniffer detect?</h2>
+    <p>Law Enforcement Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s.</p>
     <table>
       <tr><th>Band</th><th>What it watches</th></tr>
       <tr><td>TETRA uplink, 380–385 MHz</td><td>Handsets keying up near the Flipper</td></tr>
@@ -142,21 +142,21 @@
     </table>
     <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong TETRA signal. A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
 
-    <h2>How do I install LE Sniffer?</h2>
-    <p>Download the .fap from the v2.3.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, LE Sniffer. The first start measures the noise floor of every band.</p>
-    <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap">Download LE Sniffer 2.3.0 (.fap, 172 kB)</a></p>
+    <h2>How do I install Law Enforcement Sniffer?</h2>
+    <p>Download the .fap from the v2.3.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band.</p>
+    <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap">Download Law Enforcement Sniffer 2.3.0 (.fap, 172 kB)</a></p>
 
-    <h2>How was LE Sniffer verified?</h2>
+    <h2>How was Law Enforcement Sniffer verified?</h2>
     <p>On a host computer, not a radio bench: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts and 254 mutation rows, plus a structural check of the .fap. The program image is 71,143 B of a 74,000 B limit, and all 173 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
-    <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the CC1101. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="./law-enforcement-sniffer/">LE Sniffer</a>.</p>
+    <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the CC1101. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="./law-enforcement-sniffer/">Law Enforcement Sniffer</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>
     <div class="grid">
       <article class="card">
         <div>
-          <img src="./media/prezentare-black-flipper.jpg" alt="LE Sniffer presentation video">
-          <span class="tag">Active • LE Sniffer 2.3.0 • Non-commercial copyleft</span>
-          <h3>LE Sniffer</h3>
+          <img src="./media/prezentare-black-flipper.jpg" alt="Law Enforcement Sniffer presentation video">
+          <span class="tag">Active • Law Enforcement Sniffer 2.3.0 • Non-commercial copyleft</span>
+          <h3>Law Enforcement Sniffer</h3>
           <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
         <div class="card-actions">
