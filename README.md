@@ -4,6 +4,12 @@
 [![License](https://img.shields.io/badge/license-Vine%20Poli%C8%9Bia%20PRO%201.0-blue)](LICENSE)
 [![Momentum API](https://img.shields.io/badge/Momentum-API%2087.1-orange)](https://github.com/Next-Flip/Momentum-Firmware)
 
+[![LE Sniffer — Law Enforcement Sniffer for Flipper Zero](docs/media/LES_social_banner_1920x1080.png)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/)
+
+<a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_02_radar_tetra_framed.png" alt="LE Sniffer radar screen showing TETRA signal strength" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_01_calibration_full_framed.png" alt="LE Sniffer calibration screen measuring the noise floor" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_04_settings_disclaimer_mode_framed.png" alt="LE Sniffer settings screen showing the disclaimer and mode" width="32%"></a>
+
+Poster: [LE Sniffer web poster (EN)](docs/media/LES_poster_web_vertical.png) · [Poster web LE Sniffer (RO)](docs/media/VPP_poster_web_vertical.png)
+
 **Phantom Flipper Suite** is a set of receive-only Sub-GHz tools for the **Flipper Zero** on **Momentum firmware**. Its main app,
 **LE Sniffer**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
 and a siren. It never decodes, records audio or transmits.

@@ -7,13 +7,30 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <video:video>
-      <video:thumbnail_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.jpg</video:thumbnail_loc>
+      <video:thumbnail_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_youtube_thumbnail_1280x720.png</video:thumbnail_loc>
       <video:title>LE Sniffer presentation video</video:title>
       <video:description>TETRA and PMR446 RSSI detector application for Flipper Zero running Momentum firmware.</video:description>
+      <video:content_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4</video:content_loc>
+      <video:duration>10</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <video:video>
+      <video:thumbnail_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_youtube_thumbnail_1280x720.png</video:thumbnail_loc>
+      <video:title>LE Sniffer — videoclip de prezentare</video:title>
+      <video:description>Aplicație TETRA și PMR446 cu detecție RSSI pentru Flipper Zero cu firmware Momentum.</video:description>
       <video:content_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4</video:content_loc>
       <video:duration>10</video:duration>
     </video:video>
