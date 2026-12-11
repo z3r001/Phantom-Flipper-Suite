@@ -61,7 +61,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "operatingSystem": "Flipper Zero, firmware Momentum (API 87.1)",
       "softwareVersion": "2.3.0",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "description": "Aplicație Flipper Zero doar-recepție care detectează activitatea radio TETRA (380–395 MHz) și PMR446 după RSSI și avertizează prin vibrație, LED și sirenă. Nu decodează și nu emite.",
       "featureList": [
         "Detectarea prezenței TETRA uplink 380–385 MHz și downlink 390–395 MHz",
@@ -142,6 +142,122 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <p>Citește manualul complet (butoane, toate cele 26 de setări, notă legală) ca PDF:
 <a href="../manual/law-enforcement-sniffer-manual-ro.pdf">Română (PDF)</a> ·
 <a href="../manual/law-enforcement-sniffer-manual-en.pdf">English (PDF)</a>.</p>
+
+
+<h2>Ce face Law Enforcement Sniffer (și ce îți trebuie)</h2>
+<p>Law Enforcement Sniffer stă la pândă pe benzile TETRA și PMR446 și măsoară doar puterea semnalului (RSSI). Când cineva apasă pe butonul de emisie (PTT) prin apropiere, Flipperul te avertizează instant prin banner pe ecran, vibrație, LED și sirenă.</p>
+<ul>
+<li><strong>Acoperire:</strong> uplink TETRA (380–385 MHz), downlink TETRA (390–395 MHz) și toate cele 16 canale PMR446 (446,00625 – 446,19375 MHz, pas de 12,5 kHz).</li>
+<li><strong>14 limbi</strong> de interfață, direct din Setări (de la română la suedeză).</li>
+<li><strong>Ce îți trebuie:</strong> un Flipper Zero cu firmware Momentum (API 87.1); radioul CC1101 intern al Flipperului sau un modul extern CC1101 (Ebyte E07 sau AIO) pe pinii de sus; un card microSD pentru jurnalul de sesiune, melodii și setări.</li>
+</ul>
+<p><strong>Moduri de lucru la pornire:</strong> Hibrid (implicit) — urmărește TETRA și PMR446 împreună, pe rând; TETRA — doar benzile TETRA; PMR — doar cele 16 canale walkie-talkie PMR446. Folderul de date al aplicației este <code>/ext/apps_data/law_enforcement_sniffer/</code> — aici își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare (ÎNAPOI scurt pe radar sau Calibrare rapidă din Setări).</p>
+
+<h2>Ecranul radar</h2>
+<ul>
+<li><strong>Sus stânga:</strong> modul activ (TETRA, PMR sau Hibrid) și starea (ACTIV când scanează).</li>
+<li><strong>Centru mare:</strong> frecvența măsurată în acel moment (în MHz) și poziția în listă (ex. UL 7/56 = al 7-lea canal din 56 descoperite).</li>
+<li><strong>Bara de semnal:</strong> nivelul primit în dBm. Cu cât semnalul e mai puternic, cu atât bara se umple mai mult.</li>
+<li><strong>Prag și Sensibilitate:</strong> nivelul peste care un semnal devine alertă. În modul Auto, pragul urmărește singur zgomotul de fond.</li>
+<li><strong>Contoare jos:</strong> numărul de detecții confirmate în sesiunea curentă pentru TDL (downlink TETRA), TUL (uplink TETRA) și PMR.</li>
+<li><strong>LAST:</strong> ultima frecvență prinsă, păstrată pe ecran până apare următoarea.</li>
+</ul>
+
+<h2>Controlul din butoane</h2>
+<p><strong>Pe ecranul principal (Radar):</strong></p>
+<ul>
+<li><strong>SUS / JOS</strong> (scurt): derulezi lista de canale și alertele active.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (scurt): schimbi afișajul între benzi și vizualizări.</li>
+<li><strong>OK</strong> (1 apăsare scurtă): confirmi alerta sau eliberezi manual o purtătoare continuă.</li>
+<li><strong>OK</strong> (3 apăsări rapide): activezi sau oprești instant modul discret (Stealth).</li>
+<li><strong>OK</strong> (apăsare lungă): intri în meniul de Setări.</li>
+<li><strong>ÎNAPOI</strong> (scurt): pornește pe loc o recalibrare și scanare completă (zgomot de fond + descoperire frecvențe).</li>
+<li><strong>ÎNAPOI</strong> (lung): iese din aplicație cu un dublu bip de confirmare (mut în mod discret / Mute / sirenă oprită) și salvează jurnalul pe card.</li>
+</ul>
+<p><strong>În meniul de Setări:</strong></p>
+<ul>
+<li><strong>SUS / JOS</strong> (scurt): navighezi prin cele 26 de rânduri.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (scurt): modifici valoarea opțiunii selectate.</li>
+<li><strong>OK</strong> (scurt): schimbi valoarea, comuți Da/Nu sau pornești o acțiune (calibrare, ștergere, resetare).</li>
+<li><strong>OK</strong> (lung) sau <strong>ÎNAPOI</strong> (scurt): salvezi și revii la ecranul Radar. (Pe ultimul rând, OK lung sau 3 apăsări rapide deschid panoul Despre.)</li>
+<li><strong>ÎNAPOI</strong> (lung): ieși direct din aplicație.</li>
+</ul>
+<p><strong>În selectorul de melodii (Fișier sunet):</strong></p>
+<ul>
+<li><strong>SUS / JOS</strong> (scurt): navighezi prin foldere și fișierele <code>.csv</code> / <code>.fmf</code>.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (scurt): redă melodia pe loc ca să o asculți înainte să o alegi.</li>
+<li><strong>OK</strong> (scurt): deschide folderul sau fixează melodia ca sunet de alertă.</li>
+<li><strong>ÎNAPOI</strong> (scurt): urcă un nivel în foldere sau revine în Setări.</li>
+<li><strong>ÎNAPOI</strong> (lung): ieși din aplicație.</li>
+</ul>
+
+<h2>Alerte, mod discret și detecție</h2>
+<p><strong>Cum lucrează:</strong> măsoară canalul → compară cu pragul → confirmă transmisia → dă alerta → scrie în jurnalul CSV.</p>
+<ul>
+<li><strong>Tipuri de alertă:</strong> banner pe ecran, vibrație și LED la fiecare detecție. Un semnal TETRA foarte puternic pornește și sirena (cea integrată sau melodia ta). O transmisie PMR446 puternică se încheie cu un bip roger.</li>
+<li><strong>Purtătoare continuă:</strong> dacă un semnal stă blocat pe emisie fără oprire, aplicația îl pune pe mut după 12 secunde ca să nu te terorizeze. Apasă OK ca să îl eliberezi manual.</li>
+<li><strong>Modul discret (Stealth):</strong> 3 apăsări rapide pe OK în radar. Taie complet sunetul, vibrația, LED-ul și lumina ecranului, dar continuă să scaneze și să scrie jurnalul în liniște.</li>
+<li><strong>Alerte mute:</strong> taie doar sunetul și vibrația; ecranul și LED-ul rămân active.</li>
+</ul>
+
+<h2>Meniul de setări (cele 26 de opțiuni)</h2>
+<p><strong>Grupul 1: Radar</strong></p>
+<ol>
+<li><strong>Mod:</strong> Hibrid / TETRA / PMR — ce benzi urmărește radioul.</li>
+<li><strong>Prag:</strong> Auto (urmărește dinamic zgomotul de fond) sau Manual (nivel fix).</li>
+<li><strong>Sensibilitate</strong> (vizibil doar la Prag = Auto): de la 0 la 17. Valorile mai mari prind semnale mai slabe sau mai îndepărtate.</li>
+<li><strong>Prag manual</strong> (vizibil doar la Prag = Manual): între -90 dBm (sensibilitate maximă) și -60 dBm (doar semnale foarte apropiate).</li>
+<li><strong>Antena</strong> (doar citire): arată radioul activ — Internă sau Externă (trece automat pe internă dacă scoți modulul extern).</li>
+<li><strong>Scan auto:</strong> repetă singur calibrarea completă și descoperirea canalelor la 30, 60 sau 90 min (Oprit implicit).</li>
+<li><strong>Calibrare auto:</strong> repetă singur calibrarea rapidă la 5, 20, 40, 60, 120 sau 180 min (Oprit implicit).</li>
+</ol>
+<p><strong>Grupul 2: Alerte și sunet</strong></p>
+<ol start="8">
+<li><strong>Alerte mute:</strong> Nu / Da — oprește sunetul și vibrația; ecranul și LED-ul rămân pornite.</li>
+<li><strong>Mod discret:</strong> Nu / Da — oprește sunetul, vibrația, LED-ul și lumina ecranului; scanarea și jurnalul continuă.</li>
+<li><strong>Volum sirenă:</strong> Oprit / Mic / Mediu / Mare.</li>
+<li><strong>Custom:</strong> Nu / Da — folosește melodia ta în locul sirenei integrate.</li>
+<li><strong>Fișier sunet:</strong> deschide browserul de melodii din sounds/ (dacă e gol, ia prima melodie validă găsită).</li>
+</ol>
+<p><strong>Grupul 3: Acțiuni</strong></p>
+<ol start="13">
+<li><strong>Calibrare rapidă:</strong> măsoară pe loc zgomotul de fond doar pe frecvențele cunoscute (ideală imediat după ce ai schimbat antena).</li>
+<li><strong>Calibrare completă:</strong> măsoară zgomotul de fond și scanează banda TETRA uplink (380–385 MHz) pentru canale active noi.</li>
+<li><strong>Șterge lista uplink:</strong> golește canalele uplink memorate anterior.</li>
+<li><strong>Șterge rapoartele:</strong> șterge toate jurnalele CSV de pe card.</li>
+</ol>
+<p><strong>Grupul 4: Jurnal și sistem</strong></p>
+<ol start="17">
+<li><strong>Jurnal CSV:</strong> Da / Nu — salvează un raport detaliat pentru fiecare sesiune în care ai avut cel puțin o alertă.</li>
+<li><strong>GPS:</strong> Nu / Da — citește poziția și sateliții de pe un modul GPS extern (NMEA 0183 pe pinii USART 13 și 14, la 9600 baud).</li>
+<li><strong>Jurnal depanare:</strong> Nu / Da — salvează o urmă de diagnosticare pe card (ține-l pe Nu în utilizarea de zi cu zi).</li>
+<li><strong>Mod sigur:</strong> arată dacă aplicația a pornit în modul de protecție după un blocaj și îți permite să îl dezactivezi.</li>
+<li><strong>Limbă:</strong> comută interfața între cele 14 limbi (RO, EN, DA, DE, ES, FI, FR, HU, IT, NL, NO, PL, PT, SV).</li>
+<li><strong>Resetează setările:</strong> revine la setările din fabrică și repornește aplicația (păstrează lista uplink).</li>
+</ol>
+<p><strong>Grupul 5: Doar citire &amp; Despre</strong></p>
+<ul>
+<li><strong>23–25. Fond DL / UL / PMR:</strong> nivelul zgomotului de fond măsurat (în dBm) pe fiecare bandă.</li>
+<li><strong>26. De Ciocanul lui Călin:</strong> panoul Despre (se deschide cu OK lung sau 3 apăsări rapide pe OK). Arată versiunea, memoria liberă, starea radioului și autorul.</li>
+</ul>
+
+<h2>Melodii proprii pentru sirenă</h2>
+<p>Pune fișierele <code>.csv</code> sau <code>.fmf</code> în <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code> (aplicația citește și subfoldere până la 3 niveluri adâncime). Formatul pentru fișierele <code>.csv</code> (un pas pe linie): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
+<p>Exemplu:</p>
+<pre><code>1000,1500,300,80
+1500,1000,300,80
+0,0,200,0</code></pre>
+<p>Proiectul vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Dacă un fișier e invalid, auzi un bip jos de eroare și intră sirena standard.</p>
+<p><a class="cta" href="../../sounds/law-enforcement-sniffer-sounds.zip">Descarcă pachetul de sunete (ZIP, 460 de fișiere, 198 KB)</a></p>
+<p>Pachetul de sunete conține 460 de fișiere (436 <code>.csv</code> + 22 <code>.fmf</code>): sirene de poliție, ambulanță/pompieri, alarme, walkie-talkie, mașini/claxoane, sonerii, radar/sonar/sci-fi, alerte, efecte de poliție, melodii românești, melodii internaționale și cod Morse.</p>
+
+<h2>Jurnal de sesiune și specificații tehnice</h2>
+<ul>
+<li><strong>Rapoarte CSV:</strong> se salvează în <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> sub forma <code>YYYY-MM-DD_HH-MM-SS.csv</code> (doar pentru sesiunile cu alerte). Prima linie a fișierului explică structura datelor unui asistent AI în limba aleasă de tine.</li>
+<li><strong>Hardware radio:</strong> folosește filtru de canal de 58 kHz, control automat al câștigului (AGC) și verificare de blocare PLL la fiecare schimbare de frecvență. Banda TETRA uplink (380–385 MHz) este sub intervalul oficial declarat de Texas Instruments pentru CC1101, dar funcționează practic pe hardware (valorile au fost validate prin simulator și verificări de cod, fără banc radio dedicat).</li>
+<li><strong>Amprentă RAM:</strong> 71.143 B dintr-o limită de 74.000 B.</li>
+<li><strong>Depanare rapidă:</strong> dacă o funcție a fost oprită automat după o eroare, șterge fișierul <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> ca să o reactivezi.</li>
+</ul>
 
 <h2>Ce este Law Enforcement Sniffer pentru Flipper Zero?</h2>
 <p>Law Enforcement Sniffer este o aplicație Flipper Zero (<code>.fap</code>) care măsoară <strong>prezența</strong> radio, nu conținutul. Scanează banda

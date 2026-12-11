@@ -60,7 +60,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "operatingSystem": "Flipper Zero, Momentum firmware (API 87.1)",
       "softwareVersion": "2.3.0",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "description": "Receive-only Flipper Zero application that detects TETRA (380-395 MHz) and PMR446 radio activity by RSSI and alerts with vibration, LED and a siren. It never decodes or transmits.",
       "featureList": [
         "TETRA uplink 380-385 MHz and downlink 390-395 MHz presence detection",
@@ -140,6 +140,122 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <p>Read the full user manual (buttons, all 26 settings, legal note) as a PDF:
 <a href="../manual/law-enforcement-sniffer-manual-en.pdf">English (PDF)</a> ·
 <a href="../manual/law-enforcement-sniffer-manual-ro.pdf">Română (PDF)</a>.</p>
+
+
+<h2>What Law Enforcement Sniffer does (and what you need)</h2>
+<p>Law Enforcement Sniffer watches the TETRA and PMR446 bands and measures only the signal strength (RSSI). When someone nearby presses the transmit button (PTT), the Flipper warns you instantly with a banner on the screen, vibration, LED and a siren.</p>
+<ul>
+<li><strong>Coverage:</strong> TETRA uplink (380–385 MHz), TETRA downlink (390–395 MHz) and all 16 PMR446 channels (446.00625 – 446.19375 MHz, 12.5 kHz step).</li>
+<li><strong>14 interface languages</strong>, straight from Settings (from Romanian to Swedish).</li>
+<li><strong>What you need:</strong> a Flipper Zero with Momentum firmware (API 87.1); the Flipper's internal CC1101 radio or an external CC1101 module (Ebyte E07 or AIO) on the top pins; a microSD card for the session log, melodies and settings.</li>
+</ul>
+<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. The app's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where it keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
+
+<h2>The radar screen</h2>
+<ul>
+<li><strong>Top left:</strong> the active mode (TETRA, PMR or Hybrid) and the state (ACTIVE while scanning).</li>
+<li><strong>Large centre:</strong> the frequency being measured right now (in MHz) and the position in the list (e.g. UL 7/56 = the 7th channel of 56 discovered).</li>
+<li><strong>Signal bar:</strong> the received level in dBm. The stronger the signal, the more the bar fills.</li>
+<li><strong>Threshold and Sensitivity:</strong> the level above which a signal becomes an alert. In Auto mode, the threshold follows the noise floor on its own.</li>
+<li><strong>Counters at the bottom:</strong> the number of confirmed detections in the current session for TDL (TETRA downlink), TUL (TETRA uplink) and PMR.</li>
+<li><strong>LAST:</strong> the last frequency caught, kept on screen until the next one appears.</li>
+</ul>
+
+<h2>Button controls</h2>
+<p><strong>On the main screen (Radar):</strong></p>
+<ul>
+<li><strong>UP / DOWN</strong> (short): scroll through the channel list and the active alerts.</li>
+<li><strong>LEFT / RIGHT</strong> (short): switch the display between bands and views.</li>
+<li><strong>OK</strong> (1 short press): confirm the alert or manually release a continuous carrier.</li>
+<li><strong>OK</strong> (3 quick presses): instantly turn Stealth mode on or off.</li>
+<li><strong>OK</strong> (long press): enter the Settings menu.</li>
+<li><strong>BACK</strong> (short): starts a full recalibration and scan on the spot (noise floor + frequency discovery).</li>
+<li><strong>BACK</strong> (long): leaves the app with a double confirmation beep (silent in Stealth / Mute / siren off) and saves the log to the card.</li>
+</ul>
+<p><strong>In the Settings menu:</strong></p>
+<ul>
+<li><strong>UP / DOWN</strong> (short): move through the 26 rows.</li>
+<li><strong>LEFT / RIGHT</strong> (short): change the value of the selected option.</li>
+<li><strong>OK</strong> (short): change the value, toggle Yes/No or start an action (calibration, deletion, reset).</li>
+<li><strong>OK</strong> (long) or <strong>BACK</strong> (short): save and return to the Radar screen. (On the last row, OK long or 3 quick presses open the About panel.)</li>
+<li><strong>BACK</strong> (long): leave the app directly.</li>
+</ul>
+<p><strong>In the melody picker (Sound file):</strong></p>
+<ul>
+<li><strong>UP / DOWN</strong> (short): move through folders and <code>.csv</code> / <code>.fmf</code> files.</li>
+<li><strong>LEFT / RIGHT</strong> (short): play the melody on the spot so you can hear it before choosing it.</li>
+<li><strong>OK</strong> (short): open the folder or set the melody as the alert sound.</li>
+<li><strong>BACK</strong> (short): go one level up in folders or return to Settings.</li>
+<li><strong>BACK</strong> (long): leave the app.</li>
+</ul>
+
+<h2>Alerts, Stealth mode and detection</h2>
+<p><strong>How it works:</strong> measure the channel → compare with the threshold → confirm the transmission → raise the alert → write to the CSV log.</p>
+<ul>
+<li><strong>Alert types:</strong> a banner on the screen, vibration and LED at every detection. A very strong TETRA signal also starts the siren (the built-in one or your melody). A strong PMR446 transmission ends with a roger beep.</li>
+<li><strong>Continuous carrier:</strong> if a signal stays stuck transmitting without stopping, the app mutes it after 12 seconds so it does not torment you. Press OK to release it manually.</li>
+<li><strong>Stealth mode:</strong> 3 quick presses of OK on the radar. It cuts the sound, vibration, LED and screen light completely, but keeps scanning and writing the log in silence.</li>
+<li><strong>Mute alerts:</strong> cut only the sound and vibration; the screen and LED stay active.</li>
+</ul>
+
+<h2>The Settings menu (the 26 options)</h2>
+<p><strong>Group 1: Radar</strong></p>
+<ol>
+<li><strong>Mode:</strong> Hybrid / TETRA / PMR — which bands the radio follows.</li>
+<li><strong>Threshold:</strong> Auto (dynamically follows the noise floor) or Manual (fixed level).</li>
+<li><strong>Sensitivity</strong> (only visible when Threshold = Auto): from 0 to 17. Higher values catch weaker or more distant signals.</li>
+<li><strong>Manual threshold</strong> (only visible when Threshold = Manual): between -90 dBm (maximum sensitivity) and -60 dBm (only very close signals).</li>
+<li><strong>Antenna</strong> (read-only): shows the active radio — Internal or External (it switches automatically to internal if you remove the external module).</li>
+<li><strong>Auto scan:</strong> repeats the full calibration and channel discovery on its own every 30, 60 or 90 min (Off by default).</li>
+<li><strong>Auto calibration:</strong> repeats the quick calibration on its own every 5, 20, 40, 60, 120 or 180 min (Off by default).</li>
+</ol>
+<p><strong>Group 2: Alerts and sound</strong></p>
+<ol start="8">
+<li><strong>Mute alerts:</strong> No / Yes — stops the sound and vibration; the screen and LED stay on.</li>
+<li><strong>Stealth mode:</strong> No / Yes — stops the sound, vibration, LED and screen light; scanning and the log continue.</li>
+<li><strong>Siren volume:</strong> Off / Low / Medium / High.</li>
+<li><strong>Custom:</strong> No / Yes — use your melody instead of the built-in siren.</li>
+<li><strong>Sound file:</strong> opens the melody browser from sounds/ (if empty, it takes the first valid melody found).</li>
+</ol>
+<p><strong>Group 3: Actions</strong></p>
+<ol start="13">
+<li><strong>Quick calibration:</strong> measures the noise floor on the spot only on the known frequencies (ideal right after you changed the antenna).</li>
+<li><strong>Full calibration:</strong> measures the noise floor and scans the TETRA uplink band (380–385 MHz) for new active channels.</li>
+<li><strong>Clear uplink list:</strong> empties the previously memorised uplink channels.</li>
+<li><strong>Delete reports:</strong> deletes all CSV logs from the card.</li>
+</ol>
+<p><strong>Group 4: Log and system</strong></p>
+<ol start="17">
+<li><strong>CSV log:</strong> Yes / No — saves a detailed report for every session in which you had at least one alert.</li>
+<li><strong>GPS:</strong> No / Yes — reads the position and satellites from an external GPS module (NMEA 0183 on USART pins 13 and 14, at 9600 baud).</li>
+<li><strong>Debug log:</strong> No / Yes — saves a diagnostic trace on the card (keep it on No in daily use).</li>
+<li><strong>Safe mode:</strong> shows whether the app started in protection mode after a crash and lets you turn it off.</li>
+<li><strong>Language:</strong> switches the interface between the 14 languages (RO, EN, DA, DE, ES, FI, FR, HU, IT, NL, NO, PL, PT, SV).</li>
+<li><strong>Reset settings:</strong> returns to the factory settings and restarts the app (keeps the uplink list).</li>
+</ol>
+<p><strong>Group 5: Read-only &amp; About</strong></p>
+<ul>
+<li><strong>23–25. Floor DL / UL / PMR:</strong> the measured noise floor level (in dBm) on each band.</li>
+<li><strong>26. By Ciocanul lui Călin:</strong> the About panel (opens with OK long or 3 quick presses of OK). It shows the version, free memory, radio state and author.</li>
+</ul>
+
+<h2>Your own siren melodies</h2>
+<p>Put the <code>.csv</code> or <code>.fmf</code> files in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code> (the app also reads subfolders up to 3 levels deep). Format for <code>.csv</code> files (one step per line): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
+<p>Example:</p>
+<pre><code>1000,1500,300,80
+1500,1000,300,80
+0,0,200,0</code></pre>
+<p>The project already ships with 14 ready melodies (siren patterns from several countries, “POLITIE” in Morse and original jingles). If a file is invalid, you hear a low error beep and the standard siren kicks in.</p>
+<p><a class="cta" href="../sounds/law-enforcement-sniffer-sounds.zip">Download the sounds pack (ZIP, 460 files, 198 KB)</a></p>
+<p>The sounds pack contains 460 files (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
+
+<h2>Session log and technical specifications</h2>
+<ul>
+<li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file explains the data structure to an AI assistant in the language you chose.</li>
+<li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
+<li><strong>RAM footprint:</strong> 71,143 B of a 74,000 B limit.</li>
+<li><strong>Quick troubleshooting:</strong> if a function was automatically stopped after an error, delete the file <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> to reactivate it.</li>
+</ul>
 
 <h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
 <p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
