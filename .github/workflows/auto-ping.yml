@@ -1,0 +1,30 @@
+name: Auto-Ping Search Engines (GitHub Pages)
+
+on:
+  push:
+    branches: ["main", "gh-pages"]
+  workflow_dispatch:
+
+jobs:
+  ping-search-engines:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Așteaptă propagarea CDN GitHub Pages
+        run: sleep 30
+
+      - name: Rulează GitHub Pages Pinger
+        run: |
+          python3 scripts/github_pages_ping.py \
+            --site-name "Phantom Flipper Suite" \
+            --base-url "https://z3r001.github.io/Phantom-Flipper-Suite/" \
+            --key-dir docs \
+            --force \
+            --archive
