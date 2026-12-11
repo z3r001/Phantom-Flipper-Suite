@@ -34,17 +34,50 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    "mainEntity": {
-      "@type": "Person",
-      "name": "Călin Cătălin Alexandru",
-      "alternateName": "z3r001",
-      "jobTitle": "Systems Architect",
-      "description": "Self-taught systems architect and developer from Tulcea, Romania. Networking, IT security and radio frequency. C, C++, Python, PHP and JavaScript.",
-      "address": {"@type": "PostalAddress", "addressLocality": "Tulcea", "addressCountry": "RO"},
-      "url": "https://github.com/z3r001",
-      "sameAs": ["https://github.com/z3r001"]
-    }
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Călin Cătălin Alexandru",
+          "alternateName": "z3r001",
+          "jobTitle": "Systems Architect",
+          "description": "Self-taught systems architect and developer from Tulcea, Romania. Networking, IT security and radio frequency. C, C++, Python, PHP and JavaScript.",
+          "address": {"@type": "PostalAddress", "addressLocality": "Tulcea", "addressCountry": "RO"},
+          "url": "https://github.com/z3r001",
+          "sameAs": ["https://github.com/z3r001"]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Who is Călin Cătălin Alexandru?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "I'm a systems architect and self-taught programmer from Tulcea, Romania, with 20+ years across networking, IT security and radio frequency. I work from home, I build in C, C++, Python, PHP and JavaScript, and I prefer text over phone calls."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What projects does Călin build?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "My projects are grouped into categories. The first category is Phantom Flipper Suite, a set of Flipper Zero applications — more categories will follow."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is Phantom Flipper Suite?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is Law Enforcement Sniffer v2.3.0, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits."
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
   <style>
@@ -128,6 +161,7 @@
 
     <h2>What is Phantom Flipper Suite?</h2>
     <p>Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is Law Enforcement Sniffer v2.3.0, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits.</p>
+    <a href="./law-enforcement-sniffer/"><img class="hero" src="media/LES_social_banner_1920x1080.webp" alt="Law Enforcement Sniffer — receive-only TETRA and PMR446 detector for Flipper Zero, from Phantom Flipper Suite" width="1920" height="1080" loading="lazy"></a>
     <p>The suite is built for Flipper Zero running Momentum firmware, and every app in it is receive-only by design. You can open the <a href="./phantom-flipper-suite/">category page</a> to see all the apps, or go straight to the first app, <a href="./law-enforcement-sniffer/">Law Enforcement Sniffer</a>, for the manual, the settings and the sounds pack.</p>
     <p>The app shows a radar-style screen with signal strength, alerts and a session log, and it ships with 26 settings and a sounds pack you can replace with your own melodies.</p>
 

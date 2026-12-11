@@ -32,7 +32,7 @@
 <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="Law Enforcement Sniffer — Law Enforcement Sniffer for Flipper Zero">
+<meta property="og:image:alt" content="Law Enforcement Sniffer for Flipper Zero">
 <style>
 :root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5c5a55;--line:#e2ded6;--accent:#b3261e;--code:#f1eee8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#ecebe6;--muted:#a8a59d;--line:#2c2b28;--accent:#ff8a80;--code:#1f1e1c}}
@@ -312,7 +312,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>14 interface languages</strong>, straight from Settings (from Romanian to Swedish).</li>
 <li><strong>What you need:</strong> a Flipper Zero with Momentum firmware (API 87.1); the Flipper's internal CC1101 radio or an external CC1101 module (Ebyte E07 or AIO) on the top pins; a microSD card for the session log, melodies and settings.</li>
 </ul>
-<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. Law Enforcement Sniffer's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where it keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
+<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. Law Enforcement Sniffer's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where the Phantom Flipper Suite app keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
 
 <h2>What does the radar screen show?</h2>
 <p>On the radar, Law Enforcement Sniffer shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
@@ -413,7 +413,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <pre><code>1000,1500,300,80
 1500,1000,300,80
 0,0,200,0</code></pre>
-<p>The project already ships with 14 ready melodies (siren patterns from several countries, “POLITIE” in Morse and original jingles). If a file is invalid, you hear a low error beep and the standard siren kicks in.</p>
+<p>Phantom Flipper Suite's Law Enforcement Sniffer already ships with 14 ready melodies (siren patterns from several countries, “POLITIE” in Morse and original jingles). If a file is invalid, you hear a low error beep and the standard siren kicks in.</p>
 <p><a class="cta" href="../sounds/law-enforcement-sniffer-sounds.zip">Download the sounds pack (ZIP, 460 files, 198 KB)</a></p>
 <p>The sounds pack contains 460 files (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
 
@@ -428,7 +428,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 
 <h2>How does the app calibrate the CC1101 chip for 380–395 MHz?</h2>
 <p>The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. Law Enforcement Sniffer picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
-<p>The CC1101 chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. Law Enforcement Sniffer does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
+<p>The <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a> chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. Law Enforcement Sniffer does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
 <h3>What does the chip normally do?</h3>
 <p>It starts on 433.92 MHz. If you ask it for a frequency outside the band, it accepts it, but its oscillator may stay unlocked on it. Then the measurement shows a false level, with no warning.</p>
 <h3>How did I make it listen exactly on 380–385 MHz?</h3>
@@ -442,7 +442,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <h3>How is the chip tuned for detection, not just listening?</h3>
 <p>Law Enforcement Sniffer loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
 <h3>What does it NOT do?</h3>
-<p>Law Enforcement Sniffer does not decode, decrypt or transmit. It only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. Law Enforcement Sniffer has not been tested on real hardware yet.</p>
+<p>Law Enforcement Sniffer does not decode, decrypt or transmit. Like every app in Phantom Flipper Suite, it only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. Law Enforcement Sniffer has not been tested on real hardware yet.</p>
 <p>Law Enforcement Sniffer is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
 
 <h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
@@ -471,9 +471,9 @@ that something nearby is transmitting. TETRA is digital and encrypted; the app d
 <h2>How do I install it?</h2>
 <p>Download Law Enforcement Sniffer 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band.</p>
 <ol>
-<li>Download <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> from the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">v2.3.0 release</a>.</li>
+<li>Download <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> from the Phantom Flipper Suite <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">v2.3.0 release</a>.</li>
 <li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
-<li>Start <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. The first start measures the noise floor of every band.</li>
+<li>Start <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. On first launch, the app takes a baseline reading of each band's background noise.</li>
 </ol>
 <figure>
 <img src="../media/screen_01_calibration_full_framed.webp" alt="Law Enforcement Sniffer calibration screen on Flipper Zero measuring the noise floor" width="760" height="467" loading="lazy">

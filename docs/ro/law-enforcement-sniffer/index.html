@@ -314,7 +314,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>14 limbi</strong> de interfață, direct din Setări (de la română la suedeză).</li>
 <li><strong>Ce îți trebuie:</strong> un Flipper Zero cu firmware Momentum (API 87.1); radioul CC1101 intern al Flipperului sau un modul extern CC1101 (Ebyte E07 sau AIO) pe pinii de sus; un card microSD pentru jurnalul de sesiune, melodii și setări.</li>
 </ul>
-<p><strong>Moduri de lucru la pornire:</strong> Hibrid (implicit) — urmărește TETRA și PMR446 împreună, pe rând; TETRA — doar benzile TETRA; PMR — doar cele 16 canale walkie-talkie PMR446. Folderul de date al Law Enforcement Sniffer este <code>/ext/apps_data/law_enforcement_sniffer/</code> — aici își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare (ÎNAPOI scurt pe radar sau Calibrare rapidă din Setări).</p>
+<p><strong>Moduri de lucru la pornire:</strong> Hibrid (implicit) — urmărește TETRA și PMR446 împreună, pe rând; TETRA — doar benzile TETRA; PMR — doar cele 16 canale walkie-talkie PMR446. Folderul de date al Law Enforcement Sniffer este <code>/ext/apps_data/law_enforcement_sniffer/</code> — aici, aplicația din Phantom Flipper Suite își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare (ÎNAPOI scurt pe radar sau Calibrare rapidă din Setări).</p>
 
 <h2>Ce arată ecranul radar?</h2>
 <p>Pe ecranul radar, Law Enforcement Sniffer arată modul activ și starea, frecvența măsurată cu poziția ei în listă, o bară a puterii semnalului în dBm, pragul de alertă și sensibilitatea, contoarele de detecții pentru TDL, TUL și PMR, și LAST — ultima frecvență prinsă.</p>
@@ -415,7 +415,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <pre><code>1000,1500,300,80
 1500,1000,300,80
 0,0,200,0</code></pre>
-<p>Proiectul vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Dacă un fișier e invalid, auzi un bip jos de eroare și intră sirena standard.</p>
+<p>Law Enforcement Sniffer din Phantom Flipper Suite vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Dacă un fișier e invalid, auzi un bip jos de eroare și intră sirena standard.</p>
 <p><a class="cta" href="../../sounds/law-enforcement-sniffer-sounds.zip">Descarcă pachetul de sunete (ZIP, 460 de fișiere, 198 KB)</a></p>
 <p>Pachetul de sunete conține 460 de fișiere (436 <code>.csv</code> + 22 <code>.fmf</code>): sirene de poliție, ambulanță/pompieri, alarme, walkie-talkie, mașini/claxoane, sonerii, radar/sonar/sci-fi, alerte, efecte de poliție, melodii românești, melodii internaționale și cod Morse.</p>
 
@@ -430,7 +430,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 
 <h2>Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?</h2>
 <p>Cipul CC1101 e făcut pentru 387–464 MHz, dar uplink-ul TETRA (380–385 MHz) stă sub banda garantată. Law Enforcement Sniffer alege nucleul VCO potrivit fiecărei frecvențe, setează frecvența exactă a canalului, verifică blocarea PLL citind registrul FSCAL1 și nu măsoară canalele care nu se blochează.</p>
-<p>Cipul CC1101 din Flipper Zero e făcut de Texas Instruments pentru benzi de 300–348, 387–464 și 779–928 MHz. Uplink-ul TETRA, 380–385 MHz, stă sub banda 387–464 MHz pe care o garantează producătorul. Downlink-ul, 390–395 MHz, stă în ea, dar la margine. Law Enforcement Sniffer nu se mulțumește să-i spună cipului „ascultă acolo". Îl reglează și verifică de fiecare dată că a prins frecvența.</p>
+<p>Cipul <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a> din Flipper Zero e făcut de Texas Instruments pentru benzi de 300–348, 387–464 și 779–928 MHz. Uplink-ul TETRA, 380–385 MHz, stă sub banda 387–464 MHz pe care o garantează producătorul. Downlink-ul, 390–395 MHz, stă în ea, dar la margine. Law Enforcement Sniffer nu se mulțumește să-i spună cipului „ascultă acolo". Îl reglează și verifică de fiecare dată că a prins frecvența.</p>
 <h3>Ce face cipul în mod normal?</h3>
 <p>Pornește pe 433,92 MHz. Dacă îi ceri o frecvență din afara benzii, el o acceptă, dar oscilatorul lui poate rămâne neblocat pe ea. Atunci măsurătoarea arată un nivel fals, fără nicio avertizare.</p>
 <h3>Cum l-am făcut să asculte exact pe 380–385 MHz?</h3>
@@ -444,7 +444,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <h3>Cum e reglat cipul pentru detecție, nu doar pentru ascultare?</h3>
 <p>Law Enforcement Sniffer încarcă un preset de 23 de registre dedicat măsurării nivelului de semnal, același pe cipul intern și pe cel extern (Ebyte E07 sau AIO), ca ambele să citească la fel. Filtrul de canal e de aproximativ 58 kHz, valoare calculată din registrul <code>MDMCFG4</code> cu formula din fișa tehnică. Nu am măsurat-o pe hardware. Cipul e scos din modul de pachete și lăsat doar să măsoare RSSI.</p>
 <h3>Ce NU face?</h3>
-<p>Law Enforcement Sniffer nu decodează, nu decriptează și nu transmite. Măsoară doar nivelul semnalului pe 200 de canale downlink, 200 uplink și 16 canale PMR446. Law Enforcement Sniffer nu a fost încă testată pe hardware real.</p>
+<p>Law Enforcement Sniffer nu decodează, nu decriptează și nu transmite. Ca orice aplicație din Phantom Flipper Suite, măsoară doar nivelul semnalului pe 200 de canale downlink, 200 uplink și 16 canale PMR446. Law Enforcement Sniffer nu a fost încă testată pe hardware real.</p>
 <p>Law Enforcement Sniffer face parte din <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, categoria de aplicații Flipper Zero.</p>
 
 <h2>Ce este Law Enforcement Sniffer pentru Flipper Zero?</h2>
@@ -473,9 +473,9 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 <h2>Cum îl instalez?</h2>
 <p>Descarcă Law Enforcement Sniffer 2.3.0 ca fișier .fap din lansarea Phantom Flipper Suite de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, Law Enforcement Sniffer. Prima pornire măsoară zgomotul de fond al fiecărei benzi.</p>
 <ol>
-<li>Descarcă <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> din <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">lansarea v2.3.0</a>.</li>
+<li>Descarcă <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> din <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">lansarea v2.3.0</a> a Phantom Flipper Suite.</li>
 <li>Copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD (qFlipper sau cardul într-un calculator).</li>
-<li>Pornește <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. Prima pornire măsoară zgomotul de fond al fiecărei benzi.</li>
+<li>Pornește <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. La prima rulare, aplicația citește nivelul de referință al zgomotului de fond pentru fiecare bandă.</li>
 </ol>
 <figure>
 <img src="../../media/screen_01_calibration_full_framed.webp" alt="Ecranul de calibrare Law Enforcement Sniffer pe Flipper Zero, măsurarea zgomotului de fond" width="760" height="467" loading="lazy">
