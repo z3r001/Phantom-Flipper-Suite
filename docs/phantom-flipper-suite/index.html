@@ -94,6 +94,14 @@
     },
     {
       "@type": "Question",
+      "name": "What is PMR446?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PMR446 (Private Mobile Radio, 446 MHz) is a licence-free personal radio service in Europe, on 446.0–446.2 MHz. It has 16 analogue FM channels spaced 12.5 kHz apart, with a maximum power of 500 mW ERP and a built-in antenna. No licence, fee or call sign is needed."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "How do I install Law Enforcement Sniffer?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -191,6 +199,10 @@
       <tr><td>PMR446, 446.00625–446.19375 MHz</td><td>All 16 licence-free channels</td></tr>
     </table>
     <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong TETRA signal. A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
+
+    <h2>What is PMR446?</h2>
+    <p>PMR446 (Private Mobile Radio, 446 MHz) is a licence-free personal radio service in Europe, on 446.0–446.2 MHz. It has 16 analogue FM channels spaced 12.5 kHz apart, with a maximum power of 500 mW ERP and a built-in antenna. No licence, fee or call sign is needed.</p>
+    <p><a href="https://en.wikipedia.org/wiki/PMR446" target="_blank" rel="noopener">PMR446</a> began in November 1998, when ERC Decision (98)25 set aside 446.000–446.100 MHz for licence-free analogue radios. It started with 8 analogue channels; in July 2015, ECC Decision (15)05 doubled them to 16 by opening the 446.1–446.2 MHz slice to analogue use as well. The radios are short-range walkie-talkies — 500 mW, fixed antenna, mobile use only — which is why Law Enforcement Sniffer treats them as a separate band, with its own alerts and roger beep.</p>
 
     <h2>How do I install Law Enforcement Sniffer?</h2>
     <p>Download the .fap from the v2.3.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band.</p>
