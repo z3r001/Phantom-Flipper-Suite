@@ -324,7 +324,9 @@ class GitHubPagesDispatcher:
                 code = resp.getcode()
                 return DispatchResult(label, 200 <= code < 300, code, "OK")
         except urllib.error.HTTPError as exc:
-            return DispatchResult(label, False, exc.code, str(exc.reason))
+            # 3xx = ping livrat (ex. Archive.org redirecționează spre snapshot
+            # după o salvare reușită). Redirect-ul nu este urmat, dar nu e eșec.
+            return DispatchResult(label, 300 <= exc.code < 400, exc.code, str(exc.reason))
         except Exception as exc:
             return DispatchResult(label, False, 0, str(exc))
 
@@ -335,7 +337,8 @@ class GitHubPagesDispatcher:
                 code = resp.getcode()
                 return DispatchResult(label, 200 <= code < 300, code, "OK")
         except urllib.error.HTTPError as exc:
-            return DispatchResult(label, False, exc.code, str(exc.reason))
+            # 3xx = ping livrat (vezi _post).
+            return DispatchResult(label, 300 <= exc.code < 400, exc.code, str(exc.reason))
         except Exception as exc:
             return DispatchResult(label, False, 0, str(exc))
 
@@ -683,7 +686,13 @@ def main() -> int:
         if any(r.ok for r in results):
             db.mark_sent(targets)
 
-        return 0 if all(r.ok for r in results) else 1
+        # IndexNow e notificarea principală; XML-RPC/Archive sunt best-effort.
+        # Un timeout la un serviciu vechi de ping nu trebuie să marcheze
+        # rularea GitHub Actions ca eșuată dacă IndexNow a reușit.
+        indexnow = [r for r in results if r.service.startswith("IndexNow")]
+        if indexnow:
+            return 0 if indexnow[0].ok else 1
+        return 0 if any(r.ok for r in results) else 1
     finally:
         db.close()
 
