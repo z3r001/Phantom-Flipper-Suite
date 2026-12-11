@@ -178,6 +178,14 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
         },
         {
           "@type": "Question",
+          "name": "How does the app calibrate the CC1101 chip for 380–395 MHz?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. The app picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "What is Law Enforcement Sniffer for Flipper Zero?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -392,6 +400,25 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>RAM footprint:</strong> 71,143 B of a 74,000 B limit.</li>
 <li><strong>Quick troubleshooting:</strong> if a function was automatically stopped after an error, delete the file <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> to reactivate it.</li>
 </ul>
+
+<h2>How does the app calibrate the CC1101 chip for 380–395 MHz?</h2>
+<p>The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. The app picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
+<p>The CC1101 chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. The app does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
+<h3>What does the chip normally do?</h3>
+<p>It starts on 433.92 MHz. If you ask it for a frequency outside the band, it accepts it, but its oscillator may stay unlocked on it. Then the measurement shows a false level, with no warning.</p>
+<h3>How did I make it listen exactly on 380–385 MHz?</h3>
+<p>For each channel the app does four things, in order:</p>
+<ol>
+<li><strong>It picks the oscillator (VCO) core.</strong> The TI rule says which core fits each band. On 380–385 and 390–395 MHz it keeps the default setting, and on PMR446 (446 MHz) it forces the high-frequency core. The choice is rewritten into the chip only when the band changes.</li>
+<li><strong>It sets the channel's exact frequency</strong> and starts the synthesizer recalibration.</li>
+<li><strong>It checks the PLL lock.</strong> It reads the chip's <code>FSCAL1</code> register, and the value <code>0x3F</code> means it did not lock.</li>
+<li><strong>It also tries the other core</strong>, if the first one did not lock. On the external chip it repeats the recalibration up to 3 times. If it still does not lock, the channel is not measured at all, so a wrong level does not get into the radar.</li>
+</ol>
+<h3>How is the chip tuned for detection, not just listening?</h3>
+<p>The app loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
+<h3>What does it NOT do?</h3>
+<p>It does not decode, decrypt or transmit. It only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. The app has not been tested on real hardware yet.</p>
+<p>Law Enforcement Sniffer is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
 
 <h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
 <p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
