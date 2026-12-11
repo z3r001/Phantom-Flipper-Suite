@@ -81,6 +81,14 @@
     },
     {
       "@type": "Question",
+      "name": "Ce este Flipper Zero și de ce are nevoie aplicația de firmware Momentum?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Flipper Zero este un dispozitiv portabil pentru lucru cu hardware și radio, cu radio Sub-GHz încorporat. Momentum este un firmware de comunitate pentru el. Law Enforcement Sniffer este construit pentru Momentum API 87.1, deci are nevoie de firmware Momentum ca să ruleze."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Ce detectează Law Enforcement Sniffer?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -170,6 +178,12 @@
     <h2>Pentru cine este Phantom Flipper Suite?</h2>
     <p>Oricine are un Flipper Zero cu firmware Momentum și vrea să știe când un radio TETRA sau PMR446 emite în apropiere. Se potrivește radioamatorilor, organizatorilor de evenimente și echipelor de securitate care au nevoie de alerte de prezență, nu de audio. Nu este un scanner de poliție și nu decodează niciodată traficul.</p>
     <p>Suita rulează pe CC1101 intern al Flipperului sau pe un modul CC1101 extern și vorbește 14 limbi de interfață, inclusiv româna. Licența este copyleft necomercial: gratuită, nu de vânzare, iar sursa rămâne deschisă.</p>
+
+
+    <h2>Ce este Flipper Zero și de ce are nevoie aplicația de firmware Momentum?</h2>
+    <p>Flipper Zero este un dispozitiv portabil pentru lucru cu hardware și radio, cu radio Sub-GHz încorporat. Momentum este un firmware de comunitate pentru el. Law Enforcement Sniffer este construit pentru Momentum API 87.1, deci are nevoie de firmware Momentum ca să ruleze.</p>
+    <p>Flipper Zero este un dispozitiv portabil pentru lucru cu hardware, radio și sisteme de acces. Are radio Sub-GHz, NFC, RFID, infraroșu și pini GPIO și rulează aplicații de pe un card microSD. Site-ul oficial este <a href="https://flipperzero.one/" target="_blank" rel="noopener">flipperzero.one</a>, iar documentația este la <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
+    <p>Momentum este un firmware de comunitate pentru Flipper Zero, publicat la <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">github.com/Next-Flip/Momentum-Firmware</a>. Law Enforcement Sniffer este construit pentru Momentum API 87.1 și folosește cipul radio CC1101 din Flipper — documentat în <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">fișa tehnică CC1101 de la Texas Instruments</a> — pentru a măsura puterea semnalului recepționat.</p>
 
     <h2>Ce detectează Law Enforcement Sniffer?</h2>
     <p>Law Enforcement Sniffer urmărește activitatea TETRA pe benzile 380–395 MHz și toate cele 16 canale PMR446, doar după puterea semnalului recepționat. O apăsare a butonului PTT al unei stații dă o singură alertă, centrată pe cel mai puternic canal. O purtătoare care nu dispare niciodată este redusă la tăcere după 12 s.</p>

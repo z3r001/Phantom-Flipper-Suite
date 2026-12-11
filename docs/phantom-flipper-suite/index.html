@@ -78,6 +78,14 @@
     },
     {
       "@type": "Question",
+      "name": "What is Flipper Zero, and why does the app need Momentum firmware?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Flipper Zero is a portable multi-tool for hardware and radio work, with a Sub-GHz radio built in. Momentum is a community firmware for it. Law Enforcement Sniffer is built for Momentum API 87.1, so it needs Momentum firmware to run."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "What does Law Enforcement Sniffer detect?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -167,6 +175,12 @@
     <h2>Who is Phantom Flipper Suite for?</h2>
     <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
     <p>The suite runs on the Flipper's internal CC1101 or on an external CC1101 module, and it speaks 14 interface languages, including Romanian. The licence is non-commercial copyleft: free to use, not for sale, and the source stays open.</p>
+
+
+    <h2>What is Flipper Zero, and why does the app need Momentum firmware?</h2>
+    <p>Flipper Zero is a portable multi-tool for hardware and radio work, with a Sub-GHz radio built in. Momentum is a community firmware for it. Law Enforcement Sniffer is built for Momentum API 87.1, so it needs Momentum firmware to run.</p>
+    <p>Flipper Zero is a portable multi-tool for hardware, radio and access systems. It has a Sub-GHz radio, NFC, RFID, infrared and GPIO pins, and it runs apps from a microSD card. The official site is <a href="https://flipperzero.one/" target="_blank" rel="noopener">flipperzero.one</a>, and the documentation is at <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
+    <p>Momentum is a community firmware for Flipper Zero, published at <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">github.com/Next-Flip/Momentum-Firmware</a>. Law Enforcement Sniffer is built for Momentum API 87.1 and uses the Flipper's internal CC1101 radio chip — documented in the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">Texas Instruments CC1101 datasheet</a> — to measure received signal strength.</p>
 
     <h2>What does Law Enforcement Sniffer detect?</h2>
     <p>Law Enforcement Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s.</p>

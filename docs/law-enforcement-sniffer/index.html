@@ -22,12 +22,12 @@
 <meta name="author" content="Călin Cătălin Alexandru">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 for Flipper Zero">
-<meta property="og:description" content="Receive-only Flipper Zero app (Momentum firmware) that warns when a TETRA or PMR446 radio transmits nearby. RSSI only; it never transmits.">
+<meta property="og:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
 <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/">
 <meta property="og:site_name" content="Phantom Flipper Suite">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 for Flipper Zero">
-<meta name="twitter:description" content="Receive-only Flipper Zero app (Momentum firmware) that warns when a TETRA or PMR446 radio transmits nearby. RSSI only; it never transmits.">
+<meta name="twitter:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
 <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image:width" content="1920">
@@ -271,6 +271,14 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
             "@type": "Answer",
             "text": "Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I learn more about the technology?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The technology is public: the CC1101 radio chip, the Flipper Zero hardware and the Momentum firmware are all documented. These are the sources I used: the Texas Instruments CC1101 datasheet, the Flipper Zero documentation, the Momentum firmware and the Flipper Zero site."
+          }
         }
       ]
     }
@@ -499,6 +507,16 @@ scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack che
 
 <h2>Is it legal?</h2>
 <p>Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
+
+<h2>Where can I learn more about the technology?</h2>
+<p>The technology is public: the CC1101 radio chip, the Flipper Zero hardware and the Momentum firmware are all documented. These are the sources I used: the Texas Instruments CC1101 datasheet, the Flipper Zero documentation, the Momentum firmware and the Flipper Zero site.</p>
+<ul>
+  <li><a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">Texas Instruments CC1101</a> — product page and datasheet for the radio chip</li>
+  <li><a href="https://www.ti.com/lit/ds/symlink/cc1101.pdf" target="_blank" rel="noopener">Texas Instruments CC1101 datasheet (PDF)</a></li>
+  <li><a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> — the official site</li>
+  <li><a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a> — the community firmware the app is built for</li>
+  <li><a href="https://docs.flipper.net/" target="_blank" rel="noopener">Flipper Zero documentation</a> — docs.flipper.net</li>
+</ul>
 
 <p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">Law Enforcement Sniffer în română</a>.</p>
 
