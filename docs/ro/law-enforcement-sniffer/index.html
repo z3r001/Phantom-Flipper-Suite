@@ -180,6 +180,14 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
         },
         {
           "@type": "Question",
+          "name": "Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cipul CC1101 e făcut pentru 387–464 MHz, dar uplink-ul TETRA (380–385 MHz) stă sub banda garantată. Aplicația alege nucleul VCO potrivit fiecărei frecvențe, setează frecvența exactă a canalului, verifică blocarea PLL citind registrul FSCAL1 și nu măsoară canalele care nu se blochează."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Ce este Law Enforcement Sniffer pentru Flipper Zero?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -394,6 +402,25 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>Amprentă RAM:</strong> 71.143 B dintr-o limită de 74.000 B.</li>
 <li><strong>Depanare rapidă:</strong> dacă o funcție a fost oprită automat după o eroare, șterge fișierul <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> ca să o reactivezi.</li>
 </ul>
+
+<h2>Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?</h2>
+<p>Cipul CC1101 e făcut pentru 387–464 MHz, dar uplink-ul TETRA (380–385 MHz) stă sub banda garantată. Aplicația alege nucleul VCO potrivit fiecărei frecvențe, setează frecvența exactă a canalului, verifică blocarea PLL citind registrul FSCAL1 și nu măsoară canalele care nu se blochează.</p>
+<p>Cipul CC1101 din Flipper Zero e făcut de Texas Instruments pentru benzi de 300–348, 387–464 și 779–928 MHz. Uplink-ul TETRA, 380–385 MHz, stă sub banda 387–464 MHz pe care o garantează producătorul. Downlink-ul, 390–395 MHz, stă în ea, dar la margine. Aplicația nu se mulțumește să-i spună cipului „ascultă acolo". Îl reglează și verifică de fiecare dată că a prins frecvența.</p>
+<h3>Ce face cipul în mod normal?</h3>
+<p>Pornește pe 433,92 MHz. Dacă îi ceri o frecvență din afara benzii, el o acceptă, dar oscilatorul lui poate rămâne neblocat pe ea. Atunci măsurătoarea arată un nivel fals, fără nicio avertizare.</p>
+<h3>Cum l-am făcut să asculte exact pe 380–385 MHz?</h3>
+<p>Pentru fiecare canal aplicația face patru lucruri, în ordine:</p>
+<ol>
+<li><strong>Alege nucleul oscilatorului (VCO).</strong> Regula TI spune ce nucleu se potrivește fiecărei benzi. Pe 380–385 și 390–395 MHz se păstrează setarea implicită, iar pe PMR446 (446 MHz) se forțează nucleul de frecvență înaltă. Alegerea se rescrie în cip doar când se schimbă banda.</li>
+<li><strong>Setează frecvența exactă</strong> a canalului și pornește recalibrarea sintetizatorului.</li>
+<li><strong>Verifică blocarea PLL.</strong> Citește registrul <code>FSCAL1</code> al cipului, iar valoarea <code>0x3F</code> înseamnă că nu s-a blocat.</li>
+<li><strong>Încearcă și nucleul celălalt</strong>, dacă primul nu a blocat. Pe cipul extern repetă recalibrarea de până la 3 ori. Dacă nici așa nu se blochează, canalul nu se măsoară deloc, ca să nu intre în radar un nivel greșit.</li>
+</ol>
+<h3>Cum e reglat cipul pentru detecție, nu doar pentru ascultare?</h3>
+<p>Aplicația încarcă un preset de 23 de registre dedicat măsurării nivelului de semnal, același pe cipul intern și pe cel extern (Ebyte E07 sau AIO), ca ambele să citească la fel. Filtrul de canal e de aproximativ 58 kHz, valoare calculată din registrul <code>MDMCFG4</code> cu formula din fișa tehnică. Nu am măsurat-o pe hardware. Cipul e scos din modul de pachete și lăsat doar să măsoare RSSI.</p>
+<h3>Ce NU face?</h3>
+<p>Nu decodează, nu decriptează și nu transmite. Măsoară doar nivelul semnalului pe 200 de canale downlink, 200 uplink și 16 canale PMR446. Aplicația nu a fost încă testată pe hardware real.</p>
+<p>Law Enforcement Sniffer face parte din <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, categoria de aplicații Flipper Zero.</p>
 
 <h2>Ce este Law Enforcement Sniffer pentru Flipper Zero?</h2>
 <p>Law Enforcement Sniffer este o aplicație Flipper Zero (<code>.fap</code>) care măsoară <strong>prezența</strong> radio, nu conținutul. Scanează banda
