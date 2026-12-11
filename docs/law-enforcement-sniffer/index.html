@@ -130,6 +130,22 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "mainEntity": [
         {
           "@type": "Question",
+          "name": "How can I see Law Enforcement Sniffer in action?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Watch Law Enforcement Sniffer in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I download the user manual?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Law Enforcement Sniffer user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed: English (PDF) · Română (PDF)."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "What does Law Enforcement Sniffer do, and what do you need?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -141,7 +157,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What does the radar screen show?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The radar shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught."
+            "text": "On the radar, Law Enforcement Sniffer shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught."
           }
         },
         {
@@ -157,7 +173,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do alerts and Stealth mode work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The app measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues."
+            "text": "Law Enforcement Sniffer measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues."
           }
         },
         {
@@ -173,7 +189,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do you use your own siren melodies?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. The project ships with 14 ready melodies, and a 460-file sounds pack is available to download."
+            "text": "Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. Law Enforcement Sniffer ships with 14 ready melodies, and a 460-file sounds pack is available to download."
           }
         },
         {
@@ -181,7 +197,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What does the session log contain, and what are the technical specifications?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. The app uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit."
+            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. Law Enforcement Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit."
           }
         },
         {
@@ -189,7 +205,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How does the app calibrate the CC1101 chip for 380–395 MHz?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. The app picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock."
+            "text": "The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. Law Enforcement Sniffer picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock."
           }
         },
         {
@@ -197,7 +213,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What is Law Enforcement Sniffer for Flipper Zero?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer is a Flipper Zero app for Momentum firmware that measures radio presence, not content. It sweeps the TETRA downlink band (390-395 MHz), learns the paired uplinks (380-385 MHz), checks the 16 PMR446 channels and alerts when a nearby transmitter keys up."
+            "text": "Law Enforcement Sniffer is a Flipper Zero app (.fap) from Phantom Flipper Suite that measures radio presence, not content. It sweeps the TETRA downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module."
           }
         },
         {
@@ -205,7 +221,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What is new in Law Enforcement Sniffer 2.3?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Back short now starts a full recalibration and Back long leaves the app, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, three short OK presses switch Stealth, and the app block is 1,464 B smaller. The program image is 71,143 B of a 74,000 B limit."
+            "text": "Back short now starts a full recalibration; Back long leaves Law Enforcement Sniffer, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit."
           }
         },
         {
@@ -213,7 +229,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Is it a police scanner?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. A scanner demodulates and plays audio; Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. It does not decode TETRA, which is digital and encrypted."
+            "text": "No. A scanner demodulates and plays audio. Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. TETRA is digital and encrypted; the app does not try to decode it. It is a police radio detector, not a scanner."
           }
         },
         {
@@ -221,7 +237,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Which Flipper Zero firmware does it need?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It needs Momentum firmware (API 87.1). All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Other firmwares are not tested."
+            "text": "Law Enforcement Sniffer needs Momentum firmware (API 87.1) — see the official Momentum firmware repository. All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Official, Unleashed and RogueMaster firmwares are not tested."
           }
         },
         {
@@ -229,7 +245,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do I install it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band."
+            "text": "Download Law Enforcement Sniffer 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band."
           }
         },
         {
@@ -237,7 +253,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Can I use my own siren sound?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Put CSV melodies in /ext/apps_data/law_enforcement_sniffer/sounds/. In Settings, Custom File, LEFT and RIGHT play each file at once, an invalid file gives a low error beep, and OK picks the file."
+            "text": "Yes. Put .csv melodies in /ext/apps_data/law_enforcement_sniffer/sounds/, one step per line (freq_hz,freq_end_hz,duration_ms,volume_pct). In Settings → Custom File, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it. See “How do you use your own siren melodies?” above for the full format, the ready melodies and the downloadable sounds pack."
           }
         },
         {
@@ -245,7 +261,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How was it tested?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tested on a computer, not on a radio bench: 1,873,744 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 126 simulator scenarios, 315 source contracts, 254 mutation rows and a structural check of the .fap."
+            "text": "Tested on a computer, not on a radio bench. 1,873,744 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 126 simulator scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack check of 417 functions and a structural check of the .fap (program image 71,143 B of a 74,000 B limit). What still needs real hardware is listed in KNOWN_ISSUES.md."
           }
         },
         {
@@ -253,7 +269,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Is it legal?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The app only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries, so check your local law."
+            "text": "Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law."
           }
         }
       ]
@@ -265,40 +281,41 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <main>
 <p><a href="../">Home</a> / <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a> / Law Enforcement Sniffer</p>
 <h1>Law Enforcement Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
-<p class="lead">A no-cost, receive-only Flipper Zero app for Momentum firmware. It warns you when a TETRA or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
+<p class="lead">Law Enforcement Sniffer is a no-cost, receive-only Flipper Zero app for Momentum firmware, from Phantom Flipper Suite. It warns you when a TETRA or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
 <figure>
-<img src="../media/screen_02_radar_tetra_framed.webp" alt="Law Enforcement Sniffer radar screen on Flipper Zero showing TETRA signal strength" width="1400" height="860" fetchpriority="high">
+<img src="../media/screen_02_radar_tetra_framed.webp" alt="Law Enforcement Sniffer radar screen on Flipper Zero showing TETRA signal strength" width="760" height="467" fetchpriority="high">
 <figcaption>Radar view in TETRA mode: the strongest channel, with signal strength in dBm.</figcaption>
 </figure>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Download the .fap (v2.3.0)</a>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-sniffer">Source code</a>
 <a class="cta" href="../ro/law-enforcement-sniffer/" lang="ro">Română</a>
 
-<h2 id="video">Presentation video</h2>
-<video controls playsinline preload="metadata" width="1280" height="720" poster="../media/LES_youtube_thumbnail_1280x720.webp" style="width:100%;height:auto;border-radius:10px;background:#000">
+<h2 id="video">How can I see Law Enforcement Sniffer in action?</h2>
+<video controls playsinline preload="metadata" width="760" height="428" poster="../media/LES_youtube_thumbnail_1280x720.webp" style="width:100%;height:auto;border-radius:10px;background:#000">
 <source src="../media/prezentare-black-flipper.mp4" type="video/mp4">
 <a href="../media/prezentare-black-flipper.mp4">Download the presentation video (MP4, 2.6 MB)</a>
 </video>
+<p>Watch Law Enforcement Sniffer in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen.</p>
 <p lang="ro"><em>„Spectrul radio are un nou arhitect.”</em> (10 s)</p>
 
-<h2>User manual</h2>
-<p>Read the full user manual (buttons, all 26 settings, legal note) as a PDF:
+<h2>Where can I download the user manual?</h2>
+<p>The Law Enforcement Sniffer user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed:
 <a href="../manual/law-enforcement-sniffer-manual-en.pdf">English (PDF)</a> ·
 <a href="../manual/law-enforcement-sniffer-manual-ro.pdf">Română (PDF)</a>.</p>
 
 
 <h2>What does Law Enforcement Sniffer do, and what do you need?</h2>
 <p>Law Enforcement Sniffer watches the TETRA and PMR446 bands and measures only the signal strength (RSSI). When a nearby radio keys up, it warns you with a banner, vibration, LED and a siren. It never decodes, plays audio or transmits. You need a Flipper Zero with Momentum firmware (API 87.1), a CC1101 radio and a microSD card.</p>
-<p>Law Enforcement Sniffer watches the TETRA and PMR446 bands and measures only the signal strength (RSSI). When someone nearby presses the transmit button (PTT), the Flipper warns you instantly with a banner on the screen, vibration, LED and a siren.</p>
+<p>When someone nearby presses the transmit button (PTT), the Flipper warns you instantly with a banner on the screen, vibration, LED and a siren.</p>
 <ul>
 <li><strong>Coverage:</strong> TETRA uplink (380–385 MHz), TETRA downlink (390–395 MHz) and all 16 PMR446 channels (446.00625 – 446.19375 MHz, 12.5 kHz step).</li>
 <li><strong>14 interface languages</strong>, straight from Settings (from Romanian to Swedish).</li>
 <li><strong>What you need:</strong> a Flipper Zero with Momentum firmware (API 87.1); the Flipper's internal CC1101 radio or an external CC1101 module (Ebyte E07 or AIO) on the top pins; a microSD card for the session log, melodies and settings.</li>
 </ul>
-<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. The app's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where it keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
+<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. Law Enforcement Sniffer's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where it keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
 
 <h2>What does the radar screen show?</h2>
-<p>The radar shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
+<p>On the radar, Law Enforcement Sniffer shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
 <ul>
 <li><strong>Top left:</strong> the active mode (TETRA, PMR or Hybrid) and the state (ACTIVE while scanning).</li>
 <li><strong>Large centre:</strong> the frequency being measured right now (in MHz) and the position in the list (e.g. UL 7/56 = the 7th channel of 56 discovered).</li>
@@ -338,11 +355,11 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </ul>
 
 <h2>How do alerts and Stealth mode work?</h2>
-<p>The app measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues.</p>
+<p>Law Enforcement Sniffer measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues.</p>
 <p><strong>How it works:</strong> measure the channel → compare with the threshold → confirm the transmission → raise the alert → write to the CSV log.</p>
 <ul>
 <li><strong>Alert types:</strong> a banner on the screen, vibration and LED at every detection. A very strong TETRA signal also starts the siren (the built-in one or your melody). A strong PMR446 transmission ends with a roger beep.</li>
-<li><strong>Continuous carrier:</strong> if a signal stays stuck transmitting without stopping, the app mutes it after 12 seconds so it does not torment you. Press OK to release it manually.</li>
+<li><strong>Continuous carrier:</strong> if a signal stays stuck transmitting without stopping, Law Enforcement Sniffer mutes it after 12 seconds so it does not torment you. Press OK to release it manually.</li>
 <li><strong>Stealth mode:</strong> 3 quick presses of OK on the radar. It cuts the sound, vibration, LED and screen light completely, but keeps scanning and writing the log in silence.</li>
 <li><strong>Mute alerts:</strong> cut only the sound and vibration; the screen and LED stay active.</li>
 </ul>
@@ -390,7 +407,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </ul>
 
 <h2>How do you use your own siren melodies?</h2>
-<p>Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. The project ships with 14 ready melodies, and a 460-file sounds pack is available to download.</p>
+<p>Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. Law Enforcement Sniffer ships with 14 ready melodies, and a 460-file sounds pack is available to download.</p>
 <p>Put the <code>.csv</code> or <code>.fmf</code> files in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code> (the app also reads subfolders up to 3 levels deep). Format for <code>.csv</code> files (one step per line): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
 <p>Example:</p>
 <pre><code>1000,1500,300,80
@@ -401,7 +418,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <p>The sounds pack contains 460 files (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
 
 <h2>What does the session log contain, and what are the technical specifications?</h2>
-<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. The app uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit.</p>
+<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. Law Enforcement Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit.</p>
 <ul>
 <li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file explains the data structure to an AI assistant in the language you chose.</li>
 <li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
@@ -410,12 +427,12 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </ul>
 
 <h2>How does the app calibrate the CC1101 chip for 380–395 MHz?</h2>
-<p>The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. The app picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
-<p>The CC1101 chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. The app does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
+<p>The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. Law Enforcement Sniffer picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
+<p>The CC1101 chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. Law Enforcement Sniffer does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
 <h3>What does the chip normally do?</h3>
 <p>It starts on 433.92 MHz. If you ask it for a frequency outside the band, it accepts it, but its oscillator may stay unlocked on it. Then the measurement shows a false level, with no warning.</p>
 <h3>How did I make it listen exactly on 380–385 MHz?</h3>
-<p>For each channel the app does four things, in order:</p>
+<p>For each channel Law Enforcement Sniffer does four things, in order:</p>
 <ol>
 <li><strong>It picks the oscillator (VCO) core.</strong> The TI rule says which core fits each band. On 380–385 and 390–395 MHz it keeps the default setting, and on PMR446 (446 MHz) it forces the high-frequency core. The choice is rewritten into the chip only when the band changes.</li>
 <li><strong>It sets the channel's exact frequency</strong> and starts the synthesizer recalibration.</li>
@@ -423,13 +440,13 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>It also tries the other core</strong>, if the first one did not lock. On the external chip it repeats the recalibration up to 3 times. If it still does not lock, the channel is not measured at all, so a wrong level does not get into the radar.</li>
 </ol>
 <h3>How is the chip tuned for detection, not just listening?</h3>
-<p>The app loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
+<p>Law Enforcement Sniffer loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
 <h3>What does it NOT do?</h3>
-<p>It does not decode, decrypt or transmit. It only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. The app has not been tested on real hardware yet.</p>
+<p>Law Enforcement Sniffer does not decode, decrypt or transmit. It only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. Law Enforcement Sniffer has not been tested on real hardware yet.</p>
 <p>Law Enforcement Sniffer is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
 
 <h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
-<p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
+<p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) from Phantom Flipper Suite that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
 downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby
 transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module.</p>
 <table>
@@ -441,7 +458,7 @@ transmitter keys up. It runs on the Flipper's internal CC1101 or on an external 
 </table>
 
 <h2>What is new in Law Enforcement Sniffer 2.3?</h2>
-<p>Back short now starts a full recalibration; Back long leaves the app, with a double beep on exit (silent in stealth, mute, or siren off). A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit.</p>
+<p>Back short now starts a full recalibration; Back long leaves Law Enforcement Sniffer, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit.</p>
 
 <h2>Is it a police scanner?</h2>
 <p>No. A scanner demodulates and plays audio. Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you
@@ -449,27 +466,28 @@ that something nearby is transmitting. TETRA is digital and encrypted; the app d
 <strong>police radio detector</strong>, not a scanner.</p>
 
 <h2>Which Flipper Zero firmware does it need?</h2>
-<p>It needs <strong>Momentum firmware (API 87.1)</strong> — see the official <a href="https://github.com/Next-Flip/Momentum-Firmware">Momentum firmware repository</a>. All 173 firmware functions the app imports are checked against Momentum's <code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
+<p>Law Enforcement Sniffer needs <strong>Momentum firmware (API 87.1)</strong> — see the official <a href="https://github.com/Next-Flip/Momentum-Firmware">Momentum firmware repository</a>. All 173 firmware functions the app imports are checked against Momentum's <code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
 
 <h2>How do I install it?</h2>
+<p>Download Law Enforcement Sniffer 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band.</p>
 <ol>
 <li>Download <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> from the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">v2.3.0 release</a>.</li>
 <li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
 <li>Start <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. The first start measures the noise floor of every band.</li>
 </ol>
 <figure>
-<img src="../media/screen_01_calibration_full_framed.webp" alt="Law Enforcement Sniffer calibration screen on Flipper Zero measuring the noise floor" width="1400" height="860" loading="lazy">
+<img src="../media/screen_01_calibration_full_framed.webp" alt="Law Enforcement Sniffer calibration screen on Flipper Zero measuring the noise floor" width="760" height="467" loading="lazy">
 <figcaption>At first start, a full calibration measures the noise floor of every band.</figcaption>
 </figure>
 
 <h2>Can I use my own siren sound?</h2>
 <p>Yes. Put <code>.csv</code> melodies in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code>, one step per line (<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>). In <strong>Settings → Custom File</strong>, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it. See “How do you use your own siren melodies?” above for the full format, the ready melodies and the downloadable sounds pack.</p>
 <figure>
-<img src="../media/screen_04_settings_disclaimer_mode_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing the disclaimer and mode" width="1400" height="860" loading="lazy">
+<img src="../media/screen_04_settings_disclaimer_mode_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing the disclaimer and mode" width="760" height="467" loading="lazy">
 <figcaption>In Settings, the first row holds the disclaimer and detection mode.</figcaption>
 </figure>
 <figure>
-<img src="../media/screen_08_settings_sound_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing siren volume and sound file" width="1400" height="860" loading="lazy">
+<img src="../media/screen_08_settings_sound_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing siren volume and sound file" width="760" height="467" loading="lazy">
 <figcaption>In Settings, the sound row holds the siren volume and the custom sound file.</figcaption>
 </figure>
 
@@ -480,9 +498,7 @@ scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack che
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Is it legal?</h2>
-<p>The app only receives. It never demodulates, decodes, records or transmits. It shows that a channel is busy, not what is said.
-Intercepting the content of communications is a criminal offence in Romania and in most countries, and rules on monitoring radio
-services differ. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
+<p>Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
 
 <p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">Law Enforcement Sniffer în română</a>.</p>
 
