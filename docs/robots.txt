@@ -1,4 +1,4 @@
 # Informational only: crawlers read https://z3r001.github.io/robots.txt, never a copy in a subfolder.
+# The single sitemap announced there (https://z3r001.github.io/sitemap.xml) lists every page of both sites.
 User-agent: *
 Allow: /
-Sitemap: https://z3r001.github.io/Phantom-Flipper-Suite/sitemap.xml

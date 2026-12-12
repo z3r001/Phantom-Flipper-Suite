@@ -337,7 +337,8 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
                     rep.E(where, f"hreflang {lang} points to a page declared lang={tl.group(1)}")
 
 
-def check_sitemap(origin: Origin, site: str, base_dir: str, pages: list[Page], rep: Report) -> None:
+def check_sitemap(origin: Origin, site: str, base_dir: str, pages: list[Page], rep: Report, covers: tuple = ()) -> None:
+    # `covers`: sites whose indexable pages MUST be listed here (the root sitemap is the one robots.txt announces)
     f = os.path.join(base_dir, "sitemap.xml")
     where = f"{site}:sitemap.xml"
     if not os.path.isfile(f):
@@ -371,7 +372,7 @@ def check_sitemap(origin: Origin, site: str, base_dir: str, pages: list[Page], r
     if len(locs) != len(set(locs)):
         rep.E(where, "duplicate <loc> entries")
     for p in pages:
-        if p.site == site and not p.is404 and not p.noindex and p.url not in locs:
+        if p.site in (covers or (site,)) and not p.is404 and not p.noindex and p.url not in locs:
             rep.E(where, f"indexable page missing from sitemap: {p.url}")
 
 
@@ -461,18 +462,28 @@ def main() -> int:
         if i_def < 0 or i_load < 0 or i_def > i_load:
             rep.E("project:assets/site.js", "consent default must be pushed before the loader is defined/used")
 
-    for site, base in (("root", a.root), ("project", a.project)):
-        check_sitemap(origin, site, base, pages, rep)
+    # The root sitemap lists every page of both sites and is the only one robots.txt announces.
+    # The project's own sitemap stays (footer links + Search Console property) and is checked too.
+    check_sitemap(origin, "root", a.root, pages, rep, covers=("root", "project"))
+    check_sitemap(origin, "project", a.project, pages, rep)
     rb = os.path.join(a.root, "robots.txt")
     if not os.path.isfile(rb):
         rep.E("root:robots.txt", "missing (crawlers only read the root robots.txt)")
     else:
         txt = open(rb, encoding="utf-8").read()
-        for sm in (SITE + "sitemap.xml", SITE + PREFIX + "sitemap.xml"):
-            if f"Sitemap: {sm}" not in txt:
-                rep.E("root:robots.txt", f"does not announce {sm}")
-        if re.search(r"^Disallow:\s*/\s*$", txt, re.M):
-            rep.E("root:robots.txt", "blocks the whole site")
+        sms = re.findall(r"^Sitemap:\s*(\S+)\s*$", txt, re.M)
+        if sms != [SITE + "sitemap.xml"]:
+            rep.E("root:robots.txt", f"does not announce {SITE}sitemap.xml as the single sitemap (found: {sms})")
+        # A blanket `Disallow: /` is fine for scrapers; it is an error for anyone who should find the site.
+        import urllib.robotparser as _rp
+        rpz = _rp.RobotFileParser()
+        rpz.parse(txt.splitlines())
+        for agent in ("*", "Googlebot", "Bingbot", "Slackbot", "ClaudeBot", "Claude-SearchBot", "OAI-SearchBot", "PerplexityBot"):
+            if not rpz.can_fetch(agent, SITE) or not rpz.can_fetch(agent, SITE + PREFIX):
+                rep.E("root:robots.txt", f"blocks the whole site for {agent}")
+        for agent in ("AhrefsBot", "CCBot", "Bytespider"):
+            if rpz.can_fetch(agent, SITE):
+                rep.W("root:robots.txt", f"{agent} is not blocked (intended policy blocks scrapers and dataset crawlers)")
     for site, base in (("root", a.root), ("project", a.project)):
         if not os.path.isfile(os.path.join(base, "favicon.svg")):
             rep.E(f"{site}:favicon.svg", "missing (browsers request /favicon.ico otherwise → console 404)")
