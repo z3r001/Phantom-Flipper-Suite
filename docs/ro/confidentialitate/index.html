@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwyOHFGEXBkxllWdnrU9FaewPNiMklokF13iarM5VZw=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
+  <title>Confidențialitate și cookie-uri — Phantom Flipper Suite</title>
+  <meta name="description" content="Ce măsoară site-ul, ce cookie-uri Google Analytics apar după ce accepți, cum îți retragi acordul și cum îl contactezi pe autor.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="author" content="Călin Cătălin Alexandru">
+  <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/">
+  <link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/">
+  <link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/">
+  <link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/">
+  <link rel="alternate" type="application/atom+xml" title="Phantom Flipper Suite Atom Feed" href="https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Phantom Flipper Suite">
+  <meta property="og:title" content="Confidențialitate și cookie-uri — Phantom Flipper Suite">
+  <meta property="og:description" content="Ce măsoară site-ul, ce cookie-uri Google Analytics apar după ce accepți, cum îți retragi acordul și cum îl contactezi pe autor.">
+  <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/">
+  <meta property="og:locale" content="ro_RO">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) pentru Flipper Zero">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Confidențialitate și cookie-uri — Phantom Flipper Suite">
+  <meta name="twitter:description" content="Ce măsoară site-ul, ce cookie-uri Google Analytics apar după ce accepți, cum îți retragi acordul și cum îl contactezi pe autor.">
+  <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+<style>
+/* Phantom Flipper Suite — unified design system (all pages, light + dark) */
+:root{
+  /* type + spacing tokens: theme-independent, so they live once, above the colour sets.
+     Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
+     the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  color-scheme:light;
+  --bg:#f6f3ec; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
+  --surface:#fffdf8; --card:#ffffff; --border:#e2dacb;
+  --text:#1b1917; --muted:#5d574e;
+  --accent:#c2410c; --accent-ink:#ffffff; --accent2:#006b98;
+  --code:#f0eadd; --shadow:0 18px 45px rgba(80,55,20,.13);
+  --radius:16px; --radius-sm:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#090b10; --bg-glow-1:rgba(255,107,0,.16); --bg-glow-2:rgba(0,212,255,.12);
+    --surface:#0d1119; --card:#111622; --border:#22304a;
+    --text:#e9eef6; --muted:#9aa7bd;
+    --accent:#ff6b00; --accent-ink:#140a02; --accent2:#00d4ff;
+    --code:#171e2c; --shadow:0 22px 55px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#090b10; --bg-glow-1:rgba(255,107,0,.16); --bg-glow-2:rgba(0,212,255,.12);
+  --surface:#0d1119; --card:#111622; --border:#22304a;
+  --text:#e9eef6; --muted:#9aa7bd;
+  --accent:#ff6b00; --accent-ink:#140a02; --accent2:#00d4ff;
+  --code:#171e2c; --shadow:0 22px 55px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--text); line-height:1.65; overflow-x:hidden;
+  font-family:var(--font-sans);
+  background:
+    radial-gradient(900px 480px at 50% -120px,var(--bg-glow-1),transparent 65%),
+    radial-gradient(760px 420px at 92% 0,var(--bg-glow-2),transparent 60%),
+    var(--bg);
+}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 64px}
+main{display:block;font-size:17px}
+main:focus{outline:none}
+a{color:var(--accent2)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:6px}
+::selection{background:var(--accent);color:var(--accent-ink)}
+
+/* top bar: breadcrumb + language + theme — identical on every page */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  margin-bottom:28px;padding:10px 14px;border:1px solid var(--border);border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow);
+}
+.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
+.breadcrumb li{display:flex;align-items:center;gap:8px}
+.breadcrumb li+li::before{content:"/";opacity:.5}
+.breadcrumb a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
+.breadcrumb a:hover{color:var(--accent2);text-decoration:underline}
+.breadcrumb [aria-current="page"]{font-weight:700;color:var(--text)}
+.lang-switch,.theme-toggle{
+  display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  font:inherit;font-size:.92rem;font-weight:700;text-decoration:none;cursor:pointer;
+}
+.lang-switch{margin-left:auto}
+.lang-switch:hover,.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.flag-icon{flex:none;border-radius:3px}
+
+/* header / hero typography — identical everywhere */
+main>header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
+main>header h1{font-size:clamp(34px,6vw,56px)}
+main>header+h2{border-top:0;padding-top:0;margin-top:34px}
+.badge{
+  display:inline-block;padding:5px 13px;border:1px solid var(--accent);color:var(--accent);
+  border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+}
+h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 12px;text-align:center}
+main>h1{margin-top:6px}
+.sub,p.lead{color:var(--muted);max-width:680px;margin:0 auto 24px;font-size:1.06rem;text-align:center}
+h2{font-size:1.45rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
+h3{font-size:1.15rem;margin:26px 0 8px}
+p,li,td{overflow-wrap:anywhere}
+
+/* buttons — one style everywhere */
+.top-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.top-links .cta{margin:0}
+main>.top-links{margin:0 0 26px}
+main>header>.top-links{margin-bottom:26px}
+.btn,.cta{
+  display:inline-block;padding:11px 19px;border-radius:var(--radius-sm);text-decoration:none;
+  font-weight:700;font-size:.95rem;border:1px solid var(--border);color:var(--text);
+  background:var(--card);transition:transform .18s ease,border-color .18s ease,color .18s ease,filter .18s ease;
+}
+main .cta{margin:8px 10px 8px 0}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.btn-ghost:hover,.cta:hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
+
+/* imagery */
+.hero,figure img,video{
+  width:100%;height:auto;display:block;border-radius:var(--radius);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+}
+.hero{margin:0 auto 26px}
+figure{margin:26px 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
+
+/* cards / bento grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
+  display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);
+  transition:transform .2s ease,border-color .2s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card img{width:100%;height:auto;border-radius:var(--radius-sm);margin-bottom:14px;border:1px solid var(--border)}
+.tag{font-size:11px;color:var(--accent2);font-weight:800;text-transform:uppercase;letter-spacing:.9px}
+.card h3{margin:6px 0 8px;font-size:20px}
+.card p{color:var(--muted);font-size:.95rem;margin:0 0 18px}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap}
+.card-soon{opacity:.62;border-style:dashed}
+.card-soon:hover{transform:none;border-color:var(--border)}
+
+/* author message */
+.author-message{
+  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
+  background:var(--card);box-shadow:var(--shadow);
+}
+.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
+
+/* tables, code, lists */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
+th,td{text-align:left;border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top}
+th{color:var(--accent2)}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere;word-break:break-word}
+td code,p code{color:var(--accent2);background:transparent;padding:0}
+ol,ul{padding-left:22px}
+
+/* footer — identical everywhere */
+footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.9rem}
+footer a{color:var(--accent2);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
+footer a:hover{text-decoration:underline}
+.footer-github{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.footer-github a{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+
+/* responsive */
+@media (max-width:640px){
+  .wrap{padding:22px 14px 48px}
+  .topbar{border-radius:22px;padding:12px}
+  .lang-switch{margin-left:0}
+  .btn,.cta{padding:10px 15px}
+  .grid{grid-template-columns:1fr}
+  h2{margin-top:34px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn,.cta,.card{transition:none}
+  .btn:hover,.cta:hover,.card:hover{transform:none}
+}
+
+/* skip link, visually hidden text, link-styled buttons */
+.skip-link{position:absolute;left:var(--space-3);top:-80px;z-index:60;padding:10px var(--space-4);border-radius:var(--radius-sm);background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+.skip-link:focus{top:var(--space-3)}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.linklike{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;min-height:var(--space-6)}
+.linklike:hover{text-decoration:underline}
+.linklike[hidden]{display:none}
+.footer-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-1) var(--space-5);margin-top:10px}
+
+/* cookie banner: fixed to the bottom, first in the DOM, both buttons equal on purpose */
+.cc{position:fixed;left:var(--space-3);right:var(--space-3);bottom:var(--space-3);z-index:50;max-width:720px;margin:0 auto;padding:var(--space-4) 18px;
+  background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.cc p{margin:0 0 10px;font-size:.95rem;line-height:1.5;text-align:left}
+.cc .cc-t{font-weight:800;margin-bottom:var(--space-1)}
+.cc .cc-state{color:var(--muted)}
+.cc-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cc-b button{flex:1 1 130px;min-height:var(--space-11);padding:10px var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--text);
+  background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.cc-b button:hover{border-color:var(--accent2);color:var(--accent2)}
+.cc-b a{display:inline-flex;align-items:center;min-height:var(--space-11);padding:0 6px}
+body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
+@media print{.cc,.skip-link,.theme-toggle{display:none}}
+</style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/#webpage",
+      "url": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/",
+      "name": "Confidențialitate și cookie-uri — Phantom Flipper Suite",
+      "description": "Ce măsoară site-ul, ce cookie-uri Google Analytics apar după ce accepți, cum îți retragi acordul și cum îl contactezi pe autor.",
+      "inLanguage": "ro",
+      "datePublished": "2026-12-12",
+      "dateModified": "2026-12-12",
+      "publisher": {
+        "@id": "https://z3r001.github.io/#person"
+      },
+      "about": {
+        "@type": "Thing",
+        "name": "Politică de confidențialitate"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Acasă",
+          "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Confidențialitate",
+          "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+<script>(function(){try{var t=localStorage.getItem("pfs-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Sari la conținut</a>
+<div class="wrap">
+    <header class="topbar"><nav aria-label="Fir de navigare"><ol class="breadcrumb"><li><a href="../">Acasă</a></li><li><a href="./" aria-current="page">Confidențialitate</a></li></ol></nav><a class="lang-switch" href="../../privacy/" lang="en" hreflang="en"><svg class="flag-icon" width="30" height="20" viewBox="0 0 60 40" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/><rect width="60" height="40" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>English version</span></a><button class="theme-toggle" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></svg><span>Temă</span><span class="vh theme-state"></span></button></header>
+    <main id="main">
+    <header>
+      <span class="badge">Confidențialitate · GDPR</span>
+      <h1>Confidențialitate și cookie-uri</h1>
+      <p class="sub">Nota acoperă toate paginile de pe z3r001.github.io, adică pagina de proiecte și Phantom Flipper Suite. A fost actualizată ultima dată pe 12 decembrie 2026.</p>
+    </header>
+    <h2>Cine răspunde de acest site?</h2>
+    <p>Călin Cătălin Alexandru, din Tulcea, România, administrează site-ul și decide cum se folosesc datele lui. Îi poți scrie la c4talin [at] googlemail [dot] com despre orice ține de această pagină.</p>
+    <h2>Ce se colectează înainte să alegi?</h2>
+    <p>Site-ul nu colectează nimic înainte să alegi. Niciun script de statistici nu se încarcă și niciun cookie nu e pus până nu apeși Accept, iar paginile de proiecte (z3r001.github.io/ și /ro/) nu încarcă deloc statistici.</p><p>GitHub găzduiește paginile și, conform <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection" target="_blank" rel="noopener">documentației GitHub Pages</a>, înregistrează adresa IP a fiecărui vizitator din motive de securitate. Jurnalul acela este păstrat de GitHub.</p>
+    <h2>Ce înregistrează Google Analytics dacă accepți?</h2>
+    <p>Paginile pe care le deschizi, pagina de pe care ai venit, browserul, tipul de dispozitiv și dimensiunea ecranului, plus o locație aproximativă (țară și oraș) dedusă din conexiune. <a href="https://support.google.com/analytics/answer/2763052" target="_blank" rel="noopener">Google Analytics 4 nu înregistrează și nu stochează adrese IP</a>. Semnalele Google și personalizarea reclamelor sunt oprite în eticheta acestui site, chiar și după ce accepți.</p>
+    <h2>Ce cookie-uri și ce stocare din browser folosește site-ul?</h2>
+    <table><thead><tr><th>Nume</th><th>Pus de</th><th>Rol</th><th>Durată</th></tr></thead><tbody><tr><td><code>_ga</code></td><td>Google Analytics, doar după Accept</td><td>deosebește vizitele din browsere diferite</td><td>2 ani</td></tr><tr><td><code>_ga_JPNQBTJHPJ</code></td><td>Google Analytics, doar după Accept</td><td>păstrează starea sesiunii</td><td>2 ani</td></tr><tr><td><code>pfs-consent</code> (stocare locală)</td><td>acest site</td><td>ține minte Accept sau Refuz</td><td>12 luni, apoi ești întrebat din nou</td></tr><tr><td><code>pfs-theme</code> (stocare locală)</td><td>acest site</td><td>ține minte tema luminoasă sau întunecată</td><td>până ștergi datele site-ului</td></tr></tbody></table><p>Numele și duratele cookie-urilor Google Analytics vin din <a href="https://support.google.com/analytics/answer/11397207" target="_blank" rel="noopener">lista Google de cookie-uri</a>. Stocarea locală nu pleacă niciodată din browserul tău.</p>
+    <h2>De ce sunt prelucrate datele și pe ce temei legal?</h2>
+    <p>Pentru a număra vizitele și a vedea ce pagini se citesc, ca paginile stricate sau neclare să fie reparate. Temeiul legal este acordul tău, conform articolului 6 alineatul (1) litera (a) din GDPR. Dacă refuzi, nu se schimbă nimic pe site, pentru că toate paginile, manualele și descărcările merg la fel.</p>
+    <h2>Cine primește datele și cât timp sunt păstrate?</h2>
+    <p>Google primește datele de statistică, ca furnizor al Google Analytics. Pentru transferurile în Statele Unite, Google LLC a <a href="https://business.safety.google/adsdatatransfers/" target="_blank" rel="noopener">certificat că respectă Cadrul UE-SUA privind confidențialitatea datelor</a>. Google Analytics șterge automat datele la nivel de eveniment când se termină perioada de păstrare setată pentru această proprietate; perioadele posibile sunt 2 și 14 luni.</p>
+    <h2>Cum îmi schimb sau îmi retrag alegerea?</h2>
+    <p>Apasă „Setări cookie” jos, pe orice pagină Phantom Flipper Suite, și alege din nou. Dacă refuzi după ce ai acceptat, site-ul șterge cookie-urile <code>_ga</code> și oprește măsurarea imediat, chiar pe pagina pe care ești. Ștergerea datelor site-ului din browser face același lucru și readuce întrebarea.</p>
+    <h2>Ce drepturi am?</h2>
+    <p>Poți cere acces la datele tale, corectarea sau ștergerea lor, restricționarea prelucrării ori o copie într-un format portabil și te poți opune prelucrării. Scrie la adresa de mai sus. Datele de statistică de aici sunt pseudonime, așa că trimite și valoarea cookie-ului <code>_ga</code>, ca să poată fi găsite și șterse. Poți depune și plângere la <a href="https://www.dataprotection.ro/" target="_blank" rel="noopener">ANSPDCP</a>, autoritatea română pentru protecția datelor.</p>
+    <h2>Nota se aplică și aplicațiilor pentru Flipper Zero?</h2>
+    <p>Nu, doar site-ului. Aplicațiile rulează pe Flipper Zero și își țin jurnalul de sesiune, melodiile și setările pe cardul microSD al acestuia.</p>
+    </main>
+    <footer>
+      <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, România •
+      <a href="https://github.com/z3r001/Phantom-Flipper-Suite">Depozit GitHub</a> •
+      <a href="../../sitemap.xml">Hartă site</a>
+    <p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Depozit GitHub</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
+<nav class="footer-legal" aria-label="Informații legale"><a href="../../ro/confidentialitate/" aria-current="page">Confidențialitate</a><button type="button" class="linklike" data-cc-open hidden>Setări cookie</button><a href="https://z3r001.github.io/ro/">Toate proiectele</a></nav>
+    </footer>
+</div>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

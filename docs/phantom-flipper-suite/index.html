@@ -1,18 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-JPNQBTJHPJ"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-JPNQBTJHPJ');
-</script>
-  <meta charset="utf-8">
+<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwyOHFGEXBkxllWdnrU9FaewPNiMklokF13iarM5VZw=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
   <title>Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps</title>
-  <meta name="description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects T.E.T.R.A. & PMR446 activity by RSSI. Non-commercial.">
+  <meta name="description" content="Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects TETRA and PMR446 radio activity by RSSI.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/">
   <link rel="alternate" type="application/atom+xml" title="Phantom Flipper Suite Atom Feed" href="https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml" />
@@ -22,7 +17,7 @@
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps">
-  <meta property="og:description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects T.E.T.R.A. & PMR446 activity by RSSI. Non-commercial.">
+  <meta property="og:description" content="Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects TETRA and PMR446 radio activity by RSSI.">
   <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/">
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
   <meta property="og:image:width" content="1920">
@@ -30,18 +25,19 @@
   <meta property="og:image:alt" content="T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps">
-  <meta name="twitter:description" content="Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects T.E.T.R.A. & PMR446 activity by RSSI. Non-commercial.">
+  <meta name="twitter:description" content="Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects TETRA and PMR446 radio activity by RSSI.">
   <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
   <script type="application/ld+json">
-  {
+{
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   "name": "Phantom Flipper Suite",
   "url": "https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/",
-  "description": "Receive-only Flipper Zero applications for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects T.E.T.R.A. and PMR446 radio activity by RSSI.",
+  "description": "Receive-only Flipper Zero applications for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects TETRA and PMR446 radio activity by RSSI.",
   "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
   "author": {
     "@type": "Person",
+    "@id": "https://z3r001.github.io/#person",
     "name": "Călin Cătălin Alexandru",
     "alternateName": "z3r001"
   },
@@ -51,13 +47,19 @@
       "name": "T.E.T.R.A. (Law Enforcement Sniffer)",
       "operatingSystem": "Flipper Zero (Momentum Firmware API 87.1)",
       "applicationCategory": "UtilitiesApplication",
-      "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
+      "url": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/",
+      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#app",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      }
     }
   ]
 }
   </script>
   <script type="application/ld+json">
-  {
+{
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
@@ -66,7 +68,7 @@
       "name": "What is Phantom Flipper Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects T.E.T.R.A. and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts."
+        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts."
       }
     },
     {
@@ -74,7 +76,7 @@
       "name": "Who is Phantom Flipper Suite for?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Anyone with a Flipper Zero on Momentum firmware who wants to know when a T.E.T.R.A. or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic."
+        "text": "Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic."
       }
     },
     {
@@ -90,7 +92,7 @@
       "name": "What does T.E.T.R.A. (Law Enforcement Sniffer) detect?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "T.E.T.R.A. (Law Enforcement Sniffer) watches T.E.T.R.A. activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s."
+        "text": "T.E.T.R.A. (Law Enforcement Sniffer) watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s."
       }
     },
     {
@@ -122,7 +124,7 @@
       "name": "What apps are in Phantom Flipper Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Phantom Flipper Suite currently has one active app: T.E.T.R.A. (Law Enforcement Sniffer), a T.E.T.R.A. (380–395 MHz) and PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages and custom siren melodies with live audition."
+        "text": "Phantom Flipper Suite currently has one active app: T.E.T.R.A. (Law Enforcement Sniffer), a TETRA (380–395 MHz) and PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages and custom siren melodies with live audition."
       }
     }
   ]
@@ -131,11 +133,16 @@
   <style>
 /* Phantom Flipper Suite — unified design system (all pages, light + dark) */
 :root{
+  /* type + spacing tokens: theme-independent, so they live once, above the colour sets.
+     Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
+     the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
   --bg:#f6f3ec; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
   --surface:#fffdf8; --card:#ffffff; --border:#e2dacb;
   --text:#1b1917; --muted:#5d574e;
-  --accent:#e85d00; --accent-ink:#ffffff; --accent2:#0077a8;
+  --accent:#c2410c; --accent-ink:#ffffff; --accent2:#006b98;
   --code:#f0eadd; --shadow:0 18px 45px rgba(80,55,20,.13);
   --radius:16px; --radius-sm:10px;
 }
@@ -161,14 +168,15 @@
 html{scroll-behavior:smooth}
 body{
   margin:0; color:var(--text); line-height:1.65; overflow-x:hidden;
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-family:var(--font-sans);
   background:
     radial-gradient(900px 480px at 50% -120px,var(--bg-glow-1),transparent 65%),
     radial-gradient(760px 420px at 92% 0,var(--bg-glow-2),transparent 60%),
     var(--bg);
 }
-.wrap,main{max-width:960px;margin:0 auto;padding:36px 20px 64px}
-main{font-size:17px}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 64px}
+main{display:block;font-size:17px}
+main:focus{outline:none}
 a{color:var(--accent2)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:6px}
 ::selection{background:var(--accent);color:var(--accent-ink)}
@@ -183,7 +191,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-of
 .breadcrumb{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
 .breadcrumb li{display:flex;align-items:center;gap:8px}
 .breadcrumb li+li::before{content:"/";opacity:.5}
-.breadcrumb a{color:var(--muted);text-decoration:none}
+.breadcrumb a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
 .breadcrumb a:hover{color:var(--accent2);text-decoration:underline}
 .breadcrumb [aria-current="page"]{font-weight:700;color:var(--text)}
 .lang-switch,.theme-toggle{
@@ -196,7 +204,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-of
 .flag-icon{flex:none;border-radius:3px}
 
 /* header / hero typography — identical everywhere */
-header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
+main>header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
+main>header h1{font-size:clamp(34px,6vw,56px)}
+main>header+h2{border-top:0;padding-top:0;margin-top:34px}
 .badge{
   display:inline-block;padding:5px 13px;border:1px solid var(--accent);color:var(--accent);
   border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
@@ -210,6 +220,9 @@ p,li,td{overflow-wrap:anywhere}
 
 /* buttons — one style everywhere */
 .top-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.top-links .cta{margin:0}
+main>.top-links{margin:0 0 26px}
+main>header>.top-links{margin-bottom:26px}
 .btn,.cta{
   display:inline-block;padding:11px 19px;border-radius:var(--radius-sm);text-decoration:none;
   font-weight:700;font-size:.95rem;border:1px solid var(--border);color:var(--text);
@@ -237,7 +250,7 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
   transition:transform .2s ease,border-color .2s ease;
 }
 .card:hover{transform:translateY(-4px);border-color:var(--accent)}
-.card img{width:100%;border-radius:var(--radius-sm);margin-bottom:14px;border:1px solid var(--border)}
+.card img{width:100%;height:auto;border-radius:var(--radius-sm);margin-bottom:14px;border:1px solid var(--border)}
 .tag{font-size:11px;color:var(--accent2);font-weight:800;text-transform:uppercase;letter-spacing:.9px}
 .card h3{margin:6px 0 8px;font-size:20px}
 .card p{color:var(--muted);font-size:.95rem;margin:0 0 18px}
@@ -262,14 +275,14 @@ ol,ul{padding-left:22px}
 
 /* footer — identical everywhere */
 footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.9rem}
-footer a{color:var(--accent2);text-decoration:none}
+footer a{color:var(--accent2);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
 footer a:hover{text-decoration:underline}
 .footer-github{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .footer-github a{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 
 /* responsive */
 @media (max-width:640px){
-  .wrap,main{padding:22px 14px 48px}
+  .wrap{padding:22px 14px 48px}
   .topbar{border-radius:22px;padding:12px}
   .lang-switch{margin-left:0}
   .btn,.cta{padding:10px 15px}
@@ -281,6 +294,29 @@ footer a:hover{text-decoration:underline}
   .btn,.cta,.card{transition:none}
   .btn:hover,.cta:hover,.card:hover{transform:none}
 }
+
+/* skip link, visually hidden text, link-styled buttons */
+.skip-link{position:absolute;left:var(--space-3);top:-80px;z-index:60;padding:10px var(--space-4);border-radius:var(--radius-sm);background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+.skip-link:focus{top:var(--space-3)}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.linklike{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;min-height:var(--space-6)}
+.linklike:hover{text-decoration:underline}
+.linklike[hidden]{display:none}
+.footer-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-1) var(--space-5);margin-top:10px}
+
+/* cookie banner: fixed to the bottom, first in the DOM, both buttons equal on purpose */
+.cc{position:fixed;left:var(--space-3);right:var(--space-3);bottom:var(--space-3);z-index:50;max-width:720px;margin:0 auto;padding:var(--space-4) 18px;
+  background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.cc p{margin:0 0 10px;font-size:.95rem;line-height:1.5;text-align:left}
+.cc .cc-t{font-weight:800;margin-bottom:var(--space-1)}
+.cc .cc-state{color:var(--muted)}
+.cc-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cc-b button{flex:1 1 130px;min-height:var(--space-11);padding:10px var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--text);
+  background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.cc-b button:hover{border-color:var(--accent2);color:var(--accent2)}
+.cc-b a{display:inline-flex;align-items:center;min-height:var(--space-11);padding:0 6px}
+body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
+@media print{.cc,.skip-link,.theme-toggle{display:none}}
 </style>
   <script type="application/ld+json">
 {
@@ -305,25 +341,27 @@ footer a:hover{text-decoration:underline}
 <script>(function(){try{var t=localStorage.getItem("pfs-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
   <div class="wrap">
-    <div class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="../">Home</a></li><li><a href="./" aria-current="page">Phantom Flipper Suite</a></li></ol></nav><a class="lang-switch" href="../ro/phantom-flipper-suite/" lang="ro" hreflang="ro"><svg class="flag-icon" width="30" height="20" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="10" height="20" fill="#002B7F"/><rect x="10" width="10" height="20" fill="#FCD116"/><rect x="20" width="10" height="20" fill="#CE1126"/><rect width="30" height="20" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>Versiunea în limba română</span></a><button class="theme-toggle" type="button" aria-label="Toggle light / dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></svg><span>Theme</span></button></div>
+    <header class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="../">Home</a></li><li><a href="./" aria-current="page">Phantom Flipper Suite</a></li></ol></nav><a class="lang-switch" href="../ro/phantom-flipper-suite/" lang="ro" hreflang="ro"><svg class="flag-icon" width="30" height="20" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="10" height="20" fill="#002B7F"/><rect x="10" width="10" height="20" fill="#FCD116"/><rect x="20" width="10" height="20" fill="#CE1126"/><rect width="30" height="20" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>Versiunea în limba română</span></a><button class="theme-toggle" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></svg><span>Theme</span><span class="vh theme-state"></span></button></header>
+    <main id="main">
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
       <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 71,143-byte program image.</p>
-      <img class="hero" src="../media/LES_social_banner_1920x1080.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero" width="1920" height="1080" fetchpriority="high">
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Home</a>
         <a class="btn btn-primary" href="../law-enforcement-sniffer/">Explore T.E.T.R.A. (Law Enforcement Sniffer)</a>
         <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener">GitHub Repository</a>
       </div>
+      <img class="hero" src="../media/LES_social_banner_1920x1080.webp" srcset="../media/LES_social_banner_960x540.webp 960w, ../media/LES_social_banner_1920x1080.webp 1920w" sizes="(max-width: 960px) calc(100vw - 28px), 920px" alt="T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero" width="1920" height="1080" fetchpriority="high">
     </header>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects T.E.T.R.A. and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts.</p>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts.</p>
 
     <h2>Who is Phantom Flipper Suite for?</h2>
-    <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a T.E.T.R.A. or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
+    <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
     <p>The suite runs on the Flipper's internal CC1101 or on an external CC1101 module, and it speaks 14 interface languages, including Romanian. The licence is non-commercial copyleft: free to use, not for sale, and the source stays open.</p>
 
 
@@ -333,14 +371,14 @@ footer a:hover{text-decoration:underline}
     <p>Momentum is a community firmware for Flipper Zero, published at <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">github.com/Next-Flip/Momentum-Firmware</a>. T.E.T.R.A. (Law Enforcement Sniffer) is built for Momentum API 87.1 and uses the Flipper's internal CC1101 radio chip — documented in the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">Texas Instruments CC1101 datasheet</a> — to measure received signal strength.</p>
 
     <h2>What does T.E.T.R.A. (Law Enforcement Sniffer) detect?</h2>
-    <p>T.E.T.R.A. (Law Enforcement Sniffer) watches T.E.T.R.A. activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s.</p>
+    <p>T.E.T.R.A. (Law Enforcement Sniffer) watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s.</p>
     <table>
       <tr><th>Band</th><th>What it watches</th></tr>
-      <tr><td>T.E.T.R.A. uplink, 380–385 MHz</td><td>Handsets keying up near the Flipper</td></tr>
-      <tr><td>T.E.T.R.A. downlink, 390–395 MHz</td><td>Base stations and their traffic bursts</td></tr>
+      <tr><td>TETRA uplink, 380–385 MHz</td><td>Handsets keying up near the Flipper</td></tr>
+      <tr><td>TETRA downlink, 390–395 MHz</td><td>Base stations and their traffic bursts</td></tr>
       <tr><td>PMR446, 446.00625–446.19375 MHz</td><td>All 16 licence-free channels</td></tr>
     </table>
-    <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong T.E.T.R.A. signal. A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
+    <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong TETRA signal. A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
 
     <h2>What is PMR446?</h2>
     <p>PMR446 (Private Mobile Radio, 446 MHz) is a licence-free personal radio service in Europe, on 446.0–446.2 MHz. It has 16 analogue FM channels spaced 12.5 kHz apart, with a maximum power of 500 mW ERP and a built-in antenna. No licence, fee or call sign is needed.</p>
@@ -352,26 +390,27 @@ footer a:hover{text-decoration:underline}
 
     <h2>How was T.E.T.R.A. (Law Enforcement Sniffer) verified?</h2>
     <p>On a host computer, not a radio bench: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts and 254 mutation rows, plus a structural check of the .fap. The program image is 71,143 B of a 74,000 B limit, and all 173 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
-    <p>No radio figure was measured on a bench: the T.E.T.R.A. uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>.</p>
+    <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite currently has one active app: T.E.T.R.A. (Law Enforcement Sniffer), a T.E.T.R.A. (380–395 MHz) and PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages and custom siren melodies with live audition.</p>
+    <p>Phantom Flipper Suite currently has one active app: T.E.T.R.A. (Law Enforcement Sniffer), a TETRA (380–395 MHz) and PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages and custom siren melodies with live audition.</p>
     <div class="grid">
       <article class="card">
         <div>
-          <img src="../media/prezentare-black-flipper.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) presentation video" loading="lazy" width="1280" height="720">
+          <img src="../media/LES_youtube_thumbnail_1280x720.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer): radar screen in TETRA mode, labelled Passive RF presence monitor, RX-only" loading="lazy" decoding="async" width="760" height="428">
           <span class="tag">Active • T.E.T.R.A. (Law Enforcement Sniffer) 2.3.0 • Non-commercial copyleft</span>
           <h3>T.E.T.R.A. (Law Enforcement Sniffer)</h3>
-          <p>T.E.T.R.A. (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
+          <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="../law-enforcement-sniffer/">Open App Page</a>
-          <a class="btn btn-ghost" href="../law-enforcement-sniffer/#video">Watch Demo</a>
+          <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Download v2.3.0</a>
         </div>
       </article>
 
     </div>
 
+    </main>
     <footer>
       Built by <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, Romania •
       <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">License: non-commercial copyleft (not OSI open source, not GPL)</a> •
@@ -379,8 +418,9 @@ footer a:hover{text-decoration:underline}
       <a href="../">Home</a> •
       <a href="../sitemap.xml">Sitemap</a>
     <p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub Repository</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
+<nav class="footer-legal" aria-label="Legal"><a href="../privacy/">Privacy</a><button type="button" class="linklike" data-cc-open hidden>Cookie settings</button><a href="https://z3r001.github.io/">All projects</a></nav>
 </footer>
   </div>
-<script>(function(){var b=document.querySelector(".theme-toggle");if(!b)return;b.addEventListener("click",function(){var cur=document.documentElement.getAttribute("data-theme");if(!cur){cur=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}var next=cur==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("pfs-theme",next);}catch(e){}});})();</script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,13 @@
+{
+  "name": "z3r001-site-checks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node tools used by tools/measure.py: axe-core (accessibility), Lighthouse (scores), vnu-jar (W3C Nu HTML checker).",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "html-validate": "^11.28.0",
+    "lighthouse": "^13.8.0",
+    "vnu-jar": "^26.12.12"
+  }
+}

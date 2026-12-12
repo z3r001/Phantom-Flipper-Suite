@@ -1,3 +1,4 @@
+# Informational only: crawlers read https://z3r001.github.io/robots.txt, never a copy in a subfolder.
 User-agent: *
 Allow: /
 Sitemap: https://z3r001.github.io/Phantom-Flipper-Suite/sitemap.xml
