@@ -1,0 +1,37 @@
+name: Site check (static gate)
+
+# Runs the same static gate used for the 12 Dec 2026 release on every change to the website, and the
+# verifier's own mutation tests, so a future edit that breaks the CSP hash, the consent gate, hreflang,
+# the sitemap or the TETRA naming shows up as a red X before anyone has to find it by hand.
+on:
+  push:
+    branches: ["main"]
+    paths: ["docs/**", "tools/site/**", ".github/workflows/site-check.yml"]
+  pull_request:
+    paths: ["docs/**", "tools/site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Phantom-Flipper-Suite
+        uses: actions/checkout@v4
+      - name: Checkout the root site (same origin, checked together)
+        uses: actions/checkout@v4
+        with:
+          repository: z3r001/z3r001.github.io
+          path: _root
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Static verifier (both sites)
+        run: python3 tools/site/verifica_site.py --root _root --project docs
+      - name: Verifier mutation tests
+        run: |
+          python3 -m pip install --quiet pytest
+          SITE_ROOT="$PWD/_root" SITE_DOCS="$PWD/docs" python3 -m pytest -q tools/site/tests

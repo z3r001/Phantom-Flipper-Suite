@@ -5,6 +5,10 @@ on:
     branches: ["main", "gh-pages"]
   workflow_dispatch:
 
+# Least privilege: the job only reads the repo and calls public ping endpoints.
+permissions:
+  contents: read
+
 jobs:
   ping-search-engines:
     runs-on: ubuntu-latest
