@@ -28,7 +28,7 @@
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="Law Enforcement Sniffer pentru Flipper Zero">
+  <meta property="og:image:alt" content="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) pentru Flipper Zero">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Călin Cătălin Alexandru — Arhitect de sisteme">
   <meta name="twitter:description" content="Arhitect de sisteme și programator autodidact din Tulcea, România. Rețele, securitate IT și radio. Proiect principal: Phantom Flipper Suite.">
@@ -84,7 +84,7 @@
             "name": "Ce este Phantom Flipper Suite?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este Law Enforcement Sniffer v2.3.0, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată."
+              "text": "Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) v2.3.0, un detector doar-recepție care arată activitatea radio T.E.T.R.A. și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată."
             }
           }
         ]
@@ -126,10 +126,39 @@
     footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:13px; }
     footer a { color:var(--accent2); text-decoration:none; }
     p a { color:var(--accent2); }
+  
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+    .breadcrumb{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
+    .breadcrumb li{display:flex;align-items:center;gap:8px}
+    .breadcrumb li+li::before{content:"/";opacity:.55}
+    .breadcrumb a{color:inherit}
+    .breadcrumb [aria-current="page"]{font-weight:700}
+    .lang-switch{display:inline-flex;align-items:center;gap:10px;margin-left:auto;padding:8px 14px;border:1px solid var(--border,var(--line,#888));border-radius:999px;color:inherit;text-decoration:none;font-weight:700;background:var(--card,var(--code,transparent))}
+    .lang-switch:hover{text-decoration:underline}
+    .flag-icon{flex:none;border-radius:3px}
+    .footer-github{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+    .footer-github a{display:inline-flex;align-items:center;gap:8px}
+    .author-message{border:2px solid var(--accent);border-radius:14px;padding:20px 22px;margin:32px 0;background:var(--card,var(--code,transparent))}
+    .author-message h2{margin-top:0;border-top:0;padding-top:0}
   </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Acasă",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/"
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <div class="wrap">
+    <div class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="./" aria-current="page">Acasă</a></li></ol></nav><a class="lang-switch" href="../" lang="en" hreflang="en"><svg class="flag-icon" width="30" height="20" viewBox="0 0 60 40" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/><rect width="60" height="40" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>English version</span></a></div>
     <header>
       <span class="badge">Arhitect de sisteme • Tulcea, România</span>
       <h1>Călin Cătălin Alexandru</h1>
@@ -137,7 +166,6 @@
       <div class="top-links">
         <a class="btn btn-primary" href="./phantom-flipper-suite/">Phantom Flipper Suite</a>
         <a class="btn btn-ghost" href="https://github.com/z3r001" target="_blank" rel="noopener">Profil GitHub</a>
-        <a class="btn btn-ghost" href="../" lang="en">English</a>
       </div>
     </header>
 
@@ -150,7 +178,7 @@
     <h2>Cu ce se ocupă Călin Cătălin Alexandru?</h2>
     <p>Proiectez și construiesc sisteme de rețea, de securitate și radio și scriu eu însumi software-ul pentru ele. Lucrez de peste 20 de ani în rețele, securitate IT și frecvențe radio, în C, C++, Python, PHP și JavaScript. Lucrez de acasă, din Tulcea, România, și îmi public uneltele deschis.</p>
     <p>Backgroundul meu este infrastructura și radioul: am construit și am administrat rețele, am întărit sisteme și am lucrat cu echipamente radio mai bine de douăzeci de ani. Sunt autodidact — am învățat programarea construind lucruri și încă îmi construiesc singur uneltele pe care le folosesc zilnic.</p>
-    <p>Pe Flipper Zero scriu aplicații radio doar-recepție în C, pe firmware Momentum. Law Enforcement Sniffer, prima mea aplicație din Phantom Flipper Suite, măsoară puterea semnalului TETRA și PMR446 cu cipul CC1101; detectează, nu decodează niciodată și nu emite niciodată.</p>
+    <p>Pe Flipper Zero scriu aplicații radio doar-recepție în C, pe firmware Momentum. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), prima mea aplicație din Phantom Flipper Suite, măsoară puterea semnalului T.E.T.R.A. și PMR446 cu cipul CC1101; detectează, nu decodează niciodată și nu emite niciodată.</p>
 
     <h2>Ce proiecte construiește Călin?</h2>
     <p>Proiectele mele sunt grupate pe categorii. Prima categorie este Phantom Flipper Suite, un set de aplicații Flipper Zero — vor urma și alte categorii.</p>
@@ -159,11 +187,11 @@
         <div>
           <span class="tag">Flipper Zero • Momentum API 87.1</span>
           <h3>Phantom Flipper Suite</h3>
-          <p>Aplicații Flipper Zero doar-recepție pentru firmware Momentum. Prima aplicație: Law Enforcement Sniffer, detector de prezență radio TETRA și PMR446 după RSSI.</p>
+          <p>Aplicații Flipper Zero doar-recepție pentru firmware Momentum. Prima aplicație: T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), detector de prezență radio T.E.T.R.A. și PMR446 după RSSI.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="./phantom-flipper-suite/">Deschide categoria</a>
-          <a class="btn btn-ghost" href="./law-enforcement-sniffer/">Law Enforcement Sniffer</a>
+          <a class="btn btn-ghost" href="./law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>
         </div>
       </article>
 
@@ -178,16 +206,17 @@
     </div>
 
     <h2>Ce este Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este Law Enforcement Sniffer v2.3.0, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
-    <a href="./law-enforcement-sniffer/"><img class="hero" src="../media/VPP_social_banner_1920x1080.webp" alt="Law Enforcement Sniffer — detector doar-recepție TETRA și PMR446 pentru Flipper Zero, din Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
-    <p>Suita este construită pentru Flipper Zero cu firmware Momentum, iar fiecare aplicație din ea este doar-recepție prin design. Poți deschide <a href="./phantom-flipper-suite/">pagina categoriei</a> pentru a vedea toate aplicațiile sau poți merge direct la prima aplicație, <a href="./law-enforcement-sniffer/">Law Enforcement Sniffer</a>, pentru manual, setări și pachetul de sunete.</p>
+    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) v2.3.0, un detector doar-recepție care arată activitatea radio T.E.T.R.A. și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
+    <a href="./law-enforcement-sniffer/"><img class="hero" src="../media/VPP_social_banner_1920x1080.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) — detector doar-recepție T.E.T.R.A. și PMR446 pentru Flipper Zero, din Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
+    <p>Suita este construită pentru Flipper Zero cu firmware Momentum, iar fiecare aplicație din ea este doar-recepție prin design. Poți deschide <a href="./phantom-flipper-suite/">pagina categoriei</a> pentru a vedea toate aplicațiile sau poți merge direct la prima aplicație, <a href="./law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>, pentru manual, setări și pachetul de sunete.</p>
     <p>Aplicația arată un ecran tip radar cu puterea semnalului, alerte și un jurnal de sesiune și vine cu 26 de setări și un pachet de sunete pe care îl poți înlocui cu propriile melodii.</p>
 
     <footer>
       <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, România •
       <a href="https://github.com/z3r001/Phantom-Flipper-Suite">Depozit GitHub</a> •
       <a href="../sitemap.xml">Hartă site</a>
-    </footer>
+    <p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Depozit GitHub</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
+</footer>
   </div>
 </body>
 </html>
