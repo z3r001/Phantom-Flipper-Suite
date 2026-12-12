@@ -11,8 +11,8 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Law Enforcement Sniffer: TETRA &amp; PMR446 for Flipper Zero</title>
-<meta name="description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
+<title>T.E.T.R.A. (Law Enforcement Sniffer): T.E.T.R.A. &amp; PMR446 for Flipper Zero</title>
+<meta name="description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects T.E.T.R.A. and PMR446 activity by RSSI, with alerts and custom sirens.">
 <link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/">
 <link rel="alternate" type="application/atom+xml" title="Phantom Flipper Suite Atom Feed" href="https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml" />
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -22,18 +22,18 @@
 <meta name="robots" content="index, follow">
 <meta name="author" content="Călin Cătălin Alexandru">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 for Flipper Zero">
-<meta property="og:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
+<meta property="og:title" content="T.E.T.R.A. (Law Enforcement Sniffer): T.E.T.R.A. &amp; PMR446 for Flipper Zero">
+<meta property="og:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects T.E.T.R.A. and PMR446 activity by RSSI, with alerts and custom sirens.">
 <meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/">
 <meta property="og:site_name" content="Phantom Flipper Suite">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Law Enforcement Sniffer: TETRA &amp; PMR446 for Flipper Zero">
-<meta name="twitter:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.">
+<meta name="twitter:title" content="T.E.T.R.A. (Law Enforcement Sniffer): T.E.T.R.A. &amp; PMR446 for Flipper Zero">
+<meta name="twitter:description" content="No-cost, non-commercial Flipper Zero app for Momentum firmware: detects T.E.T.R.A. and PMR446 activity by RSSI, with alerts and custom sirens.">
 <meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_social_banner_1920x1080.png">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="Law Enforcement Sniffer for Flipper Zero">
+<meta property="og:image:alt" content="T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero">
 <style>
 :root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5c5a55;--line:#e2ded6;--accent:#b3261e;--code:#f1eee8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#ecebe6;--muted:#a8a59d;--line:#2c2b28;--accent:#ff8a80;--code:#1f1e1c}}
@@ -55,23 +55,37 @@ figure{margin:24px 0}
 figure img{width:100%;height:auto;border-radius:10px;display:block}
 figcaption{color:var(--muted);font-size:.9rem;margin-top:8px}
 footer{margin-top:48px;color:var(--muted);font-size:.9rem}
-</style>
+
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+    .breadcrumb{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
+    .breadcrumb li{display:flex;align-items:center;gap:8px}
+    .breadcrumb li+li::before{content:"/";opacity:.55}
+    .breadcrumb a{color:inherit}
+    .breadcrumb [aria-current="page"]{font-weight:700}
+    .lang-switch{display:inline-flex;align-items:center;gap:10px;margin-left:auto;padding:8px 14px;border:1px solid var(--border,var(--line,#888));border-radius:999px;color:inherit;text-decoration:none;font-weight:700;background:var(--card,var(--code,transparent))}
+    .lang-switch:hover{text-decoration:underline}
+    .flag-icon{flex:none;border-radius:3px}
+    .footer-github{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+    .footer-github a{display:inline-flex;align-items:center;gap:8px}
+    .author-message{border:2px solid var(--accent);border-radius:14px;padding:20px 22px;margin:32px 0;background:var(--card,var(--code,transparent))}
+    .author-message h2{margin-top:0;border-top:0;padding-top:0}
+  </style>
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
       "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#app",
-      "name": "Law Enforcement Sniffer",
-      "alternateName": "Vine Poliția PRO",
+      "name": "T.E.T.R.A. (Law Enforcement Sniffer)",
+      "alternateName": "Vine Poliția",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Flipper Zero, Momentum firmware (API 87.1)",
       "softwareVersion": "2.3.0",
       "datePublished": "2026-11-25",
       "dateModified": "2026-12-11",
-      "description": "Receive-only Flipper Zero application that detects TETRA (380-395 MHz) and PMR446 radio activity by RSSI and alerts with vibration, LED and a siren. It never decodes or transmits.",
+      "description": "Receive-only Flipper Zero application that detects T.E.T.R.A. (380-395 MHz) and PMR446 radio activity by RSSI and alerts with vibration, LED and a siren. It never decodes or transmits.",
       "featureList": [
-        "TETRA uplink 380-385 MHz and downlink 390-395 MHz presence detection",
+        "T.E.T.R.A. uplink 380-385 MHz and downlink 390-395 MHz presence detection",
         "16 PMR446 channels",
         "One alert per transmission, centred on the strongest channel",
         "Vibration, LED, banner and siren alerts",
@@ -117,7 +131,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     {
       "@type": "VideoObject",
       "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video",
-      "name": "Law Enforcement Sniffer presentation video",
+      "name": "T.E.T.R.A. (Law Enforcement Sniffer) presentation video",
       "description": "Ten-second presentation video: \"Spectrul radio are un nou arhitect.\"",
       "thumbnailUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_youtube_thumbnail_1280x720.webp",
       "contentUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4",
@@ -131,10 +145,10 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "How can I see Law Enforcement Sniffer in action?",
+          "name": "How can I see T.E.T.R.A. (Law Enforcement Sniffer) in action?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Watch Law Enforcement Sniffer in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen."
+            "text": "Watch T.E.T.R.A. (Law Enforcement Sniffer) in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen."
           }
         },
         {
@@ -142,15 +156,15 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Where can I download the user manual?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The Law Enforcement Sniffer user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed: English (PDF) · Română (PDF)."
+            "text": "The T.E.T.R.A. (Law Enforcement Sniffer) user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed: English (PDF) · Română (PDF)."
           }
         },
         {
           "@type": "Question",
-          "name": "What does Law Enforcement Sniffer do, and what do you need?",
+          "name": "What does T.E.T.R.A. (Law Enforcement Sniffer) do, and what do you need?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer watches the TETRA and PMR446 bands and measures only the signal strength (RSSI). When a nearby radio keys up, it warns you with a banner, vibration, LED and a siren. It never decodes, plays audio or transmits. You need a Flipper Zero with Momentum firmware (API 87.1), a CC1101 radio and a microSD card."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer) watches the T.E.T.R.A. and PMR446 bands and measures only the signal strength (RSSI). When a nearby radio keys up, it warns you with a banner, vibration, LED and a siren. It never decodes, plays audio or transmits. You need a Flipper Zero with Momentum firmware (API 87.1), a CC1101 radio and a microSD card."
           }
         },
         {
@@ -158,12 +172,12 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What does the radar screen show?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "On the radar, Law Enforcement Sniffer shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught."
+            "text": "On the radar, T.E.T.R.A. (Law Enforcement Sniffer) shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught."
           }
         },
         {
           "@type": "Question",
-          "name": "How do you control Law Enforcement Sniffer with the buttons?",
+          "name": "How do you control T.E.T.R.A. (Law Enforcement Sniffer) with the buttons?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Every button has a job: UP and DOWN scroll channels and alerts, LEFT and RIGHT switch bands and views, OK confirms alerts, toggles Stealth with three quick presses and opens Settings with a long press, and BACK starts a recalibration or leaves the app."
@@ -174,7 +188,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do alerts and Stealth mode work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer) measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues."
           }
         },
         {
@@ -190,7 +204,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do you use your own siren melodies?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. Law Enforcement Sniffer ships with 14 ready melodies, and a 460-file sounds pack is available to download."
+            "text": "Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. T.E.T.R.A. (Law Enforcement Sniffer) ships with 14 ready melodies, and a 460-file sounds pack is available to download."
           }
         },
         {
@@ -198,7 +212,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "What does the session log contain, and what are the technical specifications?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. Law Enforcement Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit."
+            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit."
           }
         },
         {
@@ -206,31 +220,31 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How does the app calibrate the CC1101 chip for 380–395 MHz?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. Law Enforcement Sniffer picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock."
+            "text": "The CC1101 chip is made for 387–464 MHz, but the T.E.T.R.A. uplink (380–385 MHz) sits below the guaranteed band. T.E.T.R.A. (Law Enforcement Sniffer) picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock."
           }
         },
         {
           "@type": "Question",
-          "name": "What is TETRA, and why is it hard to detect?",
+          "name": "What is T.E.T.R.A., and why is it hard to detect?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TETRA (Terrestrial Trunked Radio) is the ETSI digital radio standard for police and emergency services, set in 1995. It packs four voice channels into each 25 kHz carrier with TDMA, and its uplink (380–385 MHz) sits below the band the CC1101 chip guarantees, so the chip must be retuned and its lock verified on every channel."
+            "text": "T.E.T.R.A. (Terrestrial Trunked Radio) is the ETSI digital radio standard for police and emergency services, set in 1995. It packs four voice channels into each 25 kHz carrier with TDMA, and its uplink (380–385 MHz) sits below the band the CC1101 chip guarantees, so the chip must be retuned and its lock verified on every channel."
           }
         },
         {
           "@type": "Question",
-          "name": "What is Law Enforcement Sniffer for Flipper Zero?",
+          "name": "What is T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer is a Flipper Zero app (.fap) from Phantom Flipper Suite that measures radio presence, not content. It sweeps the TETRA downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer) is a Flipper Zero app (.fap) from Phantom Flipper Suite that measures radio presence, not content. It sweeps the T.E.T.R.A. downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module."
           }
         },
         {
           "@type": "Question",
-          "name": "What is new in Law Enforcement Sniffer 2.3?",
+          "name": "What is new in T.E.T.R.A. (Law Enforcement Sniffer) 2.3?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Back short now starts a full recalibration; Back long leaves Law Enforcement Sniffer, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit."
+            "text": "Back short now starts a full recalibration; Back long leaves T.E.T.R.A. (Law Enforcement Sniffer), with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit."
           }
         },
         {
@@ -238,7 +252,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Is it a police scanner?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. A scanner demodulates and plays audio. Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. TETRA is digital and encrypted; the app does not try to decode it. It is a police radio detector, not a scanner."
+            "text": "No. A scanner demodulates and plays audio. T.E.T.R.A. (Law Enforcement Sniffer) only reads the received signal strength (RSSI) of each channel and tells you that something nearby is transmitting. T.E.T.R.A. is digital and encrypted; the app does not try to decode it. It is a police radio detector, not a scanner."
           }
         },
         {
@@ -246,7 +260,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Which Flipper Zero firmware does it need?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer needs Momentum firmware (API 87.1) — see the official Momentum firmware repository. All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Official, Unleashed and RogueMaster firmwares are not tested."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer) needs Momentum firmware (API 87.1) — see the official Momentum firmware repository. All 173 firmware functions the app imports are checked against Momentum's api_symbols.csv. Official, Unleashed and RogueMaster firmwares are not tested."
           }
         },
         {
@@ -254,7 +268,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "How do I install it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Download Law Enforcement Sniffer 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band."
+            "text": "Download T.E.T.R.A. (Law Enforcement Sniffer) 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band."
           }
         },
         {
@@ -278,7 +292,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
           "name": "Is it legal?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer) only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law."
           }
         },
         {
@@ -293,56 +307,81 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     }
   ]
 }</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Phantom Flipper Suite",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "T.E.T.R.A. (Law Enforcement Sniffer)",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"
+    }
+  ]
+}
+  </script>
 </head>
 <body>
 <main>
-<p><a href="../">Home</a> / <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a> / Law Enforcement Sniffer</p>
-<h1>Law Enforcement Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
-<p class="lead">Law Enforcement Sniffer is a no-cost, receive-only Flipper Zero app for Momentum firmware, from Phantom Flipper Suite. It warns you when a TETRA or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
+    <div class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="../">Home</a></li><li><a href="../phantom-flipper-suite/">Phantom Flipper Suite</a></li><li><a href="./" aria-current="page">T.E.T.R.A. (Law Enforcement Sniffer)</a></li></ol></nav><a class="lang-switch" href="../ro/law-enforcement-sniffer/" lang="ro" hreflang="ro"><svg class="flag-icon" width="30" height="20" viewBox="0 0 30 20" aria-hidden="true" focusable="false"><rect width="10" height="20" fill="#002B7F"/><rect x="10" width="10" height="20" fill="#FCD116"/><rect x="20" width="10" height="20" fill="#CE1126"/><rect width="30" height="20" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>Versiunea în limba română</span></a></div>
+<h1>T.E.T.R.A. (Law Enforcement Sniffer): T.E.T.R.A. &amp; PMR446 detector for Flipper Zero</h1>
+<p class="lead">T.E.T.R.A. (Law Enforcement Sniffer) is a no-cost, receive-only Flipper Zero app for Momentum firmware, from Phantom Flipper Suite. It warns you when a T.E.T.R.A. or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
 <figure>
-<img src="../media/screen_02_radar_tetra_framed.webp" alt="Law Enforcement Sniffer radar screen on Flipper Zero showing TETRA signal strength" width="760" height="467" fetchpriority="high">
-<figcaption>Radar view in TETRA mode: the strongest channel, with signal strength in dBm.</figcaption>
+<img src="../media/screen_02_radar_tetra_framed.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) radar screen on Flipper Zero showing T.E.T.R.A. signal strength" width="760" height="467" fetchpriority="high">
+<figcaption>Radar view in T.E.T.R.A. mode: the strongest channel, with signal strength in dBm.</figcaption>
 </figure>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Download the .fap (v2.3.0)</a>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-sniffer">Source code</a>
-<a class="cta" href="../ro/law-enforcement-sniffer/" lang="ro">Română</a>
 
-<h2 id="video">How can I see Law Enforcement Sniffer in action?</h2>
+<h2 id="video">How can I see T.E.T.R.A. (Law Enforcement Sniffer) in action?</h2>
 <video controls playsinline preload="metadata" width="760" height="428" poster="../media/LES_youtube_thumbnail_1280x720.webp" style="width:100%;height:auto;border-radius:10px;background:#000">
 <source src="../media/prezentare-black-flipper.mp4" type="video/mp4">
 <a href="../media/prezentare-black-flipper.mp4">Download the presentation video (MP4, 2.6 MB)</a>
 </video>
-<p>Watch Law Enforcement Sniffer in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen.</p>
+<p>Watch T.E.T.R.A. (Law Enforcement Sniffer) in action in the ten-second presentation video above: the Flipper Zero scans the bands and shows the radar screen.</p>
 <p lang="ro"><em>„Spectrul radio are un nou arhitect.”</em> (10 s)</p>
 
 <h2>Where can I download the user manual?</h2>
-<p>The Law Enforcement Sniffer user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed:
+<p>The T.E.T.R.A. (Law Enforcement Sniffer) user manual explains every button, all 26 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed:
 <a href="../manual/law-enforcement-sniffer-manual-en.pdf">English (PDF)</a> ·
 <a href="../manual/law-enforcement-sniffer-manual-ro.pdf">Română (PDF)</a>.</p>
 
 
-<h2>What does Law Enforcement Sniffer do, and what do you need?</h2>
-<p>Law Enforcement Sniffer watches the TETRA and PMR446 bands and measures only the signal strength (RSSI). When a nearby radio keys up, it warns you with a banner, vibration, LED and a siren. It never decodes, plays audio or transmits. You need a Flipper Zero with Momentum firmware (API 87.1), a CC1101 radio and a microSD card.</p>
+<h2>What does T.E.T.R.A. (Law Enforcement Sniffer) do, and what do you need?</h2>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) watches the T.E.T.R.A. and PMR446 bands and measures only the signal strength (RSSI). When a nearby radio keys up, it warns you with a banner, vibration, LED and a siren. It never decodes, plays audio or transmits. You need a Flipper Zero with Momentum firmware (API 87.1), a CC1101 radio and a microSD card.</p>
 <p>When someone nearby presses the transmit button (PTT), the Flipper warns you instantly with a banner on the screen, vibration, LED and a siren.</p>
 <ul>
-<li><strong>Coverage:</strong> TETRA uplink (380–385 MHz), TETRA downlink (390–395 MHz) and all 16 PMR446 channels (446.00625 – 446.19375 MHz, 12.5 kHz step).</li>
+<li><strong>Coverage:</strong> T.E.T.R.A. uplink (380–385 MHz), T.E.T.R.A. downlink (390–395 MHz) and all 16 PMR446 channels (446.00625 – 446.19375 MHz, 12.5 kHz step).</li>
 <li><strong>14 interface languages</strong>, straight from Settings (from Romanian to Swedish).</li>
 <li><strong>What you need:</strong> a Flipper Zero with Momentum firmware (API 87.1); the Flipper's internal CC1101 radio or an external CC1101 module (Ebyte E07 or AIO) on the top pins; a microSD card for the session log, melodies and settings.</li>
 </ul>
-<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows TETRA and PMR446 together, in turn; TETRA — only the TETRA bands; PMR — only the 16 PMR446 walkie-talkie channels. Law Enforcement Sniffer's data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where the Phantom Flipper Suite app keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
+<p><strong>Working modes at start-up:</strong> Hybrid (default) — follows T.E.T.R.A. and PMR446 together, in turn; T.E.T.R.A. — only the T.E.T.R.A. bands; PMR — only the 16 PMR446 walkie-talkie channels. T.E.T.R.A. (Law Enforcement Sniffer)'s data folder is <code>/ext/apps_data/law_enforcement_sniffer/</code> — this is where the Phantom Flipper Suite app keeps the settings, the uplink frequency list, the CSV reports and your melodies. <strong>Practical tip:</strong> every time you change the antenna or move to a new area, run a calibration (short Back on the radar or Quick calibration from Settings).</p>
 
 <h2>What does the radar screen show?</h2>
-<p>On the radar, Law Enforcement Sniffer shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
+<p>On the radar, T.E.T.R.A. (Law Enforcement Sniffer) shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
 <ul>
-<li><strong>Top left:</strong> the active mode (TETRA, PMR or Hybrid) and the state (ACTIVE while scanning).</li>
+<li><strong>Top left:</strong> the active mode (T.E.T.R.A., PMR or Hybrid) and the state (ACTIVE while scanning).</li>
 <li><strong>Large centre:</strong> the frequency being measured right now (in MHz) and the position in the list (e.g. UL 7/56 = the 7th channel of 56 discovered).</li>
 <li><strong>Signal bar:</strong> the received level in dBm. The stronger the signal, the more the bar fills.</li>
 <li><strong>Threshold and Sensitivity:</strong> the level above which a signal becomes an alert. In Auto mode, the threshold follows the noise floor on its own.</li>
-<li><strong>Counters at the bottom:</strong> the number of confirmed detections in the current session for TDL (TETRA downlink), TUL (TETRA uplink) and PMR.</li>
+<li><strong>Counters at the bottom:</strong> the number of confirmed detections in the current session for TDL (T.E.T.R.A. downlink), TUL (T.E.T.R.A. uplink) and PMR.</li>
 <li><strong>LAST:</strong> the last frequency caught, kept on screen until the next one appears.</li>
 </ul>
 
-<h2>How do you control Law Enforcement Sniffer with the buttons?</h2>
+<h2>How do you control T.E.T.R.A. (Law Enforcement Sniffer) with the buttons?</h2>
 <p>Every button has a job: UP and DOWN scroll channels and alerts, LEFT and RIGHT switch bands and views, OK confirms alerts, toggles Stealth with three quick presses and opens Settings with a long press, and BACK starts a recalibration or leaves the app.</p>
 <p><strong>On the main screen (Radar):</strong></p>
 <ul>
@@ -372,11 +411,11 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </ul>
 
 <h2>How do alerts and Stealth mode work?</h2>
-<p>Law Enforcement Sniffer measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) measures a channel, compares it with the threshold, confirms the transmission, raises the alert and writes the CSV log. A continuous carrier is muted after 12 seconds, and Stealth mode (three quick OK presses) cuts sound, vibration, LED and screen light while scanning continues.</p>
 <p><strong>How it works:</strong> measure the channel → compare with the threshold → confirm the transmission → raise the alert → write to the CSV log.</p>
 <ul>
-<li><strong>Alert types:</strong> a banner on the screen, vibration and LED at every detection. A very strong TETRA signal also starts the siren (the built-in one or your melody). A strong PMR446 transmission ends with a roger beep.</li>
-<li><strong>Continuous carrier:</strong> if a signal stays stuck transmitting without stopping, Law Enforcement Sniffer mutes it after 12 seconds so it does not torment you. Press OK to release it manually.</li>
+<li><strong>Alert types:</strong> a banner on the screen, vibration and LED at every detection. A very strong T.E.T.R.A. signal also starts the siren (the built-in one or your melody). A strong PMR446 transmission ends with a roger beep.</li>
+<li><strong>Continuous carrier:</strong> if a signal stays stuck transmitting without stopping, T.E.T.R.A. (Law Enforcement Sniffer) mutes it after 12 seconds so it does not torment you. Press OK to release it manually.</li>
 <li><strong>Stealth mode:</strong> 3 quick presses of OK on the radar. It cuts the sound, vibration, LED and screen light completely, but keeps scanning and writing the log in silence.</li>
 <li><strong>Mute alerts:</strong> cut only the sound and vibration; the screen and LED stay active.</li>
 </ul>
@@ -385,7 +424,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <p>The Settings menu has 26 options in five groups: Radar (mode, threshold, sensitivity, antenna, auto scan and calibration), Alerts and sound (mute, Stealth, siren volume, custom melody), Actions (calibrations, clearing lists), Log and system (CSV log, GPS, language, reset), and read-only values plus About.</p>
 <h3>Group 1: Radar</h3>
 <ol>
-<li><strong>Mode:</strong> Hybrid / TETRA / PMR — which bands the radio follows.</li>
+<li><strong>Mode:</strong> Hybrid / T.E.T.R.A. / PMR — which bands the radio follows.</li>
 <li><strong>Threshold:</strong> Auto (dynamically follows the noise floor) or Manual (fixed level).</li>
 <li><strong>Sensitivity</strong> (only visible when Threshold = Auto): from 0 to 17. Higher values catch weaker or more distant signals.</li>
 <li><strong>Manual threshold</strong> (only visible when Threshold = Manual): between -90 dBm (maximum sensitivity) and -60 dBm (only very close signals).</li>
@@ -404,7 +443,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <h3>Group 3: Actions</h3>
 <ol start="13">
 <li><strong>Quick calibration:</strong> measures the noise floor on the spot only on the known frequencies (ideal right after you changed the antenna).</li>
-<li><strong>Full calibration:</strong> measures the noise floor and scans the TETRA uplink band (380–385 MHz) for new active channels.</li>
+<li><strong>Full calibration:</strong> measures the noise floor and scans the T.E.T.R.A. uplink band (380–385 MHz) for new active channels.</li>
 <li><strong>Clear uplink list:</strong> empties the previously memorised uplink channels.</li>
 <li><strong>Delete reports:</strong> deletes all CSV logs from the card.</li>
 </ol>
@@ -424,32 +463,32 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 </ul>
 
 <h2>How do you use your own siren melodies?</h2>
-<p>Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. Law Enforcement Sniffer ships with 14 ready melodies, and a 460-file sounds pack is available to download.</p>
+<p>Put .csv or .fmf melody files in /ext/apps_data/law_enforcement_sniffer/sounds/ and pick one in Settings, Custom File, where LEFT and RIGHT audition each file before OK confirms it. T.E.T.R.A. (Law Enforcement Sniffer) ships with 14 ready melodies, and a 460-file sounds pack is available to download.</p>
 <p>Put the <code>.csv</code> or <code>.fmf</code> files in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code> (the app also reads subfolders up to 3 levels deep). Format for <code>.csv</code> files (one step per line): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
 <p>Example:</p>
 <pre><code>1000,1500,300,80
 1500,1000,300,80
 0,0,200,0</code></pre>
-<p>Phantom Flipper Suite's Law Enforcement Sniffer already ships with 14 ready melodies (siren patterns from several countries, “POLITIE” in Morse and original jingles). If a file is invalid, you hear a low error beep and the standard siren kicks in.</p>
+<p>Phantom Flipper Suite's T.E.T.R.A. (Law Enforcement Sniffer) already ships with 14 ready melodies (siren patterns from several countries, “POLITIE” in Morse and original jingles). If a file is invalid, you hear a low error beep and the standard siren kicks in.</p>
 <p><a class="cta" href="../sounds/law-enforcement-sniffer-sounds.zip">Download the sounds pack (ZIP, 460 files, 198 KB)</a></p>
 <p>The sounds pack contains 460 files (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
 
 <h2>What does the session log contain, and what are the technical specifications?</h2>
-<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. Law Enforcement Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit.</p>
+<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,143 B of a 74,000 B limit.</p>
 <ul>
 <li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file explains the data structure to an AI assistant in the language you chose.</li>
-<li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
+<li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The T.E.T.R.A. uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
 <li><strong>RAM footprint:</strong> 71,143 B of a 74,000 B limit.</li>
 <li><strong>Quick troubleshooting:</strong> if a function was automatically stopped after an error, delete the file <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> to reactivate it.</li>
 </ul>
 
 <h2>How does the app calibrate the CC1101 chip for 380–395 MHz?</h2>
-<p>The CC1101 chip is made for 387–464 MHz, but the TETRA uplink (380–385 MHz) sits below the guaranteed band. Law Enforcement Sniffer picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
-<p>The <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a> chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The TETRA uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. Law Enforcement Sniffer does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
+<p>The CC1101 chip is made for 387–464 MHz, but the T.E.T.R.A. uplink (380–385 MHz) sits below the guaranteed band. T.E.T.R.A. (Law Enforcement Sniffer) picks the VCO core that fits each frequency, sets the channel's exact frequency, checks PLL lock by reading the FSCAL1 register, and does not measure channels that fail to lock.</p>
+<p>The <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a> chip in the Flipper Zero is made by Texas Instruments for the 300–348, 387–464 and 779–928 MHz bands. The T.E.T.R.A. uplink, 380–385 MHz, sits below the 387–464 MHz band the manufacturer guarantees. The downlink, 390–395 MHz, sits inside it, but at the edge. T.E.T.R.A. (Law Enforcement Sniffer) does not just tell the chip "listen there". It tunes it and checks every time that it locked onto the frequency.</p>
 <h3>What does the chip normally do?</h3>
 <p>It starts on 433.92 MHz. If you ask it for a frequency outside the band, it accepts it, but its oscillator may stay unlocked on it. Then the measurement shows a false level, with no warning.</p>
 <h3>How did I make it listen exactly on 380–385 MHz?</h3>
-<p>For each channel Law Enforcement Sniffer does four things, in order:</p>
+<p>For each channel T.E.T.R.A. (Law Enforcement Sniffer) does four things, in order:</p>
 <ol>
 <li><strong>It picks the oscillator (VCO) core.</strong> The TI rule says which core fits each band. On 380–385 and 390–395 MHz it keeps the default setting, and on PMR446 (446 MHz) it forces the high-frequency core. The choice is rewritten into the chip only when the band changes.</li>
 <li><strong>It sets the channel's exact frequency</strong> and starts the synthesizer recalibration.</li>
@@ -457,63 +496,63 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <li><strong>It also tries the other core</strong>, if the first one did not lock. On the external chip it repeats the recalibration up to 3 times. If it still does not lock, the channel is not measured at all, so a wrong level does not get into the radar.</li>
 </ol>
 <h3>How is the chip tuned for detection, not just listening?</h3>
-<p>Law Enforcement Sniffer loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
 <h3>What does it NOT do?</h3>
-<p>Law Enforcement Sniffer does not decode, decrypt or transmit. Like every app in Phantom Flipper Suite, it only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. Law Enforcement Sniffer has not been tested on real hardware yet.</p>
-<p>Law Enforcement Sniffer is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) does not decode, decrypt or transmit. Like every app in Phantom Flipper Suite, it only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. T.E.T.R.A. (Law Enforcement Sniffer) has not been tested on real hardware yet.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
 
-<h2>What is TETRA, and why is it hard to detect?</h2>
-<p>TETRA (Terrestrial Trunked Radio) is the ETSI digital radio standard for police and emergency services, set in 1995. It packs four voice channels into each 25 kHz carrier with TDMA, and its uplink (380–385 MHz) sits below the band the CC1101 chip guarantees, so the chip must be retuned and its lock verified on every channel.</p>
-<p>TETRA stands for Terrestrial Trunked Radio. <a href="https://en.wikipedia.org/wiki/TETRA" target="_blank" rel="noopener">ETSI</a>, the European Telecommunications Standards Institute, set the standard in 1995 (EN 300 392). It is the digital radio system used by police, fire and ambulance services in most of Europe. Each 25 kHz carrier holds four voice channels at once, using TDMA — time-division multiple access — with four time slots per frame. One 5 MHz band holds 200 channels.</p>
-<p>In Europe the emergency services use two slices of the 380–400 MHz band: handsets transmit on 380–385 MHz (uplink) and base stations answer on 390–395 MHz (downlink), 10 MHz apart. That split is why detection is hard for this chip: the uplink sits below the 387–464 MHz band Texas Instruments guarantees for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>, and the downlink sits at its edge. Law Enforcement Sniffer retunes the chip for each channel and checks that the oscillator locked before it trusts the reading.</p>
+<h2>What is T.E.T.R.A., and why is it hard to detect?</h2>
+<p>T.E.T.R.A. (Terrestrial Trunked Radio) is the ETSI digital radio standard for police and emergency services, set in 1995. It packs four voice channels into each 25 kHz carrier with TDMA, and its uplink (380–385 MHz) sits below the band the CC1101 chip guarantees, so the chip must be retuned and its lock verified on every channel.</p>
+<p>T.E.T.R.A. stands for Terrestrial Trunked Radio. <a href="https://en.wikipedia.org/wiki/TETRA" target="_blank" rel="noopener">ETSI</a>, the European Telecommunications Standards Institute, set the standard in 1995 (EN 300 392). It is the digital radio system used by police, fire and ambulance services in most of Europe. Each 25 kHz carrier holds four voice channels at once, using TDMA — time-division multiple access — with four time slots per frame. One 5 MHz band holds 200 channels.</p>
+<p>In Europe the emergency services use two slices of the 380–400 MHz band: handsets transmit on 380–385 MHz (uplink) and base stations answer on 390–395 MHz (downlink), 10 MHz apart. That split is why detection is hard for this chip: the uplink sits below the 387–464 MHz band Texas Instruments guarantees for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>, and the downlink sits at its edge. T.E.T.R.A. (Law Enforcement Sniffer) retunes the chip for each channel and checks that the oscillator locked before it trusts the reading.</p>
 <blockquote>
 <p>“The Received Signal Strength Indicator (RSSI) is a measure of the RF power input to the transceiver.” — Siri Johnsrud and Tarjei Aaberge, Texas Instruments, <a href="https://www.ti.com/lit/an/swra114/swra114.pdf" target="_blank" rel="noopener">Design Note DN505 (SWRA114), RSSI Interpretation and Timing</a></p>
 </blockquote>
-<p>The chip never decodes the signal — it only reports how strong it is, and Law Enforcement Sniffer turns that number into a radar blip. That is the whole detection method: no demodulation, no audio, no keys, just the power level on each of the 200 downlink channels, the 200 uplink channels and the 16 PMR446 channels.</p>
+<p>The chip never decodes the signal — it only reports how strong it is, and T.E.T.R.A. (Law Enforcement Sniffer) turns that number into a radar blip. That is the whole detection method: no demodulation, no audio, no keys, just the power level on each of the 200 downlink channels, the 200 uplink channels and the 16 PMR446 channels.</p>
 
-<h2>What is Law Enforcement Sniffer for Flipper Zero?</h2>
-<p>Law Enforcement Sniffer is a Flipper Zero app (<code>.fap</code>) from Phantom Flipper Suite that measures radio <strong>presence</strong>, not content. It sweeps the TETRA
+<h2>What is T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero?</h2>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) is a Flipper Zero app (<code>.fap</code>) from Phantom Flipper Suite that measures radio <strong>presence</strong>, not content. It sweeps the T.E.T.R.A.
 downlink band (390–395 MHz), learns the paired uplinks (380–385 MHz), checks the 16 PMR446 channels, and alerts when a nearby
 transmitter keys up. It runs on the Flipper's internal CC1101 or on an external CC1101 module.</p>
 <table>
-<tr><th>Bands</th><td>TETRA uplink 380–385 MHz · TETRA downlink 390–395 MHz · PMR446, 16 channels</td></tr>
+<tr><th>Bands</th><td>T.E.T.R.A. uplink 380–385 MHz · T.E.T.R.A. downlink 390–395 MHz · PMR446, 16 channels</td></tr>
 <tr><th>Detection</th><td>One press of a handset's PTT gives one alert, centred on the strongest channel; a continuous carrier is muted after 12 s</td></tr>
-<tr><th>Alerts</th><td>Vibration, LED, banner; a siren for a very strong TETRA signal (built-in or your own melody)</td></tr>
+<tr><th>Alerts</th><td>Vibration, LED, banner; a siren for a very strong T.E.T.R.A. signal (built-in or your own melody)</td></tr>
 <tr><th>Extras</th><td>CSV session log on the SD card, optional GPS position, 14 languages, automatic recalibration every 30 / 60 / 90 min</td></tr>
 <tr><th>Firmware</th><td>Momentum firmware (API 87.1)</td></tr>
 </table>
 
-<h2>What is new in Law Enforcement Sniffer 2.3?</h2>
-<p>Back short now starts a full recalibration; Back long leaves Law Enforcement Sniffer, with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit.</p>
+<h2>What is new in T.E.T.R.A. (Law Enforcement Sniffer) 2.3?</h2>
+<p>Back short now starts a full recalibration; Back long leaves T.E.T.R.A. (Law Enforcement Sniffer), with a double beep on exit. A strong PMR446 transmission ends with a roger beep, and three quick OK presses switch Stealth. The app block is 1,464 B smaller (VineApp 5,612 → 4,148 B). The program image is 71,143 B of a 74,000 B limit.</p>
 
 <h2>Is it a police scanner?</h2>
-<p>No. A scanner demodulates and plays audio. Law Enforcement Sniffer only reads the received signal strength (RSSI) of each channel and tells you
-that something nearby is transmitting. TETRA is digital and encrypted; the app does not try to decode it. It is a
+<p>No. A scanner demodulates and plays audio. T.E.T.R.A. (Law Enforcement Sniffer) only reads the received signal strength (RSSI) of each channel and tells you
+that something nearby is transmitting. T.E.T.R.A. is digital and encrypted; the app does not try to decode it. It is a
 <strong>police radio detector</strong>, not a scanner.</p>
 
 <h2>Which Flipper Zero firmware does it need?</h2>
-<p>Law Enforcement Sniffer needs <strong>Momentum firmware (API 87.1)</strong> — see the official <a href="https://github.com/Next-Flip/Momentum-Firmware">Momentum firmware repository</a>. All 173 firmware functions the app imports are checked against Momentum's <code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) needs <strong>Momentum firmware (API 87.1)</strong> — see the official <a href="https://github.com/Next-Flip/Momentum-Firmware">Momentum firmware repository</a>. All 173 firmware functions the app imports are checked against Momentum's <code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
 
 <h2>How do I install it?</h2>
-<p>Download Law Enforcement Sniffer 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, Law Enforcement Sniffer. The first start measures the noise floor of every band.</p>
+<p>Download T.E.T.R.A. (Law Enforcement Sniffer) 2.3.0 as a .fap from the Phantom Flipper Suite release on GitHub, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band.</p>
 <ol>
 <li>Download <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> from the Phantom Flipper Suite <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">v2.3.0 release</a>.</li>
 <li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
-<li>Start <strong>Apps → Sub-GHz → Law Enforcement Sniffer</strong>. On first launch, the app takes a baseline reading of each band's background noise.</li>
+<li>Start <strong>Apps → Sub-GHz → T.E.T.R.A. (Law Enforcement Sniffer)</strong>. On first launch, the app takes a baseline reading of each band's background noise.</li>
 </ol>
 <figure>
-<img src="../media/screen_01_calibration_full_framed.webp" alt="Law Enforcement Sniffer calibration screen on Flipper Zero measuring the noise floor" width="760" height="467" loading="lazy">
+<img src="../media/screen_01_calibration_full_framed.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) calibration screen on Flipper Zero measuring the noise floor" width="760" height="467" loading="lazy">
 <figcaption>At first start, a full calibration measures the noise floor of every band.</figcaption>
 </figure>
 
 <h2>Can I use my own siren sound?</h2>
 <p>Yes. Put <code>.csv</code> melodies in <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code>, one step per line (<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>). In <strong>Settings → Custom File</strong>, LEFT / RIGHT play each file at once (an invalid file gives a low error beep) and OK picks it. See “How do you use your own siren melodies?” above for the full format, the ready melodies and the downloadable sounds pack.</p>
 <figure>
-<img src="../media/screen_04_settings_disclaimer_mode_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing the disclaimer and mode" width="760" height="467" loading="lazy">
+<img src="../media/screen_04_settings_disclaimer_mode_framed.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) settings screen on Flipper Zero showing the disclaimer and mode" width="760" height="467" loading="lazy">
 <figcaption>In Settings, the first row holds the disclaimer and detection mode.</figcaption>
 </figure>
 <figure>
-<img src="../media/screen_08_settings_sound_framed.webp" alt="Law Enforcement Sniffer settings screen on Flipper Zero showing siren volume and sound file" width="760" height="467" loading="lazy">
+<img src="../media/screen_08_settings_sound_framed.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer) settings screen on Flipper Zero showing siren volume and sound file" width="760" height="467" loading="lazy">
 <figcaption>In Settings, the sound row holds the siren volume and the custom sound file.</figcaption>
 </figure>
 
@@ -524,7 +563,7 @@ scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack che
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Is it legal?</h2>
-<p>Law Enforcement Sniffer only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer) only receives; it never demodulates, decodes, records or transmits. Intercepting the content of communications is a criminal offence in Romania and in most countries. Do not use the app to obstruct, evade or follow police or emergency services; check your local law.</p>
 
 <h2>Where can I learn more about the technology?</h2>
 <p>The technology is public: the CC1101 radio chip, the Flipper Zero hardware and the Momentum firmware are all documented. These are the sources I used: the Texas Instruments CC1101 datasheet, the Flipper Zero documentation, the Momentum firmware and the Flipper Zero site.</p>
@@ -536,13 +575,14 @@ scenarios of the whole app, 315 source contracts, 254 mutation rows, a stack che
   <li><a href="https://docs.flipper.net/" target="_blank" rel="noopener">Flipper Zero documentation</a> — docs.flipper.net</li>
 </ul>
 
-<p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">Law Enforcement Sniffer în română</a>.</p>
+<p lang="ro">Citește această pagină în română: <a href="../ro/law-enforcement-sniffer/" lang="ro">T.E.T.R.A. (Law Enforcement Sniffer) în română</a>.</p>
 
 <footer>
 <p>Author: Călin Cătălin Alexandru (Ciocanul lui Călin, <a href="https://tulceni.ro">tulceni.ro</a>), Tulcea, Romania ·
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite">GitHub</a> ·
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">Changelog</a> ·
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">License: non-commercial copyleft (not OSI open source, not GPL)</a></p>
+<p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub Repository</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
 </footer>
 </main>
 </body>
