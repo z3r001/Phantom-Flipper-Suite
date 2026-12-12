@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Phantom Flipper Suite</title>
-  <subtitle>Flipper Zero apps by Călin Cătălin Alexandru — T.E.T.R.A. (Law Enforcement Sniffer), a receive-only T.E.T.R.A. and PMR446 RSSI detector for Momentum firmware.</subtitle>
+  <subtitle>Flipper Zero apps by Călin Cătălin Alexandru — T.E.T.R.A. (Law Enforcement Sniffer), a receive-only TETRA and PMR446 RSSI detector for Momentum firmware.</subtitle>
   <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
   <link rel="hub" href="https://pubsubhubbub.superfeedr.com/"/>
   <link rel="self" type="application/atom+xml" href="https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml"/>
   <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
   <id>https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml</id>
-  <updated>2026-12-11T09:00:00Z</updated>
+  <updated>2026-12-12T12:00:00Z</updated>
   <author>
     <name>Călin Cătălin Alexandru</name>
   </author>
@@ -15,42 +15,42 @@
     <title>Călin Cătălin Alexandru — Systems Architect &amp; Developer</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
+    <updated>2026-12-12T12:00:00Z</updated>
     <summary>Systems architect and self-taught developer from Tulcea, Romania. Networking, IT security and radio. Main project: Phantom Flipper Suite.</summary>
   </entry>
   <entry>
     <title>Călin Cătălin Alexandru — Arhitect de sisteme</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/ro/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
+    <updated>2026-12-12T12:00:00Z</updated>
     <summary>Arhitect de sisteme și programator autodidact din Tulcea, România. Rețele, securitate IT și radio. Proiect principal: Phantom Flipper Suite.</summary>
   </entry>
   <entry>
-    <title>Phantom Flipper Suite — Flipper Zero RF &amp; Sub-GHz Apps</title>
+    <title>Phantom Flipper Suite — Flipper Zero RF & Sub-GHz Apps</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
-    <summary>Phantom Flipper Suite: Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects T.E.T.R.A. &amp; PMR446 activity by RSSI. Non-commercial.</summary>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>Flipper Zero apps for Momentum firmware. T.E.T.R.A. (Law Enforcement Sniffer) detects TETRA and PMR446 radio activity by RSSI.</summary>
   </entry>
   <entry>
     <title>Phantom Flipper Suite — aplicații Flipper Zero RF</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
-    <summary>Phantom Flipper Suite: aplicații Flipper Zero pentru firmware Momentum. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) detectează activitatea T.E.T.R.A. și PMR446 după RSSI.</summary>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>Aplicații Flipper Zero pentru firmware Momentum. T.E.T.R.A. (Vine Poliția) detectează activitatea radio TETRA și PMR446 după RSSI.</summary>
   </entry>
   <entry>
-    <title>T.E.T.R.A. (Law Enforcement Sniffer): T.E.T.R.A. &amp; PMR446 for Flipper Zero</title>
+    <title>T.E.T.R.A.: TETRA &amp; PMR446 detector for Flipper Zero</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
-    <summary>No-cost, non-commercial Flipper Zero app for Momentum firmware: detects T.E.T.R.A. and PMR446 activity by RSSI, with alerts and custom sirens.</summary>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>No-cost, non-commercial Flipper Zero app for Momentum firmware: detects TETRA and PMR446 activity by RSSI, with alerts and custom sirens.</summary>
   </entry>
   <entry>
-    <title>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția): T.E.T.R.A. și PMR446, Flipper Zero</title>
+    <title>Vine Poliția: detector TETRA și PMR446 pentru Flipper Zero</title>
     <link rel="alternate" type="text/html" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"/>
     <id>https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/</id>
-    <updated>2026-12-11T09:00:00Z</updated>
-    <summary>Aplicație gratuită Flipper Zero pentru firmware Momentum: detectează activitatea T.E.T.R.A. și PMR446 după RSSI, cu alerte și sirene proprii.</summary>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>Aplicație gratuită Flipper Zero pentru firmware Momentum: detectează activitatea TETRA și PMR446 după RSSI, cu alerte și sirene proprii.</summary>
   </entry>
 </feed>

@@ -12,3 +12,5 @@ GITHUB_UPLOAD.md
 __pycache__/
 *.pyc
 .DS_Store
+# Site checks: npm installs land here (tools/site/node), never committed
+tools/site/node/node_modules/

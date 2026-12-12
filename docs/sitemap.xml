@@ -1,54 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
   </url>
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/"/>
   </url>
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"/>
   </url>
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/"/>
   </url>
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-    <video:video>
-      <video:thumbnail_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/LES_youtube_thumbnail_1280x720.webp</video:thumbnail_loc>
-      <video:title>T.E.T.R.A. (Law Enforcement Sniffer) presentation video</video:title>
-      <video:description>T.E.T.R.A. and PMR446 RSSI detector application for Flipper Zero running Momentum firmware.</video:description>
-      <video:content_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4</video:content_loc>
-      <video:duration>10</video:duration>
-    </video:video>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"/>
   </url>
   <url>
     <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <video:video>
-      <video:thumbnail_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_youtube_thumbnail_1280x720.webp</video:thumbnail_loc>
-      <video:title>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) — videoclip de prezentare</video:title>
-      <video:description>Aplicație T.E.T.R.A. și PMR446 cu detecție RSSI pentru Flipper Zero cu firmware Momentum.</video:description>
-      <video:content_loc>https://z3r001.github.io/Phantom-Flipper-Suite/media/prezentare-black-flipper.mp4</video:content_loc>
-      <video:duration>10</video:duration>
-    </video:video>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"/>
+  </url>
+  <url>
+    <loc>https://z3r001.github.io/Phantom-Flipper-Suite/privacy/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/"/>
+  </url>
+  <url>
+    <loc>https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/confidentialitate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/privacy/"/>
   </url>
 </urlset>
