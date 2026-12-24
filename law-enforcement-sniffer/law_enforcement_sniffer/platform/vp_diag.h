@@ -10,9 +10,9 @@
  *   2. The breadcrumb /ext/apps_data/law_enforcement_sniffer/lastrun.txt records which risky operations are running (core/vp_safemode.h).
  *      An operation is entered before it starts and left when it is over. When the next run finds an operation still entered,
  *      the previous run died inside it: the count and the operation are kept, and the feature behind a hardware or storage
- *      operation stays switched off ("safe mode") until the owner deletes the file.
+ *      operation stays switched off ("safe mode") until the owner clears it (Settings, Safe Mode) or deletes the file.
  *
- *   3. The run trace /ext/apps_data/law_enforcement_sniffer/trace.txt (0.9.2) repeats every staged line (and every operation that starts or
+ *   3. The run trace /ext/apps_data/law_enforcement_sniffer/trace.txt repeats every staged line (and every operation that starts or
  *      ends) as one line that is written AND flushed to the card before the code goes on. The serial log is of no use to
  *      someone without a cable and a PC; the trace is read from the card. A run that ends cleanly renames it to
  *      last_trace.txt; a trace.txt found at the next start belongs to a run that died and becomes crash_trace.txt, whose
@@ -35,8 +35,8 @@
 #include "core/vp_config.h"
 #include "core/vp_safemode.h"
 
-// 2.0: the stage lines are short codes (the descriptive text of 1.x cost 2 KB of the image, which lives in RAM). `text` stays in
-// the source, next to the code, as its documentation: it is not compiled into the image. The codes:
+// The stage lines are short codes: descriptive texts would cost 2 KB of the image, which lives in RAM. `text` stays in the
+// source, next to the code, as its documentation: it is not compiled into the image. The codes:
 //   B00 B01 B99 B100 B101   the entry point: entry, before / after vp_app_alloc, the dispatcher returned, the app freed
 //   BA .. BV                vp_app_alloc(), one letter per step (app/vp_app.c)
 //   R00 R01 R02             the radio worker: entry, the radio decided, the external CC1101 lost (the internal one measures)
@@ -61,7 +61,7 @@ void vp_diag_stage(const char* text);
 // literal or a char* (VP_STACK: a code of the table above). Any thread.
 void vp_diag_log_stack(const char* place);
 
-// The "Debug trace" row of the settings (2.0: kept in settings.cfg, off by default). On: trace.txt is opened (a new one) and every
+// The "Debug trace" row of the settings (kept in settings.cfg, off by default). On: trace.txt is opened (a new one) and every
 // stage line is written to it. Off: the trace is closed like a clean end (last_trace.txt) and its file freed; the serial log and
 // the breadcrumb lastrun.txt are not affected (safe mode keeps working without the trace).
 void vp_diag_set_trace_enabled(bool enabled);
@@ -72,7 +72,7 @@ bool vp_diag_trace_enabled(void);
 // Call once, FIRST in the entry point: a crash before it is recorded nowhere.
 void vp_diag_open(void);
 
-// 2.0: the run trace of this run, when the debug trace is switched on (settings.cfg, read after vp_diag_open(): its read is
+// The run trace of this run, when the debug trace is switched on (settings.cfg, read after vp_diag_open(): its read is
 // already inside the recorded start): trace.txt is opened and gets its first lines. Nothing when `on` is false. Main thread,
 // once, right after the preferences were read.
 void vp_diag_start_trace(bool on);
@@ -91,6 +91,6 @@ bool vp_diag_quarantined(VpOp op);
 // Safe mode: a crash of an earlier run switched at least one feature off.
 bool vp_diag_safe_mode(void);
 
-// The settings row "Safe mode" (1.1): clears the switched-off features and the crash history (vp_breadcrumb_cleared) and writes
+// The settings row "Safe mode": clears the switched-off features and the crash history (vp_breadcrumb_cleared) and writes
 // the breadcrumb at once. The siren and the session log work again at once; the probes of the start come back at the next start.
 void vp_diag_clear_safe_mode(void);

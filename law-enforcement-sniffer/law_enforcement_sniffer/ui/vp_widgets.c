@@ -3,7 +3,7 @@
 #include "law_enforcement_sniffer_icons.h"
 
 // ============================================================================
-// UI: 1-BIT WIDGETS (1.2)
+// UI: 1-BIT WIDGETS
 //   Text inside a control: FontSecondary, baseline 8 px below the top of the control (the capitals fill rows 1 .. 7 of
 //   the 11, descenders reach row 9, inside the bottom edge). Only $ ( ) @ [ ] { | } rise to row 0, the top edge row: the
 //   text of a control never holds them (tests/check_firmware_facts.py measures the font and scans the text tables).

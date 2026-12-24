@@ -66,7 +66,7 @@ bool vp_breadcrumb_parse(const char* text, size_t length, VpBreadcrumb* out) {
     }
     if(digits == 0U || pos != length || count > VP_CRASH_COUNT_MAX) return false;
     parsed.crashes = (uint8_t)count;
-    parsed.active &= (uint8_t)~VP_OP_RETIRED; // 2.0: the accelerometer probe is gone, nothing of it is in flight or switched off
+    parsed.active &= (uint8_t)~VP_OP_RETIRED; // nothing of a retired probe is in flight or switched off
     parsed.quarantine &= (uint8_t)~VP_OP_RETIRED;
     parsed.last_crash &= (uint8_t)~VP_OP_RETIRED;
 

@@ -1,5 +1,5 @@
 /**
- * vp_settings_text.h - the numbers of the settings screen as text (2.1: taken out of core/vp_settings_rows.c, which had no room)
+ * vp_settings_text.h - the numbers of the settings screen as text
  *
  * Layer: 0 (core, pure)
  */

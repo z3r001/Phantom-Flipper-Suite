@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-// The key of every text: the name of its VpStr without "VpStr", in snake case, kept as a 16-bit hash (2.0: 184 bytes in the
+// The key of every text: the name of its VpStr without "VpStr", in snake case, kept as a 16-bit hash (184 bytes in the
 // image instead of 1.5 KB of names; vp_lang_pack_hash). The names are in the program only for the host tests and the tools
 // (VP_HOST_TESTS), which check that every hash is the hash of its name and that no two collide. Changing a key breaks
 // every pack: tests/check_source_contracts.py checks every pack against the names.

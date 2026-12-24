@@ -27,7 +27,7 @@ void vp_radio_files_reset_uplinks(VineApp* app) {
     memset(app->pmr_detect, 0, sizeof(app->pmr_detect));
     memset(&app->scheduler, 0, sizeof(app->scheduler));
 
-    // The mode stays what it is (1.0: there is no discovery mode any more). MONITOR_UL has nothing to measure until the full
-    // calibration discovers the stations again: BACK short, or the next start (it finds no list); HYBRID and PMR go on with PMR.
+    // The mode stays what it is. MONITOR_UL has nothing to measure until the full calibration discovers the stations
+    // again: BACK short, or the next start (it finds no list); HYBRID and PMR go on with PMR.
     FURI_LOG_I(TAG, "Uplink list deleted");
 }

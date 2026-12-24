@@ -2,10 +2,7 @@
  * vp_profile.h - signal classes and the detection profile of every channel
  *
  * Layer: 0 (core, pure)
- * How one channel is measured and judged. The signal class (vp_signal_class in vp_channels.h) follows
- * from the channel kind and the BAND of its frequency, never from a list of frequencies; the profile
- * follows from the class: DATA uses one whole-frame window that decides at once, everything else keeps
- * the 0.8 voice / PMR / discovery values.
+ * How one channel is measured and judged. The profile follows from the kind of the channel, never from a list of frequencies.
  */
 #pragma once
 
@@ -22,7 +19,7 @@ typedef struct {
     uint32_t min_hits; // samples above the threshold that make a window "above"
 } DetectProfile;
 
-// Profile of a channel (2.1: by its kind only; there is no data profile any more).
+// Profile of a channel, by its kind.
 DetectProfile vp_detect_profile(ChannelKind kind, uint32_t freq);
 
 // vp_window_above() with the profile's own number of hits.

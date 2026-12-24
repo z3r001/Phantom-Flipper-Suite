@@ -33,7 +33,7 @@ bool vp_uplink_is_valid(uint32_t uplink) {
            (((uplink - UPLINK_MIN) % DOWNLINK_STEP) == 0UL);
 }
 
-// ---- signal classes (by kind; 2.1: no data band) ----
+// ---- signal classes ----
 
 SignalClass vp_signal_class(ChannelKind kind, uint32_t freq) {
     (void)freq;

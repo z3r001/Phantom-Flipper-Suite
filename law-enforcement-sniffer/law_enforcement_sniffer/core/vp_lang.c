@@ -8,9 +8,9 @@
 #include "core/vp_datetime.h"
 #include "core/vp_lang_pack.h"
 
-// One row per text: X(id, Romanian, English). 2.0: the rows are one list, expanded three times: into one block of characters (every
-// text with its NUL, one after the other), into the 16-bit offsets of each text in that block and into a count; a table of pointers
-// cost 4 bytes per text, an offset 2 (the image must stay under 74,000 B). The count must equal VpStrCount and an id written twice is
+// One row per text: X(id, Romanian, English). The rows are one list, expanded three times: into one block of characters (every
+// text with its NUL, one after the other), into the 16-bit offsets of each text in that block and into a count; a pointer would
+// cost 4 bytes per text, an offset costs 2 (the image must stay under 74,000 B). The count must equal VpStrCount and an id written twice is
 // an error (-Woverride-init), so the table cannot slip against the enum; tests/test_lang.inc checks that every cell is filled,
 // printable ASCII and that the two columns differ where the languages do. The widths noted in core/vp_lang.h were measured with the
 // Flipper's fonts.
@@ -18,7 +18,7 @@
     /* ---- settings: labels ---- */ \
     X(VpStrRowMode, "Mod", "Mode") \
     X(VpStrRowAutoScan, "Scan auto", "Auto Scan") \
-    X(VpStrRowAutoCal, "Calibrare auto", "Auto Calib.") /* 2.2 */ \
+    X(VpStrRowAutoCal, "Calibrare auto", "Auto Calib.") \
     X(VpStrRowThreshold, "Prag", "Threshold") \
     X(VpStrRowSensitivity, "Sensibilitate", "Sensitivity") \
     X(VpStrRowManual, "Prag manual", "Manual Level") \
@@ -30,22 +30,22 @@
     X(VpStrCustomNoFile, "Nicio melodie valida in sounds/", "No valid melody in sounds/") \
     X(VpStrCustomInvalid, "invalid, sirena standard", "invalid, built-in siren") \
     X(VpStrCustomOkHint, "OK = o alegi", "OK = use it") \
-    X(VpStrCustomOpenHint, "OK = deschide", "OK = open") /* 2.2 */ \
-    X(VpStrCustomUpHint, "OK/Back = sus", "OK/Back = up") /* 2.2 */ \
+    X(VpStrCustomOpenHint, "OK = deschide", "OK = open") \
+    X(VpStrCustomUpHint, "OK/Back = sus", "OK/Back = up") \
     X(VpStrRowCalibrateQuick, "Calibrare rapida", "Quick Calibration") \
-    X(VpStrRowCalibrateFull, "Calibrare completa", "Full Calibration") /* 1.2: the noise floor and the discovery of the stations */ \
+    X(VpStrRowCalibrateFull, "Calibrare completa", "Full Calibration") /* the noise floor and the discovery of the stations */ \
     X(VpStrRowClearList, "Sterge lista uplink", "Clear Uplink List") \
-    X(VpStrRowClearReports, "Sterge rapoartele", "Clear Reports") /* 2.2 */ \
+    X(VpStrRowClearReports, "Sterge rapoartele", "Clear Reports") \
     X(VpStrRowCsvLog, "Jurnal CSV", "CSV Log") \
-    /* 1.2: "Fond" = "zgomot de fond" (the noise floor): "Zgomot PMR" (64 px) overran the level control that begins at x 72 */ \
+    /* "Fond" = "zgomot de fond" (the noise floor): "Zgomot PMR" (64 px) would overrun the level control that begins at x 72 */ \
     X(VpStrRowNoiseDl, "Fond DL", "Noise DL") \
     X(VpStrRowNoiseUl, "Fond UL", "Noise UL") \
     X(VpStrRowNoisePmr, "Fond PMR", "Noise PMR") \
     X(VpStrRowAntenna, "Antena", "Antenna") \
     X(VpStrRowDebug, "Jurnal depanare", "Debug Trace") \
     X(VpStrRowSafeMode, "Mod sigur", "Safe Mode") \
-    X(VpStrRowLanguage, "Limba", "Language") /* 1.2: its badges RO / EN are the same in both languages */ \
-    /* 2.0: the label of the About accordion, the first row (80 px in both languages: it ends 16 px before the chevron) */ \
+    X(VpStrRowLanguage, "Limba", "Language") \
+    /* the label of the About accordion (80 px in both languages: it ends 16 px before the chevron) */ \
     X(VpStrRowAbout, "De Ciocanul lui Calin", "By Ciocanul lui Calin") \
     X(VpStrSettingsTitle, "SETARI", "SETTINGS") \
     /* ---- settings: values ---- */ \
@@ -58,7 +58,7 @@
     X(VpStrModePmr, "PMR", "PMR") \
     X(VpStrLevelOff, "Oprit", "Off") \
     X(VpStrLevelLow, "Mic", "Low") \
-    X(VpStrLevelMid, "Mediu", "Mid") /* 1.2: "Mid" leaves "Siren Volume" room for its pill */ \
+    X(VpStrLevelMid, "Mediu", "Mid") /* "Mid" leaves "Siren Volume" room for its pill */ \
     X(VpStrLevelHigh, "Mare", "High") \
     X(VpStrBusy, "...", "...") \
     X(VpStrAntennaInternal, "Interna", "Internal") \
@@ -75,7 +75,7 @@
     X(VpStrCalibrating, "CALIBRARE", "CALIBRATING") \
     X(VpStrCalFloor, "zgomot de fond", "noise floor") \
     X(VpStrCalFloorDiscovery, "zgomot + descoperire", "noise floor + discovery") \
-    /* ---- 2.0: the About accordion (wrapped to the width of the screen when it is drawn) ---- */ \
+    /* ---- the About accordion (wrapped to the width of the screen when it is drawn) ---- */ \
     X(VpStrDisclaimer, "Avertisment: merge cel mai bine cu placa de dezvoltare si antena externe.", "Disclaimer: Works best with an external dev board and external antenna.") \
     X(VpStrInfoVersion, "Versiune", "Version") \
     X(VpStrInfoAppFile, "Fisierul aplicatiei", "App file") \
@@ -89,7 +89,7 @@
     X(VpStrInfoRadioExternal, "CC1101 extern", "external CC1101") \
     X(VpStrInfoUnknown, "necunoscut", "unknown") \
     X(VpStrDecimalSeparator, ",", ".") \
-    /* ---- 2.0: the GPS (the note the owner asked for, word for word in English) ---- */ \
+    /* ---- the GPS ---- */ \
     X(VpStrRowGps, "GPS", "GPS") \
     X(VpStrGpsNote, "Necesita placa de dezvoltare externa cu modul GPS.", "Needs an external dev board with a GPS module.") \
     X(VpStrGpsBusy, "Ocupat", "Busy") \
@@ -97,7 +97,7 @@
     X(VpStrBuildTime, "ora", "at") \
     X(VpStrBuildWeek, "saptamana", "week") \
     X(VpStrBuildNone, "Build: -", "Build: -") \
-    X(VpStrRowResetSettings, "Reseteaza setarile", "Reset Settings") /* 2.1 */ \
+    X(VpStrRowResetSettings, "Reseteaza setarile", "Reset Settings") \
 /* the end of the list */
 
 typedef struct {
@@ -259,7 +259,7 @@ const char* vp_lang_antenna(VpLanguage language, VpRadioSource source) {
 const char* vp_lang_build_text(VpLanguage language, const char* stamp, char* out, size_t cap) {
     if(cap == 0U) return "";
     const VpLanguage lang = language_or_default(language);
-    const uint32_t column = vp_language_builtin(lang); // 2.0: a pack language says the build in English
+    const uint32_t column = vp_language_builtin(lang); // a pack language says the build in English
     VpDateTime when;
     if(!vp_build_datetime(stamp, &when)) {
         snprintf(out, cap, "%s", vp_str((VpLanguage)column, VpStrBuildNone));

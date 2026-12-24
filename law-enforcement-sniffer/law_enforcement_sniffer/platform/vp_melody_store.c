@@ -16,17 +16,16 @@
 
 // A name read from the folder: longer than any valid name, so a longer one (cut by storage_dir_read) is still recognised as too long.
 #define DIR_NAME_CHARS 64U
-// 2.2: the full path of a file or a folder on the card: MELODY_DIR, "/", the path relative to it.
+// The full path of a file or a folder on the card: MELODY_DIR, "/", the path relative to it.
 #define PATH_CHARS (sizeof(MELODY_DIR) + 1U + MELODY_PATH_CHARS)
 
-// 2.2: one entry of a folder: "..", a subfolder or a file (VpMelodyEntry), and its name.
+// One entry of a folder: "..", a subfolder or a file (VpMelodyEntry), and its name.
 typedef struct {
     uint8_t kind;
     char name[MELODY_NAME_CHARS];
 } Entry;
 
-// What one pass over a folder finds out. `count`, `rank` and `current_found` are all the row shows of the folder, and they are known for
-// the neighbours of `current` too (one place before, one after): a step from file to file needs no second pass.
+// What one pass over a folder finds out: the neighbours of `current` with their places, so a step to one of them needs no second pass.
 typedef struct {
     uint32_t count; // the entries of the folder ("..", the folders, the valid .csv and .fmf files; not capped)
     uint32_t files; // ... of them the files: they sort last
@@ -90,7 +89,7 @@ static bool folder_scan(Storage* storage, const char* dir, const Entry* current,
     if(opened) {
         if(dir[0] != '\0') scan_take(scan, MelodyEntryUp, "..", current);
         const bool folders_allowed = vp_melody_dir_depth(dir) < MELODY_DEPTH_MAX;
-        const size_t used = strlen(dir) + ((dir[0] != '\0') ? 1U : 0U); // 2.2: no underflow when the folder path itself fills custom_file
+        const size_t used = strlen(dir) + ((dir[0] != '\0') ? 1U : 0U); // no underflow when the folder path itself fills custom_file
         const size_t room = (used < MELODY_PATH_CHARS - 1U) ? (MELODY_PATH_CHARS - 1U - used) : 0U; // what is left of custom_file
         FileInfo info;
         char name[DIR_NAME_CHARS];
@@ -119,7 +118,7 @@ static void example_write(Storage* storage) {
     File* file = storage_file_alloc(storage);
     bool failed = false;
     if(storage_file_open(file, MELODY_DIR "/" MELODY_EXAMPLE_NAME, FSAM_WRITE, FSOM_CREATE_NEW)) {
-        // 2.3: from the app's assets (assets/sounds/custom_melody.csv), not from the image: a fixed tone, a rising and a falling
+        // From the app's assets (assets/sounds/custom_melody.csv), not from the image: a fixed tone, a rising and a falling
         // glide, a pause, twice with a pause between. Without the asset no half file stays.
         failed = (vp_asset_copy(storage, ASSET_MELODY_EXAMPLE, file, MELODY_FILE_MAX) == 0U);
     }
@@ -140,8 +139,7 @@ static VpMelody* melody_read(Storage* storage, const char* dir, const char* name
     char* relative = &path[sizeof(MELODY_DIR)];
     if(!vp_melody_join(dir, name, relative, sizeof(path) - sizeof(MELODY_DIR))) return NULL;
     char* buffer = malloc(MELODY_FILE_MAX); // Furi's malloc never returns NULL (see vp_storage.c)
-    // 2.2: a .fmf is a song: a larger file is read in part (its first MELODY_FILE_MAX bytes) and played as far as it goes; a .csv is
-    // refused whole, as before
+    // A .fmf is a song: of a larger file the first MELODY_FILE_MAX bytes are played. A larger .csv is refused whole.
     const bool fmf = vp_melody_name_is_fmf(name, strlen(name));
     size_t length = 0U;
     bool too_big = false;
@@ -171,8 +169,7 @@ static VpMelody* melody_read(Storage* storage, const char* dir, const char* name
     return melody;
 }
 
-// The position of the shown entry in the shared state (state_lock held): the copy for the rows, the folder shown, and whether it is the
-// file in use.
+// state_lock held: the shown entry and its place for the rows, the folder shown, and whether it is the file in use.
 static void store_show_locked(VineApp* app, const FolderScan* scan, const char* dir, const Entry* shown, bool valid) {
     VpMelodyChoice* custom = &app->custom;
     custom->valid = valid;
@@ -198,7 +195,7 @@ static void store_show_locked(VineApp* app, const FolderScan* scan, const char* 
     custom->browsing = !same && ((shown->kind != MelodyEntryNone) || (active[0] != '\0'));
 }
 
-// 2.2: the work of one key, on the heap for that key only (two paths and a scan would pass the frame budget of the stacks,
+// The work of one key, on the heap for that key only (two paths and a scan would pass the frame budget of the stacks,
 // tests/check_stack_frames.py). Furi's malloc never returns NULL (see vp_storage.c).
 typedef struct {
     FolderScan scan;
@@ -322,7 +319,7 @@ void vp_melody_store_step(VineApp* app, int32_t step) {
     free(work);
 }
 
-// 2.2: the folder above the shown one, showing the folder it came from. False in sounds/ itself.
+// The folder above the shown one, showing the folder it came from. False in sounds/ itself.
 static bool store_up(VineApp* app, Work* work) {
     if(work->dir[0] == '\0') return false;
     const size_t parent_len = vp_melody_path_dir_len(work->dir, strlen(work->dir));
@@ -336,7 +333,7 @@ static bool store_up(VineApp* app, Work* work) {
     return true;
 }
 
-// 2.2: into the folder shown: its first entry after ".." (or ".." itself when it is empty).
+// Into the folder shown: its first entry after ".." (or ".." itself when it is empty).
 static void store_open(VineApp* app, Work* work) {
     if(!vp_melody_join(work->dir, work->entry.name, work->path, sizeof(work->path))) return;
     Storage* storage = furi_record_open(RECORD_STORAGE);

@@ -7,7 +7,7 @@
 
 #include "core/vp_trace.h"
 
-// 2.1: one format for the two safe-mode lines (the image is 74 KB-tight): "<why>, switched off: <what> (delete ... to re-enable)"
+// One format for the two safe-mode lines (the image is 74 KB-tight): "<why>, switched off: <what> (delete ... to re-enable)"
 #define DIAG_SAFE_LINE "%s, switched off: %s (delete " DIAG_PATH " to re-enable)"
 
 typedef struct {
@@ -15,7 +15,7 @@ typedef struct {
     VpBreadcrumb crumb;
     bool open;
     Storage* trace_storage; // the storage record, kept open while the trace file is open
-    File* trace_file; // NULL: no trace (2.0: switched off in the settings, the default; or it could not be opened, or a write failed)
+    File* trace_file; // NULL: no trace (switched off in the settings, the default; or it could not be opened, or a write failed)
     VpTrace trace;
     bool crash_trace_kept; // vp_diag_open() kept the trace of a run that died (the first trace of this run says so)
     // Copies for the readers (atomic, written under the lock): the radio asks for the switched-off features in every pass and the main
@@ -98,7 +98,7 @@ static void trace_line(const char* text) {
 
 // A trace.txt that is still there belongs to a run that never closed it: that run died. Its trace is kept as crash_trace.txt
 // (the rename replaces an older one), whether this run traces or not; then, when `open_new`, the trace of this run is opened
-// (2.0: only when the debug trace is switched on; off, no file and no buffer of the storage service is held). Returns true when a
+// (only when the debug trace is switched on; off, no file and no buffer of the storage service is held). Returns true when a
 // crashed run's trace was kept.
 static bool trace_begin(bool open_new) {
     bool kept = false;
@@ -213,7 +213,7 @@ void vp_diag_set_trace_enabled(bool enabled) {
     if(!diag.open) return;
     furi_mutex_acquire(diag.lock, FuriWaitForever);
     if(enabled && (diag.trace_file == NULL)) {
-        // 2.0: switched on in the settings: a new trace.txt from here (nothing of this run is left over at this point)
+        // Switched on in the settings: a new trace.txt from here (nothing of this run is left over at this point)
         (void)trace_begin(true);
         trace_line(APP_NAME_ASCII " " APP_VERSION_FULL " TRACE ON");
     } else if(!enabled && (diag.trace_file != NULL)) {

@@ -2,9 +2,9 @@
  * vp_datadir.h - the data folder of the app on the card
  *
  * Layer: 1 (platform)
- * 2.3: one copy of the code and of the two paths (/ext/apps_data and /ext/apps_data/law_enforcement_sniffer) for every module that writes
+ * One copy of the code and of the two paths (/ext/apps_data and /ext/apps_data/law_enforcement_sniffer) for every module that writes
  * into the folder: the breadcrumb and the trace (vp_diag.c), the session log, the melodies, settings.cfg and uplink.cfg.
- * 2.3: and the copy of a file of the app's assets (assets/ next to the sources, unpacked by the firmware to APP_ASSETS_PATH when the app
+ * It also copies a file of the app's assets (assets/ next to the sources, unpacked by the firmware to APP_ASSETS_PATH when the app
  * starts) into a file of the card: the long fixed texts written to the card (the note of a report, the example melody) live there and
  * not in the image the loader copies into RAM.
  */
@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <storage/storage.h>
 
-// 2.3: the two assets copied to the card (assets/report/note.txt, assets/sounds/custom_melody.csv next to the sources).
+// The two assets copied to the card (assets/report/note.txt, assets/sounds/custom_melody.csv next to the sources).
 #define ASSET_REPORT_NOTE    APP_ASSETS_PATH("report/note.txt") // line 1 of a report: CSVLOG_AI_NOTE, byte for byte (tests/test_csvlog.inc)
 #define ASSET_MELODY_EXAMPLE APP_ASSETS_PATH("sounds/custom_melody.csv") // the example melody (MELODY_EXAMPLE_NAME), a valid file
 

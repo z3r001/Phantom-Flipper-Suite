@@ -49,7 +49,7 @@ static bool directive_split(const char* line, size_t len, const char** key, size
     return true;
 }
 
-// 2.2: a time to the nearest whole frame of the sound timer (55 -> 60 ms, 54 -> 50 ms; below half a frame: 0). What plays is what is kept.
+// A time to the nearest whole frame of the sound timer (55 -> 60 ms, 54 -> 50 ms; below half a frame: 0). What plays is what is kept.
 static uint32_t frames_rounded(uint32_t ms) {
     return ((ms + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS;
 }
@@ -60,7 +60,7 @@ static VpMelodyError parse_directive(ParseState* state, const char* line, size_t
     size_t key_len = 0U;
     size_t value_len = 0U;
     if(!directive_split(line, len, &key, &key_len, &value, &value_len)) return MelodyOk; // a plain comment
-    // 2.2: only the two directives are directives; any other "# word=..." is a comment of the author ("# category=siren"), read past
+    // Only the two directives are directives; any other "# word=..." is a comment of the author ("# category=siren"), read past
     const bool repeat = equals(key, key_len, DIRECTIVE_REPEAT);
     if(!repeat && !equals(key, key_len, DIRECTIVE_PAUSE)) return MelodyOk;
     if(state->header) return MelodyErrDirective; // the directives belong before the header
@@ -74,7 +74,7 @@ static VpMelodyError parse_directive(ParseState* state, const char* line, size_t
     }
     if(state->have_pause) return MelodyErrDuplicate;
     if(!parse_number(value, value_len, &number) || (number > (MELODY_PAUSE_MAX_MS + (SIREN_FRAME_MS / 2U) - 1U))) return MelodyErrDirective;
-    state->pause_ms = frames_rounded(number); // 2.2: to the nearest whole frame (225 -> 230)
+    state->pause_ms = frames_rounded(number); // to the nearest whole frame (225 -> 230)
     state->have_pause = true;
     return MelodyOk;
 }
@@ -92,7 +92,7 @@ static VpMelodyError parse_row(ParseState* state, const char* line, size_t len, 
     if(count != 4U) return MelodyErrRow;
     const uint32_t freq = field[0];
     const uint32_t freq_end = field[1];
-    const uint32_t duration = frames_rounded(field[2]); // 2.2: 55 ms plays 60 ms (whole frames), never refused for it
+    const uint32_t duration = frames_rounded(field[2]); // 55 ms plays 60 ms (whole frames), never refused for it
     const uint32_t volume = field[3];
     const bool pause = (freq == 0U) || (freq_end == 0U);
     if(pause && ((freq != 0U) || (freq_end != 0U))) return MelodyErrFrequency;
@@ -156,7 +156,7 @@ VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out) {
     }
     if(!state.header) return parse_fail(out, MelodyErrHeader, 0U);
     if(out->steps == 0U) return parse_fail(out, MelodyErrNoSteps, 0U);
-    // repeat <= 10, cycle <= 10000, pause <= 5000: the sum stays below 150000, far inside 32 bits. 2.2: a melody whose repeats pass
+    // repeat <= 10, cycle <= 10000, pause <= 5000: the sum stays below 150000, far inside 32 bits. A melody whose repeats pass
     // MELODY_TOTAL_MAX_MS plays as many whole cycles as fit (one cycle at least: a single cycle longer than that was refused above)
     uint32_t total = (state.repeat * state.cycle_ms) + ((state.repeat - 1U) * state.pause_ms);
     while((state.repeat > 1U) && (total > MELODY_TOTAL_MAX_MS)) {
@@ -194,7 +194,7 @@ static char lower(char c) {
     return ((c >= 'A') && (c <= 'Z')) ? (char)(c - 'A' + 'a') : c;
 }
 
-// The characters of a name (2.2: an inner space too: "sound of da police.csv"); "#" never, so a comment after a value cuts nothing.
+// The characters of a name (an inner space too: "sound of da police.csv"); "#" never, so a comment after a value cuts nothing.
 static bool name_char_ok(char c) {
     return is_digit(c) || ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || (c == '-') || (c == '.') || (c == ' ');
 }

@@ -36,8 +36,8 @@ typedef struct {
     int8_t floors[KindCount];
     CalibrateRequest calibrate;
     bool reset;
-    bool external_radio; // 2.0: the radio that measures (the Radio column of the session log)
-    bool clear_reports; // 2.2: Clear Reports: the reports are deleted in this pass (consumed here)
+    bool external_radio; // the radio that measures (the Radio column of the session log)
+    bool clear_reports; // Clear Reports: the reports are deleted in this pass (consumed here)
     bool save_prefs; // the owner changed one of the choices of settings.cfg: it is written in this pass (consumed here)
     VpPrefs prefs; // what to write
 } WorkerSnapshot;
@@ -51,8 +51,8 @@ static void worker_snapshot(VineApp* app, WorkerSnapshot* snap) {
     snap->manual_dbm = app->manual_threshold_dbm;
     memcpy(snap->floors, app->noise_floor_dbm, sizeof(snap->floors));
     snap->external_radio = (app->active_radio == VpRadioExternal);
-    vp_state_sync_prefs_locked(app); // 2.1: every setting is kept: a changed one queues the write below
-    // always consumed, whatever else is queued: it is short and must not wait. 2.2: never once Reset Settings asked for the restart
+    vp_state_sync_prefs_locked(app); // every setting is kept: a changed one queues the write below
+    // always consumed, whatever else is queued: it is short and must not wait. Never once Reset Settings asked for the restart
     snap->save_prefs = app->prefs_save_request && !app->restart_requested;
     snap->prefs = app->prefs;
     app->prefs_save_request = false;
@@ -109,7 +109,7 @@ static bool worker_watchdog_muted(VineApp* app, const ChannelPick* pick, bool ab
                                      .release_ticks = furi_ms_to_ticks(WATCHDOG_RELEASE_MS)};
     const WatchdogVerdict verdict = vp_watchdog_visit(&app->watchdog, pick->freq, above, now, &spans);
     if(verdict.event != WatchdogEventNone) {
-        // 2.1: a muted carrier is no activity: the transmission it carried ends on its "Carrier muted" line
+        // A muted carrier is no activity: the transmission it carried ends on its "Carrier muted" line
         VpTxSession ended;
         const bool ends = (verdict.event == WatchdogEventMuted) && vp_radio_tx_muted(app, pick, &ended);
         vp_radio_log_watchdog(&app->session_log, pick, verdict.event, peak_dbm, ends ? &ended : NULL);
@@ -148,7 +148,7 @@ static void worker_visit_channel(VineApp* app, const WorkerSnapshot* snap, const
         const int32_t high = vp_channel_threshold_dbm(resting, snap->threshold_mode, band_high);
         const int32_t low = vp_threshold_low_dbm(high);
         const WindowResult window = vp_radio_measure(app, pick->freq, profile.window_ms, high);
-        if(!window.tuned) break; // 2.0: nothing was measured (no PLL lock): the channel keeps its state for the next pass
+        if(!window.tuned) break; // nothing was measured (no PLL lock): the channel keeps its state for the next pass
         const uint32_t now = furi_get_tick();
         vp_baseline_update(resting, window.peak_dbm, band_high, now, adopt_ticks);
         // `above` = past the threshold AND the MIN_HITS filter; a muted carrier (watchdog) is not a detection, whatever its level.
@@ -161,7 +161,7 @@ static void worker_visit_channel(VineApp* app, const WorkerSnapshot* snap, const
         const DetectEvent current = vp_detect_update(state, above, below_low, need, now, realert_ticks);
         again = vp_detect_wants_dwell(state, above, need);
         worker_publish_channel(app, pick->kind, pick->index, pick->freq, window.peak_dbm); // the live level of the radar stays
-        // 2.1: the detector confirms channels, the tracker turns them into transmissions: one alert, one radar event and one "Alert"
+        // The detector confirms channels, the tracker turns them into transmissions: one alert, one radar event and one "Alert"
         // line per transmission, whatever number of channels it lights and however often they confirm again (workers/vp_radio_tx.c).
         const VpTxWindow verdict = {.above = above, .confirmed = (current == DetectAlert), .repeat = was_active, .peak_dbm = window.peak_dbm};
         vp_radio_tx_window(app, pick, &verdict, high);
@@ -175,7 +175,7 @@ static void worker_requeue_calibration(VineApp* app, CalibrateRequest request) {
     furi_mutex_release(app->state_lock);
 }
 
-// 2.1: Auto Scan, 2.2: Auto Calibration. The clock of an automatic calibration (a full scan, a quick one): it starts with the worker,
+// Auto Scan, Auto Calibration. The clock of an automatic calibration (a full scan, a quick one): it starts with the worker,
 // restarts when the owner picks another period and whenever a calibration ends (the one of BACK short, the one of a start, the one of a
 // row, an automatic one).
 typedef struct {
@@ -199,7 +199,7 @@ static bool worker_auto_due(VineApp* app, AutoClock* clock, uint32_t period_ms, 
     return !busy;
 }
 
-// 2.2: Clear Reports: the session log starts over (what waits is dropped, its file is one of those deleted), the reports are deleted and
+// Clear Reports: the session log starts over (what waits is dropped, its file is one of those deleted), the reports are deleted and
 // the count is shown on the button.
 static void worker_clear_reports(VineApp* app) {
     vp_radio_log_restart(&app->session_log);
@@ -217,7 +217,7 @@ static void worker_clear_reports(VineApp* app) {
 static bool worker_fail_over(VineApp* app) {
     if(!vp_radio_hal_fail_over(app)) return false;
     VP_STAGE("R02", "the external CC1101 was lost, the internal one measures from now on");
-    vp_radio_log_failover(&app->session_log); // 2.0: the moment is the Uptime_s of this line
+    vp_radio_log_failover(&app->session_log); // the moment is the Uptime_s of this line
     worker_requeue_calibration(app, CalibrateQuick);
     return true;
 }
@@ -235,7 +235,7 @@ static void worker_start_radio(VineApp* app) {
     VP_STAGE("R01", "the radio is decided");
     // Only now may the GPS start: the probe decided the 5 V of the header it shares, and its operation is closed.
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->dev_board = dev_board; // 2.0: decided here once: a module lost later keeps the GPS it had (it runs on its own pins)
+    app->dev_board = dev_board; // decided here once: a module lost later keeps the GPS it had (it runs on its own pins)
     app->radio_ready = true;
     furi_mutex_release(app->state_lock);
 }
@@ -255,17 +255,17 @@ int32_t vp_radio_worker(void* context) {
     AppMode scanned_mode = ModeCount; // the mode the watchdog has been learning in (none yet)
     bool log_failed = false; // what csvlog_failed says now
     AutoClock auto_scan = {.since_tick = furi_get_tick(), .period_ms = 0U};
-    AutoClock auto_cal = {.since_tick = furi_get_tick(), .period_ms = 0U}; // 2.2
+    AutoClock auto_cal = {.since_tick = furi_get_tick(), .period_ms = 0U};
     while(true) {
         if(worker_fail_over(app)) continue;
         WorkerSnapshot snap;
         worker_snapshot(app, &snap);
-        if(snap.clear_reports) worker_clear_reports(app); // 2.2
+        if(snap.clear_reports) worker_clear_reports(app);
         if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs); // before the exit test: a choice made just before Back is kept
-        // 2.0: the session log follows the switch, the mode, the language and the radio; its first call writes the first line.
+        // The session log follows the switch, the mode, the language and the radio; its first call writes the first line.
         vp_radio_log_context(&app->session_log, snap.prefs.csv_log, snap.mode, snap.prefs.language, snap.external_radio);
         VpGpsFix fix;
-        vp_radio_log_position(&app->session_log, vp_state_gps_position(app, &fix) ? &fix : NULL); // 2.0: the GPS position, when there is one
+        vp_radio_log_position(&app->session_log, vp_state_gps_position(app, &fix) ? &fix : NULL); // the GPS position, when there is one
         vp_radio_log_tick(&app->session_log); // what waits reaches the card every CSVLOG_FLUSH_MS
         if(app->session_log.file.failed != log_failed) {
             log_failed = app->session_log.file.failed;
@@ -276,7 +276,7 @@ int32_t vp_radio_worker(void* context) {
         if(!snap.running) {
             break;
         }
-        vp_radio_tx_expire(app); // 2.1: the transmissions that ended get their "Activity ended" line
+        vp_radio_tx_expire(app); // the transmissions that ended get their "Activity ended" line
         if(snap.mode != scanned_mode) { // other channels are scanned from now on: what was learnt about the old ones is of no use
             scanned_mode = snap.mode;
             vp_watchdog_reset(&app->watchdog);

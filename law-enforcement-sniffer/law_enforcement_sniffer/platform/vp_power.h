@@ -1,5 +1,5 @@
 /**
- * vp_power.h - the 5 V of the GPIO header (pin 1), shared by the parts of this app that need it (2.0): the external CC1101 and the GPS
+ * vp_power.h - the 5 V of the GPIO header (pin 1), shared by the parts of this app that need it: the external CC1101 and the GPS
  *
  * Layer: 1 (platform)
  * Many modules are fed from pin 1 through the regulator of their board, and one board may carry both a CC1101 and a GPS. The

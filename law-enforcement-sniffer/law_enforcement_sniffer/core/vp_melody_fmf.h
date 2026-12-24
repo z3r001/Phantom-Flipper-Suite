@@ -1,5 +1,5 @@
 /**
- * vp_melody_fmf.h - the Flipper Music Format (.fmf) read into the same melody table as a .csv (2.2)
+ * vp_melody_fmf.h - the Flipper Music Format (.fmf) read into the same melody table as a .csv
  *
  * Layer: 0 (core, pure)
  * A .fmf is the text file of the firmware's Music Player (lib/music_worker, music_worker_load_fmf_from_file), so the files of that

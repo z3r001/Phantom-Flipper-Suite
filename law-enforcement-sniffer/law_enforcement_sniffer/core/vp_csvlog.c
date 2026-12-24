@@ -7,7 +7,7 @@
 #include "core/vp_config.h"
 
 // The texts of the log, UTF-8 (the file is read in a spreadsheet, never on the screen). [language] in the order of VpLanguage.
-// 2.2: the header, in English in every language (line 2 of the file, under CSVLOG_AI_NOTE): the names a program or an AI expects.
+// The header, in English in every language (line 2 of the file, under CSVLOG_AI_NOTE): the names a program or an AI expects.
 static const char* const header_names[CSVLOG_COLUMNS] = {
     "Date", "Time", "Uptime_s", "Event", "Band", "Channel", "Frequency_MHz", "RSSI_dBm", "Threshold_dBm", "Margin_dB", "Duration_s",
     "Radio", "Mode", "Latitude", "Longitude", "Satellites", "Detail",
@@ -53,7 +53,7 @@ static const char* const mode_names[ModeCount][VP_LANGUAGE_BUILTIN] = {
     [ModePmr] = {"PMR", "PMR"},
 };
 
-// 2.0: the column of the tables above: the log of a pack language is written in English (its words never depend on a pack that
+// The column of the tables above: the log of a pack language is written in English (its words never depend on a pack that
 // the screens may unload while the file is open).
 static VpLanguage log_language(VpLanguage language) {
     return (VpLanguage)vp_language_builtin(language);
@@ -98,7 +98,7 @@ const char* vp_csvlog_event_name(VpLanguage language, VpLogEvent event) {
 #endif
 
 const char* vp_csvlog_band_name(VpLanguage language, ChannelKind kind, uint32_t freq_hz) {
-    (void)freq_hz; // 2.1: the band follows the kind only (no data band)
+    (void)freq_hz; // the band follows the kind only
     LogBand band;
     switch(kind) {
     case KindDownlink:
@@ -243,7 +243,7 @@ size_t vp_csvlog_header(VpLanguage language, char* buf, size_t cap) {
     if(cap == 0U) return 0U;
     LineWriter w = {.buf = buf, .cap = cap, .used = 0U, .fields = 0U, .ok = true};
     buf[0] = '\0';
-    (void)language; // 2.2: English in every language
+    (void)language; // English in every language
     for(uint32_t column = 0; column < CSVLOG_COLUMNS; column++) put_field(&w, header_names[column]);
     put_raw(&w, "\r\n", 2U);
     if(!w.ok) {

@@ -8,7 +8,7 @@
 #define FMF_DOTS_MAX   16U
 #define FMF_DIGITS_MAX 4U // a number of a note or of the header: more digits is not a number of this format
 // A note longer than 20 s (in 1/100 ms) is refused before the dots can grow it: with bpm * length <= 127872 every value of the
-// arithmetic below stays far inside 32 bits (the image carries no 64-bit division: 2.2 audit A2).
+// arithmetic below stays far inside 32 bits (the image carries no 64-bit division: its routine alone is 0.7 KB).
 #define FMF_CENTI_MAX  2000000UL
 
 _Static_assert(((FMF_CENTI_MAX + (FMF_CENTI_MAX / 2U)) < UINT32_MAX) && ((24000000UL) < UINT32_MAX), "The note arithmetic fits 32 bits");

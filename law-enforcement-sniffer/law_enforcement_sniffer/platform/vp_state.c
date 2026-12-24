@@ -135,7 +135,7 @@ void vp_state_set_custom_sound(VineApp* app, bool on) {
 
 void vp_state_sync_prefs_locked(VineApp* app) {
     VpPrefs* prefs = &app->prefs;
-    if(app->restart_requested) return; // 2.2: Reset Settings: nothing more is written, the file is deleted at the end
+    if(app->restart_requested) return; // Reset Settings: nothing more is written, the file is deleted at the end
     const bool threshold_changed = (prefs->threshold_mode != app->threshold_mode);
     const bool changed = (prefs->mode != app->mode) || threshold_changed || (prefs->sensitivity != app->sensitivity) ||
                          (prefs->manual_dbm != app->manual_threshold_dbm) || (prefs->muted != app->muted) ||

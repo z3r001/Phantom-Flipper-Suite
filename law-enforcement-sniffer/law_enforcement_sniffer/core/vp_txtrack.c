@@ -15,7 +15,7 @@ void vp_tx_reset(VpTxTrack* track) {
 VpTxLane vp_tx_lane(ChannelKind kind, uint32_t freq_hz) {
     switch(kind) {
     case KindUplink:
-        (void)freq_hz; // every TETRA uplink is one band (2.1)
+        (void)freq_hz; // every TETRA uplink is one band
         return VpTxLaneTetra;
     case KindPmr:
         return VpTxLanePmr;

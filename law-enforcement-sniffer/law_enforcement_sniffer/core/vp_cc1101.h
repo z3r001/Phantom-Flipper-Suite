@@ -4,7 +4,7 @@
  * Layer: 0 (core)
  * One place for every number that describes the chip, so the platform layer (platform/vp_radio_hal.c) only moves
  * bytes and the host tests can check the numbers without a Flipper:
- *   - which radio measures (VpRadioSource) and the labels the screen and the Markdown report show for it
+ *   - which radio measures (VpRadioSource)
  *   - the SPI header bytes, the register / strobe / status addresses the app uses, the chip status byte
  *   - the RSSI preset (the same registers for the internal and for the external chip, so both read alike)
  *   - the frequency word, the RSSI byte -> dBm conversion, the chip version check, the supported bands
@@ -22,7 +22,7 @@ typedef enum {
     VpRadioInternal = 0, // the CC1101 inside the Flipper (furi_hal_subghz)
     VpRadioExternal, // a CC1101 module on the GPIO header (for example the AIO board), driven over the external SPI bus
 } VpRadioSource;
-// Its name is a text of the language tables (1.1): core/vp_lang.c for the screens, the Radio column of core/vp_csvlog.c for the log. A value
+// Its name is a text of the language tables: core/vp_lang.c for the screens, the Radio column of core/vp_csvlog.c for the log. A value
 // outside the enum is named as the internal radio there, never as an invented third one.
 
 // ---- SPI access ----
@@ -44,17 +44,17 @@ uint8_t vp_cc1101_header_read_status(uint8_t reg);
 #define VP_CC1101_REG_FREQ2   0x0DU
 #define VP_CC1101_REG_FREQ1   0x0EU
 #define VP_CC1101_REG_FREQ0   0x0FU
-#define VP_CC1101_REG_FSCAL2  0x24U // 2.0: FSCAL2.VCO_CORE_H_EN (bit 5) forces the high VCO core
-#define VP_CC1101_REG_FSCAL1  0x25U // 2.0: the result of the last calibration of the synthesizer
-#define VP_CC1101_REG_TEST0   0x2EU // 2.0: TEST0.VCO_SEL_CAL_EN (bit 1) runs the VCO selection stage of a calibration
+#define VP_CC1101_REG_FSCAL2  0x24U // FSCAL2.VCO_CORE_H_EN (bit 5) forces the high VCO core
+#define VP_CC1101_REG_FSCAL1  0x25U // the result of the last calibration of the synthesizer
+#define VP_CC1101_REG_TEST0   0x2EU // TEST0.VCO_SEL_CAL_EN (bit 1) runs the VCO selection stage of a calibration
 #define VP_CC1101_REG_PATABLE 0x3EU
 
-// 2.0: FSCAL1 after a calibration that did not lock the PLL (datasheet SWRS061, "VCO": "the PLL is in lock if the register content
+// FSCAL1 after a calibration that did not lock the PLL (datasheet SWRS061, "VCO": "the PLL is in lock if the register content
 // is different from 0x3F"; errata SWRZ020). The TETRA uplinks (380 - 385 MHz) lie below the 387 - 464 MHz band TI specifies: the VCO
 // runs at 4 x f, 1.52 - 1.54 GHz, at the bottom of its range.
 #define VP_CC1101_FSCAL1_NO_LOCK 0x3FU
 
-// 2.0: the VCO core per band, TI's rule (SmartRF Studio, TI E2E "CC1101 VCO selection"): from 322.88 MHz in 300 - 348, from 430.5 MHz
+// The VCO core per band, TI's rule (SmartRF Studio, TI E2E "CC1101 VCO selection"): from 322.88 MHz in 300 - 348, from 430.5 MHz
 // in 387 - 464 and from 861 MHz in 779 - 928 the high core is forced (TEST0 = 0x09: no selection stage, FSCAL2 = 0x2A: high core);
 // below, the calibration chooses the core itself (TEST0 = 0x0B, FSCAL2 = 0x0A: the reset values). The firmware bands that reach
 // past TI's (281 - 361, 378 - 481, 749 - 962 MHz) use the rule of the TI band they extend. So the 380 - 385 and 390 - 395 MHz

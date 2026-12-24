@@ -58,7 +58,7 @@ static void about_commit_written(AboutBuilder* b, AboutBlockKind kind, int writt
 
 const char* vp_about_kilobytes(VpLanguage language, uint32_t bytes, char* out, size_t cap) {
     if(cap == 0U) return "";
-    const uint32_t tenths = (uint32_t)((((uint64_t)bytes * 10U) + 512U) >> 10U); // 2.0: 32-bit from here (no 64-bit division in the image)
+    const uint32_t tenths = (uint32_t)((((uint64_t)bytes * 10U) + 512U) >> 10U); // 32-bit from here (no 64-bit division in the image)
     const int written = snprintf(
         out, cap, "%lu%s%lu KB", (unsigned long)(tenths / 10U), vp_str(language, VpStrDecimalSeparator), (unsigned long)(tenths % 10U));
     if((written < 0) || ((size_t)written >= cap)) out[0] = '\0';
@@ -135,7 +135,7 @@ static void about_facts(AboutBuilder* b, VpLanguage language, const VpSysInfo* i
     about_radio(b, language, info);
 }
 
-// 2.0: one page in every language, the author's own Romanian text (folded to ASCII by about_push like every block).
+// One page in every language, the author's own Romanian text (folded to ASCII by about_push like every block).
 static void about_author(AboutBuilder* b) {
     if(ABOUT_AUTHOR_NAME[0] != '\0') about_push(b, AboutBlockContact, ABOUT_AUTHOR_NAME);
     if(ABOUT_EMAIL[0] != '\0') about_push(b, AboutBlockContact, about_email_line);
@@ -155,7 +155,7 @@ size_t vp_about_accordion_text(
     AboutBuilder b = {.out = out, .used = 0U, .full = false};
     out->count = 0U;
     out->text[0] = '\0';
-    about_facts(&b, language, info, version, stamp); // 2.0: the disclaimer is the head of the settings list now (ui/vp_settings_draw.c)
+    about_facts(&b, language, info, version, stamp); // the disclaimer is the head of the settings list (ui/vp_settings_draw.c)
     about_push(&b, AboutBlockRule, "");
     about_author(&b);
     return out->count;

@@ -1,5 +1,5 @@
 /**
- * vp_radio_tx.h - one transmission = one alert (2.1): what the radio worker tells the owner about the transmissions it follows
+ * vp_radio_tx.h - one transmission = one alert: what the radio worker tells the owner about the transmissions it follows
  *
  * Layer: 2 (workers)
  * Called by the radio thread only. Feeds every measured window into the tracker (core/vp_txtrack.h, the state in VineApp.tx) and acts

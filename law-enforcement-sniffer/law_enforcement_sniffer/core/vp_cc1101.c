@@ -60,7 +60,7 @@ bool vp_cc1101_frequency_valid(uint32_t hz) {
 
 uint32_t vp_cc1101_frequency_regs(uint32_t hz, uint8_t regs[3]) {
     if(!vp_cc1101_frequency_valid(hz)) return 0U;
-    // word = hz * 2^16 / 26 MHz = hz * 2^9 / 203125 (26 MHz = 2^7 * 203125), split so that every step fits 32 bits (2.0: the
+    // word = hz * 2^16 / 26 MHz = hz * 2^9 / 203125 (26 MHz = 2^7 * 203125), split so that every step fits 32 bits (the
     // image carries no 64-bit division): q * 512 + (r * 512) / 203125 with hz = q * 203125 + r, the same truncation.
     const uint32_t q = hz / CRYSTAL_ODD_PART, r = hz % CRYSTAL_ODD_PART;
     const uint64_t word = ((uint64_t)q * 512U) + ((r * 512U) / CRYSTAL_ODD_PART);
@@ -94,14 +94,14 @@ float vp_cc1101_rssi_dbm(uint8_t raw) {
 //     0xF5 -> E=3, M=3 ->  58.0 kHz  (minimum CC1101 filter: still passes one 25 kHz channel, ~6.7 dB less noise, far better
 //                                     selectivity; also fine for a 12.5 kHz PMR channel). DRATE_E 5 with MDMCFG3 0x83: 1.2 kBaud,
 //                                     SmartRF's narrow-band pair (the data rate is unused: RSSI only).
-//   MDMCFG2 (0x12) 0x04 -> 0x00 (2.0): 2-FSK, SYNC_MODE 000: no preamble, no sync word, no carrier-sense qualifier.
-//   AGCCTRL2 (0x1B) 0x07 -> 0x03, AGCCTRL1 (0x1C) 0x00 -> 0x40 (2.0, owner's choice): SmartRF's narrow-band AGC: every LNA / DVGA
+//   MDMCFG2 (0x12) 0x04 -> 0x00: 2-FSK, SYNC_MODE 000: no preamble, no sync word, no carrier-sense qualifier.
+//   AGCCTRL2 (0x1B) 0x07 -> 0x03, AGCCTRL1 (0x1C) 0x00 -> 0x40 (owner's choice): SmartRF's narrow-band AGC: every LNA / DVGA
 //     gain step allowed, MAGN_TARGET 33 dB, the LNA gain is lowered first (AGC_LNA_PRIORITY). The RSSI stays input-referred (the
 //     chip subtracts its gain); the noise floor is measured at every start, so no saved level goes stale.
-//   MCSM0 (0x18) 0x18 -> 0x08 (2.0): FS_AUTOCAL 01 -> 00. Every window tunes (FREQ + SCAL, platform/vp_radio_hal.c) right before SRX;
+//   MCSM0 (0x18) 0x18 -> 0x08: FS_AUTOCAL 01 -> 00. Every window tunes (FREQ + SCAL, platform/vp_radio_hal.c) right before SRX;
 //     the automatic calibration on IDLE -> RX ran a second one (~720 us per window) that nobody checked for a lock. Now the
 //     calibration whose FSCAL1 the app reads is the one the chip receives with. PO_TIMEOUT (10) is unchanged.
-//   appended (2.0), SmartRF Studio for a receive filter below 325 kHz (datasheet, FIFOTHR.ADC_RETENTION):
+//   added, SmartRF Studio for a receive filter below 325 kHz (datasheet, FIFOTHR.ADC_RETENTION):
 //     TEST2 (0x2C) 0x88 -> 0x81, TEST1 (0x2D) 0x31 -> 0x35: the ADC settings of the narrow filter (sensitivity);
 //     FIFOTHR (0x03) 0x07 -> 0x47: ADC_RETENTION, so a chip that slept wakes with those two values (FIFO thresholds unused);
 //     FSCTRL0 (0x0C) = 0x00 (no frequency offset, the reset value, written so that no earlier user of the chip leaves one);

@@ -21,14 +21,14 @@
 typedef enum {
     VpOpBoot = 1U << 0, // from the start of the app until the dispatcher runs
     VpOpRadioProbe = 1U << 1, // vp_radio_hal_init: the probe of the external CC1101 (SPI, GPIO, EXTI)
-    // 1U << 2 was the probe of the accelerometer (removed in 2.0): never written again, ignored when read
+    // 1U << 2 is retired (VP_OP_RETIRED below): never written, ignored when read
     VpOpSiren = 1U << 3, // the siren (and its preview) on the speaker
-    VpOpLog = 1U << 4, // 2.0: a write of the session log (the Storage writes; 1.x: the same bit was the report export)
+    VpOpLog = 1U << 4, // a write of the session log
     VpOpExit = 1U << 5, // the teardown
 } VpOp;
 
 #define VP_OP_ALL ((uint8_t)(VpOpBoot | VpOpRadioProbe | VpOpSiren | VpOpLog | VpOpExit))
-// The bit of the removed accelerometer probe: a lastrun.txt of an earlier version may carry it; it is dropped when the file is read.
+// The probe of an accelerometer the app no longer reads: a lastrun.txt of an earlier version may carry the bit; it is dropped.
 #define VP_OP_RETIRED ((uint8_t)(1U << 2))
 // The operations whose feature can be switched off. A crash in Boot or Exit is only recorded.
 #define VP_OP_QUARANTINABLE ((uint8_t)(VpOpRadioProbe | VpOpSiren | VpOpLog))
@@ -55,7 +55,7 @@ size_t vp_breadcrumb_format(const VpBreadcrumb* crumb, char* out, size_t capacit
 // quarantinable operations join `quarantine`, the count grows, and `active` starts again empty. An empty `active` changes nothing.
 VpBreadcrumb vp_breadcrumb_recover(VpBreadcrumb previous);
 
-// The settings row "Safe mode" (1.1): what deleting lastrun.txt by hand did, without leaving the app. The switched-off features,
+// The settings row "Safe mode": the same as deleting lastrun.txt by hand, without leaving the app. The switched-off features,
 // the last crash and the crash count are cleared; `active` stays, so a crash in the rest of this run is still attributed.
 VpBreadcrumb vp_breadcrumb_cleared(VpBreadcrumb crumb);
 

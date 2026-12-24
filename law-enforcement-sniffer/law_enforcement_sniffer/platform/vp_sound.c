@@ -56,7 +56,7 @@ static bool sound_flipper_stealth(void) {
     return furi_hal_rtc_is_flag_set(FuriHalRtcFlagStealthMode);
 }
 
-// Milliseconds since `since`, in 32 bits (the image carries no 64-bit division; the same truncation as 1.x).
+// Milliseconds since `since`, in 32 bits (the image carries no 64-bit division), rounded down.
 static uint32_t sound_elapsed_ms(uint32_t since) {
     const uint32_t ticks_per_second = furi_ms_to_ticks(1000U);
     const uint32_t ticks = furi_get_tick() - since;
@@ -355,7 +355,7 @@ void vp_sound_deinit(VineApp* app) {
     furi_mutex_free(sound->lock);
 }
 
-// 2.3: the double beep of leaving the app (Back long). Main thread, after vp_sound_deinit (the timer service no longer owns the
+// The double beep of leaving the app (Back long). Main thread, after vp_sound_deinit (the timer service no longer owns the
 // speaker): blocks for EXIT_BEEP_MS, frame by frame from the same pure function the tests run. Nothing in stealth, while muted,
 // at volume Off, in safe mode after a crash while the speaker sounded, or when the speaker is held by another app.
 void vp_sound_exit_beep(bool quiet, SirenLevel level) {

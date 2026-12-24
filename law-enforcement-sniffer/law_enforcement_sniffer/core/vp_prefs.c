@@ -10,7 +10,7 @@
 #define KEY_DEBUG_TRACE "debug_trace"
 #define KEY_GPS         "gps"
 #define KEY_MODE        "mode"
-#define KEY_SAVED_MODE  "saved_mode" // 2.0's name of KEY_MODE
+#define KEY_SAVED_MODE  "saved_mode" // the name of KEY_MODE in the files of version 2.0
 #define KEY_THRESHOLD   "threshold"
 #define KEY_SENSITIVITY "sensitivity"
 #define KEY_MANUAL_DBM  "manual_dbm"
@@ -18,7 +18,7 @@
 #define KEY_STEALTH     "stealth"
 #define KEY_SIREN       "siren"
 #define KEY_AUTO_SCAN   "auto_scan"
-#define KEY_AUTO_CAL    "auto_calibration" // 2.2
+#define KEY_AUTO_CAL    "auto_calibration"
 #define KEY_SOUND_TYPE  "sound_type"
 #define KEY_CUSTOM_FILE "custom_file"
 
@@ -63,7 +63,7 @@ static const char* on_off(bool on) {
     return on ? "on" : "off";
 }
 
-// 2.2: the image is built piece by piece; a piece that does not fit marks the whole image as too large (0 is returned).
+// The image is built piece by piece; a piece that does not fit marks the whole image as too large (0 is returned).
 typedef struct {
     char* buf;
     size_t cap;
@@ -159,7 +159,7 @@ static char lower_ascii(char c) {
     return ((c >= 'A') && (c <= 'Z')) ? (char)(c - 'A' + 'a') : c;
 }
 
-// 2.2: keys and words in any case ("ON", "Auto"): a file edited by hand is taken as it was meant.
+// Keys and words in any case ("ON", "Auto"): a file edited by hand is taken as it was meant.
 static bool equals(const char* text, size_t length, const char* word) {
     if(strlen(word) != length) return false;
     for(size_t i = 0; i < length; i++) {
@@ -168,7 +168,7 @@ static bool equals(const char* text, size_t length, const char* word) {
     return true;
 }
 
-// 2.2: a word of a table that is matched by its own parser (the language, the mode) in lower case: false when it is too long to be one.
+// A word of a table that is matched by its own parser (the language, the mode) in lower case: false when it is too long to be one.
 static bool lower_copy(const char* value, size_t length, char* out, size_t cap) {
     if(length >= cap) return false;
     for(size_t i = 0; i < length; i++) out[i] = lower_ascii(value[i]);
@@ -176,8 +176,8 @@ static bool lower_copy(const char* value, size_t length, char* out, size_t cap) 
     return true;
 }
 
-// The keys of 1.1 .. 2.0 that no longer mean anything (the Custom band, the siren tone and its .wav file, Remember Mode, 2.1: all removed): an old
-// settings.cfg that holds them loads without a complaint, they are read and dropped, and the next save does not write them.
+// Keys of earlier versions that mean nothing today: a settings.cfg that holds them loads without a complaint, they are read and
+// dropped, and the next save does not write them.
 static bool is_retired_key(const char* key, size_t key_length) {
     static const char* const retired[] = {"remember_mode", "siren_tone", "sound_mode", "wav_duration", "wav_path", "custom", "custom_source", "custom_start", "custom_end"};
     for(size_t i = 0; i < (sizeof(retired) / sizeof(retired[0])); i++) {
@@ -252,7 +252,7 @@ static bool parse_line(const char* line, size_t length, VpPrefs* prefs) {
     if(equals(key, key_length, KEY_DEBUG_TRACE)) return parse_switch(value, value_length, &prefs->debug_trace);
     if(equals(key, key_length, KEY_GPS)) return parse_switch(value, value_length, &prefs->gps);
     if(equals(key, key_length, KEY_MODE) || equals(key, key_length, KEY_SAVED_MODE)) {
-        if(equals(value, value_length, "custom")) { // the Custom mode of 1.2 .. 2.0 is gone: the radar starts in Hybrid
+        if(equals(value, value_length, "custom")) { // a mode of earlier versions: the radar starts in Hybrid
             prefs->mode = MODE_AT_START;
             return true;
         }
@@ -300,7 +300,7 @@ static bool parse_line(const char* line, size_t length, VpPrefs* prefs) {
         return true;
     }
     if(equals(key, key_length, KEY_CUSTOM_FILE)) {
-        if(value_length == 0U) { // 2.2: "custom_file=" : no file chosen (the first one of sounds/)
+        if(value_length == 0U) { // "custom_file=" : no file chosen (the first one of sounds/)
             memset(prefs->custom_file, 0, sizeof(prefs->custom_file));
             return true;
         }
@@ -318,18 +318,18 @@ VpPrefsParse vp_prefs_parse(const char* buf, size_t len, VpPrefs* prefs) {
     if(buf == NULL) return result;
 
     size_t pos = 0;
-    if((len >= 3U) && ((uint8_t)buf[0] == 0xEFU) && ((uint8_t)buf[1] == 0xBBU) && ((uint8_t)buf[2] == 0xBFU)) pos = 3U; // 2.2: a UTF-8 BOM
+    if((len >= 3U) && ((uint8_t)buf[0] == 0xEFU) && ((uint8_t)buf[1] == 0xBBU) && ((uint8_t)buf[2] == 0xBFU)) pos = 3U; // a UTF-8 BOM
     bool magic = false;
     while(pos < len) {
         const char* line = &buf[pos];
         const char* end = memchr(line, '\n', len - pos);
         size_t length = (end != NULL) ? (size_t)(end - line) : (len - pos);
         pos += length + ((end != NULL) ? 1U : 0U);
-        const char* hash = memchr(line, '#', length); // 2.2: a comment after a value (no valid value holds a "#")
+        const char* hash = memchr(line, '#', length); // a comment after a value (no valid value holds a "#")
         if(hash != NULL) length = (size_t)(hash - line);
         trim(&line, &length);
         if(length == 0U) continue;
-        if(equals(line, length, "vps1")) { // the magic line (2.2: wherever it is, in any case)
+        if(equals(line, length, "vps1")) { // the magic line (wherever it is, in any case)
             magic = true;
             continue;
         }

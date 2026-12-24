@@ -1,5 +1,5 @@
 /**
- * vp_txtrack.h - one transmission = one alert (2.1): the transmissions the scan is following, one per band of the radar
+ * vp_txtrack.h - one transmission = one alert: the transmissions the scan is following, one per band of the radar
  *
  * Layer: 0 (core, pure: no Furi, no allocation)
  * The detector (core/vp_detect.c) confirms CHANNELS; this module turns the confirmations of a band into TRANSMISSIONS (the rules and
@@ -21,7 +21,7 @@
 
 // The bands of the radar a transmission belongs to (a downlink is never followed: the modes do not scan downlinks).
 typedef enum {
-    VpTxLaneTetra = 0, // TETRA uplinks (2.1: every TETRA uplink is one band, there is no separate data band any more)
+    VpTxLaneTetra = 0, // TETRA uplinks
     VpTxLanePmr, // PMR446
     VpTxLaneCount,
 } VpTxLane;

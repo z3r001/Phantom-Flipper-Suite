@@ -2,8 +2,8 @@
  * vp_datetime.h - a calendar date and time, and the rule that decides whether the device clock may be printed
  *
  * Layer: 0 (core, pure)
- * The report prints a date only when the real-time clock holds a plausible one. A clock that was never set reads
- * 2000-01-01 00:00:00 and must never end up in a file name or in a document as if it were today.
+ * The session log prints a date only when the real-time clock holds a plausible one. A clock that was never set reads
+ * 2000-01-01 00:00:00 and must never end up in a file name or in a log as if it were today.
  */
 #pragma once
 
@@ -23,7 +23,7 @@ typedef struct {
 // 2099. NULL is not valid.
 bool vp_datetime_valid(const VpDateTime* dt);
 
-// 1.2, the build stamp in words. The calendar of a stamp "YYYYMMDDHHMM" (APP_BUILD_STAMP): false for the twelve zeros of a build
+// The build stamp in words. The calendar of a stamp "YYYYMMDDHHMM" (APP_BUILD_STAMP): false for the twelve zeros of a build
 // without a stamp and for a date or time that cannot exist (the seconds are 0).
 bool vp_build_datetime(const char* stamp, VpDateTime* out);
 

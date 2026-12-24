@@ -9,7 +9,7 @@ typedef struct {
     uint16_t y[SettingsItemCount];
     uint32_t count;
     uint32_t max_top;
-    uint32_t head_top; // 2.0: the window's stop for the first row (core/vp_settings_nav.h)
+    uint32_t head_top; // the window's stop for the first row (core/vp_settings_nav.h)
 } NavGeometry;
 
 uint32_t vp_settings_block_lines(const SettingsBlocks* blocks, SettingsItem item) {
@@ -26,7 +26,7 @@ uint32_t vp_settings_layout(
     SettingsItem local[SettingsItemCount];
     SettingsItem* out = (rows != NULL) ? rows : local;
     const uint32_t count = vp_settings_visible_rows(values, out);
-    uint32_t y = (blocks != NULL) ? ((uint32_t)blocks->head * SETTINGS_LINE_H) : 0U; // 2.0: the head of the list
+    uint32_t y = (blocks != NULL) ? ((uint32_t)blocks->head * SETTINGS_LINE_H) : 0U; // the head of the list
     for(uint32_t i = 0; i < count; i++) {
         if(row_y != NULL) row_y[i] = (uint16_t)y;
         y += SETTINGS_ROW_H + (vp_settings_block_lines(blocks, out[i]) * SETTINGS_LINE_H);
@@ -39,14 +39,14 @@ static void nav_geometry(NavGeometry* g, const SettingsValues* values, const Set
     uint32_t total = 0;
     g->count = vp_settings_layout(values, blocks, g->rows, g->y, &total);
     g->max_top = (total > SETTINGS_WINDOW_H) ? (total - SETTINGS_WINDOW_H) : 0U;
-    // 2.0: the first row whole, as much of the head above it as fits, a whole line at the top of the window
+    // The first row whole, as much of the head above it as fits, a whole line at the top of the window
     const uint32_t bottom = (uint32_t)g->y[0] + SETTINGS_ROW_H;
     const uint32_t need = (bottom > SETTINGS_WINDOW_H) ? (bottom - SETTINGS_WINDOW_H) : 0U;
     g->head_top = ((need + SETTINGS_LINE_H - 1U) / SETTINGS_LINE_H) * SETTINGS_LINE_H;
     if(g->head_top > g->y[0]) g->head_top = g->y[0];
 }
 
-// 2.0: where the window stands for the row `pos` itself (its block not being read): the head stop for the first row.
+// Where the window stands for the row `pos` itself (its block not being read): the head stop for the first row.
 static uint32_t nav_row_stop(const NavGeometry* g, uint32_t pos) {
     return (pos == 0U) ? g->head_top : g->y[pos];
 }

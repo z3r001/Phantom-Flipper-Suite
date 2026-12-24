@@ -21,7 +21,7 @@
 #include "ui/vp_view_settings.h"
 #include "platform/vp_melody_store.h"
 #include "platform/vp_sound.h"
-#include "platform/vp_lang_store.h" // 2.0: the pack of a language that is not built in
+#include "platform/vp_lang_store.h" // the pack of a language that is not built in
 #include "workers/vp_gps.h"
 #include "workers/vp_radio_log.h"
 #include "workers/vp_radio_worker.h"
@@ -31,14 +31,14 @@
 // ============================================================================
 
 // Back reaches this callback when the current view neither consumes it nor has a previous-view callback (the radar).
-// Returning false stops the ViewDispatcher event loop: the app leaves at once (2.0: no report to write first; the radio worker
-// writes the last lines of the session log on its way out, joined by vp_app_free()).
+// Returning false stops the ViewDispatcher event loop: the app leaves at once (the radio worker writes the last lines of the session
+// log on its way out, joined by vp_app_free()).
 static bool app_navigation_callback(void* context) {
     UNUSED(context);
     return false;
 }
 
-// 2.0, main thread: the GPS runs only while its switch is on (settings.cfg, off by default), the dev board answered at the start
+// Main thread: the GPS runs only while its switch is on (settings.cfg, off by default), the dev board answered at the start
 // (the radio's start-up decided it: the probe of the external CC1101 also decides the 5 V of the header the GPS shares,
 // platform/vp_power.h) and no safe mode is in force. One start per "on"; a start that finds the USART busy, or hears no $GP / $GN
 // sentence within GPS_NMEA_WAIT_MS, gives everything back and switches the GPS off (saved). The moves of the switch are counted
@@ -75,7 +75,7 @@ static void app_tick_callback(void* context) {
     vp_radar_tick(app);
     vp_settings_tick(app);
     app_gps_tick(app);
-    vp_sound_tick(app); // 2.0: a sound whose last frame has played is reaped, the one that waited starts
+    vp_sound_tick(app); // a sound whose last frame has played is reaped, the one that waited starts
 }
 
 // ============================================================================
@@ -91,8 +91,8 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("B", "before mutex allocation");
     app->state_lock = furi_mutex_alloc(FuriMutexTypeNormal);
     app->freq_list_lock = furi_mutex_alloc(FuriMutexTypeNormal);
-    vp_power_5v_init(&app->power5v); // 2.0: the 5 V of the header, shared by the external CC1101 and the GPS
-    app->gps = NULL; // 2.0: started by app_gps_tick() only while the GPS is switched on
+    vp_power_5v_init(&app->power5v); // the 5 V of the header, shared by the external CC1101 and the GPS
+    app->gps = NULL; // started by app_gps_tick() only while the GPS is switched on
     app->gps_started = false;
     app->gps_moves = 1U; // the start counts as a move: a switch that is on at the start starts the GPS
     app->gps_moves_seen = 0U;
@@ -102,18 +102,18 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("D", "the diagnostics are open since the entry point");
     VP_BOOT("E", "the state of the previous run is evaluated");
 
-    // Persistence: the saved uplink list is loaded. A start begins in HYBRID (1.0), or (2.1) in the mode kept by settings.cfg. A start
-    // without a usable list (no file, an empty one, or two copies that cannot be read) runs the full calibration at once, the one BACK short starts: it
-    // discovers the TETRA stations and saves their uplinks. With a list the quick calibration only measures the noise floor.
+    // The saved uplink list. A start without a usable one (no file, an empty one, or two copies that cannot be read) runs the full
+    // calibration at once, the one BACK short starts: it discovers the TETRA stations and saves their uplinks. With a list the quick
+    // calibration only measures the noise floor.
     VP_BOOT("F", "before loading the uplink list");
     const bool loaded = vp_storage_load_config(&app->freq_list);
     const bool have_list = loaded && (app->freq_list.count > 0U);
-    // The owner's choices (settings.cfg), read by the entry point right after the breadcrumb (the debug trace is one of them):
-    // before any view is built (the settings list takes its labels from the language). 2.0: a first start (no file yet) writes the defaults at once, so the card always
-    // holds the file the owner can read and edit (the radio worker writes it in its first pass).
+    // The owner's choices (settings.cfg), read by the entry point right after the breadcrumb (the debug trace is one of them), before
+    // any view is built (the settings list takes its labels from the language). A first start (no file yet) writes the defaults at
+    // once, so the card always holds the file the owner can read and edit (the radio worker writes it in its first pass).
     app->prefs = *prefs;
     app->prefs_save_request = !prefs_found;
-    // 2.0: a language that is not built in: its pack, before any view takes a text (NULL: English texts, platform/vp_lang_store.h)
+    // A language that is not built in: its pack, before any view takes a text (NULL: English texts, platform/vp_lang_store.h)
     app->lang_pack = vp_lang_store_load(app->prefs.language);
     vp_lang_use_pack(app->lang_pack);
     app->language_pick = app->prefs.language;
@@ -121,8 +121,8 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("G", "uplink list and settings loaded");
 
     app->app_running = true;
-    app->reports_cleared = -1; // 2.2: Clear Reports did not run yet
-    app->mode = vp_prefs_start_mode(&app->prefs); // 2.1: every choice of the owner comes back from settings.cfg
+    app->reports_cleared = -1; // Clear Reports did not run yet
+    app->mode = vp_prefs_start_mode(&app->prefs); // every choice of the owner comes back from settings.cfg
     app->threshold_mode = app->prefs.threshold_mode;
     app->sensitivity = app->prefs.sensitivity;
     app->manual_threshold_dbm = app->prefs.manual_dbm;
@@ -132,10 +132,10 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     }
     app->siren_level = app->prefs.siren_level;
     app->stealth = app->prefs.stealth; // its backlight goes off when the notifier is open
-    vp_telemetry_reset(&app->telemetry); // 1.2: the radar's counters start at zero with the session, and only here
-    vp_tx_reset(&app->tx); // 2.1: no transmission is followed yet
-    // 2.0: the session log. Nothing is allocated here: its file is named after the clock (a random name without a valid one, never
-    // a made-up date), its buffer comes with its first line, while the log is on (the 29.6 KB report of 1.2 is gone).
+    vp_telemetry_reset(&app->telemetry); // the radar's counters start at zero with the session, and only here
+    vp_tx_reset(&app->tx); // no transmission is followed yet
+    // The session log. Nothing is allocated here: its file is named after the clock (a random name without a valid one, never
+    // a made-up date), its buffer comes with its first line, while the log is on.
     VpDateTime session_start;
     const bool clock_valid = vp_csvlog_clock(&session_start);
     app->session_start_tick = furi_get_tick();
@@ -151,7 +151,7 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
         app->freq_list.count,
         vp_mode_name(app->mode),
         (app->calibrate_request == CalibrateFull) ? "no usable uplink list: full calibration (discovery)" : "quick calibration");
-    // 2.1: the log line is kept short for the image size; the full statement: reception at 381 MHz is confirmed on the author's Flipper
+    // The log line is kept short for the image size; the full statement: reception at 381 MHz is confirmed on the author's Flipper
     FURI_LOG_W(
         TAG, "UL 380-385 MHz: below CC1101 spec (387-464), HAL accepts");
 
@@ -159,13 +159,13 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
 
     VP_BOOT("I", "before opening the notification service");
     app->notifier = furi_record_open(RECORD_NOTIFICATION);
-    if(app->stealth) notification_message(app->notifier, &sequence_display_backlight_off); // 2.1: Stealth was kept: the screen starts dark
+    if(app->stealth) notification_message(app->notifier, &sequence_display_backlight_off); // Stealth was kept: the screen starts dark
     VP_BOOT("J", "notification service open");
 
     app->radar_view = vp_radar_alloc(app);
     VP_BOOT("K", "radar view allocated");
     vp_settings_alloc(app);
-    VP_BOOT("L", "settings view allocated"); // 2.0: the About accordion takes its heap only while it is open
+    VP_BOOT("L", "settings view allocated"); // the About accordion takes its heap only while it is open
 
     app->view_dispatcher = view_dispatcher_alloc();
     view_dispatcher_set_event_callback_context(app->view_dispatcher, app);
@@ -181,13 +181,13 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("Q", "GUI record open");
     VP_BOOT("R", "before attaching the dispatcher to the GUI");
     view_dispatcher_attach_to_gui(app->view_dispatcher, app->gui, ViewDispatcherTypeFullscreen);
-    view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar); // 2.0: no splash: the radar at once
+    view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar);
     VP_BOOT("S", "dispatcher attached, radar shown");
 
     VP_BOOT("T", "before radio thread allocation");
     app->radio_thread = furi_thread_alloc_ex("LesRadio", 4096, vp_radio_worker, app);
     VP_BOOT("U", "radio thread allocated");
-    vp_sound_init(app); // 2.0: no buzzer thread: a timer of the firmware's timer service renders the sounds
+    vp_sound_init(app);
     VP_BOOT("V", "sound timer allocated");
 
     return app;
@@ -195,7 +195,7 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
 
 void vp_app_free(VineApp* app) {
     vp_diag_enter(VpOpExit); // a crash in the teardown is recorded (not quarantined: there is no feature to switch off)
-    // Stop and join both workers first: they use the locks, the notifier and the storage.
+    // Stop and join the workers first: they use the locks, the notifier and the storage.
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     app->app_running = false;
     const bool was_stealth = app->stealth;
@@ -205,11 +205,11 @@ void vp_app_free(VineApp* app) {
 
     furi_thread_join(app->radio_thread);
     furi_thread_free(app->radio_thread);
-    vp_gps_stop(app, app->gps); // 2.0: the GPS (when it runs): its USART, the expansion service and its share of the 5 V given back
+    vp_gps_stop(app, app->gps); // the GPS (when it runs): its USART, the expansion service and its share of the 5 V given back
     app->gps = NULL;
     app->gps_started = false;
     vp_sound_deinit(app); // a sound that still plays fades out (SIREN_RELEASE_MS); every requester is gone
-    vp_sound_exit_beep(exit_quiet, exit_level); // 2.3: the short double beep of leaving the app
+    vp_sound_exit_beep(exit_quiet, exit_level); // the short double beep of leaving the app
 
     // Leave the display the way the user's own backlight setting wants it.
     if(was_stealth) {
@@ -225,7 +225,7 @@ void vp_app_free(VineApp* app) {
 
     vp_radar_free(app->radar_view);
     vp_settings_free(app);
-    vp_lang_use_pack(NULL); // 2.0: no view is left to read it
+    vp_lang_use_pack(NULL); // no view is left to read it
     vp_lang_store_free(app->lang_pack);
     app->lang_pack = NULL;
 
@@ -251,7 +251,7 @@ void vp_app_run(VineApp* app) {
 }
 
 void vp_app_relaunch(void) {
-    // 2.2: Reset Settings. Every thread of the app is gone (vp_app_free): nothing can write settings.cfg again. The file is deleted, then
+    // Reset Settings. Every thread of the app is gone (vp_app_free): nothing can write settings.cfg again. The file is deleted, then
     // the loader starts this same .fap again once this entry point has returned, from the path it was started from (no path is
     // written into the program: the owner may keep the .fap in any folder).
     (void)vp_storage_remove_prefs();

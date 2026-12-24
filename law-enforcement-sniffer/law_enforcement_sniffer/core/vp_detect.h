@@ -24,8 +24,8 @@ typedef enum {
     AlertStyleFull, // vibration + LED + screen
 } AlertStyle;
 
-// 2.3: 12 B (was 16 B with its padding): the two ticks first, the two flags share one byte. 216 of them live in the app (200 uplink +
-// 16 PMR): 864 B less. Only the radio worker reads and writes them (no other thread shares the byte of the flags).
+// The two ticks first and the two flags in one byte: 12 B instead of 16, and 216 of them live in the app (200 uplink + 16 PMR).
+// Only the radio worker reads and writes them, so no other thread shares the byte of the flags.
 typedef struct {
     uint32_t last_alert_tick;
     uint32_t steady_since; // the tick since which the channel has been holding steady_dbm
@@ -73,13 +73,13 @@ DetectEvent vp_detect_update(
     uint32_t realert_ticks);
 bool vp_detect_wants_dwell(const DetectState* state, bool above, uint8_t need);
 
-// 2.0: the peak of a calibration window that measured nothing (the external synthesizer did not lock): below every RSSI
+// The peak of a calibration window that measured nothing (the external synthesizer did not lock): below every RSSI
 // (RSSI_MIN_DBM), it keeps its place in the array of a pass, never passes a threshold and never counts for a floor.
 #define VP_PEAK_UNTUNED INT8_MIN
 
 // Median of the `count` dBm values that are not VP_PEAK_UNTUNED (count <= MAX_FREQUENCIES). No such sample -> default floor.
 int32_t vp_median_dbm(const int8_t* values, uint32_t count);
-// 2.0: how many of the `count` peaks were measured (are not VP_PEAK_UNTUNED).
+// How many of the `count` peaks were measured (are not VP_PEAK_UNTUNED).
 uint32_t vp_peaks_measured(const int8_t* peaks, uint32_t count);
 int8_t vp_noise_floor_from_peaks(const int8_t* peaks, uint32_t count);
 // How many channels a calibration pass visits when it takes every `stride`-th one.

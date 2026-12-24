@@ -5,7 +5,7 @@ DetectProfile vp_detect_profile(ChannelKind kind, uint32_t freq) {
     profile.window_ms = vp_window_ms_for_kind(kind);
     profile.need = (kind == KindDownlink) ? DISCOVER_CONFIRM : DETECT_CONFIRM;
     profile.min_hits = MIN_HITS;
-    (void)freq; // 2.1: every TETRA uplink has the same profile (no data band)
+    (void)freq; // every TETRA uplink has the same profile
     return profile;
 }
 

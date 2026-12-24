@@ -8,7 +8,7 @@
 #include "law_enforcement_sniffer_icons.h"
 
 // ============================================================================
-// UI: SETTINGS SCREEN, THE PICTURE (1.2; 2.0: a list in pixels with the About accordion)
+// UI: SETTINGS SCREEN, THE PICTURE (a list in pixels with the About accordion)
 //   Every row is drawn from the model alone: label and values from core/vp_settings_rows.c, controls from ui/vp_widgets.c,
 //   places from core/vp_settings_nav.c. One text buffer (SETTINGS_TEXT_CHARS) on the stack serves the whole frame. A row and a line
 //   of text are drawn only whole: what the window cuts is left blank (the window always holds the selected row whole).
@@ -42,7 +42,7 @@ static const Icon* const row_icons[SettingsItemCount] = {
     [SettingsItemAbout] = &I_s_about,
     [SettingsItemMode] = &I_s_mode,
     [SettingsItemAutoScan] = &I_s_autoscan,
-    [SettingsItemAutoCal] = &I_s_cal_quick, // 2.2: the quick calibration, repeated
+    [SettingsItemAutoCal] = &I_s_cal_quick, // the quick calibration, repeated
     [SettingsItemThreshold] = &I_s_threshold,
     [SettingsItemSensitivity] = &I_s_sens,
     [SettingsItemManual] = &I_s_manual,
@@ -54,7 +54,7 @@ static const Icon* const row_icons[SettingsItemCount] = {
     [SettingsItemCalibrateQuick] = &I_s_cal_quick,
     [SettingsItemCalibrateFull] = &I_s_cal_full,
     [SettingsItemClearList] = &I_s_list,
-    [SettingsItemClearReports] = &I_s_report, // 2.2: the reports
+    [SettingsItemClearReports] = &I_s_report, // the reports
     [SettingsItemCsvLog] = &I_s_report,
     [SettingsItemGps] = &I_s_gps,
     [SettingsItemNoiseDl] = &I_s_noise,
@@ -105,9 +105,9 @@ static int32_t
     switch(vp_settings_kind(item)) {
     case SettingsKindSwitch: {
         const int32_t left = vp_widget_switch(canvas, CONTROL_RIGHT, top, vp_settings_value_index(values, item) == 1U);
-        // 2.0: the session log is on but the card refused its last write (no card, a full card): said by the switch.
+        // The session log is on but the card refused its last write (no card, a full card): said by the switch.
         if((item == SettingsItemCsvLog) && values->csvlog_failed) return vp_widget_readout(canvas, left - 3, top, "SD!");
-        // 2.0: the GPS is on: what it does (Busy, "--" nothing heard, "..." searching, the satellites of its fix) by the switch.
+        // The GPS is on: what it does (Busy, "--" nothing heard, "..." searching, the satellites of its fix) by the switch.
         if((item == SettingsItemGps) && values->gps && !values->gps_locked) return vp_widget_readout(canvas, left - 3, top, vp_settings_gps_text(values, text, cap));
         return left;
     }
@@ -121,7 +121,7 @@ static int32_t
         return vp_widget_pill(canvas, CONTROL_RIGHT, top, vp_settings_value_text(values, item, text, cap), index > 0U, (index + 1U) < count);
     }
     case SettingsKindAction: {
-        const char* status = vp_settings_value_text(values, item, text, cap); // "Reset" for a moment after Reset Settings; "" at rest
+        const char* status = vp_settings_value_text(values, item, text, cap); // how many reports Clear Reports deleted, for a moment; "" at rest
         if(status[0] != '\0') return vp_widget_button(canvas, CONTROL_RIGHT, top, NULL, status);
         return vp_widget_button(canvas, CONTROL_RIGHT, top, settings_action_glyph(item), NULL);
     }
@@ -132,7 +132,7 @@ static int32_t
         return vp_widget_icon_text(
             canvas, CONTROL_RIGHT, top, (values->antenna == VpRadioExternal) ? &I_a_external : &I_a_internal, vp_settings_value_text(values, item, text, cap));
     case SettingsKindLanguage: {
-        // 2.0: the language the row shows, by its own name, with the arrows LEFT / RIGHT can still go; one not applied yet (OK
+        // The language the row shows, by its own name, with the arrows LEFT / RIGHT can still go; one not applied yet (OK
         // applies it) is drawn raised
         const uint32_t at = vp_language_position(values->language_pick);
         const char* name = vp_language_name(values->language_pick);
@@ -234,7 +234,7 @@ static void accordion_draw(Canvas* canvas, SettingsAccordion* accordion, uint32_
     }
 }
 
-// ---- 2.0: the disclaimer at the head of the list and the note of the GPS row, laid out once per language by the GUI thread ----
+// ---- the disclaimer at the head of the list and the note of the GPS row, laid out once per language by the GUI thread ----
 
 typedef struct {
     Canvas* canvas;
@@ -310,7 +310,7 @@ void vp_settings_draw(Canvas* canvas, SettingsModel* model) {
     }
     note_layout(canvas, &model->custom_note, values->language, model->custom_text, SETTINGS_NOTE_W);
     model->blocks.custom_note = model->custom_note.count;
-    model->blocks.gps_note = values->gps_locked ? model->gps_note.count : 0U; // 2.0: the note only while the row is locked
+    model->blocks.gps_note = values->gps_locked ? model->gps_note.count : 0U; // the note only while the row is locked
     SettingsNav nav = model->nav;
     (void)vp_settings_nav_move(&nav, values, &model->blocks, 0, false); // a hidden or out-of-range selection is drawn on its nearest visible row
     uint32_t total = 0;

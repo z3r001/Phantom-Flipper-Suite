@@ -1,5 +1,5 @@
 /**
- * vp_lang_pack.h - the screens in the twelve languages that are not built into the program (2.0): one pack on the heap
+ * vp_lang_pack.h - the screens in the twelve languages that are not built into the program: one pack on the heap
  *
  * Layer: 0 (core, pure)
  * English and Romanian are in the program (core/vp_lang.c). Danish, German, Spanish, Finnish, French, Hungarian, Italian, Dutch,
@@ -56,7 +56,7 @@ const char* vp_lang_pack_text(const VpLangPack* pack, VpLanguage language, VpStr
 // The 16-bit hash a key is known by (FNV-1a of its characters, folded).
 uint16_t vp_lang_pack_hash(const char* key, size_t length);
 #ifdef VP_HOST_TESTS
-// Host tests only (2.0: not in the image): the hash of the key of `id` (0 out of range), the key of `id` in a pack file
+// Host tests only (not in the image): the hash of the key of `id` (0 out of range), the key of `id` in a pack file
 // ("row_mode", NULL out of range).
 uint16_t vp_lang_pack_key_hash(VpStr id);
 const char* vp_lang_pack_key(VpStr id);

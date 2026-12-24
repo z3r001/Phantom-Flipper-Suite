@@ -19,7 +19,7 @@ WindowResult vp_radio_measure(VineApp* app, uint32_t freq, uint32_t window_ms, i
     if(!vp_radio_hal_is_frequency_valid(app, freq)) return result;
 
     vp_radio_hal_idle(app);
-    // 2.0: a channel the synthesizer did not lock on (or a module that could not be tuned) is not measured: an RSSI read on it
+    // A channel the synthesizer did not lock on (or a module that could not be tuned) is not measured: an RSSI read on it
     // would be the level of another frequency, or of none.
     if(vp_radio_hal_set_frequency(app, freq) == 0U) {
         // Nothing was measured and nothing slept. A radio that locks nowhere in the band would keep this thread running for good, and the
@@ -44,8 +44,8 @@ WindowResult vp_radio_measure(VineApp* app, uint32_t freq, uint32_t window_ms, i
             result.hits++;
         }
         result.samples++;
-        // 1.2 audit: one sample per kernel tick. furi_delay_ms(1) is NOT 1 ms: the firmware adds a tick (furi/core/kernel.c,
-        // `milliseconds += 1`), so a loop of it sampled every 2 ms and a 6 ms PMR window held 3 samples, not the 6 the design counts.
+        // One sample per kernel tick. furi_delay_ms(1) is NOT 1 ms: the firmware adds a tick (furi/core/kernel.c,
+        // `milliseconds += 1`), so a loop of it would sample every 2 ms and a 6 ms PMR window would hold 3 samples, not 6.
         // The settle above stays furi_delay_ms(): it must last at least RX_SETTLE_MS, and a tick delay may end at once.
         furi_delay_tick(sample_ticks);
     } while(!vp_ticks_elapsed(furi_get_tick(), started, window_ticks));

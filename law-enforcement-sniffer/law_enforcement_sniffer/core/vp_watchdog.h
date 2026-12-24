@@ -64,5 +64,5 @@ WatchdogVerdict vp_watchdog_visit(
     uint32_t now,
     const FreqWatchdogSpans* spans);
 
-// 2.1: `frequency` is a muted carrier now (the centring of a transmission never moves onto one).
+// `frequency` is a muted carrier now (the centring of a transmission never moves onto one).
 bool vp_watchdog_is_muted(FreqWatchdog* watchdog, uint32_t frequency);

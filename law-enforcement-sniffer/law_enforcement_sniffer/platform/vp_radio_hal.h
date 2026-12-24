@@ -6,7 +6,7 @@
  * sleep, there is no transmit path.
  *
  * AUTO-DETECTION (vp_radio_hal_init, once, at the start of the radio worker):
- *   0. 5 V is switched on at pin 1 of the header when it is off (1.1): many modules are fed from it, and the firmware's
+ *   0. 5 V is switched on at pin 1 of the header when it is off: many modules are fed from it, and the firmware's
  *      own Sub-GHz app does the same before it looks for an external CC1101. It is switched off again when no module
  *      answered, at the exit and after a failover, but only when this app was the one that switched it on.
  *   1. The external SPI bus (MOSI PA7 = pin 2, MISO PA6 = pin 3, SCK PB3 = pin 5) is probed with the two chip-select
@@ -20,7 +20,7 @@
  *      and the Flipper's own chip is used, loaded with the same preset.
  * The result is published in VineApp.active_radio / ext_chip_version.
  *
- * FAILOVER (vp_radio_hal_fail_over, 1.1): a module that stops answering for good (EXT_LOST_MIN_FAILURES failed accesses in a
+ * FAILOVER (vp_radio_hal_fail_over): a module that stops answering for good (EXT_LOST_MIN_FAILURES failed accesses in a
  * row and, for EXT_LOST_MS, no answer that only a live chip gives: an RX status; core/vp_cc1101.c vp_cc1101_link_lost) gives
  * its pins and its 5 V back and the Flipper's own chip measures from then on. An IDLE status proves nothing: a module without
  * power answers zeros, which read "ready, IDLE". A loose contact that answers again within that time keeps its module.

@@ -1,5 +1,5 @@
 /**
- * vp_lang_store.h - the pack of a language that is not built in, read from the card into the heap while it is in use (2.0)
+ * vp_lang_store.h - the pack of a language that is not built in, read from the card into the heap while it is in use
  *
  * Layer: 1 (platform)
  * The packs are assets of the .fap (assets/lang/<token>.lng): the firmware unpacks them to /ext/apps_assets/law_enforcement_sniffer/

@@ -14,7 +14,7 @@ static void log_start_row(const VpSessionLog* log, VpLogRow* row, VpLogEvent eve
     row->uptime_ms = furi_get_tick() - log->session_tick;
     row->external_radio = log->external_radio;
     row->mode = log->mode;
-    row->has_fix = log->has_fix; // 2.0: the GPS position of the moment, on every line
+    row->has_fix = log->has_fix; // the GPS position of the moment, on every line
     row->lat_e7 = log->lat_e7;
     row->lon_e7 = log->lon_e7;
     row->satellites = log->satellites;
@@ -36,7 +36,7 @@ static void log_set_channel(VpLogRow* row, ChannelKind kind, uint32_t freq_hz) {
     row->channel = vp_csvlog_grid_channel(kind, freq_hz);
 }
 
-// The first line of the events (2.2: no detail: neither the app nor the firmware API, the Radio, Mode and GPS columns say the rest).
+// The first line of the events (no detail: neither the app nor the firmware API, the Radio, Mode and GPS columns say the rest).
 static void log_session_start(VpSessionLog* log) {
     VpLogRow row;
     log_start_row(log, &row, VpLogSessionStart);
@@ -98,7 +98,7 @@ bool vp_radio_log_alert(VpSessionLog* log, const ChannelPick* pick, bool first, 
     log_start_row(log, &row, first ? VpLogAlert : VpLogStillActive);
     if(first) {
         log->alerts++;
-        vp_csvlog_file_arm(&log->file); // 2.2: the report exists from the first alert on (with the lines that waited for it)
+        vp_csvlog_file_arm(&log->file); // the report exists from the first alert on (with the lines that waited for it)
     }
     row.has_threshold = true;
     row.threshold_dbm = threshold_dbm;

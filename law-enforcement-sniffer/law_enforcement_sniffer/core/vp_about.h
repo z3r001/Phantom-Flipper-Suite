@@ -1,9 +1,8 @@
 /**
- * vp_about.h - the content of the About accordion (the last row of the settings since 2.2, "By Ciocanul lui Calin")
+ * vp_about.h - the content of the About accordion (the last row of the settings, "By Ciocanul lui Calin")
  *
  * Layer: 0 (core, pure)
- * 2.0: the About screen of 1.x is gone; its content lies under its row of the settings (the last one) while that row is open (the
- * accordion, core/vp_settings_nav.h). In this order:
+ * The text lies under its row of the settings while that row is open (the accordion, core/vp_settings_nav.h). In this order:
  *   - the disclaimer the owner asked for at the top: "Disclaimer: Works best with an external dev board and external antenna."
  *     (core/vp_lang.c, in the language of the screens);
  *   - the facts of this build and of this Flipper, read when the accordion opens (VpSysInfo, platform/vp_sysinfo.c): the version
@@ -14,8 +13,8 @@
  * ASCII: every Romanian letter and typographic quote is written as a C universal character name (\u0103 = a-breve, \u00EE =
  * i-circumflex, \u0219 = s-comma, \u021B = t-comma, \u201E / \u201D / \u201C = the quotes), which the compiler turns into the
  * same UTF-8 bytes. An editor, a viewer or an archive tool that does not read UTF-8 cannot damage these texts;
- * tests/check_source_contracts.py keeps both About sources ASCII. The plain reading of each text is in the comment above it. 2.0:
- * the author's page is Romanian in every language (the owner's choice: the English page is gone from the sources and the image).
+ * tests/check_source_contracts.py keeps both About sources ASCII. The plain reading of each text is in the comment above it. The
+ * author's page is Romanian in every language (the owner's choice).
  * The fonts of the Flipper hold ASCII only: vp_about_accordion_text() folds every text (core/vp_text.c: a-breve -> a, s-comma
  * -> s, the quotes -> '"'), so the screen gets ASCII and nothing is lost.
  *

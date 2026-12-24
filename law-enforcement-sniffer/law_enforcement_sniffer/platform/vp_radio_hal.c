@@ -30,10 +30,10 @@ typedef struct {
     uint32_t failures; // external SPI accesses that failed since the init
     uint32_t failed_in_row; // ... since the last proof of life (ext_alive)
     uint32_t last_ok_tick; // the last proof of life of the external chip (the loss rule: vp_cc1101_link_lost)
-    uint32_t unlocked; // 2.0: tunes given up because the synthesizer locked with neither VCO core
-    uint8_t vco; // 2.0: the VCO core the active chip holds (VCO_*): TEST0 / FSCAL2 are written only when the choice changes
-    bool int_blind; // 2.0: the internal chip's registers did not answer once: from then on the firmware tunes it alone (as in 1.x)
-    bool power_held; // 2.0: the radio is one of the users of the 5 V of the header (platform/vp_power.h): it releases it once
+    uint32_t unlocked; // tunes given up because the synthesizer locked with neither VCO core
+    uint8_t vco; // the VCO core the active chip holds (VCO_*): TEST0 / FSCAL2 are written only when the choice changes
+    bool int_blind; // the internal chip's registers did not answer once: from then on the firmware tunes it alone
+    bool power_held; // the radio is one of the users of the 5 V of the header (platform/vp_power.h): it releases it once
 } HalContext;
 
 static HalContext hal;
@@ -74,7 +74,7 @@ static void ext_alive(void) {
 }
 
 // 5 V on pin 1 of the header. Many modules are fed from it through the regulator of their board, and the firmware's own Sub-GHz
-// app switches it on before it looks for an external CC1101 and keeps it on while it uses one: this app does the same. 2.0: the
+// app switches it on before it looks for an external CC1101 and keeps it on while it uses one: this app does the same. The
 // rail is shared with the GPS (platform/vp_power.h: one count, the last user switches off what this app switched on).
 static void ext_power_on(VineApp* app) {
     hal.power_held = true;
@@ -296,7 +296,7 @@ void vp_radio_hal_idle(VineApp* app) {
     if(!hal.chip_idle) ext_failed("IDLE"); // a success is no proof of life (ext_alive)
 }
 
-// 2.0: the VCO core `high` in the chip behind `spi` (IDLE). Nothing is written when it holds that core already.
+// The VCO core `high` in the chip behind `spi` (IDLE). Nothing is written when it holds that core already.
 static bool vco_select(const FuriHalSpiBusHandle* spi, bool high) {
     const uint8_t want = high ? VCO_HIGH : VCO_LOW;
     if(hal.vco == want) return true;
@@ -307,7 +307,7 @@ static bool vco_select(const FuriHalSpiBusHandle* spi, bool high) {
 }
 
 // Tunes the active chip and returns the frequency the synthesizer really gets; 0 = this window is not measured.
-// 2.0, per tune: TI's VCO core for the frequency (core/vp_cc1101.h), then the frequency and the calibration, then FSCAL1; when the PLL
+// Per tune: TI's VCO core for the frequency (core/vp_cc1101.h), then the frequency and the calibration, then FSCAL1; when the PLL
 // did not lock with that core, the same once more with the other core. The internal chip is tuned by the firmware (FREQ, SCAL, RF
 // path); the external one gets FREQ2..0 and up to EXT_PLL_CAL_TRIES calibrations. A channel locked by neither core is not measured.
 uint32_t vp_radio_hal_set_frequency(VineApp* app, uint32_t frequency) {

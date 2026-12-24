@@ -18,14 +18,14 @@
 #include "platform/vp_state.h"
 #include "platform/vp_sysinfo.h"
 #include "ui/vp_settings_draw.h"
-#include "platform/vp_lang_store.h" // 2.0: the packs of the languages that are not built in
+#include "platform/vp_lang_store.h" // the packs of the languages that are not built in
 
 // ============================================================================
-// UI: SETTINGS VIEW (1.2, a view of the app's own; the picture is ui/vp_settings_draw.c)
+// UI: SETTINGS VIEW (a view of the app's own; the picture is ui/vp_settings_draw.c)
 //   Threads: the GUI thread draws the model (the view holds its lock around the draw callback). The main thread (keys, tick)
 //   writes the model with view_get_model() / view_commit_model() and the shared state under state_lock, never both at once:
 //   the state is read or written first, the model after.
-//   2.0: the About accordion (2.1: the last row) lives on the heap only while it is open: the main thread builds its text (the facts
+//   The About accordion (the last row) lives on the heap only while it is open: the main thread builds its text (the facts
 //   of the Flipper are read first, outside every lock) and hangs it on the model; the GUI thread lays it out when it draws. It
 //   is freed when it closes and when the screen is left.
 // ============================================================================
@@ -56,7 +56,7 @@ static void settings_read_values(VineApp* app, SettingsValues* values) {
     values->gps = snap.gps;
     values->gps_status = snap.gps_status;
     values->gps_satellites = snap.gps_satellites;
-    values->gps_locked = !snap.dev_board || vp_diag_safe_mode(); // 2.0: before the radio decided, too
+    values->gps_locked = !snap.dev_board || vp_diag_safe_mode(); // before the radio decided, too
     memcpy(values->floors, snap.floors, sizeof(values->floors));
     values->antenna = snap.antenna;
     values->trace_enabled = vp_diag_trace_enabled();
@@ -80,7 +80,7 @@ static void settings_refresh(VineApp* app, bool force) {
     SettingsValues values;
     settings_read_values(app, &values);
     SettingsModel* model = view_get_model(app->settings_view);
-    // 2.0: a language picked and not applied is forgotten once the selection leaves the Language row
+    // A language picked and not applied is forgotten once the selection leaves the Language row
     if(model->nav.selected != SettingsItemLanguage) {
         app->language_picking = false;
         values.language_pick = values.language;
@@ -93,9 +93,9 @@ static void settings_refresh(VineApp* app, bool force) {
     view_commit_model(app->settings_view, changed);
 }
 
-// Opens the accordion under its row (2.1: the last one of the list), selected, at the top of the window.
+// Opens the accordion under its row (the last one of the list), selected, at the top of the window.
 static void settings_accordion_open(VineApp* app) {
-    if(!vp_heap_allows(sizeof(SettingsAccordion), HEAP_NAME_ACCORDION)) return; // 2.0: it stays closed (HEAP_RESERVE_BYTES)
+    if(!vp_heap_allows(sizeof(SettingsAccordion), HEAP_NAME_ACCORDION)) return; // it stays closed (HEAP_RESERVE_BYTES)
     SettingsAccordion* accordion = malloc(sizeof(SettingsAccordion)); // Furi's malloc never returns NULL (see vp_storage.c)
     memset(accordion, 0, sizeof(*accordion));
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
@@ -111,12 +111,12 @@ static void settings_accordion_open(VineApp* app) {
     SettingsItem layout_rows[SettingsItemCount];
     uint16_t layout_y[SettingsItemCount];
     const uint32_t layout_count = vp_settings_layout(&model->values, &model->blocks, layout_rows, layout_y, NULL);
-    model->nav.selected = SettingsItemAbout; // 2.1: the last row: its own row at the top of the window, its text under it
+    model->nav.selected = SettingsItemAbout; // the last row: its own row at the top of the window, its text under it
     model->nav.top = layout_y[layout_count - 1U]; // (the text is laid out by the GUI thread; the draw clamps the window to the list)
     view_commit_model(app->settings_view, true);
     FURI_LOG_I(TAG, "About: %lu/%lu B free, min %lu, .fap %lu", accordion->info.heap_free, accordion->info.heap_total,
                accordion->info.heap_min_free, accordion->info.fap_size);
-    vp_alert_vibrate_once(app); // 2.0, the owner's easter egg: one short vibration when it opens (never when it closes)
+    vp_alert_vibrate_once(app); // the owner's easter egg: one short vibration when it opens (never when it closes)
 }
 
 // Closes the accordion (if it is open) and frees it; the window goes back to the selected row.
@@ -146,9 +146,8 @@ static void settings_accordion_toggle(VineApp* app) {
 }
 
 // The row `item` takes its value number `index` (decided by vp_settings_effect). The plain values are written under state_lock;
-// stealth, the debug trace, the language and the switches kept in settings.cfg (2.0: CSV log,
-// Debug) go through their own modules. A new siren volume is
-// played at once (silent while the alerts are muted, in stealth, or at volume Off: platform/vp_sound.c decides).
+// stealth and the switches that start or stop something go through their own modules. A new siren volume is played
+// at once (silent while the alerts are muted, in stealth, or at volume Off: platform/vp_sound.c decides).
 static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
     const bool on = (index == 1U);
     switch(item) {
@@ -157,19 +156,19 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
         return;
     case SettingsItemDebug:
         vp_diag_set_trace_enabled(on);
-        vp_state_set_debug_trace(app, on); // 2.0: kept in settings.cfg, Off by default (the trace costs RAM and card writes)
+        vp_state_set_debug_trace(app, on); // kept in settings.cfg, Off by default (the trace costs RAM and card writes)
         return;
     case SettingsItemCsvLog:
         vp_state_set_csv_log(app, on); // the radio worker writes what waits and frees its buffer when it is switched off
         return;
     case SettingsItemAutoScan:
-        vp_state_set_auto_scan(app, (VpAutoScan)vp_clamp_i32(index, 0, (int32_t)AutoScanCount - 1)); // 2.1: kept in settings.cfg; the radio worker runs the scans
+        vp_state_set_auto_scan(app, (VpAutoScan)vp_clamp_i32(index, 0, (int32_t)AutoScanCount - 1)); // kept in settings.cfg; the radio worker runs the scans
         return;
-    case SettingsItemAutoCal: // 2.2: the same way: the radio worker runs the quick calibrations
+    case SettingsItemAutoCal: // the same way: the radio worker runs the quick calibrations
         vp_state_set_auto_calibration(app, (VpAutoCal)vp_clamp_i32(index, 0, (int32_t)AutoCalCount - 1));
         return;
     case SettingsItemGps:
-        vp_state_set_gps(app, on); // 2.0: the main thread's tick starts or stops the GPS (workers/vp_gps.c)
+        vp_state_set_gps(app, on); // the main thread's tick starts or stops the GPS (workers/vp_gps.c)
         return;
     case SettingsItemCustom: { // kept in settings.cfg; the folder is looked at again (a file copied in since), the melody loaded or dropped
         vp_state_set_custom_sound(app, on);
@@ -188,7 +187,7 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     switch(item) {
     case SettingsItemMode:
-        vp_state_choose_mode_locked(app, (AppMode)vp_clamp_i32(index, 0, (int32_t)ModeCount - 1)); // 2.1: kept in settings.cfg by the next sync
+        vp_state_choose_mode_locked(app, (AppMode)vp_clamp_i32(index, 0, (int32_t)ModeCount - 1)); // kept in settings.cfg by the next sync
         break;
     case SettingsItemThreshold:
         app->threshold_mode = on ? ThresholdManual : ThresholdAuto;
@@ -214,7 +213,7 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
 }
 
 // OK on an action row. A calibration and Clear list queue a request for the radio worker (none while one is queued or runs)
-// and return true: the radar shows the progress. 2.2: Clear Reports queues its request and stays (its button shows the count);
+// and return true: the radar shows the progress. Clear Reports queues its request and stays (its button shows the count);
 // Reset Settings ends the app, which starts again with settings.cfg deleted (app/vp_app.c, vp_app_relaunch).
 static bool settings_run(VineApp* app, SettingsItem item) {
     if(item == SettingsItemClearReports) {
@@ -241,9 +240,7 @@ static bool settings_run(VineApp* app, SettingsItem item) {
     return true;
 }
 
-// LEFT / RIGHT / OK on the selected row. The effect is decided on the LIVE values (a shake can mute the alerts between two
-// frames), applied, and the model is copied again so the next frame shows the result.
-// 2.0: OK on the Language row. The pack of the new language is read first (outside every lock: the card is slow); it replaces the
+// OK on the Language row. The pack of the new language is read first (outside every lock: the card is slow); it replaces the
 // old one while the settings model is held, so the GUI thread, which draws this view only, cannot be reading a text of the old
 // pack; the old pack is freed after. A pack that cannot be read leaves the language chosen with the English texts.
 static void settings_language_apply(VineApp* app, VpLanguage language) {
@@ -256,9 +253,11 @@ static void settings_language_apply(VineApp* app, VpLanguage language) {
     app->lang_pack = pack;
     view_commit_model(app->settings_view, false);
     vp_lang_store_free(old);
-    if(language == VpLanguageRo) vp_alert_confirm_beep(app); // 2.0, the owner's easter egg: a short beep for Romanian only
+    if(language == VpLanguageRo) vp_alert_confirm_beep(app); // the owner's easter egg: a short beep for Romanian only
 }
 
+// LEFT / RIGHT / OK on the selected row. The effect is decided on the LIVE values (the radio worker may have changed one since the last
+// frame), applied, and the model is copied again so the next frame shows the result.
 static void settings_act(VineApp* app, SettingsAction action) {
     SettingsModel* model = view_get_model(app->settings_view);
     const SettingsItem item = (SettingsItem)model->nav.selected;
@@ -277,17 +276,17 @@ static void settings_act(VineApp* app, SettingsAction action) {
             return;
         }
         break;
-    case SettingsEffectAboutTap: // 2.0: the third short OK within ABOUT_TAP_WINDOW_MS opens or closes the accordion
+    case SettingsEffectAboutTap: // the third short OK within ABOUT_TAP_WINDOW_MS opens or closes the accordion
         if(vp_settings_about_tap(&app->about_taps, furi_get_tick())) settings_accordion_toggle(app);
         return;
-    case SettingsEffectAboutToggle: // 2.0: OK long
+    case SettingsEffectAboutToggle: // OK long
         app->about_taps.count = 0U;
         settings_accordion_toggle(app);
         return;
     case SettingsEffectClearSafeMode:
-        vp_diag_clear_safe_mode(); // the breadcrumb is written here, in the main thread, as in 1.1
+        vp_diag_clear_safe_mode(); // the breadcrumb is written here, in the main thread
         break;
-    case SettingsEffectLanguagePick: // 2.0: shown, not applied
+    case SettingsEffectLanguagePick: // shown, not applied
         app->language_pick = vp_language_at(effect.index);
         app->language_picking = true;
         break;
@@ -329,12 +328,12 @@ static bool settings_input_callback(InputEvent* event, void* context) {
             settings_refresh(app, false);
         }
     } else if(result.action == SettingsActionBack) {
-        // 2.0: Back closes an open accordion first (consumed); otherwise the dispatcher returns to the radar.
+        // Back closes an open accordion first (consumed); otherwise the dispatcher returns to the radar.
         if(settings_accordion_is_open(app)) {
             settings_accordion_close(app);
             return true;
         }
-        // 2.2: on the Custom File row in a folder of sounds/, Back goes up one folder first (consumed)
+        // On the Custom File row in a folder of sounds/, Back goes up one folder first (consumed)
         SettingsModel* model = view_get_model(app->settings_view);
         const bool on_file_row = (model->nav.selected == SettingsItemCustomFile);
         view_commit_model(app->settings_view, false);
@@ -354,13 +353,13 @@ static uint32_t settings_previous_callback(void* context) {
     return ViewIdRadar;
 }
 
-// Main thread: the screen is left (the radar, the frequency editor): an open accordion is closed and its heap returned.
+// Main thread: the screen is left: an open accordion is closed and its heap returned.
 static void settings_exit_callback(void* context) {
     VineApp* app = context;
     app->settings_shown = false;
     // first of all, so the beep does not wait for the card. The teardown of the app removes this view too, when the sound is already gone.
     if(vp_state_is_running(app)) vp_sound_request(app, VpSoundSettingsClose);
-    app->language_picking = false; // 2.0: a language picked and not applied is forgotten with the screen
+    app->language_picking = false; // a language picked and not applied is forgotten with the screen
     vp_melody_store_browse_end(app); // so is a melody shown and not applied
     settings_accordion_close(app);
 }

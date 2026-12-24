@@ -1,27 +1,26 @@
 /**
- * vp_sound.h - the speaker of the app: the siren, its preview and the confirmation beep, without a thread of their own (2.0)
+ * vp_sound.h - the speaker of the app: the alerts of the radio and the sounds of the settings, without a thread of their own
  *
  * Layer: 1 (platform)
- * 1.x - 2.0 beta played every sound on a thread of its own (LesBuzzer, 2 KB of stack for the whole run). Now one sound at a time is
- * rendered by a periodic FuriTimer: its callback runs in the firmware's timer service, computes the frame of the moment from
- * furi_get_tick() (core/vp_siren.c: 10 ms frames for the classic whoops) and
- * drives the speaker HAL. The timer service runs at the firmware's timer priority (below the app's threads, which spend most of
- * their time waiting: a frame comes late only while they compute) on a 1 KB stack: the callback never logs and never blocks: it takes the speaker with a timeout of 0 (another program holding it costs
- * the sound, never the LED / vibration of the alert), it reads mute / stealth / the volume with a try-lock of state_lock (a busy
- * lock keeps the values of the frame before), and it owns the speaker from the first frame to the last (the HAL checks that the
- * thread that drives the speaker is the one that took it: acquire, start, set_volume, stop and release all happen in the timer
- * service).
+ * One sound at a time is rendered by a periodic FuriTimer: its callback runs in the firmware's timer service, computes the frame of
+ * the moment from furi_get_tick() (core/vp_siren.c: 10 ms frames for the classic whoops) and drives the speaker HAL. A thread of its
+ * own would cost 2 KB of stack for the whole run. The timer service runs below the app's threads (which spend most of their time
+ * waiting: a frame comes late only while they compute) on a 1 KB stack, so the callback never logs and never blocks: it takes the
+ * speaker with a timeout of 0 (another program holding it costs the sound, never the LED / vibration of the alert), it reads mute /
+ * stealth / the volume with a try-lock of state_lock (a busy lock keeps the values of the frame before), and it owns the speaker from
+ * the first frame to the last (the HAL checks that the thread that drives the speaker is the one that took it: acquire, start,
+ * set_volume, stop and release all happen in the timer service).
  *
  * Who does what:
- *   vp_sound_request()  any thread (the radio worker for the siren, the main thread for the preview and the beep): starts the sound
- *                       at once when none plays, otherwise remembers it (one of each kind) for when the current one ends.
+ *   vp_sound_request()  any thread (the radio worker for the siren and the roger beep, the main thread for the rest): starts the
+ *                       sound at once when none plays, otherwise remembers it (one of each kind) for when the current one ends.
  *   vp_sound_tick()     the main thread's tick (app_tick_callback, every UI_TICK_MS): reaps a sound whose last frame has played (stops
  *                       the timer, waits until the timer service has let go of it, closes the recorded operation) and starts the
  *                       one that waited.
  *   vp_sound_deinit()   the main thread at the exit, after the radio worker is gone: a playing sound fades out (SIREN_RELEASE_MS),
  *                       the timer is freed.
- * The siren and the preview are a recorded operation (VpOpSiren, platform/vp_diag.h): entered by the caller that starts them, left
- * by the tick that reaps them, so a crash while the speaker sounds switches the sound off for the next runs.
+ * Every sound but the short beeps of the settings is a recorded operation (VpOpSiren, platform/vp_diag.h): entered by the caller that
+ * starts it, left by the tick that reaps it, so a crash while the speaker sounds switches the sound off for the next runs.
  * The custom melody (Settings -> Custom, core/vp_melody.h): a siren or a preview that starts while Custom is On and a valid melody
  * is published plays that melody instead of the whoops, with the same rules (mute, stealth, volume, a busy speaker, the quarantine of
  * VpOpSiren, the fade-out). The melody is a heap block owned here: vp_sound_set_melody() publishes a new one (or none); while a
@@ -43,7 +42,7 @@ typedef enum {
     VpSoundConfirm, // CONFIRM_BEEP_HZ for CONFIRM_BEEP_MS (Romanian chosen on the Language row, Reset Settings, a melody chosen)
     VpSoundAudition, // one cycle of the melody of the file the Custom File row shows (the audition slot), Custom On or Off
     VpSoundError, // two low beeps: the file the Custom File row shows is not a valid melody
-    VpSoundRoger, // 2.3: the roger beep of a strong PMR446 transmission (1000 Hz, gap, 1500 Hz): built in, never replaced by the custom melody
+    VpSoundRoger, // the roger beep of a strong PMR446 transmission (1000 Hz, gap, 1500 Hz): built in, never replaced by the custom melody
     VpSoundSettingsOpen, // the short beep of the settings opening
     VpSoundSettingsClose, // the lower one of the settings closing, whichever way they are left
     VpSoundKindCount,
@@ -100,7 +99,7 @@ void vp_sound_deinit(struct VineApp* app);
 // they would answer a key nobody remembers. An audition without a melody in its slot plays nothing.
 void vp_sound_request(struct VineApp* app, VpSoundKind kind);
 
-// 2.3: the double beep of leaving the app, blocking (about EXIT_BEEP_MS), called once by the main thread after vp_sound_deinit.
+// The double beep of leaving the app, blocking (about EXIT_BEEP_MS), called once by the main thread after vp_sound_deinit.
 // `quiet` = stealth or muted at the exit. Silent at volume Off and in the Flipper's own Stealth Mode too.
 void vp_sound_exit_beep(bool quiet, SirenLevel level);
 

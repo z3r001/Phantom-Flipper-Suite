@@ -4,7 +4,7 @@
  * Layer: 0 (core, pure)
  * TETRA downlink grid (390.0125 .. 394.9875 MHz, 25 kHz), the matching uplink grid
  * (downlink - 10 MHz), the 16 PMR446 channels, the saved uplink list and the scheduler that
- * decides which channel the radio worker measures next (2.1: every uplink in turn, there is no data band any more).
+ * decides which channel the radio worker measures next (neighbours far apart in time, vp_scheduler_next).
  */
 #pragma once
 
@@ -14,12 +14,12 @@
 
 #include "core/vp_config.h"
 
-// The operating modes, in the order of the screen (1.0): LEFT / RIGHT move along this order and STOP at both ends, there
-// is no wrap. The value of a mode is its position (the settings row "Mode" uses it as its value index).
-// The downlink discovery is not a mode any more: it is part of the full calibration (BACK short, "Calibrate + discover"), which
-// sweeps the 200 downlink channels and saves the uplink of every carrier it confirms.
+// The operating modes, in the order of the screen: UP / DOWN of the radar move along this order and STOP at both ends, there
+// is no wrap. The value of a mode is its position (the settings row "Mode" uses it as its value index). The discovery of the
+// stations is no mode: it is part of the full calibration, which sweeps the 200 downlink channels and saves the uplink of every
+// carrier it confirms.
 typedef enum {
-    ModeHybrid = 0, // alternate: one saved uplink, one PMR channel. The mode of every start.
+    ModeHybrid = 0, // alternate: one saved uplink, one PMR channel. The mode of the first start
     ModeMonitorUl, // "Tetra": watch the saved uplinks, alert on activity
     ModePmr, // watch the 16 PMR446 channels
     ModeCount,
@@ -34,14 +34,14 @@ typedef enum {
     KindCount,
 } ChannelKind;
 
-// What kind of signal a channel carries, decided by its kind (2.1: every TETRA channel is VOICE, there is no data band any more).
+// What kind of signal a channel carries, decided by its kind: every TETRA channel is VOICE.
 typedef enum {
     SignalVoice = 0,
     SignalPmr,
     SignalClassCount,
 } SignalClass;
 
-// 2.3: an uplink is kept as its index on the uplink grid (one byte, vp_channel_frequency(KindUplink, index) is its frequency), not
+// An uplink is kept as its index on the uplink grid (one byte, vp_channel_frequency(KindUplink, index) is its frequency), not
 // as Hz: 204 B instead of 804 B in the app. Only grid frequencies are ever admitted (vp_frequency_list_add checks vp_uplink_is_valid),
 // so nothing is lost; read an entry with vp_frequency_list_at().
 typedef struct {
@@ -100,7 +100,7 @@ bool vp_frequency_list_add(FrequencyList* list, uint32_t uplink);
 AppMode vp_mode_next(AppMode mode);
 AppMode vp_mode_prev(AppMode mode);
 const char* vp_mode_name(AppMode mode); // the name in the logs (English, fixed); the screens name a mode in core/vp_lang.c
-// 2.0: the value of a mode in settings.cfg (saved_mode=, core/vp_prefs.h): "hybrid", "tetra", "pmr"; "?" out of range.
+// The value of a mode in settings.cfg (saved_mode=, core/vp_prefs.h): "hybrid", "tetra", "pmr"; "?" out of range.
 const char* vp_mode_token(AppMode mode);
 // The mode of a settings.cfg value (exact, lower case); false for anything else.
 bool vp_mode_from_token(const char* token, size_t length, AppMode* out);

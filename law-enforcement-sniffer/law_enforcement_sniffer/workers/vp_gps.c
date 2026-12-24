@@ -10,10 +10,10 @@
 #include "core/vp_nmea.h"
 #include "platform/vp_diag.h"
 #include "platform/vp_power.h"
-#include "platform/vp_sysinfo.h" // 2.0: vp_heap_allows
+#include "platform/vp_sysinfo.h" // vp_heap_allows
 
 // ============================================================================
-// GPS: THE USART OF THE HEADER, ITS INTERRUPT AND THE THREAD THAT READS THE SENTENCES (2.0)
+// GPS: THE USART OF THE HEADER, ITS INTERRUPT AND THE THREAD THAT READS THE SENTENCES
 //   interrupt  one byte at a time into the stream buffer (furi_stream_buffer_send with no wait: a full buffer drops the byte, the
 //              sentence then fails its checksum, never the app)
 //   GPS thread the bytes from the stream buffer into the NMEA reader; every GGA / RMC published under state_lock
@@ -75,7 +75,7 @@ static int32_t gps_worker(void* context) {
         for(size_t i = 0; i < count; i++) {
             const VpNmeaResult result = vp_nmea_feed(&gps->reader, (char)chunk[i], &gps->fix);
             if(result == VpNmeaNone) continue;
-            if((result == VpNmeaBad) || !vp_nmea_gnss_talker(&gps->reader)) { // 2.0: $GP / $GN only (another talker is not heard)
+            if((result == VpNmeaBad) || !vp_nmea_gnss_talker(&gps->reader)) { // $GP / $GN only (another talker is not heard)
                 refused++;
                 continue;
             }
@@ -99,7 +99,7 @@ static void gps_reset_state(VineApp* app, bool busy) {
 }
 
 VpGps* vp_gps_start(VineApp* app) {
-    // 2.0: the block, the thread with its stack and the stream buffer, or nothing: the row says Busy (HEAP_RESERVE_BYTES)
+    // The block, the thread with its stack and the stream buffer, or nothing: the row says Busy (HEAP_RESERVE_BYTES)
     if(!vp_heap_allows(sizeof(VpGps) + GPS_THREAD_STACK + GPS_RX_BUFFER + GPS_HEAP_OVERHEAD, "the GPS")) {
         gps_reset_state(app, true);
         return NULL;

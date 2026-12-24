@@ -1,10 +1,10 @@
 /**
- * vp_settings_nav.h - the selection and the window of the settings screen (2.0: a list measured in pixels, with blocks of text)
+ * vp_settings_nav.h - the selection and the window of the settings screen (a list measured in pixels, with blocks of text)
  *
  * Layer: 0 (core, pure)
  * The list is a column of rows, SETTINGS_ROW_H px each, in the order of SettingsItem (only the visible ones, see
- * vp_settings_row_visible). 2.0: above the first row lies the head of the list, the disclaimer, SETTINGS_LINE_H px per line. A row
- * may carry a block of text right under it, SETTINGS_LINE_H px per line: the content of the About accordion under the first row
+ * vp_settings_row_visible). Above the first row lies the head of the list, the disclaimer, SETTINGS_LINE_H px per line. A row
+ * may carry a block of text right under it, SETTINGS_LINE_H px per line: the content of the About accordion under the last row
  * while it is open, the note of the GPS row while that row is locked. How many lines a block has depends on the widths of the font, which
  * only the canvas knows (an asset pack of Momentum may replace the fonts): the GUI thread counts them when it lays the text out
  * (ui/vp_settings_draw.c) and keeps the count in the model, where the keys read it (SettingsBlocks). The window shows
@@ -17,7 +17,7 @@
  * selects the row after it. UP reads it backwards: from the row after it, the selection goes back to its row with the last
  * lines of the block on the screen, and UP scrolls up to the row before the previous row is selected. A short press wraps
  * around the ends of the list (from the first row with the window at the top to the last row and back), a held key stops there.
- * 2.0: whenever the first row is selected and its block is not being read, the window stands at the head stop: the highest
+ * Whenever the first row is selected and its block is not being read, the window stands at the head stop: the highest
  * whole-line position that still holds the first row whole (0, the disclaimer whole above it, for a head of up to 3 lines).
  */
 #pragma once
@@ -42,9 +42,9 @@ _Static_assert(SETTINGS_SHORT_BLOCK_LINES == 3U && SETTINGS_BLOCK_SCREEN_LINES =
 
 // The blocks of text of the list, in lines (0 = no block). Written by the GUI thread when it lays the texts out, read by the keys.
 typedef struct {
-    uint8_t head; // 2.0: the disclaimer above the first row (0 until it is laid out)
+    uint8_t head; // the disclaimer above the first row (0 until it is laid out)
     uint8_t about; // the content of the About accordion: 0 while it is closed (or not laid out yet)
-    uint8_t gps_note; // 2.0: the note under the GPS row ("Works only with an external dev board."), only while the row is locked
+    uint8_t gps_note; // the note under the GPS row (it needs an external dev board), only while the row is locked
     uint8_t custom_note; // the note under the Custom File row (the file's full name, or why not): always shown once laid out
 } SettingsBlocks;
 

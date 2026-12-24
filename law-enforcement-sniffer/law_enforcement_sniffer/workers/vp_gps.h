@@ -1,10 +1,10 @@
 /**
- * vp_gps.h - the GPS module on the USART of the GPIO header (2.0): its position in the session log
+ * vp_gps.h - the GPS module on the USART of the GPIO header: its position in the session log
  *
  * Layer: 2 (workers)
  * Runs only while Settings -> GPS is On (gps=on in settings.cfg, Off by default): the main thread's tick starts it when the switch
  * turns on and stops it when it turns off (app/vp_app.c), so a Flipper without a GPS module gives it no RAM, no thread and no
- * USART. "Works only with an external dev board": the module is wired to the header (pin 13 = TX of the Flipper to the module's
+ * USART. The module sits on an external dev board, wired to the header (pin 13 = TX of the Flipper to the module's
  * RX, pin 14 = RX of the Flipper from the module's TX, GND, 3V3 on pin 9 or 5 V on pin 1).
  *
  * vp_gps_start(), in this order: the 5 V of the header switched on through the power service when it was off (and only then

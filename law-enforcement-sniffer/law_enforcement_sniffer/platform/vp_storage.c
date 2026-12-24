@@ -134,8 +134,7 @@ bool vp_storage_load_config(FrequencyList* list) {
     return ok;
 }
 
-// One settings file: true when it carried the magic line (every line it understood is applied, the rest keeps the defaults).
-// 2.2: up to `cap` bytes of a settings file. A larger one (a hand-edited file full of notes) is read up to its last whole line within
+// Up to `cap` bytes of a settings file. A larger one (a hand-edited file full of notes) is read up to its last whole line within
 // `cap`, never ignored whole. Returns the length read, 0 when the file is missing, empty or unreadable.
 static size_t storage_read_head(Storage* storage, const char* path, char* buffer, size_t cap) {
     size_t length = 0U;
@@ -190,13 +189,13 @@ bool vp_storage_migrate_legacy(void) {
 // The same order as the uplink list: settings.cfg first, the temporary copy only when the real file is missing or unusable
 // (a save cut between the delete and the rename), moved back by a plain rename.
 bool vp_storage_load_prefs(VpPrefs* prefs) {
-    // 2.0: on the heap, for the time of the read (512 B on the stack of the entry point would pass the frame budget of
+    // On the heap, for the time of the read (512 B on the stack of the entry point would pass the frame budget of
     // tests/check_stack_frames.py); Furi's malloc never returns NULL.
     char* buffer = malloc(PREFS_FILE_MAX);
     Storage* storage = furi_record_open(RECORD_STORAGE);
     bool ok = storage_load_prefs_file(storage, PREFS_FULL_PATH, buffer, prefs);
     if(!ok && storage_common_exists(storage, PREFS_FULL_PATH)) {
-        // 2.2: a file that is there but is not a settings file (hand-edited into nonsense, a wrong file copied over it) is kept as
+        // A file that is there but is not a settings file (hand-edited into nonsense, a wrong file copied over it) is kept as
         // settings.cfg.bad (an older .bad is replaced) before the defaults are written over its name: the owner's text is never lost
         (void)storage_simply_remove(storage, PREFS_BAD_PATH);
         const bool kept = (storage_common_rename(storage, PREFS_FULL_PATH, PREFS_BAD_PATH) == FSE_OK);

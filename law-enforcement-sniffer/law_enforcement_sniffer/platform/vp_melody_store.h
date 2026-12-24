@@ -3,7 +3,7 @@
  *
  * Layer: 1 (platform)
  * Main thread only (the start and the keys of the Custom rows), never a lock held while the card is used, never the GUI draw callback
- * or the sound timer. 2.2: MELODY_DIR and its folders, up to MELODY_DEPTH_MAX deep: the Custom File row browses ONE folder at a time
+ * or the sound timer. MELODY_DIR and its folders, up to MELODY_DEPTH_MAX deep: the Custom File row browses ONE folder at a time
  * (".." first, then its folders, then its .csv files, each group sorted by the bytes of the names, strcmp), OK opens a folder, ".."
  * or Back goes up. No list of a folder is kept: the neighbours of the shown entry and its position are found by one pass over the
  * folder at each key (hundreds of files in many folders cost no RAM, only the time of a pass). The file in use is kept in
@@ -36,7 +36,7 @@ void vp_melody_store_step(struct VineApp* app, int32_t step);
 // a file that is not valid (or none) gives the error beep and changes nothing. Returns true when the choice changed.
 bool vp_melody_store_apply(struct VineApp* app);
 
-// 2.2: Back on the Custom File row: the folder above the shown one (the row shows the folder it came from). False in sounds/ itself
+// Back on the Custom File row: the folder above the shown one (the row shows the folder it came from). False in sounds/ itself
 // (Back then leaves the screen as everywhere else).
 bool vp_melody_store_back(struct VineApp* app);
 

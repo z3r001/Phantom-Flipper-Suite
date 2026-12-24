@@ -15,7 +15,7 @@
 #include "ui/vp_view_settings.h"
 
 // ============================================================================
-// UI: RADAR VIEW (1.2: the view keeps a copy of the state)
+// UI: RADAR VIEW (the view keeps a copy of the state)
 //   The main thread copies the shared state into the view's model (vp_radar_tick, every UI_TICK_MS, and right after a key)
 //   and the GUI thread draws that copy (ui/vp_radar_draw.c). The model is ViewModelTypeLocking: the firmware's view_draw()
 //   holds its lock around the draw callback and the copy is written under the same lock, so the draw callback itself calls
@@ -69,7 +69,7 @@ static void radar_enter_callback(void* context) {
 //   Short = released before the long-press threshold, Long = held. They never both fire,
 //   and the Repeat events that follow a Long press do nothing.
 // The return value is the table's "consumed" flag: an unconsumed Back long leaves the app (the dispatcher
-// reads it as navigation); Back short is consumed because it queues a full recalibration (swapped in 2.3).
+// reads it as navigation); Back short is consumed because it queues a full recalibration.
 static bool radar_input_callback(InputEvent* event, void* context) {
     VineApp* app = context;
     VpKey key;
@@ -82,7 +82,7 @@ static bool radar_input_callback(InputEvent* event, void* context) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->calibrating || (app->calibrate_request != CalibrateNone);
     RadarKeyResult result = vp_radar_key(key, press, busy);
-    // 2.3: the third short OK of a row switches Stealth instead of the mute (the mute goes back to what it was before the first).
+    // The third short OK of a row switches Stealth instead of the mute (the mute goes back to what it was before the first).
     bool restore_muted = false;
     if(vp_ok_taps_step(&app->ok_taps, key, press, furi_get_tick(), furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS), app->muted, &restore_muted)) {
         app->muted = restore_muted;

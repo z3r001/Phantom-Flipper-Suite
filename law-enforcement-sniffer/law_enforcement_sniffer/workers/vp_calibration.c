@@ -58,7 +58,7 @@ static void calibration_progress(CalibrationRun* run, CalPhase phase, uint32_t d
     run->app->calibrate_percent = run->percent;
     furi_mutex_release(run->app->state_lock);
     calibration_sonar_poll(run);
-    vp_radio_log_tick(&run->app->session_log); // 2.0: a long calibration keeps the bound of CSVLOG_FLUSH_MS on the waiting lines
+    vp_radio_log_tick(&run->app->session_log); // a long calibration keeps the bound of CSVLOG_FLUSH_MS on the waiting lines
 }
 
 static void calibration_publish_channel(VineApp* app, ChannelKind kind, uint32_t index, uint32_t freq, int32_t rssi) {
@@ -89,7 +89,7 @@ static bool calibration_collect_peaks(
 
         const uint32_t freq = vp_channel_frequency(kind, index);
         const WindowResult window = vp_radio_measure(run->app, freq, vp_window_ms_for_kind(kind), RSSI_MAX_DBM);
-        // scanned, not judged: a calibration window feeds the noise floor only; 2.0: one without a PLL lock keeps its place, empty
+        // scanned, not judged: a calibration window feeds the noise floor only; one without a PLL lock keeps its place, empty
         peaks[*count] = window.tuned ? (int8_t)vp_clamp_i32(window.peak_dbm, RSSI_MIN_DBM, RSSI_MAX_DBM) : VP_PEAK_UNTUNED;
         (*count)++;
 
@@ -134,8 +134,8 @@ static bool calibration_discover(
             confirmed = window.tuned && vp_window_above(window.peak_dbm, window.hits, high); // judged against the threshold of the fresh floor
         }
         if(confirmed) {
-            // 1.2: a confirmed carrier is a TETRA DL event of the radar's telemetry (counted at every discovery that confirms it);
-            // 2.0: and a "Base station" line of the session log.
+            // A confirmed carrier is a TETRA DL event of the radar's telemetry (counted at every discovery that confirms it)
+            // and a "Base station" line of the session log.
             vp_state_record_hit(run->app, KindDownlink, freq, last_peak, true);
             vp_radio_log_base_station(&run->app->session_log, freq, last_peak, high);
             if(vp_state_add_uplink(run->app, vp_channel_frequency(KindUplink, index))) (*added)++;
@@ -169,14 +169,14 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
     calibration_sonar_poll(&run); // the first pulse tells the owner that the run has started
 
     do {
-        // 2.0: a band whose windows were all given up (no PLL lock: core/vp_cc1101.h) keeps the floor in force
+        // A band whose windows were all given up (no PLL lock: core/vp_cc1101.h) keeps the floor in force
         if(!calibration_collect_peaks(&run, CalPhaseDownlink, KindDownlink, full ? CAL_FULL_DL_STRIDE : CAL_QUICK_DL_STRIDE, peaks, &count)) break;
         if(vp_peaks_measured(peaks, count) > 0U) floors[KindDownlink] = vp_noise_floor_from_peaks(peaks, count);
         if(full) {
             if(!calibration_discover(&run, params, floors[KindDownlink], peaks, count, &added)) break;
         }
 
-        // 2.1: short for the image size; reception at 381 MHz is confirmed on the author's Flipper (1.1)
+        // Short for the image size; reception at 381 MHz is confirmed on the author's Flipper
         FURI_LOG_W(
             TAG, "UL pass: below CC1101 spec (387 MHz)");
         if(!calibration_collect_peaks(&run, CalPhaseUplink, KindUplink, full ? CAL_FULL_UL_STRIDE : CAL_QUICK_UL_STRIDE, peaks, &count)) break;
@@ -208,7 +208,7 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
         vp_radio_log_discovery(&app->session_log, added, total);
     }
     if(completed) {
-        // 2.0: one line per band in the session log
+        // One line per band in the session log
         vp_radio_log_floor(&app->session_log, KindDownlink, floors[KindDownlink]);
         vp_radio_log_floor(&app->session_log, KindUplink, floors[KindUplink]);
         vp_radio_log_floor(&app->session_log, KindPmr, floors[KindPmr]);

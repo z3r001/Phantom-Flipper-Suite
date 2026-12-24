@@ -1,5 +1,5 @@
 /**
- * vp_nmea.h - the position of a GPS receiver from its NMEA 0183 sentences (2.0: the Latitude / Longitude / Satellites columns of
+ * vp_nmea.h - the position of a GPS receiver from its NMEA 0183 sentences (the Latitude / Longitude / Satellites columns of
  *             the session log)
  *
  * Layer: 0 (core, pure)
@@ -39,7 +39,7 @@ typedef struct {
     uint8_t day;
 } VpGpsFix;
 
-// 2.0: what the GPS row of the settings says (platform/vp_state.c decides it from the state of the GPS thread and the ages).
+// What the GPS row of the settings says (platform/vp_state.c decides it from the state of the GPS thread and the ages).
 typedef enum {
     VpGpsOff = 0, // switched off: nothing runs, the USART is free
     VpGpsBusy, // switched on, but another program holds the USART: the GPS could not start ("Busy")
@@ -69,7 +69,7 @@ void vp_nmea_reader_init(VpNmeaReader* reader);
 // or an RMC with a right checksum changes it. Returns what the line was (VpNmeaNone until a line ends; an empty line is None).
 VpNmeaResult vp_nmea_feed(VpNmeaReader* reader, char byte, VpGpsFix* fix);
 
-// 2.0: the sentence vp_nmea_feed() just returned (any result but None) comes from a GPS or a multi-GNSS receiver: its address
+// The sentence vp_nmea_feed() just returned (any result but None) comes from a GPS or a multi-GNSS receiver: its address
 // starts "$GP" or "$GN". Only those switch the GPS row from "nothing heard" to a receiver that talks (app/vp_app.c).
 bool vp_nmea_gnss_talker(const VpNmeaReader* reader);
 

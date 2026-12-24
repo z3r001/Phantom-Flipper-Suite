@@ -10,7 +10,7 @@
 
 #include "core/vp_util.h"
 #include "platform/vp_diag.h"
-#include "platform/vp_sysinfo.h" // 2.0: vp_heap_allows
+#include "platform/vp_sysinfo.h" // vp_heap_allows
 
 bool vp_csvlog_clock(VpDateTime* now) {
     DateTime raw;
@@ -74,8 +74,8 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
         snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
         if(!vp_data_file_open(storage, file, path, FSOM_CREATE_NEW, REPORT_DIR)) return false; // never another file
         const bool bom_ok = (storage_file_write(file, bom, sizeof(bom) - 1U) == (sizeof(bom) - 1U));
-        // 2.3: line 1, the note for an AI (CSVLOG_AI_NOTE), is copied from the app's assets instead of the image (1.4 KB of RAM); without
-        // the asset (assets not unpacked) the report starts with the header, as before 2.2.
+        // Line 1 (CSVLOG_AI_NOTE) is copied from the app's assets, because in the image it would cost 1.4 KB of RAM; without the
+        // asset (assets not unpacked) the report starts with the header.
         const uint32_t note_length = bom_ok ? vp_asset_copy(storage, ASSET_REPORT_NOTE, file, ASSET_NOTE_MAX) : 0U;
         if(bom_ok && (note_length == 0U)) FURI_LOG_W(TAG, "Report: no note (%s)", ASSET_REPORT_NOTE);
         if(!bom_ok || (storage_file_write(file, header, header_length) != header_length)) {
@@ -103,7 +103,7 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
 }
 
 bool vp_csvlog_file_flush(VpCsvLogFile* log) {
-    if((log->buffer == NULL) || (log->used == 0U) || !log->armed) return true; // 2.2: before the first alert the lines wait
+    if((log->buffer == NULL) || (log->used == 0U) || !log->armed) return true; // before the first alert the lines wait
     bool ok = false;
     vp_diag_enter(VpOpLog); // a crash inside the write switches the log off for the next runs (platform/vp_diag.h)
     Storage* storage = furi_record_open(RECORD_STORAGE);
@@ -146,7 +146,7 @@ static size_t csvlog_format(VpCsvLogFile* log, const VpLogRow* row) {
 bool vp_csvlog_file_add(VpCsvLogFile* log, const VpLogRow* row, VpLanguage language) {
     if(!log->created && (log->used == 0U)) log->language = language; // the language of the file is the one of its first line
     if(log->buffer == NULL) {
-        if(!vp_heap_allows(CSVLOG_BUFFER, "the session log")) { // 2.0: the line is lost (counted), the next one asks again
+        if(!vp_heap_allows(CSVLOG_BUFFER, "the session log")) { // the line is lost (counted), the next one asks again
             log->lost++;
             return false;
         }
@@ -159,7 +159,7 @@ bool vp_csvlog_file_add(VpCsvLogFile* log, const VpLogRow* row, VpLanguage langu
     // writes the buffer to the card first and is formatted again; one that does not fit an empty buffer is lost (counted).
     size_t length = csvlog_format(log, row);
     if((length == 0U) && (log->used > 0U)) {
-        if(!log->armed) return false; // 2.2: no alert yet: the first lines are kept, this one is dropped (not a failure of the card)
+        if(!log->armed) return false; // no alert yet: the first lines are kept, this one is dropped (not a failure of the card)
         (void)vp_csvlog_file_flush(log);
         length = csvlog_format(log, row);
     }
@@ -212,7 +212,7 @@ static bool csvlog_is_report(const char* name, size_t len) {
     return (strcmp(ext, ".csv") == 0) || (strcmp(ext, ".tmp") == 0);
 }
 
-#define CLEAR_BATCH      8U // reports found per pass over the folder (2.2): a pass costs a full read of the folder, a batch spares most of them
+#define CLEAR_BATCH      8U // reports found per pass over the folder: a pass costs a full read of the folder, a batch spares most of them
 #define CLEAR_NAME_CHARS (CSVLOG_NAME_MAX + 16U)
 
 int32_t vp_csvlog_reports_clear(void) {

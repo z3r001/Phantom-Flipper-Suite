@@ -14,7 +14,7 @@
 #include "law_enforcement_sniffer_icons.h"
 
 // ============================================================================
-// UI: RADAR VIEW, THE PICTURE (1.2)
+// UI: RADAR VIEW, THE PICTURE
 //   One text buffer on the stack serves the whole frame (RADAR_TEXT_CHARS: the longest line the view writes is the calibration's
 //   "100%  <what it measures>", under 40 characters). Nothing here reads the shared state: everything comes from the model.
 // ============================================================================
@@ -31,8 +31,8 @@
 #define LAST_H           11
 #define TEXT_RIGHT       126 // right aligned texts end here (their advance included)
 
-// The pills of the confirmed events, in the order the owner reads them (2.1): TDL, TUL, PMR. Every TETRA uplink is TUL (there is no
-// data band any more); the counts are written in FontSecondary after the cap of the tag.
+// The pills of the confirmed events, in the order the owner reads them: TDL, TUL, PMR; the counts are written in FontSecondary after
+// the cap of the tag.
 typedef struct {
     VpHitBand band;
     int32_t left;
@@ -58,7 +58,7 @@ static const Icon* radar_band_glyph(VpHitBand band) {
     }
 }
 
-// Banner label of the alert: PMR or TETRA (2.1: every TETRA uplink, there is no data band any more).
+// Banner label of the alert: PMR or TETRA.
 static const char* radar_alert_label(const UiSnapshot* snap) {
     switch(vp_signal_class(snap->alert_kind, snap->alert_frequency)) {
     case SignalPmr:

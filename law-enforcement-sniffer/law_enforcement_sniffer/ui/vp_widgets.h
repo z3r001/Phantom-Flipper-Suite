@@ -1,5 +1,5 @@
 /**
- * vp_widgets.h - the 1-bit controls the screens are drawn with (1.2): switch, segmented pill, button, badges, telemetry
+ * vp_widgets.h - the 1-bit controls the screens are drawn with: switch, segmented pill, button, badges, telemetry
  *
  * Layer: 3 (ui)
  * One look for every screen, drawn with the firmware's own canvas primitives (boxes, rounded boxes and frames, discs, lines)
@@ -48,7 +48,7 @@ int32_t vp_widget_icon_text(Canvas* canvas, int32_t right, int32_t top, const Ic
 // A chevron ">" two pixels thick whose tip is at (`right`, `center_y`). Returns its left edge.
 int32_t vp_widget_chevron(Canvas* canvas, int32_t right, int32_t center_y);
 
-// 2.0: a chevron "v" two pixels thick, 7 px wide, its right arm ending at `right`, its tip 2 px under `center_y` (an open
+// A chevron "v" two pixels thick, 7 px wide, its right arm ending at `right`, its tip 2 px under `center_y` (an open
 // accordion). Returns its left edge.
 int32_t vp_widget_chevron_down(Canvas* canvas, int32_t right, int32_t center_y);
 

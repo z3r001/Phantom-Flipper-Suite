@@ -113,7 +113,7 @@ static uint8_t index_clamped(const SettingsValues* values, int32_t value, Settin
 }
 
 bool vp_settings_row_visible(const SettingsValues* values, SettingsItem which) {
-    (void)values; // 2.1: every row is always shown
+    (void)values; // every row is always shown
     return row_valid(which);
 }
 
@@ -181,7 +181,7 @@ const char* vp_settings_value_text_at(const SettingsValues* values, SettingsItem
     case SettingsItemAutoScan: // Off, then the period in minutes
         if(index == (uint8_t)AutoScanOff) return vp_str(language, VpStrLevelOff);
         return vp_settings_format_number((int32_t)(vp_auto_scan_period_ms((VpAutoScan)index) / 60000U), "", " m", scratch, cap);
-    case SettingsItemAutoCal: // 2.2: the same way
+    case SettingsItemAutoCal: // the same way
         if(index == (uint8_t)AutoCalOff) return vp_str(language, VpStrLevelOff);
         return vp_settings_format_number((int32_t)(vp_auto_cal_period_ms((VpAutoCal)index) / 60000U), "", " m", scratch, cap);
     case SettingsItemLanguage:
@@ -260,11 +260,11 @@ const char* vp_settings_value_text(const SettingsValues* values, SettingsItem wh
         return vp_settings_format_number(values->floors[KindUplink], "", "", scratch, cap);
     case SettingsItemNoisePmr:
         return vp_settings_format_number(values->floors[KindPmr], "", "", scratch, cap);
-    case SettingsItemClearReports: // 2.2: how many it deleted, for a moment once it ran
+    case SettingsItemClearReports: // how many it deleted, for a moment once it ran
         return (values->reports_cleared >= 0) ? vp_settings_format_number(values->reports_cleared, "", "", scratch, cap) : "";
     case SettingsItemAntenna:
         return vp_lang_antenna(values->language, values->antenna);
-    case SettingsItemGps: // 2.0: the readout by its switch ("" while it is off)
+    case SettingsItemGps: // the readout by its switch ("" while it is off)
         return vp_settings_gps_text(values, scratch, cap);
     default:
         return vp_settings_value_text_at(values, which, vp_settings_value_index(values, which), scratch, cap);
@@ -275,13 +275,13 @@ SettingsEffect vp_settings_effect(const SettingsValues* values, SettingsItem whi
     const SettingsEffect none = {.kind = SettingsEffectNone, .index = 0U};
     if(!row_valid(which)) return none;
     if(which == SettingsItemAbout) {
-        // 2.0: the accordion: OK long opens or closes it at once; a short OK is one of the three taps that do the same.
+        // The accordion: OK long opens or closes it at once; a short OK is one of the three taps that do the same.
         if(action == SettingsActionOk) return (SettingsEffect){.kind = SettingsEffectAboutTap, .index = 0U};
         if(action == SettingsActionOkLong) return (SettingsEffect){.kind = SettingsEffectAboutToggle, .index = 0U};
         return none;
     }
     if(which == SettingsItemLanguage) {
-        // 2.0: fourteen languages: LEFT / RIGHT walk the list (no wrap) without applying anything, OK applies the one shown
+        // Fourteen languages: LEFT / RIGHT walk the list (no wrap) without applying anything, OK applies the one shown
         const uint32_t at = vp_language_position(values->language_pick);
         if((action == SettingsActionLeft) && (at > 0U)) return (SettingsEffect){.kind = SettingsEffectLanguagePick, .index = (uint8_t)(at - 1U)};
         if((action == SettingsActionRight) && ((at + 1U) < (uint32_t)VpLanguageCount)) {
@@ -296,7 +296,7 @@ SettingsEffect vp_settings_effect(const SettingsValues* values, SettingsItem whi
         if((action == SettingsActionRight) && values->custom.has_next) return (SettingsEffect){.kind = SettingsEffectCustomFile, .index = 1U};
         if((action == SettingsActionOk) && (values->custom.count > 0U)) return (SettingsEffect){.kind = SettingsEffectCustomApply, .index = 0U};
         return none;
-    } // 2.0: LEFT, RIGHT and OK do nothing without a dev board
+    } // LEFT, RIGHT and OK do nothing without a dev board
     if(which == SettingsItemSafeMode) {
         // One way only: the app switches it on after a crash; the owner can only switch it off (OK or LEFT).
         const bool clear = values->safe_mode && ((action == SettingsActionOk) || (action == SettingsActionLeft));

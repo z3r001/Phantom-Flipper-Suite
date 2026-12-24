@@ -4,7 +4,7 @@ RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy) {
     RadarKeyResult result = {.action = RadarActionNone, .consumed = true};
 
     if(key == VpKeyBack) {
-        // 2.3 (swapped): Short = full recalibration, consumed (a request while a calibration is queued or running is
+        // Short = full recalibration, consumed (a request while a calibration is queued or running is
         // swallowed). Long = leave the app, left to the dispatcher (hence not consumed), also while a calibration runs.
         // Repeat (the key still held) is consumed and does nothing. Press and Release are never navigation: not
         // consumed, so the dispatcher sees them as it always did.

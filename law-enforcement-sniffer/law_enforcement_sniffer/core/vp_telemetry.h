@@ -1,15 +1,15 @@
 /**
- * vp_telemetry.h - the live telemetry of the radar screen (1.2): the confirmed events of the session per band and the last hit
+ * vp_telemetry.h - the live telemetry of the radar screen: the confirmed events of the session per band and the last hit
  *
  * Layer: 0 (core, pure: no Furi, no allocation)
  *
- * WHAT IS COUNTED. 2.1: one event = one TRANSMISSION (core/vp_txtrack.h), the same moment the session log writes its "Alert"
+ * WHAT IS COUNTED. One event = one TRANSMISSION (core/vp_txtrack.h), the same moment the session log writes its "Alert"
  * line: the channels it lights, the confirmations again after a TDMA gap and the re-alerts of the detector ("Still active") are no
  * new event; they only keep the LAST bar on the transmission (vp_telemetry_touch). platform/vp_state.c adds the event to these counters
  * (vp_state_record_hit, under state_lock). A downlink is never judged by the detector (the modes watch uplinks and PMR);
  * a downlink carrier is confirmed by the discovery of the full calibration (DISCOVER_CONFIRM windows), and each
  * such confirmation is one TETRA DL event (a "Base station" line of the log). So, for one session:
- *   events_tetra_ul = the Alert lines of the uplinks (2.1: one per transmission, no data band any more)
+ *   events_tetra_ul = the Alert lines of the uplinks (one per transmission)
  *   events_pmr      = the Alert lines of PMR446
  *   events_tetra_dl = the Base station lines
  * The counters saturate at 65535 (never wrap) and are cleared only when a session starts (the app starts).
@@ -27,7 +27,7 @@
 
 typedef enum {
     VpHitNone = 0, // no event yet: the LAST bar reads "---"
-    VpHitTetraUl, // a TETRA uplink (2.1: every one, there is no data band any more)
+    VpHitTetraUl, // a TETRA uplink
     VpHitTetraDl, // a TETRA downlink carrier (a base station), confirmed by the discovery of a full calibration
     VpHitPmr, // a PMR446 channel
     VpHitBandCount,
@@ -48,15 +48,14 @@ typedef struct {
 // Clears the counters and the last hit (the start of a session).
 void vp_telemetry_reset(VpTelemetry* telemetry);
 
-// The band of an event on `freq_hz` of a channel of `kind`: DATA is decided by the band of the frequency (vp_signal_class),
-// never by a list. A kind out of range gives VpHitNone.
+// The band of an event on `freq_hz` of a channel of `kind`. A kind out of range gives VpHitNone.
 VpHitBand vp_hit_band(ChannelKind kind, uint32_t freq_hz);
 
 // Adds one event of `band` and makes it the last hit. False (nothing changed) for VpHitNone or a band out of range.
 // The RSSI is clamped to the range of an int16_t.
 bool vp_telemetry_record(VpTelemetry* telemetry, VpHitBand band, uint32_t freq_hz, int32_t rssi_dbm, uint32_t tick);
 
-// 2.1: the transmission that is on moved to `freq_hz` or is still on: the last hit follows it, no counter moves (nothing for VpHitNone).
+// The transmission that is on moved to `freq_hz` or is still on: the last hit follows it, no counter moves (nothing for VpHitNone).
 void vp_telemetry_touch(VpTelemetry* telemetry, VpHitBand band, uint32_t freq_hz, int32_t rssi_dbm, uint32_t tick);
 
 // The counter of `band` (0 for VpHitNone or a band out of range).

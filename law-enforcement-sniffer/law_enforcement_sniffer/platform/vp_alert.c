@@ -46,7 +46,7 @@ static const NotificationSequence sequence_alert_pmr_silent = {
 
 // The lights and the vibration of the siren alert: red / blue / red LED, one color per whoop (400 ms =
 // 250 + 100 + 50), vibration for the whole sequence. Delays: 3 * 400 = 1200 ms = ALERT_SEQUENCE_MS (a source
-// contract and a simulation check add the delays up). The sound is NOT part of this sequence any more: it is
+// contract and a simulation check add the delays up). The sound is NOT part of this sequence: it is
 // played by platform/vp_sound.c (core/vp_siren.c), started at the same moment.
 static const NotificationSequence sequence_police_lights = {
     &message_display_backlight_on,
@@ -101,13 +101,13 @@ void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren)
     if(kind == KindPmr) {
         if(full) {
             notification_message(app->notifier, &sequence_alert_pmr_full);
-            if(siren) vp_sound_request(app, VpSoundRoger); // 2.3: a strong PMR446 transmission ends the lights with the roger beep
+            if(siren) vp_sound_request(app, VpSoundRoger); // a strong PMR446 transmission ends the lights with the roger beep
         } else {
             notification_message(app->notifier, &sequence_alert_pmr_silent);
         }
     } else {
         if(full && siren) {
-            // Extremely close transmitter: the only alert that uses the buzzer. Lights + vibration from the
+            // Extremely close transmitter: lights + vibration from the
             // notification service, the sound from platform/vp_sound.c (it starts at once from this thread).
             notification_message(app->notifier, &sequence_police_lights);
             vp_sound_request(app, VpSoundSiren);

@@ -1,5 +1,5 @@
 /**
- * vp_sysinfo.h - the facts of this Flipper that the About accordion shows (2.0)
+ * vp_sysinfo.h - the facts of this Flipper that the About accordion shows
  *
  * Layer: 1 (platform)
  * Read when the accordion opens, on the main thread (never in a draw callback): the heap from the memory manager
@@ -15,6 +15,6 @@
 // Fills `info` (heap, firmware, API, .fap size); `info->radio` and `info->ext_chip_version` are left for the caller.
 void vp_sysinfo_read(VpSysInfo* info);
 
-// 2.0: whether a block of `bytes` (plus HEAP_RESERVE_BYTES for the firmware) fits the largest free block of the heap now. Any
+// Whether a block of `bytes` (plus HEAP_RESERVE_BYTES for the firmware) fits the largest free block of the heap now. Any
 // thread. `what` names the feature in the log line of a refusal.
 bool vp_heap_allows(size_t bytes, const char* what);

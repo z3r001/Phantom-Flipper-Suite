@@ -4,7 +4,6 @@
 
 #include "core/vp_util.h"
 
-// (moved from core/vp_settings_rows.c in 2.1) `prefix` + the decimal value (a minus sign for a negative one) + `suffix` into `out`; "" when it does not fit.
 const char* vp_settings_format_number(int32_t value, const char* prefix, const char* suffix, char* out, size_t cap) {
     char digits[10];
     const bool negative = (value < 0);
