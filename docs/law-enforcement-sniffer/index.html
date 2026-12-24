@@ -617,7 +617,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h2>What does the session log contain, and what are the technical specifications?</h2>
 <p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is {{REL_IMAGE}} B of a 74,000 B limit.</p>
 <ul>
-<li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file explains the data structure to an AI assistant in the language you chose.</li>
+<li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file tells an assistant how to explain the data to you, in the language you chose.</li>
 <li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
 <li><strong>Size in memory:</strong> {{REL_IMAGE}} B of a 74,000 B limit.</li>
 <li><strong>After a crash:</strong> the part that was running stays off. Clear the <em>Safe Mode</em> row in Settings to bring it back.</li>
