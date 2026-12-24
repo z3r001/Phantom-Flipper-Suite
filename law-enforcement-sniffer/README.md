@@ -12,7 +12,7 @@ demodulate, decode, record or transmit anything, and it cannot know who is talki
 > **Law.** Rules on monitoring radio services differ from country to country. Check yours before you use it.
 
 Romanian guide to every setting: [`ghid/Ghid_setari.md`](ghid/Ghid_setari.md). Limits, told straight: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
-What changed: [`CHANGELOG.md`](CHANGELOG.md).
+What changed: [`CHANGELOG.md`](CHANGELOG.md). How this version was audited, in Romanian: [`ghid/Audit.md`](ghid/Audit.md).
 
 ## Install
 
@@ -218,7 +218,7 @@ Host computer only: the radio, the card, the speaker and the GPS are simulated. 
 | Build | {{BUILD_STATUS}} |
 | Release `.fap` | `dist/law_enforcement_sniffer.fap`, {{REL_SIZE}} B, SHA-256 `{{REL_SHA}}` |
 | Version of the build | `{{VERSION_FULL}}` |
-| Debug `.fap` | {{DBG_SIZE}} B, SHA-256 `{{DBG_SHA}}` |
+| A warning in the build | {{BUILD_CONTROLS}} |
 
 Source tree digest `{{TREE_DIGEST}}` ({{TREE_FILES}} files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
 

@@ -229,9 +229,9 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       "alternateName": "Vine Poliția",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Flipper Zero, firmware Momentum (API 87.1)",
-      "softwareVersion": "2.3.0",
+      "softwareVersion": "2.4.0",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-12-11",
+      "dateModified": "2026-12-24",
       "description": "Aplicație Flipper Zero doar-recepție care detectează activitatea radio TETRA (380–395 MHz) și PMR446 după RSSI și avertizează prin vibrație, LED și sirenă. Nu decodează și nu emite.",
       "featureList": [
         "Detectarea prezenței TETRA uplink 380–385 MHz și downlink 390–395 MHz",
@@ -243,8 +243,8 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
         "14 limbi de interfață",
         "Radio CC1101 intern sau extern"
       ],
-      "fileSize": "172 kB",
-      "downloadUrl": "https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap",
+      "fileSize": "174 kB",
+      "downloadUrl": "https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.4.0/law_enforcement_sniffer.fap",
       "image": "https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png",
       "screenshot": [
         "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_02_radar_tetra_framed.webp",
@@ -324,7 +324,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Cum controlezi T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) din butoane?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Fiecare buton are un rol: SUS și JOS derulează canalele și alertele, STÂNGA și DREAPTA schimbă benzile și vizualizările, OK confirmă alertele, comută modul discret cu 3 apăsări rapide și deschide Setările cu apăsare lungă, iar ÎNAPOI pornește o recalibrare sau iese din aplicație."
+            "text": "SUS și JOS schimbă modul (Hibrid, TETRA, PMR), STÂNGA și DREAPTA schimbă sensibilitatea, OK pune alertele pe mut, comută modul discret cu trei apăsări rapide și deschide Setările când îl ții apăsat, iar ÎNAPOI pornește o calibrare completă sau, ținut apăsat, iese din aplicație."
           }
         },
         {
@@ -348,7 +348,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Cum folosești melodiile proprii pentru sirenă?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/law_enforcement_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA redau fiecare fișier înainte ca OK să îl confirme. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca."
+            "text": "Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/law_enforcement_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA cântă fiecare fișier înainte ca OK să îl aleagă. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca."
           }
         },
         {
@@ -356,7 +356,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 71.143 B dintr-o limită de 74.000 B."
+            "text": "Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B."
           }
         },
         {
@@ -385,10 +385,10 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
         },
         {
           "@type": "Question",
-          "name": "Ce este nou în T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.3?",
+          "name": "Ce este nou în T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.4?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Back scurt pornește o recalibrare completă; Back lung iese din T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), cu bip dublu la ieșire. O transmisie PMR446 puternică se încheie cu un bip roger, iar trei apăsări scurte pe OK comută Stealth. Blocul aplicației este mai mic cu 1.464 B (VineApp 5.612 → 4.148 B). Imaginea de program are 71.143 B dintr-o limită de 74.000 B."
+            "text": "Setările se deschid și se închid cu un bip scurt. Butoanele de direcție de pe radar și-au schimbat locul: SUS și JOS schimbă modul, STÂNGA și DREAPTA sensibilitatea. Alerta vine mai repede, apăsările scurte sunt prinse mai des, iar un walkie-talkie nu mai amuțește sirena de poliție. S-a reparat și o blocare la închiderea aplicației de pe telefon sau calculator."
           }
         },
         {
@@ -404,7 +404,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Ce firmware Flipper Zero îi trebuie?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) are nevoie de firmware Momentum (API 87.1) — vezi repo-ul oficial Momentum firmware. Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate."
+            "text": "T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) are nevoie de firmware Momentum (API 87.1) — vezi repo-ul oficial Momentum firmware. Toate cele 175 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate."
           }
         },
         {
@@ -412,7 +412,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Cum îl instalez?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.3.0 ca fișier .fap din lansarea Phantom Flipper Suite de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire măsoară zgomotul de fond al fiecărei benzi."
+            "text": "Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.4.0 ca fișier .fap din lansarea Phantom Flipper Suite de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire măsoară zgomotul de fond al fiecărei benzi."
           }
         },
         {
@@ -428,7 +428,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Cum a fost testat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Testat pe un calculator, nu pe un banc de probe radio: 1.873.744 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 126 de scenarii de simulator, 315 contracte de sursă, 254 de rânduri de mutație, o verificare a stivei de 417 funcții și o verificare structurală a fișierului .fap. Ce mai are nevoie de hardware real este listat în KNOWN_ISSUES.md."
+            "text": "Testat pe un calculator, nu pe un banc de probe radio: {{LOGIC_CHECKS_RO}} de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, {{SCENARIOS}} de scenarii ale întregii aplicații pe un simulator, {{MUT_ROWS}} de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului .fap. Ce mai are nevoie de hardware real este listat în KNOWN_ISSUES.md."
           }
         },
         {
@@ -488,7 +488,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h1>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția): detector TETRA și PMR446 pentru Flipper Zero</h1>
 <p class="lead">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) este o aplicație gratuită, doar-recepție, pentru Flipper Zero cu firmware Momentum, din Phantom Flipper Suite. Te avertizează când un radio TETRA sau PMR446 emite în apropiere, doar după puterea semnalului.</p>
 <div class="top-links">
-<a class="cta btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Descarcă .fap (v2.3.0)</a>
+<a class="cta btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.4.0">Descarcă .fap (v2.4.0)</a>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/law-enforcement-sniffer">Cod sursă</a>
 </div>
 <figure>
@@ -511,7 +511,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <li><strong>14 limbi</strong> de interfață, direct din Setări (de la română la suedeză).</li>
 <li><strong>Ce îți trebuie:</strong> un Flipper Zero cu firmware Momentum (API 87.1); radioul CC1101 intern al Flipperului sau un modul extern CC1101 (Ebyte E07 sau AIO) pe pinii de sus; un card microSD pentru jurnalul de sesiune, melodii și setări.</li>
 </ul>
-<p><strong>Moduri de lucru la pornire:</strong> Hibrid (implicit) — urmărește TETRA și PMR446 împreună, pe rând; TETRA — doar benzile TETRA; PMR — doar cele 16 canale walkie-talkie PMR446. Folderul de date al T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) este <code>/ext/apps_data/law_enforcement_sniffer/</code> — aici, aplicația din Phantom Flipper Suite își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare (ÎNAPOI scurt pe radar sau Calibrare rapidă din Setări).</p>
+<p><strong>Trei moduri:</strong> Hibrid — TETRA și PMR446, pe rând; TETRA — doar uplinkurile găsite; PMR — doar cele 16 canale de walkie-talkie. Prima pornire e în Hibrid, următoarele în modul în care ai lăsat aplicația. Folderul de date al T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) este <code>/ext/apps_data/law_enforcement_sniffer/</code> — aici, aplicația din Phantom Flipper Suite își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare completă (ÎNAPOI scurt pe radar).</p>
 
 <h2>Ce arată ecranul radar?</h2>
 <p>Pe ecranul radar, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) arată modul activ și starea, frecvența măsurată cu poziția ei în listă, o bară a puterii semnalului în dBm, pragul de alertă și sensibilitatea, contoarele de detecții pentru TDL, TUL și PMR, și LAST — ultima frecvență prinsă.</p>
@@ -525,42 +525,43 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 </ul>
 
 <h2>Cum controlezi T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) din butoane?</h2>
-<p>Fiecare buton are un rol: SUS și JOS derulează canalele și alertele, STÂNGA și DREAPTA schimbă benzile și vizualizările, OK confirmă alertele, comută modul discret cu 3 apăsări rapide și deschide Setările cu apăsare lungă, iar ÎNAPOI pornește o recalibrare sau iese din aplicație.</p>
+<p>SUS și JOS schimbă modul (Hibrid, TETRA, PMR), STÂNGA și DREAPTA schimbă sensibilitatea, OK pune alertele pe mut, comută modul discret cu trei apăsări rapide și deschide Setările când îl ții apăsat, iar ÎNAPOI pornește o calibrare completă sau, ținut apăsat, iese din aplicație.</p>
 <p><strong>Pe ecranul principal (Radar):</strong></p>
 <ul>
-<li><strong>SUS / JOS</strong> (scurt): derulezi lista de canale și alertele active.</li>
-<li><strong>STÂNGA / DREAPTA</strong> (scurt): schimbi afișajul între benzi și vizualizări.</li>
-<li><strong>OK</strong> (1 apăsare scurtă): confirmi alerta sau eliberezi manual o purtătoare continuă.</li>
-<li><strong>OK</strong> (3 apăsări rapide): activezi sau oprești instant modul discret (Stealth).</li>
-<li><strong>OK</strong> (apăsare lungă): intri în meniul de Setări.</li>
-<li><strong>ÎNAPOI</strong> (scurt): pornește pe loc o recalibrare și scanare completă (zgomot de fond + descoperire frecvențe).</li>
-<li><strong>ÎNAPOI</strong> (lung): iese din aplicație cu un dublu bip de confirmare (mut în mod discret / Mute / sirenă oprită) și salvează jurnalul pe card.</li>
+<li><strong>SUS / JOS</strong> (scurt): modul anterior / următor. Modurile se opresc la capete.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (scurt): mai puțin / mai sensibil. La pragul Manual mută chiar pragul.</li>
+<li><strong>JOS</strong> (ținut): modul discret pornit sau oprit.</li>
+<li><strong>DREAPTA</strong> (ținut): calibrare completă.</li>
+<li><strong>OK</strong> (scurt): alertele pe mut sau înapoi.</li>
+<li><strong>OK</strong> (trei apăsări rapide): modul discret pornit sau oprit.</li>
+<li><strong>OK</strong> (ținut): deschide Setările, cu un bip scurt. Un alt bip, mai jos, îți spune că ai ieșit din ele.</li>
+<li><strong>ÎNAPOI</strong> (scurt): calibrare completă, adică zgomotul de fond al fiecărei benzi și căutarea releelor.</li>
+<li><strong>ÎNAPOI</strong> (ținut): ieși din aplicație, cu un bip dublu (tace pe mut, în modul discret sau cu sirena oprită).</li>
 </ul>
 <p><strong>În meniul de Setări:</strong></p>
 <ul>
-<li><strong>SUS / JOS</strong> (scurt): navighezi prin cele 26 de rânduri.</li>
-<li><strong>STÂNGA / DREAPTA</strong> (scurt): modifici valoarea opțiunii selectate.</li>
-<li><strong>OK</strong> (scurt): schimbi valoarea, comuți Da/Nu sau pornești o acțiune (calibrare, ștergere, resetare).</li>
-<li><strong>OK</strong> (lung) sau <strong>ÎNAPOI</strong> (scurt): salvezi și revii la ecranul Radar. (Pe ultimul rând, OK lung sau 3 apăsări rapide deschid panoul Despre.)</li>
-<li><strong>ÎNAPOI</strong> (lung): ieși direct din aplicație.</li>
+<li><strong>SUS / JOS</strong>: te miști prin cele 26 de rânduri.</li>
+<li><strong>STÂNGA / DREAPTA</strong>: schimbi valoarea rândului.</li>
+<li><strong>OK</strong> (scurt): comuți Da/Nu sau pornești o acțiune (calibrare, ștergere, resetare).</li>
+<li><strong>OK</strong> (ținut, sau trei apăsări rapide) pe ultimul rând: deschizi sau închizi pagina Despre.</li>
+<li><strong>ÎNAPOI</strong>: te întorci la radar. Alegerile se păstrează singure, nu ai ce salva.</li>
 </ul>
-<p><strong>În selectorul de melodii (Fișier sunet):</strong></p>
+<p><strong>Pe rândul Fișier sunet:</strong></p>
 <ul>
-<li><strong>SUS / JOS</strong> (scurt): navighezi prin foldere și fișierele <code>.csv</code> / <code>.fmf</code>.</li>
-<li><strong>STÂNGA / DREAPTA</strong> (scurt): redă melodia pe loc ca să o asculți înainte să o alegi.</li>
-<li><strong>OK</strong> (scurt): deschide folderul sau fixează melodia ca sunet de alertă.</li>
-<li><strong>ÎNAPOI</strong> (scurt): urcă un nivel în foldere sau revine în Setări.</li>
-<li><strong>ÎNAPOI</strong> (lung): ieși din aplicație.</li>
+<li><strong>STÂNGA / DREAPTA</strong>: arată fișierul <code>.csv</code> sau <code>.fmf</code> anterior / următor și îl cântă pe loc.</li>
+<li><strong>OK</strong>: deschide folderul sau face din fișier sirena ta.</li>
+<li><strong>ÎNAPOI</strong>: urcă un folder; din <code>sounds/</code> te duce la radar.</li>
 </ul>
 
 <h2>Cum funcționează alertele și modul discret?</h2>
 <p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) măsoară canalul, îl compară cu pragul, confirmă transmisia, dă alerta și scrie în jurnalul CSV. O purtătoare continuă este redusă la tăcere după 12 secunde, iar modul discret (3 apăsări rapide pe OK) taie sunetul, vibrația, LED-ul și lumina ecranului, dar scanarea continuă.</p>
 <p><strong>Cum lucrează:</strong> măsoară canalul → compară cu pragul → confirmă transmisia → dă alerta → scrie în jurnalul CSV.</p>
 <ul>
-<li><strong>Tipuri de alertă:</strong> banner pe ecran, vibrație și LED la fiecare detecție. Un semnal TETRA foarte puternic pornește și sirena (cea integrată sau melodia ta). O transmisie PMR446 puternică se încheie cu un bip roger.</li>
-<li><strong>Purtătoare continuă:</strong> dacă un semnal stă blocat pe emisie fără oprire, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) îl pune pe mut după 12 secunde ca să nu te terorizeze. Apasă OK ca să îl eliberezi manual.</li>
-<li><strong>Modul discret (Stealth):</strong> 3 apăsări rapide pe OK în radar. Taie complet sunetul, vibrația, LED-ul și lumina ecranului, dar continuă să scaneze și să scrie jurnalul în liniște.</li>
-<li><strong>Alerte mute:</strong> taie doar sunetul și vibrația; ecranul și LED-ul rămân active.</li>
+<li><strong>Tipuri de alertă:</strong> banner pe ecran, vibrație și LED la fiecare detecție. Un semnal TETRA foarte puternic pornește și sirena (cea integrată sau melodia ta). O transmisie PMR446 puternică se anunță cu un bip dublu.</li>
+<li><strong>Purtătoare continuă:</strong> dacă un semnal stă blocat pe emisie fără oprire, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) îl pune pe mut după 12 secunde ca să nu te terorizeze și îl ascultă din nou după ce a tăcut 3 secunde.</li>
+<li><strong>Modul discret (Stealth):</strong> trei apăsări rapide pe OK sau JOS ținut, pe radar. Taie complet sunetul, vibrația, LED-ul și lumina ecranului, dar continuă să scaneze și să scrie jurnalul în liniște.</li>
+<li><strong>Alerte mute:</strong> taie sunetul și vibrația; ecranul și LED-ul rămân active.</li>
+<li><strong>Pauze:</strong> după o sirenă, banda TETRA tace 30 de secunde; după un bip dublu, banda PMR tace 30 de secunde. Fiecare își numără pauza ei, așa că un walkie-talkie nu mai ține sirena pe loc.</li>
 </ul>
 
 <h2>Care sunt cele 26 de setări?</h2>
@@ -569,9 +570,9 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <ol>
 <li><strong>Mod:</strong> Hibrid / TETRA / PMR — ce benzi urmărește radioul.</li>
 <li><strong>Prag:</strong> Auto (urmărește dinamic zgomotul de fond) sau Manual (nivel fix).</li>
-<li><strong>Sensibilitate</strong> (vizibil doar la Prag = Auto): de la 0 la 17. Valorile mai mari prind semnale mai slabe sau mai îndepărtate.</li>
-<li><strong>Prag manual</strong> (vizibil doar la Prag = Manual): între -90 dBm (sensibilitate maximă) și -60 dBm (doar semnale foarte apropiate).</li>
-<li><strong>Antena</strong> (doar citire): arată radioul activ — Internă sau Externă (trece automat pe internă dacă scoți modulul extern).</li>
+<li><strong>Sensibilitate</strong> (folosită de pragul Auto): de la +20 la +3 dB peste zgomot. +3 dB prinde semnale mai slabe, dar și mai multe alarme false.</li>
+<li><strong>Prag manual</strong> (folosit de pragul Manual): între -90 dBm (sensibilitate maximă) și -60 dBm (doar semnale foarte apropiate).</li>
+<li><strong>Antena</strong> (doar citire): arată radioul activ — Internă sau Externă (trece singură pe cea internă dacă modulul nu mai răspunde).</li>
 <li><strong>Scan auto:</strong> repetă singur calibrarea completă și descoperirea canalelor la 30, 60 sau 90 min (Oprit implicit).</li>
 <li><strong>Calibrare auto:</strong> repetă singur calibrarea rapidă la 5, 20, 40, 60, 120 sau 180 min (Oprit implicit).</li>
 </ol>
@@ -581,14 +582,14 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <li><strong>Mod discret:</strong> Nu / Da — oprește sunetul, vibrația, LED-ul și lumina ecranului; scanarea și jurnalul continuă.</li>
 <li><strong>Volum sirenă:</strong> Oprit / Mic / Mediu / Mare.</li>
 <li><strong>Custom:</strong> Nu / Da — folosește melodia ta în locul sirenei integrate.</li>
-<li><strong>Fișier sunet:</strong> deschide browserul de melodii din sounds/ (dacă e gol, ia prima melodie validă găsită).</li>
+<li><strong>Fișier sunet:</strong> STÂNGA / DREAPTA cântă melodiile din <code>sounds/</code>, OK o alege.</li>
 </ol>
 <h3>Grupul 3: Acțiuni</h3>
 <ol start="13">
-<li><strong>Calibrare rapidă:</strong> măsoară pe loc zgomotul de fond doar pe frecvențele cunoscute (ideală imediat după ce ai schimbat antena).</li>
-<li><strong>Calibrare completă:</strong> măsoară zgomotul de fond și scanează banda TETRA uplink (380–385 MHz) pentru canale active noi.</li>
-<li><strong>Șterge lista uplink:</strong> golește canalele uplink memorate anterior.</li>
-<li><strong>Șterge rapoartele:</strong> șterge toate jurnalele CSV de pe card.</li>
+<li><strong>Calibrare rapidă:</strong> măsoară zgomotul de fond al celor trei benzi pe 56 de canale, în vreo două secunde.</li>
+<li><strong>Calibrare completă:</strong> măsoară toate cele 416 canale și caută relee TETRA pe 390–395 MHz. Uplinkul fiecărui releu confirmat intră în lista urmărită de radar.</li>
+<li><strong>Șterge lista uplink:</strong> uită uplinkurile găsite până acum.</li>
+<li><strong>Șterge rapoartele:</strong> șterge rapoartele CSV de pe card.</li>
 </ol>
 <h3>Grupul 4: Jurnal și sistem</h3>
 <ol start="17">
@@ -602,27 +603,27 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h3>Grupul 5: Doar citire &amp; Despre</h3>
 <ul>
 <li><strong>23–25. Fond DL / UL / PMR:</strong> nivelul zgomotului de fond măsurat (în dBm) pe fiecare bandă.</li>
-<li><strong>26. De Ciocanul lui Călin:</strong> panoul Despre (se deschide cu OK lung sau 3 apăsări rapide pe OK). Arată versiunea, memoria liberă, starea radioului și autorul.</li>
+<li><strong>26. De Ciocanul lui Călin:</strong> panoul Despre (se deschide cu OK ținut sau apăsat de trei ori repede). Arată versiunea, memoria liberă, starea radioului și autorul.</li>
 </ul>
 
 <h2>Cum folosești melodiile proprii pentru sirenă?</h2>
-<p>Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/law_enforcement_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA redau fiecare fișier înainte ca OK să îl confirme. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca.</p>
+<p>Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/law_enforcement_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA cântă fiecare fișier înainte ca OK să îl aleagă. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca.</p>
 <p>Pune fișierele <code>.csv</code> sau <code>.fmf</code> în <code>/ext/apps_data/law_enforcement_sniffer/sounds/</code> (aplicația citește și subfoldere până la 3 niveluri adâncime). Formatul pentru fișierele <code>.csv</code> (un pas pe linie): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
 <p>Exemplu:</p>
 <pre><code>1000,1500,300,80
 1500,1000,300,80
 0,0,200,0</code></pre>
-<p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) din Phantom Flipper Suite vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Dacă un fișier e invalid, auzi un bip jos de eroare și intră sirena standard.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) din Phantom Flipper Suite vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Un fișier greșit răspunde cu două bipuri joase, iar sirena aplicației rămâne în funcțiune.</p>
 <p><a class="cta" href="../../sounds/law-enforcement-sniffer-sounds.zip">Descarcă pachetul de sunete (ZIP, 460 de fișiere, 198 KB)</a></p>
 <p>Pachetul de sunete conține 460 de fișiere (436 <code>.csv</code> + 22 <code>.fmf</code>): sirene de poliție, ambulanță/pompieri, alarme, walkie-talkie, mașini/claxoane, sonerii, radar/sonar/sci-fi, alerte, efecte de poliție, melodii românești, melodii internaționale și cod Morse.</p>
 
 <h2>Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?</h2>
-<p>Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 71.143 B dintr-o limită de 74.000 B.</p>
+<p>Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B.</p>
 <ul>
 <li><strong>Rapoarte CSV:</strong> se salvează în <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> sub forma <code>YYYY-MM-DD_HH-MM-SS.csv</code> (doar pentru sesiunile cu alerte). Prima linie a fișierului explică structura datelor unui asistent AI în limba aleasă de tine.</li>
 <li><strong>Hardware radio:</strong> folosește filtru de canal de 58 kHz, control automat al câștigului (AGC) și verificare de blocare PLL la fiecare schimbare de frecvență. Banda TETRA uplink (380–385 MHz) este sub intervalul oficial declarat de Texas Instruments pentru CC1101, dar funcționează practic pe hardware (valorile au fost validate prin simulator și verificări de cod, fără banc radio dedicat).</li>
-<li><strong>Amprentă RAM:</strong> 71.143 B dintr-o limită de 74.000 B.</li>
-<li><strong>Depanare rapidă:</strong> dacă o funcție a fost oprită automat după o eroare, șterge fișierul <code>/ext/apps_data/law_enforcement_sniffer/lastrun.txt</code> ca să o reactivezi.</li>
+<li><strong>Cât ocupă în memorie:</strong> {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B.</li>
+<li><strong>După o blocare:</strong> partea care rula atunci rămâne oprită. O pornești la loc din Setări, de pe rândul <em>Mod sigur</em>.</li>
 </ul>
 
 <h2>Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?</h2>
@@ -665,8 +666,8 @@ din apropiere emite. Rulează pe CC1101 intern al Flipperului sau pe un modul CC
 <tr><th>Firmware</th><td>Firmware Momentum (API 87.1)</td></tr>
 </table>
 
-<h2>Ce este nou în T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.3?</h2>
-<p>Back scurt pornește o recalibrare completă; Back lung iese din T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), cu bip dublu la ieșire. O transmisie PMR446 puternică se încheie cu un bip roger, iar trei apăsări scurte pe OK comută Stealth. Blocul aplicației este mai mic cu 1.464 B (VineApp 5.612 → 4.148 B). Imaginea de program are 71.143 B dintr-o limită de 74.000 B.</p>
+<h2>Ce este nou în T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.4?</h2>
+<p>Setările se deschid și se închid cu un bip scurt. Butoanele de direcție de pe radar și-au schimbat locul: SUS și JOS schimbă modul, STÂNGA și DREAPTA sensibilitatea. Alerta vine mai repede, apăsările scurte sunt prinse mai des, iar un walkie-talkie nu mai amuțește sirena de poliție. S-a reparat și o blocare la închiderea aplicației de pe telefon sau calculator.</p>
 
 <h2>Este T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) un scanner de poliție?</h2>
 <p>Nu. Un scanner demodulează și redă audio. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) citește doar puterea semnalului recepționat (RSSI) a fiecărui canal și îți spune
@@ -674,12 +675,12 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 <strong>detector radio de poliție</strong>, nu un scanner.</p>
 
 <h2>Ce firmware Flipper Zero îi trebuie?</h2>
-<p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) are nevoie de <strong>firmware Momentum (API 87.1)</strong> — vezi <a href="https://github.com/Next-Flip/Momentum-Firmware">repo-ul oficial Momentum firmware</a>. Toate cele 173 de funcții firmware pe care aplicația le importă sunt verificate cu <code>api_symbols.csv</code> de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate.</p>
+<p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) are nevoie de <strong>firmware Momentum (API 87.1)</strong> — vezi <a href="https://github.com/Next-Flip/Momentum-Firmware">repo-ul oficial Momentum firmware</a>. Toate cele 175 de funcții firmware pe care aplicația le importă sunt verificate cu <code>api_symbols.csv</code> de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate.</p>
 
 <h2>Cum îl instalez?</h2>
-<p>Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.3.0 ca fișier .fap din lansarea Phantom Flipper Suite de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire măsoară zgomotul de fond al fiecărei benzi.</p>
+<p>Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.4.0 ca fișier .fap din lansarea Phantom Flipper Suite de pe GitHub, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire măsoară zgomotul de fond al fiecărei benzi.</p>
 <ol>
-<li>Descarcă <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap"><code>law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap</code></a> din <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">lansarea v2.3.0</a> a Phantom Flipper Suite.</li>
+<li>Descarcă <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.4.0/law_enforcement_sniffer.fap"><code>law_enforcement_sniffer.fap</code></a> din <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.4.0">lansarea v2.4.0</a> a Phantom Flipper Suite.</li>
 <li>Copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD (qFlipper sau cardul într-un calculator).</li>
 <li>Pornește <strong>Apps → Sub-GHz → T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</strong>. La prima rulare, aplicația citește nivelul de referință al zgomotului de fond pentru fiecare bandă.</li>
 </ol>
@@ -700,7 +701,7 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 </figure>
 
 <h2>Cum a fost testat?</h2>
-<p>Testat pe un calculator, nu pe un banc de probe radio: 1.873.744 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 126 de scenarii de simulator, 315 contracte de sursă, 254 de rânduri de mutație, o verificare a stivei de 417 funcții și o verificare structurală a fișierului <code>.fap</code>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
+<p>Testat pe un calculator, nu pe un banc de probe radio: {{LOGIC_CHECKS_RO}} de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, {{SCENARIOS}} de scenarii ale întregii aplicații pe un simulator, {{MUT_ROWS}} de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului <code>.fap</code>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Este legal?</h2>
 <p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) doar recepționează; nu demodulează, nu decodează, nu înregistrează și nu emite. Interceptarea conținutului comunicațiilor este infracțiune în România și în majoritatea țărilor. Nu folosi aplicația ca să împiedici, să eviți sau să urmărești echipaje de poliție sau de urgență; verifică legea locală.</p>
@@ -721,7 +722,7 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite">GitHub</a> ·
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">Jurnal de modificări</a> ·
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">Licență: copyleft necomercial (nu open source OSI, nu GPL)</a></p>
-<p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Depozit GitHub</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
+<p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Depozit GitHub</span></a><span aria-hidden="true">·</span><span>Contact: c4talin+flipper [at] googlemail [dot] com</span></p>
 <nav class="footer-legal" aria-label="Informații legale"><a href="../../ro/confidentialitate/">Confidențialitate</a><button type="button" class="linklike" data-cc-open hidden>Setări cookie</button><a href="https://z3r001.github.io/ro/">Toate proiectele</a></nav>
 </footer>
 </div>

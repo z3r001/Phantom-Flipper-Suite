@@ -68,7 +68,7 @@
       "name": "What is Phantom Flipper Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts."
+        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: {{LOGIC_CHECKS}} logic checks and {{SCENARIOS}} scenarios of the whole app in a simulator."
       }
     },
     {
@@ -108,7 +108,7 @@
       "name": "How do I install T.E.T.R.A. (Law Enforcement Sniffer)?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Download the .fap from the v2.3.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band."
+        "text": "Download the .fap from the v2.4.0 GitHub release, copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band."
       }
     },
     {
@@ -116,7 +116,7 @@
       "name": "How was T.E.T.R.A. (Law Enforcement Sniffer) verified?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "On a host computer, not a radio bench: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts and 254 mutation rows, plus a structural check of the .fap. The program image is 71,143 B of a 74,000 B limit, and all 173 firmware functions the app imports are checked against Momentum's api_symbols.csv."
+        "text": "On a host computer, not a radio bench: {{LOGIC_CHECKS}} logic checks, {{SCENARIOS}} scenarios of the whole app in a simulator and {{MUT_ROWS}} deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is {{REL_IMAGE}} B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv."
       }
     },
     {
@@ -348,7 +348,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 71,143-byte program image.</p>
+      <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a {{REL_IMAGE}}-byte program image.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Home</a>
         <a class="btn btn-primary" href="../law-enforcement-sniffer/">Explore T.E.T.R.A. (Law Enforcement Sniffer)</a>
@@ -358,7 +358,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </header>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Verification: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts.</p>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: {{LOGIC_CHECKS}} logic checks and {{SCENARIOS}} scenarios of the whole app in a simulator.</p>
 
     <h2>Who is Phantom Flipper Suite for?</h2>
     <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
@@ -378,18 +378,18 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <tr><td>TETRA downlink, 390–395 MHz</td><td>Base stations and their traffic bursts</td></tr>
       <tr><td>PMR446, 446.00625–446.19375 MHz</td><td>All 16 licence-free channels</td></tr>
     </table>
-    <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong TETRA signal. A strong PMR446 transmission ends with a roger beep, and three short OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
+    <p>Alerts come as vibration, LED and an on-screen banner, with a siren for a very strong TETRA signal. A strong PMR446 transmission is announced with a double beep, and three quick OK presses switch Stealth on or off. Every session with an alert leaves a CSV report on the SD card, with an optional GPS position.</p>
 
     <h2>What is PMR446?</h2>
     <p>PMR446 (Private Mobile Radio, 446 MHz) is a licence-free personal radio service in Europe, on 446.0–446.2 MHz. It has 16 analogue FM channels spaced 12.5 kHz apart, with a maximum power of 500 mW ERP and a built-in antenna. No licence, fee or call sign is needed.</p>
-    <p><a href="https://en.wikipedia.org/wiki/PMR446" target="_blank" rel="noopener">PMR446</a> began in November 1998, when ERC Decision (98)25 set aside 446.000–446.100 MHz for licence-free analogue radios. It started with 8 analogue channels; in July 2015, ECC Decision (15)05 doubled them to 16 by opening the 446.1–446.2 MHz slice to analogue use as well. The radios are short-range walkie-talkies — 500 mW, fixed antenna, mobile use only — which is why T.E.T.R.A. (Law Enforcement Sniffer) treats them as a separate band, with its own alerts and roger beep.</p>
+    <p><a href="https://en.wikipedia.org/wiki/PMR446" target="_blank" rel="noopener">PMR446</a> began in November 1998, when ERC Decision (98)25 set aside 446.000–446.100 MHz for licence-free analogue radios. It started with 8 analogue channels; in July 2015, ECC Decision (15)05 doubled them to 16 by opening the 446.1–446.2 MHz slice to analogue use as well. The radios are short-range walkie-talkies — 500 mW, fixed antenna, mobile use only — which is why T.E.T.R.A. (Law Enforcement Sniffer) treats them as a separate band, with its own alerts and its own double beep.</p>
 
     <h2>How do I install T.E.T.R.A. (Law Enforcement Sniffer)?</h2>
-    <p>Download the .fap from the v2.3.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band.</p>
-    <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.3.0/law_enforcement_sniffer_2.3.0.202612021639_api87.1.fap">Download T.E.T.R.A. (Law Enforcement Sniffer) 2.3.0 (.fap, 172 kB)</a></p>
+    <p>Download the .fap from the v2.4.0 GitHub release, copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer). The first start measures the noise floor of every band.</p>
+    <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.4.0/law_enforcement_sniffer.fap">Download T.E.T.R.A. (Law Enforcement Sniffer) 2.4.0 (.fap, 174 kB)</a></p>
 
     <h2>How was T.E.T.R.A. (Law Enforcement Sniffer) verified?</h2>
-    <p>On a host computer, not a radio bench: 1,873,744 logic checks, 126 simulator scenarios, 315 source contracts and 254 mutation rows, plus a structural check of the .fap. The program image is 71,143 B of a 74,000 B limit, and all 173 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
+    <p>On a host computer, not a radio bench: {{LOGIC_CHECKS}} logic checks, {{SCENARIOS}} scenarios of the whole app in a simulator and {{MUT_ROWS}} deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is {{REL_IMAGE}} B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
     <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>
@@ -398,13 +398,13 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <article class="card">
         <div>
           <img src="../media/LES_youtube_thumbnail_1280x720.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer): radar screen in TETRA mode, labelled Passive RF presence monitor, RX-only" loading="lazy" decoding="async" width="760" height="428">
-          <span class="tag">Active • T.E.T.R.A. (Law Enforcement Sniffer) 2.3.0 • Non-commercial copyleft</span>
+          <span class="tag">Active • T.E.T.R.A. (Law Enforcement Sniffer) 2.4.0 • Non-commercial copyleft</span>
           <h3>T.E.T.R.A. (Law Enforcement Sniffer)</h3>
           <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="../law-enforcement-sniffer/">Open App Page</a>
-          <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.3.0">Download v2.3.0</a>
+          <a class="btn btn-ghost" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.4.0">Download v2.4.0</a>
         </div>
       </article>
 
@@ -417,7 +417,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">Changelog</a> •
       <a href="../">Home</a> •
       <a href="../sitemap.xml">Sitemap</a>
-    <p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub Repository</span></a><span aria-hidden="true">·</span><span>Contact: c4talin [at] googlemail [dot] com</span></p>
+    <p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub Repository</span></a><span aria-hidden="true">·</span><span>Contact: c4talin+flipper [at] googlemail [dot] com</span></p>
 <nav class="footer-legal" aria-label="Legal"><a href="../privacy/">Privacy</a><button type="button" class="linklike" data-cc-open hidden>Cookie settings</button><a href="https://z3r001.github.io/">All projects</a></nav>
 </footer>
   </div>

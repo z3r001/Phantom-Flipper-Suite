@@ -1,6 +1,6 @@
 # tools/site: porțile de calitate pentru site
 
-Folderul ăsta nu se publică. GitHub Pages servește doar `docs/`, iar uneltele de aici sunt pentru cine modifică site-ul: om, Muse, Grok sau orice alt agent. Au intrat în repo pe 12 decembrie 2026, odată cu versiunea site v1.0.0.
+Folderul ăsta nu se publică. GitHub Pages servește doar `docs/`, iar uneltele de aici sunt pentru cine modifică site-ul. Au intrat în repo pe 12 decembrie 2026, odată cu versiunea site v1.0.0.
 
 Cele două site-uri stau pe **aceeași origine** (`https://z3r001.github.io`), așa că se verifică întotdeauna împreună:
 

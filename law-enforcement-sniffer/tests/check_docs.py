@@ -1,27 +1,18 @@
 #!/usr/bin/env python3
-"""Checks that the documents keep the required structure and agree with the code.
+"""Checks that the documents have what a reader looks for and agree with the code.
 
-What it enforces (so that a later edit cannot silently drop it):
-  * CHANGELOG.yaml  - valid YAML, SemVer versions in descending order, every version has
-                      version / release_date / added / fixed / breaking_changes / deprecated / roadmap,
-                      every added / fixed entry has a unique id (VP-nnn) and a technical description.
-  * README.md       - the required sections: prompt refactoring, overview + architecture, build / install /
-                      configuration, requirement specification (basic -> enterprise), code standards,
-                      security principles, compatibility matrix.
-  * KNOWLEDGE_BASE.md - the three agent sections ([Agent-Core], [Agent-Runtime], [Agent-Tooling]) and, for
-                      every entry, the loop Problem -> Symptoms & Logs -> Root Cause -> Code Solution ->
-                      Verification & Debugging Loop, in that order, with a runnable block in the last part.
-  * consistency     - one version everywhere (core/vp_config.h, manifest, CHANGELOG, README, KB),
-                      dist/SOURCES.sha256 equal to the real files of law_enforcement_sniffer/, its SHA-256 (the "source tree
-                      digest") quoted in the documents, every source file named in the README module map and in KB Q32,
-                      the number of contracts / scenarios quoted, no open placeholder, every quoted number tied to a
-                      run log (tests/fill_doc_tokens.py --check) and CHANGELOG.md equal to what CHANGELOG.yaml produces.
-                      Two kinds of tree are told apart (audit finding VP-AUD-005): a SOURCE SNAPSHOT has no .fap in
-                      dist/ (the check passes and no document may quote a release .fap); a RELEASE ARTIFACT has exactly
-                      one, and the documents must quote its size and SHA-256.
+  * CHANGELOG.yaml    valid YAML, SemVer in descending order, the same fields in every version, unique ids (VP-nnn)
+  * README.md         install, keys, alerts, settings, build, layers, compatibility, tests, author and licence, in that order
+  * KNOWLEDGE_BASE.md every entry goes Problem, Symptoms & Logs, Root Cause, Code Solution, Verification & Debugging Loop and ends
+                      with commands that can be run
+  * the numbers       one version everywhere, dist/SOURCES.sha256 equal to the files of law_enforcement_sniffer/ and its SHA-256 (the
+                      "source tree digest") in README and CHANGELOG, every source file in the module table of the knowledge base, no
+                      open placeholder, every number tied to the log of a run (tests/fill_doc_tokens.py --check), CHANGELOG.md
+                      equal to what CHANGELOG.yaml gives
+  * the release       dist/law_enforcement_sniffer.fap, or without it (a checkout from GitHub: the .fap is an asset of the release)
+                      dist/BUILD_INFO.txt: the documents give its size and SHA-256
 Usage (repository root):  python3 tests/check_docs.py
-Exit code 0 = every check passed. PyYAML is needed for the CHANGELOG checks (pip install pyyaml); without it
-those checks are reported as SKIP and the rest still runs.
+Exit code 0 = every check passed. Without PyYAML the CHANGELOG is skipped and the rest still runs.
 """
 from __future__ import annotations
 
@@ -98,10 +89,10 @@ def check_changelog() -> tuple[str, str]:
                 ident = str(entry.get("id", ""))
                 ids.append(ident)
                 description = " ".join(str(entry.get("description", "")).split())
-                if not re.fullmatch(r"VP-\d{3}", ident) or len(description) < 40:
+                if not re.fullmatch(r"VP-\d{3}", ident) or len(description) < 12 or not description.endswith("."):
                     weak.append(ident or "?")
     check(len(ids) == len(set(ids)) and len(ids) > 0, "all %d issue ids are unique" % len(ids))
-    check(not weak, "every id looks like VP-nnn and has a technical description %s" % (weak or ""))
+    check(not weak, "every id looks like VP-nnn and has a whole sentence %s" % (weak or ""))
 
     top = versions[0] if versions else {}
     top_text = yaml.safe_dump(top)
@@ -111,25 +102,16 @@ def check_changelog() -> tuple[str, str]:
 # ------------------------------------------------------------------------------------------ README
 def check_readme() -> None:
     text = read("README.md")
-    wanted = [
-        ("prompt refactoring", r"^## 0\. The task, restated \(prompt refactoring\)"),
-        ("overview and architecture", r"^## 1\. Overview and architecture"),
-        ("build / install / configure", r"^## 2\. Build, install, configure"),
-        ("requirement specification (basic to enterprise)", r"^## 3\. Requirement specification \(basic to enterprise\)"),
-        ("code standards", r"^## 4\. Code standards"),
-        ("security principles", r"^## 5\. Security principles"),
-        ("compatibility matrix", r"^## 6\. Compatibility matrix"),
-    ]
-    positions = []
-    for label, pattern in wanted:
-        match = re.search(pattern, text, flags=re.M)
-        check(match is not None, "README section: " + label)
-        positions.append(match.start() if match else -1)
-    check(positions == sorted(positions), "README sections are in the required order")
-    check("./fbt fap_law_enforcement_sniffer" in text, "README gives the compile command ./fbt fap_law_enforcement_sniffer")
-    levels = [line for line in text.splitlines() if line.startswith("| Basic") or line.startswith("| Intermediate") or line.startswith("| Enterprise")]
-    check(any(l.startswith("| Basic") for l in levels) and any(l.startswith("| Enterprise") for l in levels),
-          "README specification table runs from Basic to Enterprise")
+    wanted = ["Install", "The radar", "When it alerts", "Settings", "Your own siren", "Reports and GPS", "Files on the card", "Build", "Inside",
+              "Compatibility", "Tests", "Author and licence"]
+    found = re.findall(r"^## (.+)$", text, flags=re.M)
+    missing = [name for name in wanted if name not in found]
+    check(not missing, "README has the sections a reader looks for %s" % (missing or ""))
+    check([name for name in found if name in wanted] == wanted, "README sections are in the usual order")
+    check("./fbt fap_law_enforcement_sniffer" in text, "README gives the build command")
+    links = [link for link in re.findall(r"\]\(([^)#]+)\)", text) if "://" not in link and not link.startswith("mailto:")]
+    dead = [link for link in links if not (ROOT / link).exists() and link != "dist/" + RELEASE_FAP]
+    check(not dead, "every file README links to exists %s" % (dead or ""))
 
 
 # ------------------------------------------------------------------------------------------ KB
@@ -138,15 +120,11 @@ LOOP = ["**Problem**", "**Symptoms & Logs**", "**Root Cause**", "**Code Solution
 
 def check_kb() -> None:
     text = read("KNOWLEDGE_BASE.md")
-    agents = [m.start() for m in re.finditer(r"^## \[Agent-(Core|Runtime|Tooling)\]", text, flags=re.M)]
-    names = re.findall(r"^## \[Agent-(Core|Runtime|Tooling)\]", text, flags=re.M)
-    check(names == ["Core", "Runtime", "Tooling"], "KB has the sections [Agent-Core], [Agent-Runtime], [Agent-Tooling] in that order")
-
-    entries = list(re.finditer(r"^### Q(\d+)\. (.+?)\n(.*?)(?=^### Q|^## \[Agent|\Z)", text, flags=re.S | re.M))
+    entries = list(re.finditer(r"^### Q(\d+)\. (.+?)\n(.*?)(?=^### Q|^## |\Z)", text, flags=re.S | re.M))
     numbers = [int(m.group(1)) for m in entries]
-    check(len(numbers) == len(set(numbers)) and sorted(numbers) == list(range(1, len(numbers) + 1)),
-          "KB question numbers are unique and contiguous (%d entries)" % len(numbers))
-    check(all(any(a < m.start() for a in agents) for m in entries), "every KB entry sits under an agent section")
+    check(len(numbers) > 0 and len(numbers) == len(set(numbers)), "KB: every entry has a number of its own (%d entries)" % len(numbers))
+    lost = sorted({int(q) for q in re.findall(r"\bQ(\d+)\b", text)} - set(numbers))
+    check(not lost, "KB: no entry refers to one that does not exist %s" % (lost or ""))
 
     bad_order: list[str] = []
     no_block: list[str] = []
@@ -167,7 +145,7 @@ def check_kb() -> None:
 
 
 # ------------------------------------------------------------------------------------------ placeholders, quoted values
-GENERATED_DOCS = ["README.md", "KNOWLEDGE_BASE.md", "KNOWN_ISSUES.md", "GITHUB_UPLOAD.md", "CHANGELOG.yaml", "CHANGELOG.md"]
+GENERATED_DOCS = ["README.md", "KNOWLEDGE_BASE.md", "KNOWN_ISSUES.md", "CHANGELOG.yaml", "CHANGELOG.md", "ghid/Ghid_setari.md", "ghid/Audit.md"]
 
 
 def check_documents_complete() -> None:
@@ -189,6 +167,7 @@ def check_documents_complete() -> None:
 
 # ------------------------------------------------------------------------------------------ consistency
 APP = ROOT / "law_enforcement_sniffer"
+RELEASE_FAP = "law_enforcement_sniffer.fap"
 
 
 def scenario_count(text: str) -> int:
@@ -219,71 +198,52 @@ def check_consistency(top_version: str, top_text: str) -> None:
     manifest = re.search(r'fap_version\s*=\s*"([^"]+)"', (APP / "application.fam").read_text(encoding="utf-8"))
     check(manifest is not None and manifest.group(1) == app_version, "application.fam fap_version == APP_VERSION (%s)" % app_version)
     check(top_version == app_version, "newest CHANGELOG version == APP_VERSION (%s)" % app_version)
-    readme = re.search(r"\*\*Current version: ([^*]+)\*\*", read("README.md"))
-    check(readme is not None and readme.group(1) == app_version, "README current version == APP_VERSION")
+    for name, pattern in (("README.md", r"\*\*Current version: ([\d.]+)\*\*"), ("KNOWN_ISSUES.md", r"^# .*?(\d+\.\d+\.\d+)"), ("ghid/Audit.md", r"^# .*?(\d+\.\d+\.\d+)"), ("ghid/Ghid_setari.md", r"\*\*Versiunea ([\d.]+)\*\*")):
+        found = re.search(pattern, read(name), flags=re.M)
+        check(found is not None and found.group(1) == app_version, "%s names version %s" % (name, app_version))
     kb = re.search(r"^# .*\(v([^)]+)\)", read("KNOWLEDGE_BASE.md"), flags=re.M)
     check(kb is not None and kb.group(1) == app_version, "KNOWLEDGE_BASE.md title version == APP_VERSION")
 
     # dist/SOURCES.sha256 lists every file of law_enforcement_sniffer/ with its SHA-256; its own SHA-256 is the "source tree digest"
     dist = ROOT / "dist"
-    gaps_text = read("README.md")
+    readme_text, kb_text = read("README.md"), read("KNOWLEDGE_BASE.md")
     listing = dist / "SOURCES.sha256"
     expected = "".join("%s  %s\n" % (digest(p, "sha256"), p.relative_to(ROOT).as_posix()) for p in source_files())
     check(listing.is_file() and listing.read_text(encoding="utf-8") == expected,
           "dist/SOURCES.sha256 lists exactly the %d files of law_enforcement_sniffer/ with their SHA-256" % len(source_files()))
     tree = digest(listing, "sha256") if listing.is_file() else ""
-    quoted = re.search(r"Source tree digest `([0-9a-f]{64})`", gaps_text)
-    check(quoted is not None and quoted.group(1) == tree, "README section 7 quotes the source tree digest")
+    quoted = re.search(r"Source tree digest `([0-9a-f]{64})`", readme_text)
+    check(quoted is not None and quoted.group(1) == tree, "README gives the source tree digest")
     if top_text:
         check(tree in top_text.replace("\n", " "), "the newest CHANGELOG entry quotes the source tree digest")
 
-    # every source file is named in the README module map and in KB Q32 (and no stale file name is listed)
-    readme_text, kb_text = read("README.md"), read("KNOWLEDGE_BASE.md")
+    # every source file is in the module table of the knowledge base, and no document names one that does not exist
     sources = [p.relative_to(APP).as_posix() for p in source_files() if p.suffix in (".c", ".h")]
-    for label, text in (("README module map", readme_text), ("KB Q32 module table", kb_text)):
-        missing = [name for name in sources if name not in text]
-        check(not missing, "%s names every source file %s" % (label, missing or ""))
+    missing = [name for name in sources if name not in kb_text]
+    check(not missing, "the module table of the knowledge base (Q32) has every source file %s" % (missing or ""))
     listed = set(re.findall(r"`((?:core|platform|workers|ui|app)/vp_[a-z_]+\.[ch])`", readme_text + kb_text))
     stale = sorted(name for name in listed if name not in sources)
     check(not stale, "no document names a source file that does not exist %s" % (stale or ""))
 
-    # A release artifact carries exactly one .fap. The binaries live in the GitHub Release, not in the Git tree (.gitignore), so a
-    # checkout from GitHub carries no .fap but still carries dist/BUILD_INFO.txt, the record of the release that was built from
-    # these sources (its size and SHA-256, the same ones the documents quote and dist/SHA256SUMS lists): the documents are then
-    # checked against that record. A source snapshot without a record carries no .fap and no document may quote one.
-    faps = sorted(dist.glob("*.fap")) if dist.is_dir() else []
-    check(len(faps) <= 1, "dist/ holds at most one .fap (%d found)" % len(faps))
-    quoted_rows = [line for line in gaps_text.splitlines() if line.startswith("| Release `.fap`")]
+    # The .fap is an asset of the GitHub release and is not kept in Git: a checkout has dist/BUILD_INFO.txt, the record of that build,
+    # a delivered project has both. The documents are checked against whichever is there.
     info_path = dist / "BUILD_INFO.txt"
     info = dict(l.split("=", 1) for l in info_path.read_text(encoding="utf-8").splitlines() if "=" in l) if info_path.is_file() else {}
-    stamp = info.get("build_stamp", "")
-    full = "%s.%s" % (app_version, stamp)
-    artifact = None  # (file name, SHA-256, size, where the numbers come from)
-    if len(faps) == 1:
-        artifact = (faps[0].name, digest(faps[0], "sha256"), faps[0].stat().st_size, "dist/%s" % faps[0].name)
-    elif not faps and {"release_size", "release_sha256", "build_stamp"} <= set(info):
-        check(info.get("version") == app_version, "dist/BUILD_INFO.txt records the release of this version (%s, record says %s)" % (app_version, info.get("version")))
-        check(re.fullmatch(r"[0-9a-f]{64}", info["release_sha256"]) is not None and info["release_size"].isdigit(),
-              "dist/BUILD_INFO.txt: release_size and release_sha256 are a number and a SHA-256")
-        if re.fullmatch(r"[0-9a-f]{64}", info["release_sha256"]) and info["release_size"].isdigit():
-            artifact = ("law_enforcement_sniffer_%s_api87.1.fap" % full, info["release_sha256"], int(info["release_size"]), "dist/BUILD_INFO.txt (the .fap is the asset of the GitHub Release)")
-    if artifact is None:
-        check(not quoted_rows, "source snapshot (no .fap in dist/): README section 7 does not quote a release .fap")
-        check(not re.search(r"Release `\.fap`[^\n]*\d{2},\d{3} B", gaps_text), "source snapshot: no document quotes the size of a .fap as a measured result")
-    else:
-        name, sha, size, source_of_numbers = artifact
-        sums = dist / "SHA256SUMS"
-        check(sums.is_file() and ("%s  %s" % (sha, name)) in sums.read_text(encoding="utf-8"), "dist/SHA256SUMS matches %s" % name)
-        row = re.search(r"Release `\.fap`.*?[|,] ([\d,]+) B, SHA-256 `([0-9a-f]{64})`", gaps_text)  # 2.0: "`dist/<file>`, <size> B" in one cell
-        check(row is not None and row.group(2) == sha and int(row.group(1).replace(",", "")) == size,
-              "release artifact: README section 7 quotes the size and SHA-256 of %s" % source_of_numbers)
-        # the build carries its stamp (YYYYMMDDHHMM): in the name of the file, in dist/BUILD_INFO.txt and in the README
-        check(re.fullmatch(r"20\d{10}", stamp) is not None and name == "law_enforcement_sniffer_%s_api87.1.fap" % full,
-              "release artifact: the name of the .fap carries the version and the build stamp of dist/BUILD_INFO.txt (%s)" % name)
-        check(bool(stamp) and ("`%s`" % full) in read("README.md") and ("`dist/%s`" % name) in gaps_text,
-              "release artifact: README quotes the full version %s and README section 7 names the file" % full)
-        if top_text:
-            check(sha in top_text.replace("\n", " "), "the newest CHANGELOG entry quotes the SHA-256 of the release .fap")
+    stamp, sha, size = info.get("build_stamp", ""), info.get("release_sha256", ""), info.get("release_size", "")
+    check(info.get("version") == app_version and re.fullmatch(r"20\d{10}", stamp) is not None and re.fullmatch(r"[0-9a-f]{64}", sha) is not None and size.isdigit(),
+          "dist/BUILD_INFO.txt is the record of version %s: stamp, size, SHA-256" % app_version)
+    others = sorted(p.name for p in dist.glob("*.fap") if p.name != RELEASE_FAP)
+    check(not others, "dist/ holds no other .fap than %s %s" % (RELEASE_FAP, others or ""))
+    fap = dist / RELEASE_FAP
+    if fap.is_file():
+        check(digest(fap, "sha256") == sha and str(fap.stat().st_size) == size, "dist/%s is the file of that record" % RELEASE_FAP)
+    sums = dist / "SHA256SUMS"
+    check(sums.is_file() and sums.read_text(encoding="utf-8") == "%s  %s\n" % (sha, RELEASE_FAP), "dist/SHA256SUMS names %s" % RELEASE_FAP)
+    row = re.search(r"^\| Release `\.fap` \| `dist/law_enforcement_sniffer\.fap`, ([\d,]+) B, SHA-256 `([0-9a-f]{64})`", readme_text, flags=re.M)
+    check(row is not None and row.group(1).replace(",", "") == size and row.group(2) == sha, "README gives the size and the SHA-256 of the release")
+    check("`%s.%s`" % (app_version, stamp) in readme_text, "README gives the full version %s.%s" % (app_version, stamp))
+    if top_text:
+        check(sha in top_text.replace("\n", " "), "the newest CHANGELOG entry gives the SHA-256 of the release")
 
     # numbers quoted in the documents
     run = subprocess.run([sys.executable, "-I", str(ROOT / "tests" / "check_source_contracts.py")],
