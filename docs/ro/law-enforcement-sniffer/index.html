@@ -356,7 +356,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B."
+            "text": "Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 71.763 B dintr-o limită de 74.000 B."
           }
         },
         {
@@ -428,7 +428,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "Cum a fost testat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Testat pe un calculator, nu pe un banc de probe radio: {{LOGIC_CHECKS_RO}} de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, {{SCENARIOS}} de scenarii ale întregii aplicații pe un simulator, {{MUT_ROWS}} de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului .fap. Ce mai are nevoie de hardware real este listat în KNOWN_ISSUES.md."
+            "text": "Testat pe un calculator, nu pe un banc de probe radio: 4.290.739 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 143 de scenarii ale întregii aplicații pe un simulator, 291 de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului .fap. Ce mai are nevoie de hardware real este listat în KNOWN_ISSUES.md."
           }
         },
         {
@@ -618,11 +618,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <p>Pachetul de sunete conține 460 de fișiere (436 <code>.csv</code> + 22 <code>.fmf</code>): sirene de poliție, ambulanță/pompieri, alarme, walkie-talkie, mașini/claxoane, sonerii, radar/sonar/sci-fi, alerte, efecte de poliție, melodii românești, melodii internaționale și cod Morse.</p>
 
 <h2>Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?</h2>
-<p>Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B.</p>
+<p>Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 71.763 B dintr-o limită de 74.000 B.</p>
 <ul>
 <li><strong>Rapoarte CSV:</strong> se salvează în <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> sub forma <code>YYYY-MM-DD_HH-MM-SS.csv</code> (doar pentru sesiunile cu alerte). Prima linie a fișierului îi spune unui asistent cum să-ți explice datele, în limba aleasă de tine.</li>
 <li><strong>Hardware radio:</strong> folosește filtru de canal de 58 kHz, control automat al câștigului (AGC) și verificare de blocare PLL la fiecare schimbare de frecvență. Banda TETRA uplink (380–385 MHz) este sub intervalul oficial declarat de Texas Instruments pentru CC1101, dar funcționează practic pe hardware (valorile au fost validate prin simulator și verificări de cod, fără banc radio dedicat).</li>
-<li><strong>Cât ocupă în memorie:</strong> {{REL_IMAGE_RO}} B dintr-o limită de 74.000 B.</li>
+<li><strong>Cât ocupă în memorie:</strong> 71.763 B dintr-o limită de 74.000 B.</li>
 <li><strong>După o blocare:</strong> partea care rula atunci rămâne oprită. O pornești la loc din Setări, de pe rândul <em>Mod sigur</em>.</li>
 </ul>
 
@@ -701,7 +701,7 @@ că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu înc
 </figure>
 
 <h2>Cum a fost testat?</h2>
-<p>Testat pe un calculator, nu pe un banc de probe radio: {{LOGIC_CHECKS_RO}} de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, {{SCENARIOS}} de scenarii ale întregii aplicații pe un simulator, {{MUT_ROWS}} de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului <code>.fap</code>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
+<p>Testat pe un calculator, nu pe un banc de probe radio: 4.290.739 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 143 de scenarii ale întregii aplicații pe un simulator, 291 de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului <code>.fap</code>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Este legal?</h2>
 <p>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) doar recepționează; nu demodulează, nu decodează, nu înregistrează și nu emite. Interceptarea conținutului comunicațiilor este infracțiune în România și în majoritatea țărilor. Nu folosi aplicația ca să împiedici, să eviți sau să urmărești echipaje de poliție sau de urgență; verifică legea locală.</p>

@@ -170,7 +170,7 @@ other oscillator core if it did not, and skips the channel rather than report th
 would all look at the same moment and then leave it alone for a whole tour. The app visits neighbours far apart instead, so a short press
 has several chances to be seen in one tour.
 
-**Memory.** The program itself lives in RAM ({{REL_IMAGE}} B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
+**Memory.** The program itself lives in RAM (71,763 B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
 
 ## Compatibility
 
@@ -209,23 +209,23 @@ Host computer only: the radio, the card, the speaker and the GPS are simulated. 
 
 | What | Result |
 |---|---|
-| Logic tests, ASan + UBSan | {{LOGIC_CHECKS}} checks, 0 failures |
-| Source rules | {{CONTRACTS}} contracts |
-| Architecture | {{ARCH_FILES}} files, {{ARCH_INCLUDES}} project includes |
-| CC1101 constants against the firmware | {{CC1101_CHECKS}} checks, 0 failures |
-| Firmware facts the app relies on | {{FW_FACTS_CHECKS}} checks, 0 failures |
-| Whole app, ASan + UBSan | {{SCENARIOS}} scenarios, {{ASAN_CHECKS}} checks, 0 failures (about {{SIM_MINUTES}} min) |
-| Whole app, ThreadSanitizer | {{SCENARIOS}} scenarios, {{TSAN_CHECKS}} checks, 0 failures |
-| Whole app, the module probe compiled out | {{NOPROBE_CHECKS}} checks, 0 failures |
-| Deliberate defects | {{MUT_ROWS}}, all caught |
-| Static analysis | {{CLANG_STATUS}} |
-| Largest stack frame | {{STACK_LARGEST}} |
-| Build | {{BUILD_STATUS}} |
-| Release `.fap` | `dist/law_enforcement_sniffer.fap`, {{REL_SIZE}} B, SHA-256 `{{REL_SHA}}` |
-| Version of the build | `{{VERSION_FULL}}` |
-| A warning in the build | {{BUILD_CONTROLS}} |
+| Logic tests, ASan + UBSan | 4,290,739 checks, 0 failures |
+| Source rules | 332 contracts |
+| Architecture | 112 files, 306 project includes |
+| CC1101 constants against the firmware | 101 checks, 0 failures |
+| Firmware facts the app relies on | 1,346 checks, 0 failures |
+| Whole app, ASan + UBSan | 143 scenarios, 41,623 checks, 0 failures (about 23 min) |
+| Whole app, ThreadSanitizer | 143 scenarios, 41,668 checks, 0 failures |
+| Whole app, the module probe compiled out | 58 checks, 0 failures |
+| Deliberate defects | 291, all caught |
+| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
+| Largest stack frame | 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
+| Build | the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes |
+| Release `.fap` | `dist/law_enforcement_sniffer.fap`, 173,700 B, SHA-256 `83dfb8b70c5600a995f79d631d9d03d4f63dcffbd55e667affc356379b4aba7f` |
+| Version of the build | `2.4.0.202612241953` |
+| A warning in the build | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2) |
 
-Source tree digest `{{TREE_DIGEST}}` ({{TREE_FILES}} files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99` (160 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
 
 ## Author and licence
 

@@ -68,7 +68,7 @@
       "name": "What is Phantom Flipper Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: {{LOGIC_CHECKS}} logic checks and {{SCENARIOS}} scenarios of the whole app in a simulator."
+        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, T.E.T.R.A. (Law Enforcement Sniffer), detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: 4,290,739 logic checks and 143 scenarios of the whole app in a simulator."
       }
     },
     {
@@ -116,7 +116,7 @@
       "name": "How was T.E.T.R.A. (Law Enforcement Sniffer) verified?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "On a host computer, not a radio bench: {{LOGIC_CHECKS}} logic checks, {{SCENARIOS}} scenarios of the whole app in a simulator and {{MUT_ROWS}} deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is {{REL_IMAGE}} B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv."
+        "text": "On a host computer, not a radio bench: 4,290,739 logic checks, 143 scenarios of the whole app in a simulator and 291 deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is 71,763 B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv."
       }
     },
     {
@@ -348,7 +348,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a {{REL_IMAGE}}-byte program image.</p>
+      <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 71,763-byte program image.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Home</a>
         <a class="btn btn-primary" href="../law-enforcement-sniffer/">Explore T.E.T.R.A. (Law Enforcement Sniffer)</a>
@@ -358,7 +358,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </header>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: {{LOGIC_CHECKS}} logic checks and {{SCENARIOS}} scenarios of the whole app in a simulator.</p>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: 4,290,739 logic checks and 143 scenarios of the whole app in a simulator.</p>
 
     <h2>Who is Phantom Flipper Suite for?</h2>
     <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
@@ -389,7 +389,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <p><a class="btn btn-primary" href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.4.0/law_enforcement_sniffer.fap">Download T.E.T.R.A. (Law Enforcement Sniffer) 2.4.0 (.fap, 174 kB)</a></p>
 
     <h2>How was T.E.T.R.A. (Law Enforcement Sniffer) verified?</h2>
-    <p>On a host computer, not a radio bench: {{LOGIC_CHECKS}} logic checks, {{SCENARIOS}} scenarios of the whole app in a simulator and {{MUT_ROWS}} deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is {{REL_IMAGE}} B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
+    <p>On a host computer, not a radio bench: 4,290,739 logic checks, 143 scenarios of the whole app in a simulator and 291 deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is 71,763 B of a 74,000 B limit, and all 175 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
     <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>

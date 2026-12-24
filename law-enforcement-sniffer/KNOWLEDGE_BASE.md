@@ -1644,7 +1644,7 @@ A check is code and has bugs. The only proof that it works is to see it fail.
 | `check_stack_frames.py` | the deepest chain of the app's own calls, per thread, on the ARM objects | the firmware's part of the stack |
 | `run_static_analysis.py` | GCC's and clang's analysers | |
 | `run_simulation.py` | the whole app, unchanged, on a simulated Flipper, with ASan or TSan | the air, the piezo, a real card, the battery |
-| `run_mutation_controls.py` | {{MUT_ROWS}} deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
+| `run_mutation_controls.py` | 291 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
 | `check_docs.py`, `fill_doc_tokens.py` | the numbers in the documents against the logs of this source tree | whether the prose is true |
 | `run_kb_checks.py` | the last part of every entry here | the blocks marked `[manual]` |
 
@@ -1678,7 +1678,63 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 
 | Layer | Files | Responsibility | Lines | Includes of the project |
 |---|---|---|---:|---|
-{{MODULE_ROWS}}
+| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 397 | – |
+| 0 | `core/vp_util.h` `core/vp_util.c` | clamp, comparison of ticks across the wrap of the clock, numbers to text | 51 | – |
+| 0 | `core/vp_text.h` `core/vp_text.c` | UTF-8, Romanian letters to ASCII for the fonts, breaking a text into lines by its width | 218 | – |
+| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 450 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
+| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 327 | `core/vp_lang.h` |
+| 0 | `core/vp_about.h` `core/vp_about.c` | the About page: author, credit, biography, quotation | 270 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |
+| 0 | `core/vp_channels.h` `core/vp_channels.c` | the TETRA and PMR446 grids, the uplink list, the modes, the order in which the channels are visited | 295 | `core/vp_config.h` |
+| 0 | `core/vp_profile.h` `core/vp_profile.c` | how a channel is measured: length of the window, samples, confirmations | 40 | `core/vp_channels.h`, `core/vp_config.h` |
+| 0 | `core/vp_detect.h` `core/vp_detect.c` | dBm, thresholds, the state of one channel, its resting level, the median of a calibration, when the siren is due | 314 | `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | which confirmations belong to one transmission, one per band | 218 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | a carrier that never goes away is silenced | 171 | `core/vp_config.h` |
+| 0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the counters of the radar and its last hit | 173 | `core/vp_channels.h`, `core/vp_util.h` |
+| 0 | `core/vp_feedback.h` `core/vp_feedback.c` | the plan and the percent of a calibration, the rhythm of the sonar | 80 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h` |
+| 0 | `core/vp_present.h` `core/vp_present.c` | frequency and level for the screen | 40 | `core/vp_util.h` |
+| 0 | `core/vp_keys.h` `core/vp_keys.c` | what every key of the radar does, the three quick OK | 212 | – |
+| 0 | `core/vp_siren.h` `core/vp_siren.c` | the built-in sounds as functions of time: siren, walkie-talkie, settings, goodbye | 174 | `core/vp_config.h` |
+| 0 | `core/vp_melody.h` `core/vp_melody.c` | the melody of a .csv: the format, its limits, the table of steps, the frame of a moment | 501 | `core/vp_config.h`, `core/vp_siren.h` |
+| 0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the notes of a .fmf turned into the same table | 336 | `core/vp_melody.h` |
+| 0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | the CC1101 in numbers: headers, status, frequency word, level, preset, oscillator core | 255 | – |
+| 0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | the text of uplink.cfg | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 454 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
+| 0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the lines of a report, their header, the names of the files | 441 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |
+| 0 | `core/vp_datetime.h` `core/vp_datetime.c` | date and time, and whether the clock was ever set | 105 | `core/vp_config.h` |
+| 0 | `core/vp_nmea.h` `core/vp_nmea.c` | the sentences of a GPS | 293 | – |
+| 0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash record: its line, what it switches off | 250 | `core/vp_util.h` |
+| 0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace | 73 | – |
+| 0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 26 rows of the settings, their labels and values | 531 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
+| 0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list, in pixels | 241 | `core/vp_settings_rows.h` |
+| 0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen | 41 | `core/vp_util.h` |
+| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 451 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
+| 1 | `platform/vp_input.h` `platform/vp_input.c` | the key events of the firmware as the ones of `core/` | 60 | `core/vp_keys.h` |
+| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 209 | `core/vp_detect.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_sound.h` `platform/vp_sound.c` | every sound, played by a timer of the firmware: who goes first, who gives way | 489 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card: browsing folders, trying, keeping | 448 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_datadir.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_radio.h` `platform/vp_radio.c` | one measurement of one channel | 78 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | the Flipper's own CC1101 or a module on the header behind one interface: probe, tune, lock, failover | 462 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | one complete access to a CC1101 over SPI per function | 181 | `core/vp_cc1101.h` |
+| 1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the header, shared by the module and the GPS | 78 | `core/vp_cc1101.h` |
+| 1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: saved through a temporary file, recovered after a power cut | 288 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_datadir.h` `platform/vp_datadir.c` | the folders of the app, made when a write needs them; the assets copied to the card | 74 | `core/vp_config.h` |
+| 1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the file of a report: buffer, writes, names; Clear Reports | 343 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 83 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_diag.h` `platform/vp_diag.c` | the crash record and the run trace on the card | 366 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h`, `platform/vp_datadir.h` |
+| 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 75 | `core/vp_about.h`, `core/vp_config.h` |
+| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: which channel next, what a window means, the wishes of the screens | 356 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
+| 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a new transmission: its centre, its alert, its end | 231 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
+| 2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio thread writes into the report | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
+| 2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | clearing the uplink list | 49 | `core/vp_config.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
+| 2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | the quick and the full calibration, the discovery of stations | 253 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |
+| 2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
+| 3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar: its keys, its refresh | 171 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |
+| 3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings: keys, choices, the About page | 428 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |
+| 3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar and of a calibration | 250 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |
+| 3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings | 416 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |
+| 3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | switch, value, button, badge in one bit per pixel | 288 | `law_enforcement_sniffer_icons.h` |
+| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 292 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
+| 4 | `law_enforcement_sniffer.c` | the entry point | 143 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
 
 **Verification & Debugging Loop**
 ```bash

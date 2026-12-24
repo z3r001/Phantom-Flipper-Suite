@@ -7,13 +7,14 @@ Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 ### New
 
 - The settings open with a short beep and close with a lower one. Both follow Siren Volume, stay silent with Mute Alerts, Stealth or volume Off, and never play over an alert. (VP-270)
-- A short press of a handset is caught more often. The app no longer visits neighbouring channels one after the other but far apart, so a strong handset, which is also heard on the channels beside its own, gets several chances in one tour. For a list with 31 of 34 channels side by side, a press of one second is caught always instead of 44 % of the time in TETRA mode and 94 % instead of 38 % in Hybrid (calculated). (VP-271)
-- The alert comes sooner: 285 ms after the handset keys up instead of 463, in the simulator with one channel to watch. The line in the report is written after the alert, so a slow card no longer holds it up. (VP-272)
+- A short press of a handset is caught more often. The app no longer visits neighbouring channels one after the other but far apart, so a strong handset, which is also heard on the channels beside its own, gets several chances in one tour. It also looks at each uplink for 52 ms instead of 60, the shortest look that cannot miss a handset, so a tour is an eighth shorter. For a list with 31 of 34 channels side by side, a press of one second of a strong handset is caught always instead of 44 % of the time in TETRA mode and 40 % in Hybrid; a weak one in 45 % instead of 38 % (calculated). (VP-271)
+- A full calibration takes 7 seconds instead of 16, and so does the first start. Every channel is still measured, with a shorter look at each uplink. The radar sees nothing while it runs, so this matters most with Auto Scan. (VP-284)
+- The alert comes sooner: 266 ms after the handset keys up instead of 463, in the simulator with one channel to watch. The line in the report is written after the alert, so a slow card no longer holds it up. (VP-272)
 - A melody you are trying in the settings is cut when a siren is due. Until now the siren waited for its end, up to ten seconds. (VP-273)
 - Stealth Mode of the Flipper itself also silences the speaker of the app. (VP-274)
 - The start is shorter. The quick calibration measures 56 channels instead of 86, and the radio no longer waits until the melodies have been read. (VP-275)
 - Less work for nothing: no look-ups of folders that exist, one pass over a folder for each key instead of two, no refresh of the screen that is not shown, and a GPS that wakes the app 30 times a second instead of 960. (VP-276)
-- The two PDF manuals were redone from the code, with the new keys and real screens; the old ones described keys the app never had. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the known issues and the knowledge base were written anew. (VP-277)
+- The two PDF manuals were redone from the code, with the new keys and real screens. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the known issues and the knowledge base were written anew. (VP-277)
 
 ### Fixed
 
@@ -34,7 +35,7 @@ Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 
 - Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and measure a real handset against the spans in KNOWN_ISSUES KI-12.
 
-Source tree digest {{TREE_DIGEST}}. Release law_enforcement_sniffer.fap, {{REL_SIZE}} B, build {{BUILD_STAMP}}, SHA-256 {{REL_SHA}}. Checked on a computer only: {{SCENARIOS}} scenarios of the whole app in a simulator, {{MUT_ROWS}} deliberate defects, all caught.
+Source tree digest 0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99. Release law_enforcement_sniffer.fap, 173,700 B, build 202612241953, SHA-256 83dfb8b70c5600a995f79d631d9d03d4f63dcffbd55e667affc356379b4aba7f. Checked on a computer only: 143 scenarios of the whole app in a simulator, 291 deliberate defects, all caught.
 
 ## 2.3.0 (2026-12-09)
 

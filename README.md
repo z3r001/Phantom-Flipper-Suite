@@ -39,7 +39,7 @@ It runs on the internal CC1101 or on an external CC1101 module.
   for a walkie-talkie.
 - **Extras:** a CSV report on the SD card for every session with an alert (its first line asks an assistant to explain it in your language),
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
-- **Footprint:** a program image of {{REL_IMAGE}} B (limit 74,000 B), two threads, a third one only while the GPS is on.
+- **Footprint:** a program image of 71,763 B (limit 74,000 B), two threads, a third one only while the GPS is on.
 
 ## Is it a police scanner?
 
@@ -90,8 +90,8 @@ Everything else is in the [changelog](law-enforcement-sniffer/CHANGELOG.md).
 
 ## How was it tested?
 
-On a computer, not on a radio bench: {{LOGIC_CHECKS}} checks of the logic, {{SCENARIOS}} scenarios of the whole app on a simulated Flipper (also with a
-detector of conflicts between threads), and {{MUT_ROWS}} deliberate defects that the tests had to catch. What still needs a real Flipper is in
+On a computer, not on a radio bench: 4,290,739 checks of the logic, 143 scenarios of the whole app on a simulated Flipper (also with a
+detector of conflicts between threads), and 291 deliberate defects that the tests had to catch. What still needs a real Flipper is in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md). The uplink band 380–385 MHz lies below the range Texas Instruments
 specifies for the CC1101.
 

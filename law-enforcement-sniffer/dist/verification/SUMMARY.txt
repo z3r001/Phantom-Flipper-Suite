@@ -19,4 +19,4 @@ sim_ext_pa4 0 1359 TREE-OK
 sim_ext_pc3 0 1361 TREE-OK
 mut_fast 0 669 TREE-OK
 mut_sim 0 2092 TREE-OK
-kb 0 143 TREE-OK
+kb 0 137 TREE-OK

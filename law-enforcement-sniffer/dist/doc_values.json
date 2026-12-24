@@ -252,7 +252,7 @@
   {
    "doc": "ghid/Audit.md",
    "token": "LOGIC_CHECKS",
-   "value": "4,290,739",
+   "value": "4.290.739",
    "before": "ă (ASan, UBSan) | **PASS**, ",
    "after": " de verificări |\n| Reguli de"
   },
@@ -275,19 +275,19 @@
    "token": "SCENARIOS",
    "value": "143",
    "before": "r, ASan + UBSan | **PASS**, ",
-   "after": " de scenarii, 41,623 de veri"
+   "after": " de scenarii, 41.623 de veri"
   },
   {
    "doc": "ghid/Audit.md",
    "token": "ASAN_CHECKS",
-   "value": "41,623",
+   "value": "41.623",
    "before": " **PASS**, 143 de scenarii, ",
    "after": " de verificări |\n| Aceeași, "
   },
   {
    "doc": "ghid/Audit.md",
    "token": "TSAN_CHECKS",
-   "value": "41,668",
+   "value": "41.668",
    "before": "tre fire (TSan) | **PASS**, ",
    "after": " de verificări |\n| Aceeași, "
   },
@@ -308,15 +308,15 @@
   {
    "doc": "ghid/Audit.md",
    "token": "REL_SIZE",
-   "value": "173,700",
+   "value": "173.700",
    "before": "* |\n| Compilare | **PASS**, ",
-   "after": " B, imagine de 71,763 B din "
+   "after": " B, imagine de 71.763 B din "
   },
   {
    "doc": "ghid/Audit.md",
    "token": "REL_IMAGE",
-   "value": "71,763",
-   "before": "SS**, 173,700 B, imagine de ",
+   "value": "71.763",
+   "before": "SS**, 173.700 B, imagine de ",
    "after": " B din 74.000 |\n| Pe un Flip"
   },
   {

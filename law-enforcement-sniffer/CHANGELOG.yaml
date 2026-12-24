@@ -41,8 +41,9 @@ versions:
           refresh of the screen that is not shown, and a GPS that wakes the app 30 times a second instead of 960.
       - id: VP-277
         description: >-
-          The two PDF manuals were redone from the code, with the new keys and real screens. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the
-          known issues and the knowledge base were written anew.
+          The two PDF manuals were redone from the code, with the new keys and real screens. There is also a guide to the buttons
+          and the settings in Romanian (ghid/Ghid_setari.md), and README, the known issues and the knowledge base were written
+          anew.
     fixed:
       - id: VP-278
         description: >-
@@ -81,8 +82,8 @@ versions:
         Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and measure a real handset against
         the spans in KNOWN_ISSUES KI-12.
     verification: >-
-      Source tree digest {{TREE_DIGEST}}. Release law_enforcement_sniffer.fap, {{REL_SIZE}} B, build {{BUILD_STAMP}}, SHA-256
-      {{REL_SHA}}. Checked on a computer only: {{SCENARIOS}} scenarios of the whole app in a simulator, {{MUT_ROWS}} deliberate
+      Source tree digest 0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99. Release law_enforcement_sniffer.fap, 173,700 B, build 202612241953, SHA-256
+      83dfb8b70c5600a995f79d631d9d03d4f63dcffbd55e667affc356379b4aba7f. Checked on a computer only: 143 scenarios of the whole app in a simulator, 291 deliberate
       defects, all caught.
 
   - version: "2.3.0"

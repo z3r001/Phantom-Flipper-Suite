@@ -95,18 +95,18 @@ iese la fel, cu cel mult 1 dB diferență.
 
 | Ce | Rezultat |
 |---|---|
-| Teste de logică (ASan, UBSan) | **PASS**, {{LOGIC_CHECKS}} de verificări |
-| Reguli de cod | **PASS**, {{CONTRACTS}} |
-| Straturi și dependențe | **PASS**, {{ARCH_FILES}} de fișiere |
-| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, {{SCENARIOS}} de scenarii, {{ASAN_CHECKS}} de verificări |
-| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, {{TSAN_CHECKS}} de verificări |
+| Teste de logică (ASan, UBSan) | **PASS**, 4.290.739 de verificări |
+| Reguli de cod | **PASS**, 332 |
+| Straturi și dependențe | **PASS**, 112 de fișiere |
+| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, 143 de scenarii, 41.623 de verificări |
+| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, 41.668 de verificări |
 | Aceeași, pe un modul extern (ambele cablări) | **PASS** |
-| Stricăciuni puse intenționat | **PASS**, {{MUT_ROWS}} din {{MUT_ROWS}} prinse |
+| Stricăciuni puse intenționat | **PASS**, 291 din 291 prinse |
 | Stivă, simboluri, constante, analiză statică | **PASS** |
-| Compilare | **PASS**, {{REL_SIZE}} B, imagine de {{REL_IMAGE}} B din 74.000 |
+| Compilare | **PASS**, 173.700 B, imagine de 71.763 B din 74.000 |
 | Pe un Flipper real: sunet, vibrație, taste, recepție, baterie | **NEVERIFICAT**, cere aparatul |
 
-Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `{{TREE_DIGEST}}`.
+Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99`.
 
 ## 6. Ce rămâne
 

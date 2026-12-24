@@ -354,7 +354,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "What does the session log contain, and what are the technical specifications?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is {{REL_IMAGE}} B of a 74,000 B limit."
+            "text": "Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,763 B of a 74,000 B limit."
           }
         },
         {
@@ -426,7 +426,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
           "name": "How was it tested?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tested on a computer, not on a radio bench. {{LOGIC_CHECKS}} logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, {{SCENARIOS}} simulator scenarios of the whole app, {{MUT_ROWS}} deliberate defects that the tests had to catch, a stack check and a structural check of the .fap (program image {{REL_IMAGE}} B of a 74,000 B limit). What still needs real hardware is listed in KNOWN_ISSUES.md."
+            "text": "Tested on a computer, not on a radio bench. 4,290,739 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 143 simulator scenarios of the whole app, 291 deliberate defects that the tests had to catch, a stack check and a structural check of the .fap (program image 71,763 B of a 74,000 B limit). What still needs real hardware is listed in KNOWN_ISSUES.md."
           }
         },
         {
@@ -615,11 +615,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <p>The sounds pack contains 460 files (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
 
 <h2>What does the session log contain, and what are the technical specifications?</h2>
-<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is {{REL_IMAGE}} B of a 74,000 B limit.</p>
+<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/law_enforcement_sniffer/reports/. T.E.T.R.A. (Law Enforcement Sniffer) uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 71,763 B of a 74,000 B limit.</p>
 <ul>
 <li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/law_enforcement_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file tells an assistant how to explain the data to you, in the language you chose.</li>
 <li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101, but it works in practice on hardware (the values were validated by simulator and code checks, without a dedicated radio bench).</li>
-<li><strong>Size in memory:</strong> {{REL_IMAGE}} B of a 74,000 B limit.</li>
+<li><strong>Size in memory:</strong> 71,763 B of a 74,000 B limit.</li>
 <li><strong>After a crash:</strong> the part that was running stays off. Clear the <em>Safe Mode</em> row in Settings to bring it back.</li>
 </ul>
 
@@ -698,7 +698,7 @@ that something nearby is transmitting. TETRA is digital and encrypted; the app d
 </figure>
 
 <h2>How was it tested?</h2>
-<p>Tested on a computer, not on a radio bench. {{LOGIC_CHECKS}} logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, {{SCENARIOS}} simulator scenarios of the whole app, {{MUT_ROWS}} deliberate defects that the tests had to catch, a stack check and a structural check of the <code>.fap</code> (program image {{REL_IMAGE}} B of a 74,000 B limit). What still needs real hardware is listed in
+<p>Tested on a computer, not on a radio bench. 4,290,739 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 143 simulator scenarios of the whole app, 291 deliberate defects that the tests had to catch, a stack check and a structural check of the <code>.fap</code> (program image 71,763 B of a 74,000 B limit). What still needs real hardware is listed in
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Is it legal?</h2>
