@@ -497,9 +497,10 @@ def main() -> int:
         and function_body("platform/vp_sound.c", "static void sound_reap(").index("furi_timer_flush();") < function_body("platform/vp_sound.c", "static void sound_reap(").index("free(sound->melody[slot])")
         and "melody = sound->melody[VpMelodySlotActive];" in sound_c
         and "melody = sound->melody[VpMelodySlotAudition];" in sound_c
-        and "if(browse && (sound->kind != VpSoundSiren)) __atomic_store_n(&sound->cut, true, __ATOMIC_RELEASE);" in sound_c
+        and "const bool gives_way = !radio_sounds && (sound_is_from_radio(kind) || sound_answers_key(kind));" in sound_c
+        and "if(gives_way) __atomic_store_n(&sound->cut, true, __ATOMIC_RELEASE);" in sound_c
         and "FSOM_CREATE_NEW" in FILES["platform/vp_melody_store.c"] and "FSOM_CREATE_ALWAYS" not in FILES["platform/vp_melody_store.c"],
-        "the custom melody: heap asked before both blocks, no card access in the sound timer or the draw, freed only after the timer service let go, the example never overwrites a file; the audition has its own slot and a browsing key cuts a sound of the settings, never a siren",
+        "the custom melody: heap asked before both blocks, no card access in the sound timer or the draw, freed only after the timer service let go, the example never overwrites a file; the audition has its own slot, a browsing key cuts a sound of the settings and never an alert, an alert cuts any sound of the settings",
     )
     # 2.0: every block of a feature the owner switches on asks the heap first (vp_heap_allows: the largest free block and
     # HEAP_RESERVE_BYTES for the firmware), so a full heap switches the feature off instead of stopping the Flipper
@@ -598,6 +599,22 @@ def main() -> int:
             and "vp_alert_vibrate_once(app);" in function_body("ui/vp_view_settings.c", "static void settings_accordion_open(")
             and FILES["ui/vp_view_settings.c"].count("vp_alert_vibrate_once(") == 1 and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
             "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes)")
+    # the settings beep first of all, before anything touches the card; not at the teardown, when the lock of the sound is already freed
+    open_view_fn = code(function_body("ui/vp_view_settings.c", "void vp_settings_open(VineApp* app)"))
+    leave_view_fn = code(function_body("ui/vp_view_settings.c", "static void settings_exit_callback(void* context)"))
+    require(open_view_fn.index("vp_sound_request(app, VpSoundSettingsOpen);") < open_view_fn.index("settings_refresh(app, true);") < open_view_fn.index("view_dispatcher_switch_to_view(")
+            and leave_view_fn.index("if(vp_state_is_running(app)) vp_sound_request(app, VpSoundSettingsClose);") < leave_view_fn.index("vp_melody_store_browse_end(app);")
+            and ALL.count("vp_sound_request(app, VpSoundSettingsOpen)") == 1 and ALL.count("vp_sound_request(app, VpSoundSettingsClose)") == 1,
+            "the settings open and close with their own beep, asked for once, before the card is read, and never while the app is torn down")
+    require(app_free.index("app->app_running = false;") < app_free.index("vp_sound_deinit(app);") < app_free.index("view_dispatcher_remove_view(app->view_dispatcher, ViewIdSettings);"),
+            "when the teardown removes the settings (their exit callback runs) the app is no longer running: the freed sound is not asked for a beep")
+    recorded_fn = function_body("platform/vp_sound.c", "static bool sound_is_recorded(VpSoundKind kind)")
+    require("!sound_is_settings_beep(kind)" in recorded_fn and "(kind != VpSoundConfirm)" in recorded_fn and "if(sound_is_recorded(kind)) vp_diag_enter(VpOpSiren);" in start_fn
+            and "if(sound_is_recorded(sound->kind)) vp_diag_leave(VpOpSiren);" in reap_fn,
+            "a beep writes nothing to the card; what is entered as an operation is left as one, by the same rule")
+    require("if(sound_flipper_stealth()) return false;" in start_fn and start_fn.index("if(sound_flipper_stealth()) return false;") < start_fn.index("sound_start_timer(sound);")
+            and "sound_flipper_stealth()" in exit_beep and "furi_hal_rtc_is_flag_set(FuriHalRtcFlagStealthMode)" in sound_c,
+            "the Flipper's own Stealth Mode silences the speaker of the app, the exit beep included")
     require(ALL.count("furi_hal_speaker_acquire(") == 2, "the sound timer and the exit beep (2.3, after the timer is gone) are the only ones that acquire the speaker (the sonar plays through the notification service)")
     raise_fn = function_body("workers/vp_radio_tx.c", "static void tx_alert(")
     require("(style == AlertStyleFull)" in raise_fn and "(siren_level != SirenOff)" in raise_fn and "(pick->kind != KindPmr)" not in raise_fn,
@@ -614,17 +631,24 @@ def main() -> int:
     require("vp_siren_due(" in raise_fn and "vp_signal_is_extreme(peak_dbm)" in raise_fn and "furi_ms_to_ticks(SIREN_COOLDOWN_MS)" in raise_fn,
             "the siren decision is the pure rule; the pause after it is SIREN_COOLDOWN_MS (2.1: one classic sound, one length)")
     require(raise_fn.index("ALERT_COOLDOWN_MS") < raise_fn.index("vp_siren_due("), "the siren is subject to the notification cooldown too (never queued behind another sequence)")
-    require(raise_fn.count("app->last_siren_tick = now;") == 1 and raise_fn.count("app->siren_played = true;") == 1,
+    require(raise_fn.count("pause->sound_tick = now;") == 1 and raise_fn.count("pause->sounded = true;") == 1,
             "the siren start tick is recorded where the siren is started, once")
+    require("VpAlertPause* pause = &app->alert_pause[(lane < VpTxLaneCount) ? lane : VpTxLaneTetra];" in raise_fn
+            and "VpAlertPause alert_pause[VpTxLaneCount];" in FILES["platform/vp_state.h"],
+            "every band has its own pauses (a roger beep never costs the police siren its turn) and no index leaves the table")
     worker_fn = function_body("workers/vp_radio_worker.c", "int32_t vp_radio_worker(")
-    require("app->siren_played = false;" in worker_fn, "the first siren is never held back by a stale cooldown")
+    require(re.search(r"app->alert_pause\[lane\] = \(VpAlertPause\)\{\.notify_tick = furi_get_tick\(\) - furi_ms_to_ticks\(ALERT_COOLDOWN_MS\), \.sound_tick = 0U, \.sounded = false\};", worker_fn) is not None,
+            "the first alert of a band is never held back by a stale cooldown")
     visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit_channel(")
     require("peak_dbm = window.peak_dbm}" in visit_fn and "vp_radio_tx_window(app, pick, &verdict, high);" in visit_fn,
             "2.1: the peak of the window and the detector's verdict reach the transmission tracker, which decides the alert")
     tx_window_fn = function_body("workers/vp_radio_tx.c", "void vp_radio_tx_window(")
     require("tx_alert(app, &center, peak, furi_get_tick());" in tx_window_fn and ALL.count("tx_alert(") == 2 and "vp_state_record_hit(app, center.kind, center.freq, peak, true);" in tx_window_fn
-            and tx_window_fn.index("vp_tx_move(") < tx_window_fn.index("vp_radio_log_alert(") < tx_window_fn.index("tx_alert("),
-            "2.1: one transmission = one alert: the new transmission is centred, its radar event and its \"Alert\" line are recorded, then the one alert is raised (nothing else raises one)")
+            and tx_window_fn.index("vp_tx_move(") < tx_window_fn.index("vp_state_record_hit(") < tx_window_fn.index("tx_alert(") < tx_window_fn.index("vp_radio_log_alert("),
+            "one transmission = one alert: the new transmission is centred, its radar event is counted, the one alert is raised (nothing else raises one), and only then its \"Alert\" line goes to the log, which may write the card")
+    measure_fn = function_body("platform/vp_radio.c", "WindowResult vp_radio_measure(")
+    require(re.search(r"if\(vp_radio_hal_set_frequency\(app, freq\) == 0U\) \{[^}]*furi_delay_tick\(1U\);\s*return result;", measure_fn, flags=re.S) is not None,
+            "a tune that was given up still sleeps for a tick: a radio without a lock must not starve the timer service (the long presses)")
 
     # ---- button map (core/vp_keys.c) ------------------------------------------------------------------
     radar_in = function_body("ui/vp_view_radar.c", "static bool radar_input_callback(")
@@ -792,7 +816,8 @@ def main() -> int:
     require(flush_fn.index("vp_diag_enter(VpOpLog)") < flush_fn.index("furi_record_open(RECORD_STORAGE)") and flush_fn.index("furi_record_close(RECORD_STORAGE)") < flush_fn.index("vp_diag_leave(VpOpLog)"),
             "a write of the log is a recorded operation (entered before the card is opened, left after it is closed)")
     require("vp_diag_quarantined(VpOpLog)" in function_body("workers/vp_radio_log.c", "void vp_radio_log_context("), "a quarantined log writes nothing")
-    require(log_file.count("storage_file_open(") == 2 and "FSAM_WRITE, FSOM_CREATE_NEW" in open_fn and "FSAM_WRITE, FSOM_OPEN_APPEND" in open_fn
+    require(log_file.count("storage_file_open(") == 0 and open_fn.count("vp_data_file_open(") == 2 and log_file.count("vp_data_file_open(") == 2
+            and "vp_data_file_open(storage, file, path, FSOM_CREATE_NEW, REPORT_DIR)" in open_fn and "vp_data_file_open(storage, file, path, FSOM_OPEN_APPEND, REPORT_DIR)" in open_fn
             and "FSOM_CREATE_ALWAYS" not in log_file and "FSAM_READ_WRITE" not in log_file,
             "the log creates a new file (never over an existing one) and later appends to it: nothing else is opened")
     require("storage_common_exists(storage, path)" in function_body("platform/vp_csvlog_file.c", "static bool csvlog_pick_name(") and open_fn.index("csvlog_pick_name(") < open_fn.index("FSOM_CREATE_NEW"),
@@ -902,8 +927,20 @@ def main() -> int:
     require("state_lock" not in diag_c and "freq_list_lock" not in diag_c and diag_c.count("furi_mutex_alloc(") == 1 and diag_c.count("furi_mutex_acquire(") == diag_c.count("furi_mutex_release("),
             "the diagnostics mutex is a leaf: it is the only lock of the module and never nests with state_lock / freq_list_lock")
     require([n for n, t in FILES.items() if "DIAG_PATH" in t and n != "core/vp_config.h"] == ["platform/vp_diag.c"], "only the diagnostics module touches lastrun.txt")
-    require("DIAG_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS" in diag_c and 'FURI_LOG_W(TAG, "Breadcrumb: short write")' in diag_c and "FURI_LOG_E" not in diag_c and "furi_check" not in diag_c and "furi_crash" not in diag_c,
+    require("DIAG_PATH, FSOM_CREATE_ALWAYS" in diag_c and 'FURI_LOG_W(TAG, "Breadcrumb: short write")' in diag_c and "FURI_LOG_E" not in diag_c and "furi_check" not in diag_c and "furi_crash" not in diag_c,
             "a failed breadcrumb write is a warning at most: diagnostics are never the reason for an error or a crash")
+    # The questions asked in every pass of the radio and in every tick read a copy: the lock is held across writes to the card.
+    for question in ("bool vp_diag_quarantined(VpOp op)", "bool vp_diag_safe_mode(void)", "bool vp_diag_trace_enabled(void)"):
+        body = function_body("platform/vp_diag.c", question)
+        require("__atomic_load_n(&diag." in body and "furi_mutex_" not in body, f"{question.split('(')[0].split()[-1]} never waits for the card")
+    # every function that opens, ends or clears something tells the readers before it gives the lock back
+    for signature in ("void vp_diag_open(void)", "void vp_diag_start_trace(bool on)", "void vp_diag_close(void)", "void vp_diag_set_trace_enabled(bool enabled)", "void vp_diag_clear_safe_mode(void)"):
+        require("diag_publish();" in function_body("platform/vp_diag.c", signature), f"{signature.split('(')[0].split()[-1]} publishes what the readers see")
+    open_file_fn = function_body("platform/vp_datadir.c", "bool vp_data_file_open(")
+    require(open_file_fn.index("return true;") < open_file_fn.index("storage_file_close(file)") < open_file_fn.index("vp_data_dir(storage)"),
+            "the folders are made only when the card refuses a file, and a refused open is closed before the next one (storage.h)")
+    require(sorted(n for n, t in FILES.items() if "vp_data_dir(" in code(t) and not n.startswith("platform/vp_datadir.")) == ["platform/vp_melody_store.c"],
+            "no write looks for the folders of the app by itself (the melodies make theirs at the start)")
     # The staged log lines name the stage that died: they are in order and complete.
     require(re.findall(r'VP_BOOT\("([A-Z])"', alloc_fn) == list("ABCDEFGHIJKLOPQRSTUV"), "the allocation stages are A to V, in order (2.0: N, the splash view, is gone; 2.1: M, the editor view of the Custom band, is gone)")
     require(re.findall(r'VP_BOOT\("(\d+)"', FILES["law_enforcement_sniffer.c"]) == ["00", "01", "99", "100", "101"], "the main stages are 00, 01, 99, 100, 101")
@@ -924,8 +961,8 @@ def main() -> int:
     require(trace_fn.index("storage_file_write(diag.trace_file") < trace_fn.index("storage_file_sync(diag.trace_file)") and "trace_off(true)" in trace_fn and "FURI_LOG_E" not in trace_fn,
             "a trace line is written and FLUSHED before the code goes on; a failed write only switches the trace off")
     begin_fn = function_body("platform/vp_diag.c", "static bool trace_begin(bool open_new)")
-    require(begin_fn.index("storage_common_exists(storage, TRACE_PATH)") < begin_fn.index("storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH)") < begin_fn.index("if(!open_new)")
-            < begin_fn.index("TRACE_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS"),
+    require(begin_fn.index("storage_common_exists(storage, TRACE_PATH)") < begin_fn.index("storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH)") < begin_fn.index("if(open_new)")
+            < begin_fn.index("TRACE_PATH, FSOM_CREATE_ALWAYS"),
             "a trace.txt left by a run that never closed it is kept as crash_trace.txt BEFORE the trace of this run replaces it, whether this run traces or not (2.0)")
     require("diag.crash_trace_kept = trace_begin(false);" in function_body("platform/vp_diag.c", "void vp_diag_open(void)")
             and "(void)trace_begin(true);" in function_body("platform/vp_diag.c", "void vp_diag_start_trace(bool on)"),
