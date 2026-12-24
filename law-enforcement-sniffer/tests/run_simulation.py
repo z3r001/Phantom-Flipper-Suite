@@ -125,7 +125,11 @@ def simulate(kind: str, compiler: str, u8g2_dir: Path, u8_objects: list[Path], w
     # the scenario melody_pack copies the owner's Police Sound Pack (a part of the project) into sounds/: the default is the project's own folder
     env = dict(os.environ)
     env.setdefault("SIM_PACK_DIR", str(ROOT / "ghid" / "Police_Sound_Pack_Complet"))
-    result = subprocess.run([str(exe), *names], cwd=work, check=False, env=env)
+    # Every run has a simulated card of its own, in RAM when there is some: two runs at the same time would write over each other's files.
+    memory = Path("/dev/shm")
+    with tempfile.TemporaryDirectory(prefix="vine-sim-card-", dir=memory if os.access(memory, os.W_OK) else None) as card:
+        env.setdefault("SIM_SD_BASE", card)
+        result = subprocess.run([str(exe), *names], cwd=work, check=False, env=env)
     print(f"== {kind}: exit code {result.returncode} ==", flush=True)
     keep = os.environ.get("SIM_FRAMES_DIR")
     if keep and (work / "frames").is_dir():
