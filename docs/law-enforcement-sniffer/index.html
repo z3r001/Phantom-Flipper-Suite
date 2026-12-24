@@ -513,7 +513,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h2>What does the radar screen show?</h2>
 <p>On the radar, T.E.T.R.A. (Law Enforcement Sniffer) shows the active mode and state, the frequency being measured with its position in the list, a signal-strength bar in dBm, the alert threshold and sensitivity, the detection counters for TDL, TUL and PMR, and LAST — the most recent frequency caught.</p>
 <ul>
-<li><strong>Top left:</strong> the active mode (TETRA, PMR or Hybrid) and the state (ACTIVE while scanning).</li>
+<li><strong>Top left:</strong> the active mode (TETRA, PMR or Hybrid) and the state (LIVE while scanning).</li>
 <li><strong>Large centre:</strong> the frequency being measured right now (in MHz) and the position in the list (e.g. UL 7/56 = the 7th channel of 56 discovered).</li>
 <li><strong>Signal bar:</strong> the received level in dBm. The stronger the signal, the more the bar fills.</li>
 <li><strong>Threshold and Sensitivity:</strong> the level above which a signal becomes an alert. In Auto mode, the threshold follows the noise floor on its own.</li>
@@ -539,7 +539,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <ul>
 <li><strong>UP / DOWN</strong>: move through the 26 rows.</li>
 <li><strong>LEFT / RIGHT</strong>: change the value of the row.</li>
-<li><strong>OK</strong> (short): switch a Yes/No row or start an action (calibration, deletion, reset).</li>
+<li><strong>OK</strong> (short): switch an On/Off row or start an action (calibration, deletion, reset).</li>
 <li><strong>OK</strong> (held, or three quick presses) on the last row: open or close the About page.</li>
 <li><strong>BACK</strong>: return to the radar. Every choice is kept by itself, there is nothing to save.</li>
 </ul>
@@ -575,10 +575,10 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 </ol>
 <h3>Group 2: Alerts and sound</h3>
 <ol start="8">
-<li><strong>Mute alerts:</strong> No / Yes — stops the sound and the vibration; the screen and the LED stay on.</li>
-<li><strong>Stealth mode:</strong> No / Yes — stops the sound, vibration, LED and screen light; scanning and the log continue.</li>
-<li><strong>Siren volume:</strong> Off / Low / Medium / High.</li>
-<li><strong>Custom:</strong> No / Yes — use your melody instead of the built-in siren.</li>
+<li><strong>Mute alerts:</strong> Off / On — stops the sound and the vibration; the screen and the LED stay on.</li>
+<li><strong>Stealth mode:</strong> Off / On — stops the sound, vibration, LED and screen light; scanning and the log continue.</li>
+<li><strong>Siren volume:</strong> Off / Low / Mid / High.</li>
+<li><strong>Custom:</strong> Off / On — use your melody instead of the built-in siren.</li>
 <li><strong>Custom file:</strong> LEFT / RIGHT play the melodies of <code>sounds/</code>, OK picks one.</li>
 </ol>
 <h3>Group 3: Actions</h3>
@@ -590,16 +590,16 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 </ol>
 <h3>Group 4: Log and system</h3>
 <ol start="17">
-<li><strong>CSV log:</strong> Yes / No — saves a detailed report for every session in which you had at least one alert.</li>
-<li><strong>GPS:</strong> No / Yes — reads the position and satellites from an external GPS module (NMEA 0183 on USART pins 13 and 14, at 9600 baud).</li>
-<li><strong>Debug log:</strong> No / Yes — saves a diagnostic trace on the card (keep it on No in daily use).</li>
+<li><strong>CSV log:</strong> On / Off — saves a detailed report for every session in which you had at least one alert.</li>
+<li><strong>GPS:</strong> Off / On — reads the position and satellites from an external GPS module (NMEA 0183 on USART pins 13 and 14, at 9600 baud).</li>
+<li><strong>Debug trace:</strong> Off / On — saves a diagnostic trace on the card (keep it Off in daily use).</li>
 <li><strong>Safe mode:</strong> shows whether the app started in protection mode after a crash and lets you turn it off.</li>
 <li><strong>Language:</strong> switches the interface between the 14 languages (RO, EN, DA, DE, ES, FI, FR, HU, IT, NL, NO, PL, PT, SV).</li>
 <li><strong>Reset settings:</strong> returns to the factory settings and restarts the app (keeps the uplink list).</li>
 </ol>
 <h3>Group 5: Read-only &amp; About</h3>
 <ul>
-<li><strong>23–25. Floor DL / UL / PMR:</strong> the measured noise floor level (in dBm) on each band.</li>
+<li><strong>23–25. Noise DL / UL / PMR:</strong> the measured noise floor level (in dBm) on each band.</li>
 <li><strong>26. By Ciocanul lui Călin:</strong> the About panel (opens with OK held or pressed three times quickly). It shows the version, free memory, radio state and author.</li>
 </ul>
 
