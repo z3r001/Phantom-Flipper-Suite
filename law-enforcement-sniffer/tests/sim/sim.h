@@ -197,6 +197,8 @@ void sim_tap(int key);
 void sim_hold(int key, int repeats);
 bool sim_get_frame(SimFrame* out);
 int sim_frames_drawn(void);
+bool sim_first_frame(int id, SimFrame* out); /* the picture with which view `id` came to the screen; false while it is not there or not drawn */
+int sim_view_commits(int id); /* how often the app has written the model of view `id`, shown or not */
 // The system asks the app to end ("loader close" on the command line, a phone or a PC over RPC): the event loop stops, whatever is shown.
 void sim_close_from_outside(void);
 bool sim_frame_has(const SimFrame* f, const char* needle);

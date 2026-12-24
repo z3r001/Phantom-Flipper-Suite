@@ -12,6 +12,7 @@ Usage (repository root):
 `fast` runs only the tools that finish in seconds or minutes (architecture, contracts, API symbols, logic tests, CC1101 constants, stack
 budget); `sim` runs only the rows that need the host simulation (about a minute each); without an argument both run.
 MUT_ONLY=<prefix>[,<prefix>...] in the environment limits the run to the rows whose name starts with one of them (the others count as skipped).
+MUT_JOBS=<n> runs n rows at a time (1 without it); the lines of the log keep the order of the table.
 Exit code 0 = every defect was caught.
 """
 from __future__ import annotations
@@ -22,7 +23,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -714,6 +717,7 @@ MUTATIONS = [
 RUN_TIMEOUT_S = 1200
 HANG_FACTOR = 3
 HANG_SPARE_S = 180
+HANG = 124
 
 
 def run(command: list[str], cwd: Path, env: dict[str, str], limit_s: float = RUN_TIMEOUT_S) -> int:
@@ -723,8 +727,25 @@ def run(command: list[str], cwd: Path, env: dict[str, str], limit_s: float = RUN
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()
-        print(f"  (timed out after {limit_s:.0f} s: a hang)")
-        return 124
+        return HANG
+
+
+class Baselines:
+    """What the unmodified project answers to a tool (it must pass), asked once per tool, and how long the same run may take with a defect."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.known: dict[object, dict] = {}
+
+    def ask(self, key: object, command: list[str], cwd: Path, env: dict[str, str]) -> tuple[bool, float]:
+        with self.lock:
+            entry = self.known.setdefault(key, {"lock": threading.Lock()})
+        with entry["lock"]:
+            if "passes" not in entry:
+                started = time.monotonic()
+                entry["passes"] = run(command, cwd, env) == 0
+                entry["limit"] = min(RUN_TIMEOUT_S, HANG_FACTOR * (time.monotonic() - started) + HANG_SPARE_S)
+        return entry["passes"], entry["limit"]
 
 
 def command_for(tool, work: Path, env: dict[str, str]) -> tuple[list[str], dict[str, str]]:
@@ -748,60 +769,52 @@ def command_for(tool, work: Path, env: dict[str, str]) -> tuple[list[str], dict[
     return py + ["tests/run_simulation.py", "noprobe" if scenario == "probes_off" else "asan"], dict(env, SIM_SCENARIO=scenario)
 
 
+def control(row: tuple, folder: Path, env: dict[str, str], baselines: Baselines) -> tuple[str, str]:
+    """One defect in a copy of the project: (`caught`, `escaped` or `void`, the line for the log)."""
+    ident, tool, rel, old, new, what = row
+    work = folder / ident
+    shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "dist", "__pycache__", "build"))
+    try:
+        command, run_env = command_for(tool, work, env)
+        passes, limit_s = baselines.ask(tool[1] if isinstance(tool, tuple) else tool, command, work, run_env)
+        if not passes:
+            return "void", f"FAIL: {ident}: the unmodified project does not pass {tool} (baseline), control is void"
+        target = work / rel
+        text = target.read_text(encoding="utf-8")
+        if text.count(old) != 1:
+            return "void", f"FAIL: {ident}: the text to mutate occurs {text.count(old)} times in {rel} (expected 1)"
+        target.write_text(text.replace(old, new), encoding="utf-8")
+        code = run(command, work, run_env, limit_s)
+        label = tool if isinstance(tool, str) else "simulation " + tool[1]
+        if code == 0:
+            return "escaped", f"FAIL: {ident}: {what} -> {label} still passes: the control is blind"
+        how = f"a hang, stopped after {limit_s:.0f} s" if code == HANG else f"exit {code}"
+        return "caught", f"PASS: {ident}: {what} -> {label} fails as it must ({how})"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
-    fast = mode == "fast"
     env = dict(os.environ)
     if not env.get("MOMENTUM_DIR"):
         env["MOMENTUM_DIR"] = "/root/Momentum-Firmware"
-    caught = escaped = baseline_bad = skipped = 0
-    baselines: dict[object, bool] = {}
-    limits: dict[object, float] = {}
     only = tuple(name for name in env.get("MUT_ONLY", "").split(",") if name)
-    with tempfile.TemporaryDirectory(prefix="vine-mut-") as tmp:
-        for ident, tool, rel, old, new, what in MUTATIONS:
-            if only and not ident.startswith(only):
-                skipped += 1
-                continue
-            if fast and isinstance(tool, tuple):
-                print(f"SKIP: {ident} (needs the simulation; run without `fast`)")
-                skipped += 1
-                continue
-            if mode == "sim" and not isinstance(tool, tuple):
-                skipped += 1
-                continue
-            work = Path(tmp) / ident
-            shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "dist", "__pycache__", "build"))
-            command, run_env = command_for(tool, work, env)
-            key = tool if not isinstance(tool, tuple) else tool[1]
-            if key not in baselines:
-                started = time.monotonic()
-                baselines[key] = run(command, work, run_env) == 0
-                limits[key] = min(RUN_TIMEOUT_S, HANG_FACTOR * (time.monotonic() - started) + HANG_SPARE_S)
-            if not baselines[key]:
-                print(f"FAIL: {ident}: the unmodified project does not pass {tool} (baseline), control is void")
-                baseline_bad += 1
-                shutil.rmtree(work)
-                continue
-            target = work / rel
-            text = target.read_text(encoding="utf-8")
-            if text.count(old) != 1:
-                print(f"FAIL: {ident}: the text to mutate occurs {text.count(old)} times in {rel} (expected 1)")
-                baseline_bad += 1
-                shutil.rmtree(work)
-                continue
-            target.write_text(text.replace(old, new), encoding="utf-8")
-            code = run(command, work, run_env, limits[key])
-            label = tool if isinstance(tool, str) else "simulation " + tool[1]
-            if code != 0:
-                print(f"PASS: {ident}: {what} -> {label} fails as it must (exit {code})")
-                caught += 1
-            else:
-                print(f"FAIL: {ident}: {what} -> {label} still passes: the control is blind")
-                escaped += 1
-            shutil.rmtree(work)
-    print(f"{caught} defects caught, {escaped} escaped, {baseline_bad} void, {skipped} skipped")
-    return 0 if escaped == 0 and baseline_bad == 0 else 1
+    rows, skipped = [], 0
+    for row in MUTATIONS:
+        simulated = isinstance(row[1], tuple)
+        if (only and not row[0].startswith(only)) or (mode == "fast" and simulated) or (mode == "sim" and not simulated):
+            skipped += 1
+        else:
+            rows.append(row)
+    baselines = Baselines()
+    count = {"caught": 0, "escaped": 0, "void": 0}
+    with tempfile.TemporaryDirectory(prefix="vine-mut-") as tmp, ThreadPoolExecutor(int(env.get("MUT_JOBS", "1"))) as pool:
+        for verdict, line in pool.map(lambda row: control(row, Path(tmp), env, baselines), rows):
+            count[verdict] += 1
+            print(line, flush=True)
+    print(f"{count['caught']} defects caught, {count['escaped']} escaped, {count['void']} void, {skipped} skipped")
+    return 0 if count["escaped"] == 0 and count["void"] == 0 else 1
 
 
 if __name__ == "__main__":

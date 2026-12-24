@@ -1316,6 +1316,7 @@ struct View {
     // view_commit_model() gives back; the GUI thread holds it while it draws the view (view_draw()).
     bool model_locking; pthread_mutex_t model_mx; unsigned long model_owner; int model_depth;
     long heap;
+    _Atomic int commits; // how often the app has written the model, shown or not
 };
 View* view_alloc(void) {
     View* v = calloc(1, sizeof(View));
@@ -1381,6 +1382,7 @@ struct ViewDispatcher {
     pthread_t gui_th; bool gui_running; pthread_mutex_t redraw_lock; pthread_cond_t redraw_cv; bool redraw;
     Canvas* canvas;
     pthread_mutex_t frame_lock; SimFrame frame; int frames_drawn;
+    View* first_of; SimFrame first_frame; // the picture a view came to the screen with, until another view comes
     pthread_t run_thread; bool running;
     uint8_t ongoing_input; View* ongoing_view; // like the real dispatcher: the view that got the first Press owns the key sequence
 };
@@ -1432,7 +1434,10 @@ static void* gui_thread(void* p) {
             f.violations = vd->canvas->violations; strcpy(f.violation_text, vd->canvas->violation_text);
             const uint8_t* b = u8g2_GetBufferPtr(&vd->canvas->fb);
             for(int y = 0; y < 64; y++) for(int x = 0; x < 128; x++) f.px[y][x] = (b[(y / 8) * 128 + x] >> (y % 8)) & 1;
-            pthread_mutex_lock(&vd->frame_lock); vd->frame = f; vd->frames_drawn++; pthread_mutex_unlock(&vd->frame_lock);
+            pthread_mutex_lock(&vd->frame_lock);
+            vd->frame = f; vd->frames_drawn++;
+            if(vd->first_of != v) { vd->first_of = v; vd->first_frame = f; }
+            pthread_mutex_unlock(&vd->frame_lock);
         }
         pthread_mutex_unlock(&vd->draw_lock);
         pthread_mutex_lock(&vd->redraw_lock);
@@ -1444,6 +1449,7 @@ static void request_redraw(ViewDispatcher* vd) {
     pthread_mutex_lock(&vd->redraw_lock); vd->redraw = true; pthread_cond_signal(&vd->redraw_cv); pthread_mutex_unlock(&vd->redraw_lock);
 }
 void view_commit_model(View* v, bool update) {
+    __atomic_add_fetch(&v->commits, 1, __ATOMIC_RELAXED);
     view_model_unlock(v, "view_commit_model()"); // unlocked first, the update callback after it (as the real one)
     if(update && v->vd) {
         pthread_mutex_lock(&v->vd->lock); bool cur = (v->vd->current == v); pthread_mutex_unlock(&v->vd->lock);
@@ -1551,6 +1557,24 @@ bool sim_get_frame(SimFrame* out) {
     ViewDispatcher* vd = g_vd_load(); if(!vd) return false;
     pthread_mutex_lock(&vd->frame_lock); *out = vd->frame; int n = vd->frames_drawn; pthread_mutex_unlock(&vd->frame_lock);
     return n > 0;
+}
+static View* view_of(ViewDispatcher* vd, int id) {
+    pthread_mutex_lock(&vd->lock); View* v = (id >= 0 && id < 8) ? vd->views[id] : NULL; pthread_mutex_unlock(&vd->lock);
+    return v;
+}
+bool sim_first_frame(int id, SimFrame* out) {
+    ViewDispatcher* vd = g_vd_load(); if(!vd) return false;
+    const View* v = view_of(vd, id);
+    pthread_mutex_lock(&vd->frame_lock);
+    const bool drawn = (v != NULL) && (vd->first_of == v);
+    if(drawn) *out = vd->first_frame;
+    pthread_mutex_unlock(&vd->frame_lock);
+    return drawn;
+}
+int sim_view_commits(int id) {
+    ViewDispatcher* vd = g_vd_load(); if(!vd) return -1;
+    View* v = view_of(vd, id);
+    return (v != NULL) ? __atomic_load_n(&v->commits, __ATOMIC_RELAXED) : -1;
 }
 int sim_frames_drawn(void) { ViewDispatcher* vd = g_vd_load(); if(!vd) return 0; pthread_mutex_lock(&vd->frame_lock); int n = vd->frames_drawn; pthread_mutex_unlock(&vd->frame_lock); return n; }
 bool sim_frame_has(const SimFrame* f, const char* needle) { for(int i = 0; i < f->nstr; i++) if(strstr(f->text[i], needle)) return true; return false; }

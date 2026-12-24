@@ -73,8 +73,18 @@ static void s_only_the_shown_screen(void) {
     open_settings();
     { SimSettingsModel m; CHECK(settings_model(&m) && m.values.sensitivity == 15U, "the settings open with the radar's value"); }
     item_set(SettingsItemThreshold, 1); item_set(SettingsItemMute, 1);
+    {   const int radar = sim_view_commits(VIEW_RADAR), settings = sim_view_commits(VIEW_SETTINGS);
+        sleep_ms(1000);
+        const int behind = sim_view_commits(VIEW_RADAR) - radar, shown = sim_view_commits(VIEW_SETTINGS) - settings;
+        CHECK(behind == 0 && shown >= 5, "a second in the settings: the radar behind them was copied %d times, the settings %d times", behind, shown); }
     close_settings();
-    CHECK(sim_wait_frame_text("Manual -80", 80) && frame_has("MUTE"), "the radar shows the new values with its first frame");
+    {   SimFrame first; const uint32_t t = sim_now_ms();
+        while(!sim_first_frame(VIEW_RADAR, &first) && sim_now_ms() - t < 500U) usleep(1000);
+        CHECK(sim_first_frame(VIEW_RADAR, &first) && sim_frame_has(&first, "Manual -80") && sim_frame_has(&first, "MUTE"), "the radar comes back with an old picture"); }
+    {   const int radar = sim_view_commits(VIEW_RADAR), settings = sim_view_commits(VIEW_SETTINGS);
+        sleep_ms(1000);
+        const int behind = sim_view_commits(VIEW_SETTINGS) - settings, shown = sim_view_commits(VIEW_RADAR) - radar;
+        CHECK(behind == 0 && shown >= 5, "a second on the radar: the settings behind it were copied %d times, the radar %d times", behind, shown); }
     // an alert raised while the settings are open leaves no banner behind
     open_settings(); item_set(SettingsItemMute, 0); item_set(SettingsItemThreshold, 0); item_set(SettingsItemMode, 2);
     const int before = sim_count_notifications("green_255");
