@@ -240,7 +240,7 @@ class Manual:
             (t("Mode", "Modul"), t("Hybrid, TETRA or PMR. Up and Down change it.", "Hibrid, TETRA sau PMR. Se schimbă cu Sus și Jos.")),
             (t("State", "Starea"), t("LIVE while it scans; MUTE or STEALTH when you switched them on.", "ACTIV cât scanează; MUT sau DISCRET când le-ai pornit tu.")),
             (t("Channel", "Canalul"), t("The one measured right now, in MHz.", "Cel măsurat chiar acum, în MHz.")),
-            (t("Its place", "Locul lui"), t("UL 17/34: the 17th of 34 uplinks. CH 8/16: PMR446 channel 8.", "UL 17/34: al 17-lea din 34 de uplinkuri. CH 8/16: canalul 8 din PMR446.")),
+            (t("Its place", "Locul lui"), t("UL and its number in the list of uplinks, or CH and the PMR446 channel.", "UL și numărul lui din lista de uplinkuri, sau CH și canalul PMR446.")),
             (t("Level", "Nivelul"), t("How strong the signal is. The numbers are negative: −60 is louder than −90.", "Cât de tare e semnalul. Numerele sunt negative: −60 e mai tare decât −90.")),
             (t("Threshold", "Pragul"), t("The line above which a signal counts.", "Linia peste care un semnal contează.")),
             (t("Sensitivity", "Sensibilitatea"), t("From 0 to 17. 14 means 6 dB above the noise, 17 means 3 dB. A Manual threshold shows its level here.", "De la 0 la 17. 14 înseamnă 6 dB peste zgomot, 17 înseamnă 3 dB. La pragul Manual apare aici valoarea lui.")),
@@ -280,7 +280,7 @@ class Manual:
                 t("The modes stand in a row, Hybrid, TETRA, PMR, and stop at both ends.", "Modurile stau la rând, Hibrid, TETRA, PMR, și se opresc la capete."),
                 t("With the Manual threshold, Left and Right move the threshold itself, 1 dBm at a time.", "La pragul Manual, Stânga și Dreapta mută pragul însuși, câte 1 dBm."),
                 t("Three times quickly means at most 0.4 seconds between two presses.", "De trei ori repede înseamnă cel mult 0,4 secunde între două apăsări."),
-                t("While a calibration runs, only OK, Down held and Back held do something.", "Cât rulează o calibrare răspund doar OK, Jos ținut și Back ținut."))),
+                t("While a calibration runs, only a short OK, Down held and Back held do something.", "Cât rulează o calibrare răspund doar OK scurt, Jos ținut și Back ținut."))),
             t("In the settings", "În setări"),
             self.table([t("Button", "Butonul"), t("What it does", "Ce face")], [
                 [t('<span class="key">Up</span> <span class="key">Down</span>', '<span class="key">Sus</span> <span class="key">Jos</span>'),

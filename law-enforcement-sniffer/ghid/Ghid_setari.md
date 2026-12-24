@@ -18,7 +18,7 @@ Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Ghidul ia
 
 - Modurile se opresc la capete: Sus pe Hibrid și Jos pe PMR nu fac nimic.
 - La pragul Manual, Stânga / Dreapta mută pragul însuși, câte 1 dBm.
-- Cât rulează o calibrare răspund doar OK, Jos ținut și Back ținut.
+- Cât rulează o calibrare răspund doar OK scurt, Jos ținut și Back ținut.
 - „De trei ori repede” înseamnă cel mult 0,4 secunde între două apăsări. Primele două comută mutul, a treia îl pune la loc și comută
   Modul discret.
 

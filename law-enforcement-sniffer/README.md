@@ -35,7 +35,7 @@ uses it instead.
 | **OK** | mute on / off; three times quickly: Stealth on / off | settings |
 | **Back** | full calibration | leave the app |
 
-The modes stop at both ends, they do not wrap. While a calibration runs only OK, Down held and Back held do something.
+The modes stop at both ends, they do not wrap. While a calibration runs, only a short OK, Down held and Back held do something.
 
 **Hybrid** alternates between the TETRA list and PMR446, **TETRA** and **PMR** give all the time to one of them. The app starts in the
 mode you left it in.
