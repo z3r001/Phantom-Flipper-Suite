@@ -66,6 +66,7 @@ struct VineApp {
     ViewDispatcher* view_dispatcher;
     View* radar_view;
     View* settings_view; // 1.2: the settings screen, a view of the app's own (ui/vp_view_settings.c), registered as ViewIdSettings
+    bool settings_shown; // main thread only: which of the two screens the ticks keep up to date
     FuriThread* radio_thread;
     VpSound sound; // 2.0: the siren, its preview and the beep, rendered by a timer of the firmware's timer service (platform/vp_sound.h)
     FuriThreadId main_thread; // the thread that allocated the app (its stack watermark in the trace); written once

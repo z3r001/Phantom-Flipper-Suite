@@ -72,6 +72,7 @@ extern int sim_fail_report_sync;
 extern int sim_fail_trace_write, sim_fail_trace_sync; /* only the run trace (trace.txt) fails: a write / a sync is refused */
 extern volatile int sim_trace_writes, sim_trace_syncs, sim_trace_unsynced, sim_trace_max_unsynced; /* lines of trace.txt written / synced; the most lines ever written and not yet synced */
 extern volatile int sim_crumb_writes; /* how often lastrun.txt was opened for writing */
+extern volatile int sim_mkdir_calls, sim_dir_opens; /* how often a folder was made (or found there), how often one was read */
 extern int sim_fail_truncate; /* the card refuses to cut a file */
 extern int sim_cut_in_rename; /* rename: delete the destination, then fail (power cut / card lost in between) */
 

@@ -20,11 +20,13 @@
  *
  * THREADS AND LOCKS. The state is one static struct with ONE private mutex, `lock`. It is a leaf: nothing else is acquired while
  * it is held, and it is never taken while state_lock or freq_list_lock is held. It IS held across the (short, best-effort) write
- * of the breadcrumb file and of one trace line, which is what keeps two threads from writing stale lines over each other. Every storage error is
+ * of the breadcrumb file and of one trace line, which is what keeps two threads from writing stale lines over each other. So the
+ * questions that are asked all the time (vp_diag_quarantined, vp_diag_safe_mode, vp_diag_trace_enabled) never take it: they read an
+ * atomic copy and never wait for the card. Every storage error is
  * ignored: diagnostics must never be the reason for a failure. After vp_diag_close() every call is a no-op.
  *
  * Calls: vp_diag_open() / vp_diag_close() from the main thread only (before the workers start / after they were joined);
- * vp_diag_enter(), vp_diag_leave(), vp_diag_quarantined(), vp_diag_state() from any thread.
+ * vp_diag_enter(), vp_diag_leave() and the three questions from any thread.
  */
 #pragma once
 
@@ -85,9 +87,6 @@ void vp_diag_leave(VpOp op);
 
 // True when the feature behind `op` was switched off by a crash in an earlier run.
 bool vp_diag_quarantined(VpOp op);
-
-// A copy of the current breadcrumb (all zeros when diagnostics are not open).
-VpBreadcrumb vp_diag_state(void);
 
 // Safe mode: a crash of an earlier run switched at least one feature off.
 bool vp_diag_safe_mode(void);

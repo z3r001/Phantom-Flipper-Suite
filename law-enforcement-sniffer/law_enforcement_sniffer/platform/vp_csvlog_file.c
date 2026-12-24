@@ -72,7 +72,7 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
         const size_t header_length = vp_csvlog_header(log->language, header, sizeof(header));
         if((header_length == 0U) || !csvlog_pick_name(log, storage)) return false;
         snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
-        if(!storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_NEW)) return false; // never another file
+        if(!vp_data_file_open(storage, file, path, FSOM_CREATE_NEW, REPORT_DIR)) return false; // never another file
         const bool bom_ok = (storage_file_write(file, bom, sizeof(bom) - 1U) == (sizeof(bom) - 1U));
         // 2.3: line 1, the note for an AI (CSVLOG_AI_NOTE), is copied from the app's assets instead of the image (1.4 KB of RAM); without
         // the asset (assets not unpacked) the report starts with the header, as before 2.2.
@@ -88,7 +88,7 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
         return true;
     }
     snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
-    if(!storage_file_open(file, path, FSAM_WRITE, FSOM_OPEN_APPEND)) return false;
+    if(!vp_data_file_open(storage, file, path, FSOM_OPEN_APPEND, REPORT_DIR)) return false;
     const uint64_t size = storage_file_size(file);
     if(size > log->bytes) {
         // The tail of a write that was cut: removed, the lines go on from the last whole line.
@@ -109,7 +109,7 @@ bool vp_csvlog_file_flush(VpCsvLogFile* log) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
     char path[sizeof(REPORT_DIR) + CSVLOG_NAME_MAX + 2U];
-    if(vp_data_dir(storage) && storage_simply_mkdir(storage, REPORT_DIR) && csvlog_open(log, storage, file, path, sizeof(path))) {
+    if(csvlog_open(log, storage, file, path, sizeof(path))) {
         const size_t written = storage_file_write(file, log->buffer, log->used);
         ok = (written == log->used);
         if(ok) {

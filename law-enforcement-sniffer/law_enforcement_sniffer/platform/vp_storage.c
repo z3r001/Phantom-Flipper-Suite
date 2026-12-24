@@ -30,11 +30,9 @@ bool vp_storage_remove_config(void) {
 }
 
 static bool storage_replace_file(Storage* storage, const char* temp_path, const char* full_path, const char* data, size_t length) {
-    if(!vp_data_dir(storage)) return false;
-
     bool written = false; // temporary file complete and flushed
     File* file = storage_file_alloc(storage);
-    if(storage_file_open(file, temp_path, FSAM_WRITE, FSOM_CREATE_ALWAYS)) {
+    if(vp_data_file_open(storage, file, temp_path, FSOM_CREATE_ALWAYS, NULL)) {
         written = (storage_file_write(file, data, length) == length) && storage_file_sync(file);
         if(!storage_file_close(file)) written = false;
     }

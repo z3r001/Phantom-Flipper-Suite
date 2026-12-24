@@ -185,6 +185,7 @@ void view_set_context(View* v, void* ctx);
 void view_set_draw_callback(View* v, ViewDrawCallback cb);
 void view_set_input_callback(View* v, ViewInputCallback cb);
 void view_set_previous_callback(View* v, ViewNavigationCallback cb);
+void view_set_enter_callback(View* v, ViewCallback cb); // called after the exit callback of the view before it (view_dispatcher.c, view_dispatcher_set_current_view)
 void view_set_exit_callback(View* v, ViewCallback cb); // 2.0: called when the dispatcher leaves the view (applications/services/gui/view.c)
 void view_allocate_model(View* v, ViewModelType type, size_t size);
 void* view_get_model(View* v);

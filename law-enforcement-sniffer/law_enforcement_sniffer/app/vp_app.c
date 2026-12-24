@@ -189,7 +189,6 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     VP_BOOT("U", "radio thread allocated");
     vp_sound_init(app); // 2.0: no buzzer thread: a timer of the firmware's timer service renders the sounds
     VP_BOOT("V", "sound timer allocated");
-    vp_melody_store_init(app); // the folder of the melodies, the example when it holds none, the chosen file checked
 
     return app;
 }
@@ -240,7 +239,10 @@ void vp_app_free(VineApp* app) {
 }
 
 void vp_app_run(VineApp* app) {
+    // The radio first: looking for a module and measuring the noise floors takes about two seconds, and nothing in it waits for the
+    // melodies (the folder is read, the example written when there is none, the chosen file checked).
     furi_thread_start(app->radio_thread);
+    vp_melody_store_init(app);
     vp_diag_leave(VpOpBoot); // the start-up is over: from here the operations enter and leave on their own
 
     // Blocks until the navigation callback (Back on the radar) stops the event

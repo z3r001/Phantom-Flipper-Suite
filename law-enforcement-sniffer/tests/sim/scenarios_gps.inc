@@ -83,7 +83,9 @@ static void s_gps(void) {
     gps_send("GPRMC,201502.00,A,4426.12345,N,02606.54321,E,0.10,,241126,,,A");
     gps_send("GPGGA,201502.00,4426.12345,N,02606.54321,E,1,07,1.0,80.0,M,35.0,M,,");
     CHECK(wait_gps_status(VpGpsFixed, 1500), "a fix");
-    {   SimSettingsModel m; CHECK(settings_model(&m) && m.values.gps_satellites == 7U, "7 satellites (%u)", (unsigned)m.values.gps_satellites); }
+    {   SimSettingsModel m; const uint32_t t = sim_now_ms(); // RMC gives the fix, the GGA behind it the satellites: the reader takes the bytes in portions
+        do { CHECK(settings_model(&m), "the settings model"); if(m.values.gps_satellites == 7U) break; sleep_ms(20); } while(sim_now_ms() - t < 600U);
+        CHECK(m.values.gps_satellites == 7U, "7 satellites (%u)", (unsigned)m.values.gps_satellites); }
     {   SimFrame f; sleep_ms(150); CHECK(sim_get_frame(&f) && frame_has_exact(&f, "7") && f.violations == 0, "the readout '7' by the switch"); dump_frame("gps_fix"); }
     close_settings();
     // a sentence a second, as a module sends them, while a handset raises an alert: its lines carry the position

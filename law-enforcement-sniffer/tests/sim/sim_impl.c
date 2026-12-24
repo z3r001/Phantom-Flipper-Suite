@@ -603,7 +603,8 @@ size_t furi_stream_buffer_receive(FuriStreamBuffer* b, void* data, size_t length
     struct timespec dl; clock_gettime(CLOCK_REALTIME, &dl);
     dl.tv_sec += timeout / 1000U; dl.tv_nsec += (long)(timeout % 1000U) * 1000000L; if(dl.tv_nsec >= 1000000000L) { dl.tv_sec++; dl.tv_nsec -= 1000000000L; }
     pthread_mutex_lock(&b->mx);
-    while(b->count < b->trigger) { if(timeout == 0U || pthread_cond_timedwait(&b->cv, &b->mx, &dl) != 0) break; }
+    // As xStreamBufferReceive(): what is there is returned at once; only a reader that found the buffer empty waits, and then for the trigger level.
+    if(b->count == 0U) while(b->count < b->trigger) { if(timeout == 0U || pthread_cond_timedwait(&b->cv, &b->mx, &dl) != 0) break; }
     size_t n = 0;
     while(n < length && b->count > 0) { ((uint8_t*)data)[n++] = b->data[b->head]; b->head = (b->head + 1U) % b->size; b->count--; }
     pthread_mutex_unlock(&b->mx);
@@ -704,7 +705,9 @@ int sim_fail_report_sync = 0;
 int sim_fail_trace_write = 0, sim_fail_trace_sync = 0; // the run trace (trace.txt) alone fails: a write / a sync is refused
 volatile int sim_trace_writes = 0, sim_trace_syncs = 0, sim_trace_unsynced = 0, sim_trace_max_unsynced = 0; // lines written / synced; the most lines that were ever written and not yet synced
 volatile int sim_crumb_writes = 0; // how often the breadcrumb (lastrun.txt) was opened for writing
-struct File { int fd; bool open; bool report; bool trace; FS_Error error; DIR* dir; char dir_path[512]; };
+// `refused`: an open that failed and was not closed yet. storage.h: storage_file_close() must be called even then (the service keeps the
+// File in its list of open files until it is), storage_file_free() does it by itself.
+struct File { int fd; bool open; bool refused; bool report; bool trace; FS_Error error; DIR* dir; char dir_path[512]; };
 
 static void map_path(const char* path, char* out, size_t cap) {
     // 2.0: APP_ASSETS_PATH: the storage service maps /assets to the app's folder of unpacked assets
@@ -721,8 +724,10 @@ File* storage_file_alloc(Storage* s) { if(s != g_storage) SIM_FAIL("bad storage"
 void storage_file_free(File* f) { if(f->dir) SIM_FAIL("File freed with its folder open (storage_dir_close first)"); if(f->open) SIM_FAIL("File freed while open (storage_file_free closes it, but the code must close explicitly)"); free(f); heap_charge(-heap_cost(16U)); }
 bool storage_file_open(File* f, const char* path, FS_AccessMode am, FS_OpenMode om) {
     if(f->open) SIM_FAIL("file opened twice");
+    if(f->refused) SIM_FAIL("a File opened again after a failed open without storage_file_close(): the storage service would keep a stale entry");
     char p[512]; map_path(path, p, sizeof p);
     int flags = (am == FSAM_READ) ? O_RDONLY : O_WRONLY;
+    f->refused = true;
     // The combinations the app uses: read an existing file; write a file from scratch (a .tmp), a new file only (2.0: the session
     // log never overwrites a file), or at the end of a file (the session log's later writes; created when missing, like FatFs).
     if(am == FSAM_READ && om != FSOM_OPEN_EXISTING) SIM_FAIL("unexpected open mode combination (read)");
@@ -733,13 +738,19 @@ bool storage_file_open(File* f, const char* path, FS_AccessMode am, FS_OpenMode 
     if(sim_sd_missing) return false;
     f->fd = open(p, flags, 0644);
     f->open = (f->fd >= 0);
+    f->refused = !f->open;
     f->report = (strstr(path, "/reports/") != NULL);
     f->trace = f->open && (am == FSAM_WRITE) && (strcmp(path, "/ext/apps_data/law_enforcement_sniffer/trace.txt") == 0);
     if(f->open && (am == FSAM_WRITE) && (strcmp(path, "/ext/apps_data/law_enforcement_sniffer/lastrun.txt") == 0)) sim_crumb_writes++;
     return f->open;
 }
 bool storage_file_is_open(File* f) { return f != NULL && f->open; }
-bool storage_file_close(File* f) { if(!f->open) SIM_FAIL("close of a file that is not open"); close(f->fd); f->open = false; f->fd = -1; return true; }
+bool storage_file_close(File* f) {
+    if(f->refused) { f->refused = false; return false; }
+    if(!f->open) SIM_FAIL("close of a file that is not open");
+    close(f->fd); f->open = false; f->fd = -1;
+    return true;
+}
 size_t storage_file_read(File* f, void* buf, size_t n) {
     if(!f->open) SIM_FAIL("read on a closed file");
     ssize_t r = read(f->fd, buf, n);
@@ -797,8 +808,10 @@ void furi_hal_rtc_get_datetime(DateTime* d) {
 volatile bool sim_rtc_stealth = false;
 bool furi_hal_rtc_is_flag_set(FuriHalRtcFlag flag) { return (flag == FuriHalRtcFlagStealthMode) && sim_rtc_stealth; }
 uint32_t furi_hal_random_get(void) { static uint32_t x = 0x1234ABCDu; x = x * 1664525u + 1013904223u; return x; }
+volatile int sim_mkdir_calls = 0;
 bool storage_simply_mkdir(Storage* s, const char* path) {
     if(s != g_storage) SIM_FAIL("bad storage");
+    __atomic_add_fetch(&sim_mkdir_calls, 1, __ATOMIC_SEQ_CST);
     if(sim_fail_mkdir || sim_sd_missing) return false;
     char p[512]; map_path(path, p, sizeof p);
     int r = mkdir(p, 0755);
@@ -819,8 +832,10 @@ FS_Error storage_common_stat(Storage* s, const char* path, FileInfo* fileinfo) {
     if(fileinfo) { fileinfo->flags = S_ISDIR(st.st_mode) ? 1U : 0U; fileinfo->size = S_ISDIR(st.st_mode) ? 0U : (uint64_t)st.st_size; }
     return FSE_OK;
 }
+volatile int sim_dir_opens = 0;
 bool storage_dir_open(File* f, const char* path) {
     if(f->open || f->dir) SIM_FAIL("storage_dir_open on a File in use");
+    __atomic_add_fetch(&sim_dir_opens, 1, __ATOMIC_SEQ_CST);
     if(sim_sd_missing) return false;
     map_path(path, f->dir_path, sizeof f->dir_path);
     f->dir = opendir(f->dir_path);
@@ -1291,7 +1306,7 @@ bool dialog_file_browser_show(DialogsApp* context, FuriString* result_path, Furi
 // views, dispatcher, GUI thread
 // ============================================================================
 struct View {
-    void* ctx; ViewDrawCallback draw; ViewInputCallback input; ViewNavigationCallback prev; ViewCallback exit;
+    void* ctx; ViewDrawCallback draw; ViewInputCallback input; ViewNavigationCallback prev; ViewCallback enter, exit;
     void* model; size_t model_size; ViewDispatcher* vd;
     // ViewModelTypeLocking, as applications/services/gui/view.c: a recursive mutex that view_get_model() takes and
     // view_commit_model() gives back; the GUI thread holds it while it draws the view (view_draw()).
@@ -1331,6 +1346,7 @@ void view_set_context(View* v, void* c) { v->ctx = c; }
 void view_set_draw_callback(View* v, ViewDrawCallback cb) { v->draw = cb; }
 void view_set_input_callback(View* v, ViewInputCallback cb) { v->input = cb; }
 void view_set_previous_callback(View* v, ViewNavigationCallback cb) { v->prev = cb; }
+void view_set_enter_callback(View* v, ViewCallback cb) { v->enter = cb; }
 void view_set_exit_callback(View* v, ViewCallback cb) { v->exit = cb; }
 void view_allocate_model(View* v, ViewModelType t, size_t size) {
     if(t != ViewModelTypeLockFree && t != ViewModelTypeLocking) SIM_FAIL("unknown model type (the real code ends in furi_crash())");
@@ -1472,8 +1488,9 @@ void view_dispatcher_switch_to_view(ViewDispatcher* vd, uint32_t id) {
     // view_dispatcher_set_current_view(): the exit callback of the view that is left, on the calling thread (also when it is the same view)
     if(leaving && leaving->exit) leaving->exit(leaving->ctx);
     pthread_mutex_lock(&vd->lock);
-    vd->current = vd->views[id];
+    View* entered = vd->current = vd->views[id];
     pthread_mutex_unlock(&vd->lock);
+    if(entered->enter) entered->enter(entered->ctx);
     request_redraw(vd);
 }
 void view_dispatcher_free(ViewDispatcher* vd) {

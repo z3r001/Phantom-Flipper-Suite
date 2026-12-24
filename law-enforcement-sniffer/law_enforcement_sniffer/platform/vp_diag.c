@@ -18,9 +18,19 @@ typedef struct {
     File* trace_file; // NULL: no trace (2.0: switched off in the settings, the default; or it could not be opened, or a write failed)
     VpTrace trace;
     bool crash_trace_kept; // vp_diag_open() kept the trace of a run that died (the first trace of this run says so)
+    // Copies for the readers (atomic, written under the lock): the radio asks for the switched-off features in every pass and the main
+    // thread in every tick, and the lock is held across writes to the card.
+    uint8_t quarantine;
+    bool tracing;
 } Diag;
 
 static Diag diag;
+
+// Under the lock (or before any other thread exists): what the readers see from now on.
+static void diag_publish(void) {
+    __atomic_store_n(&diag.quarantine, diag.crumb.quarantine, __ATOMIC_RELEASE);
+    __atomic_store_n(&diag.tracing, diag.trace_file != NULL, __ATOMIC_RELEASE);
+}
 
 // The breadcrumb file; false when it does not exist or is not a valid line of this version (then it is ignored, never guessed).
 static bool diag_read(VpBreadcrumb* out) {
@@ -46,8 +56,7 @@ static void diag_write(const VpBreadcrumb* crumb) {
 
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
-    if(vp_data_dir(storage) &&
-       storage_file_open(file, DIAG_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS)) {
+    if(vp_data_file_open(storage, file, DIAG_PATH, FSOM_CREATE_ALWAYS, NULL)) {
         if(storage_file_write(file, line, length) != length) FURI_LOG_W(TAG, "Breadcrumb: short write");
         storage_file_close(file);
     }
@@ -83,6 +92,7 @@ static void trace_line(const char* text) {
     if(storage_file_write(diag.trace_file, line, length) != length || !storage_file_sync(diag.trace_file)) {
         FURI_LOG_W(TAG, "Trace: a write failed, the trace is off for the rest of this run");
         trace_off(true);
+        diag_publish();
     }
 }
 
@@ -93,17 +103,13 @@ static void trace_line(const char* text) {
 static bool trace_begin(bool open_new) {
     bool kept = false;
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    if(vp_data_dir(storage)) {
-        if(storage_common_exists(storage, TRACE_PATH)) {
-            kept = (storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH) == FSE_OK);
-            FURI_LOG_W(TAG, "The previous run left a trace: %s", kept ? "kept as " CRASH_TRACE_PATH : "it could not be kept");
-        }
-        if(!open_new) {
-            furi_record_close(RECORD_STORAGE);
-            return kept;
-        }
+    if(storage_common_exists(storage, TRACE_PATH)) {
+        kept = (storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH) == FSE_OK);
+        FURI_LOG_W(TAG, "The previous run left a trace: %s", kept ? "kept as " CRASH_TRACE_PATH : "it could not be kept");
+    }
+    if(open_new) {
         File* file = storage_file_alloc(storage);
-        if(storage_file_open(file, TRACE_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS)) {
+        if(vp_data_file_open(storage, file, TRACE_PATH, FSOM_CREATE_ALWAYS, NULL)) {
             diag.trace_file = file;
             diag.trace_storage = storage; // the record stays open until trace_off()
             return kept;
@@ -155,6 +161,7 @@ void vp_diag_open(void) {
     diag_write(&diag.crumb);
 
     diag.crash_trace_kept = trace_begin(false); // a trace.txt that a dead run left is kept as crash_trace.txt, trace on or off
+    diag_publish();
 }
 
 void vp_diag_start_trace(bool on) {
@@ -165,6 +172,7 @@ void vp_diag_start_trace(bool on) {
         trace_line(APP_NAME_ASCII " " APP_VERSION_FULL); // the codes: platform/vp_diag.h; the LAST line is the last point reached
         if(diag.crash_trace_kept) trace_line("PREV CRASH");
     }
+    diag_publish();
     furi_mutex_release(diag.lock);
 }
 
@@ -174,6 +182,8 @@ void vp_diag_close(void) {
     diag.crumb.active = 0U; // a clean end: the next start finds nothing in flight
     diag_write(&diag.crumb);
     trace_end("END");
+    diag.crumb.quarantine = 0U; // closed: the readers answer as before vp_diag_open()
+    diag_publish();
     diag.open = false;
     furi_mutex_release(diag.lock);
     furi_mutex_free(diag.lock);
@@ -211,15 +221,12 @@ void vp_diag_set_trace_enabled(bool enabled) {
         // buffers of the storage service are freed
         trace_end("TRACE OFF");
     }
+    diag_publish();
     furi_mutex_release(diag.lock);
 }
 
 bool vp_diag_trace_enabled(void) {
-    if(!diag.open) return false;
-    furi_mutex_acquire(diag.lock, FuriWaitForever);
-    const bool on = (diag.trace_file != NULL);
-    furi_mutex_release(diag.lock);
-    return on;
+    return __atomic_load_n(&diag.tracing, __ATOMIC_ACQUIRE);
 }
 
 static void diag_change(VpOp op, bool entering) {
@@ -245,15 +252,12 @@ void vp_diag_leave(VpOp op) {
 }
 
 bool vp_diag_quarantined(VpOp op) {
-    if(!diag.open) return false;
-    furi_mutex_acquire(diag.lock, FuriWaitForever);
-    const bool off = vp_quarantined(&diag.crumb, op);
-    furi_mutex_release(diag.lock);
-    return off;
+    const VpBreadcrumb crumb = {.quarantine = __atomic_load_n(&diag.quarantine, __ATOMIC_ACQUIRE)};
+    return vp_quarantined(&crumb, op);
 }
 
 bool vp_diag_safe_mode(void) {
-    return vp_diag_state().quarantine != 0U;
+    return __atomic_load_n(&diag.quarantine, __ATOMIC_ACQUIRE) != 0U;
 }
 
 void vp_diag_clear_safe_mode(void) {
@@ -262,14 +266,6 @@ void vp_diag_clear_safe_mode(void) {
     diag.crumb = vp_breadcrumb_cleared(diag.crumb);
     diag_write(&diag.crumb);
     trace_line("SAFE 0"); // cleared from the settings, lastrun.txt rewritten
+    diag_publish();
     furi_mutex_release(diag.lock);
-}
-
-VpBreadcrumb vp_diag_state(void) {
-    VpBreadcrumb copy = {0};
-    if(!diag.open) return copy;
-    furi_mutex_acquire(diag.lock, FuriWaitForever);
-    copy = diag.crumb;
-    furi_mutex_release(diag.lock);
-    return copy;
 }

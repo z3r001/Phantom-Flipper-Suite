@@ -19,7 +19,7 @@ App(
     apptype=FlipperAppType.EXTERNAL,
     entry_point="law_enforcement_sniffer_app",
     stack_size=4096,
-    requires=["gui", "notification", "storage", "dialogs"],  # dialogs: the file browser of Upload CSV (1.2)
+    requires=["gui", "notification", "storage"],
     cdefines=[("VP_BUILD_STAMP", _vp_stamp)],
     targets=["f7"],
     fap_category="Sub-GHz",

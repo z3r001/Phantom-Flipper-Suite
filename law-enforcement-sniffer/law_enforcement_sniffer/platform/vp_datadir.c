@@ -8,6 +8,12 @@ bool vp_data_dir(Storage* storage) {
     return storage_simply_mkdir(storage, STORAGE_PARENT_PATH) && storage_simply_mkdir(storage, STORAGE_PATH);
 }
 
+bool vp_data_file_open(Storage* storage, File* file, const char* path, FS_OpenMode mode, const char* folder) {
+    if(storage_file_open(file, path, FSAM_WRITE, mode)) return true;
+    (void)storage_file_close(file); // storage.h wants it after a failed open too: the service keeps an entry for the file until then
+    return vp_data_dir(storage) && ((folder == NULL) || storage_simply_mkdir(storage, folder)) && storage_file_open(file, path, FSAM_WRITE, mode);
+}
+
 uint32_t vp_asset_copy(Storage* storage, const char* asset_path, File* to, uint32_t max_bytes) {
     uint32_t written = 0U;
     File* from = storage_file_alloc(storage);

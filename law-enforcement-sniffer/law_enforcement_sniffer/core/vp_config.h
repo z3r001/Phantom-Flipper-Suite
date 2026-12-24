@@ -29,8 +29,6 @@ extern const char VP_TAG[];
 #define APP_BUILD_STAMP   VP_STRINGIFY(VP_BUILD_STAMP)
 #define APP_VERSION_FULL  APP_VERSION "." APP_BUILD_STAMP
 _Static_assert(sizeof(APP_BUILD_STAMP) == 13U, "the build stamp is YYYYMMDDHHMM: twelve digits");
-// Written into the session log: where the numbers come from. The firmware API is the one the app is built against.
-#define REPORT_FIRMWARE_API "Momentum API 87.1"
 
 // ---- TETRA 380-400 MHz band, ETSI variant A: center = 390 MHz + 12.5 kHz + n*25 kHz ----
 // RF caveat: the CC1101 is specified for 300-348 / 387-464 / 779-928 MHz. The downlink
@@ -377,6 +375,7 @@ _Static_assert(
 // is disabled meanwhile. See workers/vp_gps.h and core/vp_nmea.h. ----
 #define GPS_BAUD             9600U // the default of NEO-6M / NEO-M8N / ATGM336H modules
 #define GPS_RX_BUFFER        512U // bytes between the interrupt and the GPS thread: more than half a second at 9600 bps
+#define GPS_RX_TRIGGER       32U // the GPS thread wakes for this many bytes (or at its timeout), not for each one: 30 times a second instead of 960
 #define GPS_HEAP_OVERHEAD    512U // 2.0: the firmware's blocks around them (the thread, its name, the stream buffer's header)
 #define GPS_THREAD_STACK     1024U
 #define GPS_READ_TIMEOUT_MS  100U // the longest the GPS thread waits for bytes (and for its stop)

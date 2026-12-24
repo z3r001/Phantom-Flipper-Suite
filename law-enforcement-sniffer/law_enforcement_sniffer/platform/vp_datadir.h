@@ -20,6 +20,12 @@
 // True when the folder exists after the call: created when it is not there.
 bool vp_data_dir(Storage* storage);
 
+// Opens `path` for writing. The file lives in the data folder, or in `folder` inside it (NULL: none). The folders are made only when the
+// card refuses the file, which happens at the first start and after the owner deleted them: every other write saves the look-ups of
+// two or three mkdir calls, and the radio waits for some of these writes. As after storage_file_open(), a File that was not opened
+// may only be freed.
+bool vp_data_file_open(Storage* storage, File* file, const char* path, FS_OpenMode mode, const char* folder);
+
 // Copies the asset `asset_path` (an APP_ASSETS_PATH) to the open file `to`, from where `to` is. A file of 1 .. max_bytes bytes is copied
 // whole and a '\n' is added when it does not end with one (an edited copy on the card still ends its line). Returns the bytes written
 // to `to`; 0 when the asset is missing, empty, larger than max_bytes or a read or a write failed (what was written then stays).

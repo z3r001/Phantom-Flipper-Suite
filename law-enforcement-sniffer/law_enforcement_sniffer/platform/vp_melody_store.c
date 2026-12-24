@@ -25,8 +25,11 @@ typedef struct {
     char name[MELODY_NAME_CHARS];
 } Entry;
 
+// What one pass over a folder finds out. `count`, `rank` and `current_found` are all the row shows of the folder, and they are known for
+// the neighbours of `current` too (one place before, one after): a step from file to file needs no second pass.
 typedef struct {
     uint32_t count; // the entries of the folder ("..", the folders, the valid .csv and .fmf files; not capped)
+    uint32_t files; // ... of them the files: they sort last
     uint32_t rank; // the entries that sort before `current`
     bool current_found;
     Entry first; // the first entry (kind None for an empty folder)
@@ -56,6 +59,7 @@ static void card_path(const char* relative, char* out, size_t cap) {
 // One entry seen by the scan: counted, and kept when it is the first one or a neighbour of `current`.
 static void scan_take(FolderScan* scan, uint8_t kind, const char* name, const Entry* current) {
     scan->count++;
+    if(kind == MelodyEntryFile) scan->files++;
     if((scan->first.kind == MelodyEntryNone) || (entry_order(kind, name, &scan->first) < 0)) entry_set(&scan->first, kind, name);
     if((kind != MelodyEntryUp) && ((scan->first_real.kind == MelodyEntryNone) || (entry_order(kind, name, &scan->first_real) < 0))) {
         entry_set(&scan->first_real, kind, name);
@@ -102,6 +106,12 @@ static bool folder_scan(Storage* storage, const char* dir, const Entry* current,
     storage_dir_close(folder); // also after a failed open (storage.h)
     storage_file_free(folder);
     return opened;
+}
+
+// The scan now speaks of the entry at `rank`, one of those it saw.
+static void scan_move(FolderScan* scan, uint32_t rank) {
+    scan->rank = rank;
+    scan->current_found = true;
 }
 
 // The example, only into a folder without any .csv or .fmf; FSOM_CREATE_NEW never opens an existing file.
@@ -169,8 +179,8 @@ static void store_show_locked(VineApp* app, const FolderScan* scan, const char* 
     custom->count = (uint8_t)((scan->count < MELODY_FILES_MAX) ? scan->count : MELODY_FILES_MAX);
     custom->more = scan->count > MELODY_FILES_MAX;
     custom->rank = (uint8_t)((scan->rank < (MELODY_FILES_MAX - 1U)) ? scan->rank : (MELODY_FILES_MAX - 1U));
-    custom->has_prev = scan->prev.kind != MelodyEntryNone;
-    custom->has_next = scan->next.kind != MelodyEntryNone;
+    custom->has_prev = scan->rank > 0U;
+    custom->has_next = (scan->rank + (scan->current_found ? 1U : 0U)) < scan->count;
     custom->kind = shown->kind;
     custom->in_folder = (dir[0] != '\0');
     memcpy(custom->name, shown->name, sizeof(custom->name));
@@ -214,11 +224,10 @@ static void shown_read(VineApp* app, Work* work) {
     work->entry.name[sizeof(work->entry.name) - 1U] = '\0';
 }
 
-// 2.2: the row shows `entry` of the folder `dir` (scanned again around it into `scan` for its neighbours). A file is read and heard at
-// once when `audition` (the melody once, or the two low beeps); a folder and ".." are silent.
+// The row shows `entry` of the folder `dir`; `scan` knows its place there. A file is read and heard at once when `audition` (the melody
+// once, or the two low beeps); a folder and ".." are silent.
 static void __attribute__((noinline))
-store_show(VineApp* app, Storage* storage, FolderScan* scan, const char* dir, const Entry* entry, bool audition) {
-    (void)folder_scan(storage, dir, entry, scan);
+store_show(VineApp* app, Storage* storage, const FolderScan* scan, const char* dir, const Entry* entry, bool audition) {
     VpMelody* melody = (entry->kind == MelodyEntryFile) ? melody_read(storage, dir, entry->name) : NULL;
     const bool valid = (melody != NULL);
     vp_sound_set_melody(app, VpMelodySlotAudition, melody); // the slot of the audition owns it now (NULL: none)
@@ -230,14 +239,15 @@ store_show(VineApp* app, Storage* storage, FolderScan* scan, const char* dir, co
 
 void vp_melody_store_init(VineApp* app) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    if(vp_data_dir(storage) && storage_simply_mkdir(storage, MELODY_DIR)) {
-        Work* work = work_alloc();
-        (void)folder_scan(storage, "", &work->entry, &work->scan); // entry: none
-        if(work->scan.count == 0U) example_write(storage); // an empty sounds/ (a folder of melodies counts: no example then)
-        free(work);
-    } else {
+    Work* work = work_alloc();
+    bool there = folder_scan(storage, "", &work->entry, &work->scan); // entry: none
+    if(!there) there = vp_data_dir(storage) && storage_simply_mkdir(storage, MELODY_DIR);
+    if(!there) {
         FURI_LOG_W(TAG, "Melody: %s cannot be made: built-in siren", MELODY_DIR);
+    } else if(work->scan.count == 0U) {
+        example_write(storage); // an empty sounds/ (a folder of melodies counts: no example then)
     }
+    free(work);
     furi_record_close(RECORD_STORAGE);
     vp_melody_store_refresh(app);
 }
@@ -269,6 +279,8 @@ void vp_melody_store_refresh(VineApp* app) {
             (void)folder_scan(storage, work->dir, &work->entry, &work->scan); // entry: none
             work->entry = work->scan.first_file;
         }
+        // the files sort last; without one the row shows the first entry of sounds/ (a folder) or nothing
+        if(work->scan.count > 0U) scan_move(&work->scan, (work->entry.kind == MelodyEntryFile) ? (work->scan.count - work->scan.files) : 0U);
     }
     work->path[0] = '\0'; // from here: the path of the file in use
     VpMelody* melody = NULL;
@@ -276,9 +288,8 @@ void vp_melody_store_refresh(VineApp* app) {
         (void)vp_melody_join(work->dir, work->entry.name, work->path, sizeof(work->path));
         melody = melody_read(storage, work->dir, work->entry.name);
     } else {
-        work->entry = work->scan.first; // no file at all: the row shows the first entry of sounds/ (a folder) or nothing
+        work->entry = work->scan.first;
     }
-    (void)folder_scan(storage, work->dir, &work->entry, &work->scan); // the neighbours of what the row shows
     furi_record_close(RECORD_STORAGE);
     const bool valid = (melody != NULL);
     if(!on) {
@@ -301,8 +312,11 @@ void vp_melody_store_step(VineApp* app, int32_t step) {
     if((step != 0) && (work->entry.kind != MelodyEntryNone)) {
         Storage* storage = furi_record_open(RECORD_STORAGE);
         (void)folder_scan(storage, work->dir, &work->entry, &work->scan);
-        const Entry target = (step < 0) ? work->scan.prev : work->scan.next;
-        if(target.kind != MelodyEntryNone) store_show(app, storage, &work->scan, work->dir, &target, true); // an end of the folder: no wrap
+        const Entry* target = (step < 0) ? &work->scan.prev : &work->scan.next;
+        if(target->kind != MelodyEntryNone) { // an end of the folder: no wrap
+            scan_move(&work->scan, (step < 0) ? (work->scan.rank - 1U) : (work->scan.rank + (work->scan.current_found ? 1U : 0U)));
+            store_show(app, storage, &work->scan, work->dir, target, true);
+        }
         furi_record_close(RECORD_STORAGE);
     }
     free(work);
@@ -316,6 +330,7 @@ static bool store_up(VineApp* app, Work* work) {
     entry_set(&left, MelodyEntryFolder, &work->dir[(parent_len > 0U) ? (parent_len + 1U) : 0U]);
     work->dir[parent_len] = '\0'; // the parent
     Storage* storage = furi_record_open(RECORD_STORAGE);
+    (void)folder_scan(storage, work->dir, &left, &work->scan);
     store_show(app, storage, &work->scan, work->dir, &left, false);
     furi_record_close(RECORD_STORAGE);
     return true;
@@ -327,8 +342,9 @@ static void store_open(VineApp* app, Work* work) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     const Entry none = {.kind = MelodyEntryNone, .name = ""};
     if(folder_scan(storage, work->path, &none, &work->scan)) {
-        const Entry first = (work->scan.first_real.kind != MelodyEntryNone) ? work->scan.first_real : work->scan.first;
-        store_show(app, storage, &work->scan, work->path, &first, true);
+        const bool real = (work->scan.first_real.kind != MelodyEntryNone); // ".." is the first entry of every folder of sounds/
+        scan_move(&work->scan, real ? 1U : 0U);
+        store_show(app, storage, &work->scan, work->path, real ? &work->scan.first_real : &work->scan.first, true);
     }
     furi_record_close(RECORD_STORAGE);
 }

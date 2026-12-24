@@ -1534,6 +1534,7 @@ static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_roger.inc" // 2.3: the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
 #include "scenarios_keys_beep.inc" // the direction keys of the radar, the beeps of the settings, who gives way to whom at the speaker
 #include "scenarios_latency.inc" // how long an alert takes and what may not stand in its way
+#include "scenarios_economy.inc" // folders, passes and locks the app does without
 
 typedef struct { const char* name; void (*fn)(void); } Scenario;
 static const Scenario scenarios[] = {
@@ -1551,6 +1552,7 @@ static const Scenario scenarios[] = {
     {"settings_beep_alert", s_settings_beep_alert}, {"siren_cuts_audition", s_siren_cuts_audition}, {"flipper_stealth", s_flipper_stealth},
     {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart},
     {"no_lock_leaves_time", s_no_lock_leaves_time}, {"clear_reports_live", s_clear_reports_live},
+    {"card_lookups", s_card_lookups}, {"melody_one_pass", s_melody_one_pass}, {"only_the_shown_screen", s_only_the_shown_screen},
     {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // 2.3: three short OK = Stealth
     {"roger_pmr", s_roger_pmr}, {"roger_hybrid", s_roger_hybrid}, {"roger_custom", s_roger_custom}, {"roger_below", s_roger_below},
     {"exit_beep", s_exit_beep}, {"exit_beep_muted", s_exit_beep_muted}, {"exit_beep_stealth", s_exit_beep_stealth}, {"exit_beep_off", s_exit_beep_off},

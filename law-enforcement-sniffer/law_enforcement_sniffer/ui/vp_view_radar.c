@@ -52,7 +52,12 @@ void vp_radar_tick(VineApp* app) {
     }
     furi_mutex_release(app->state_lock);
 
-    radar_refresh(app);
+    if(!app->settings_shown) radar_refresh(app);
+}
+
+// Main thread: the radar is shown (again): its copy is as old as the visit of the settings.
+static void radar_enter_callback(void* context) {
+    radar_refresh(context);
 }
 
 // ============================================================================
@@ -136,6 +141,7 @@ View* vp_radar_alloc(VineApp* app) {
     view_set_context(view, app);
     view_set_draw_callback(view, radar_draw_callback);
     view_set_input_callback(view, radar_input_callback);
+    view_set_enter_callback(view, radar_enter_callback);
     app->radar_view = view;
     radar_refresh(app); // the first frame already has a copy (the state is complete before the views are built)
     return view;

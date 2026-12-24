@@ -67,7 +67,7 @@ static bool gps_stopping(VpGps* gps) {
 
 static int32_t gps_worker(void* context) {
     VpGps* gps = context;
-    uint8_t chunk[32];
+    uint8_t chunk[GPS_RX_TRIGGER];
     uint32_t good = 0U;
     uint32_t refused = 0U;
     while(!gps_stopping(gps)) {
@@ -122,7 +122,7 @@ VpGps* vp_gps_start(VineApp* app) {
         return NULL;
     }
     furi_hal_serial_init(gps->serial, GPS_BAUD);
-    gps->rx = furi_stream_buffer_alloc(GPS_RX_BUFFER, 1U);
+    gps->rx = furi_stream_buffer_alloc(GPS_RX_BUFFER, GPS_RX_TRIGGER);
     gps->thread = furi_thread_alloc_ex("LesGps", GPS_THREAD_STACK, gps_worker, gps);
     gps_reset_state(app, false);
     furi_thread_start(gps->thread);
