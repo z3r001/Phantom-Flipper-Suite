@@ -195,6 +195,8 @@ void sim_tap(int key);
 void sim_hold(int key, int repeats);
 bool sim_get_frame(SimFrame* out);
 int sim_frames_drawn(void);
+// The system asks the app to end ("loader close" on the command line, a phone or a PC over RPC): the event loop stops, whatever is shown.
+void sim_close_from_outside(void);
 bool sim_frame_has(const SimFrame* f, const char* needle);
 bool sim_wait_frame_text(const char* needle, int timeout_ms);
 /* 1.2: a copy of the model of view `id` (taken under the model's lock); returns the model's size (0: no such view), copies only

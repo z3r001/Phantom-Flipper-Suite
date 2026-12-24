@@ -77,13 +77,13 @@ bool vp_frequency_list_add(FrequencyList* list, uint32_t uplink) {
 AppMode vp_mode_next(AppMode mode) {
     const uint32_t m = (uint32_t)mode;
     if(m >= (uint32_t)ModeCount) return MODE_AT_START;
-    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // RIGHT on the last mode does nothing
+    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // the last mode stays
 }
 
 AppMode vp_mode_prev(AppMode mode) {
     const uint32_t m = (uint32_t)mode;
     if(m >= (uint32_t)ModeCount) return MODE_AT_START;
-    return (m > 0U) ? (AppMode)(m - 1U) : mode; // LEFT on the first mode does nothing
+    return (m > 0U) ? (AppMode)(m - 1U) : mode; // the first mode stays
 }
 
 static const char* const mode_tokens[ModeCount] = {

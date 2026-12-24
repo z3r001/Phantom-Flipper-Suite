@@ -1550,6 +1550,7 @@ static const Scenario scenarios[] = {
     {"about_accordion", s_about_accordion},
     {"radar_keys", s_radar_keys}, {"settings_beep", s_settings_beep}, {"settings_beep_quiet", s_settings_beep_quiet},
     {"settings_beep_alert", s_settings_beep_alert}, {"siren_cuts_audition", s_siren_cuts_audition}, {"flipper_stealth", s_flipper_stealth},
+    {"closed_from_outside", s_closed_from_outside},
     {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart},
     {"no_lock_leaves_time", s_no_lock_leaves_time}, {"clear_reports_live", s_clear_reports_live},
     {"card_lookups", s_card_lookups}, {"melody_one_pass", s_melody_one_pass}, {"only_the_shown_screen", s_only_the_shown_screen},

@@ -44,7 +44,7 @@ static bool app_navigation_callback(void* context) {
 // sentence within GPS_NMEA_WAIT_MS, gives everything back and switches the GPS off (saved). The moves of the switch are counted
 // (gps_moves), not sampled: an Off and an On between two ticks start it over.
 static void app_gps_tick(VineApp* app) {
-    const bool safe_mode = vp_diag_safe_mode(); // its own lock: never under state_lock
+    const bool safe_mode = vp_diag_safe_mode();
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool wanted = app->prefs.gps && app->dev_board && app->app_running && !safe_mode;
     const bool radio_ready = app->radio_ready;

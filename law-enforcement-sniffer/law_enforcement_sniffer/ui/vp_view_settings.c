@@ -353,14 +353,16 @@ static uint32_t settings_previous_callback(void* context) {
     return ViewIdRadar;
 }
 
-// Main thread: the screen is left: an open accordion is closed and its heap returned.
+// Main thread: the screen is left: an open accordion is closed and its heap returned. The teardown of the app comes through here too when
+// the system ends the app with the settings open; the sound and its melodies are already gone then.
 static void settings_exit_callback(void* context) {
     VineApp* app = context;
     app->settings_shown = false;
-    // first of all, so the beep does not wait for the card. The teardown of the app removes this view too, when the sound is already gone.
-    if(vp_state_is_running(app)) vp_sound_request(app, VpSoundSettingsClose);
     app->language_picking = false; // a language picked and not applied is forgotten with the screen
-    vp_melody_store_browse_end(app); // so is a melody shown and not applied
+    if(vp_state_is_running(app)) {
+        vp_sound_request(app, VpSoundSettingsClose); // before the card is read, so the beep does not wait for it
+        vp_melody_store_browse_end(app); // a melody shown and not applied is forgotten too
+    }
     settings_accordion_close(app);
 }
 

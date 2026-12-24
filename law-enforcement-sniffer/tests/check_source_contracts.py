@@ -603,11 +603,11 @@ def main() -> int:
     open_view_fn = code(function_body("ui/vp_view_settings.c", "void vp_settings_open(VineApp* app)"))
     leave_view_fn = code(function_body("ui/vp_view_settings.c", "static void settings_exit_callback(void* context)"))
     require(open_view_fn.index("vp_sound_request(app, VpSoundSettingsOpen);") < open_view_fn.index("settings_refresh(app, true);") < open_view_fn.index("view_dispatcher_switch_to_view(")
-            and leave_view_fn.index("if(vp_state_is_running(app)) vp_sound_request(app, VpSoundSettingsClose);") < leave_view_fn.index("vp_melody_store_browse_end(app);")
+            and leave_view_fn.index("if(vp_state_is_running(app)) {") < leave_view_fn.index("vp_sound_request(app, VpSoundSettingsClose);") < leave_view_fn.index("vp_melody_store_browse_end(app);") < leave_view_fn.index("}\n    settings_accordion_close(app);")
             and ALL.count("vp_sound_request(app, VpSoundSettingsOpen)") == 1 and ALL.count("vp_sound_request(app, VpSoundSettingsClose)") == 1,
             "the settings open and close with their own beep, asked for once, before the card is read, and never while the app is torn down")
     require(app_free.index("app->app_running = false;") < app_free.index("vp_sound_deinit(app);") < app_free.index("view_dispatcher_remove_view(app->view_dispatcher, ViewIdSettings);"),
-            "when the teardown removes the settings (their exit callback runs) the app is no longer running: the freed sound is not asked for a beep")
+            "when the teardown removes the settings (their exit callback runs) the app is no longer running: the freed sound is asked for nothing, neither a beep nor a melody")
     recorded_fn = function_body("platform/vp_sound.c", "static bool sound_is_recorded(VpSoundKind kind)")
     require("!sound_is_settings_beep(kind)" in recorded_fn and "(kind != VpSoundConfirm)" in recorded_fn and "if(sound_is_recorded(kind)) vp_diag_enter(VpOpSiren);" in start_fn
             and "if(sound_is_recorded(sound->kind)) vp_diag_leave(VpOpSiren);" in reap_fn,

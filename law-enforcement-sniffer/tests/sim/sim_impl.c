@@ -1561,6 +1561,9 @@ void view_dispatcher_stop(ViewDispatcher* vd) {
     pthread_mutex_lock(&vd->lock); vd->stop = true; pthread_cond_signal(&vd->cv); pthread_mutex_unlock(&vd->lock);
 }
 
+// FuriSignalExit, as furi/core/event_loop.c takes it: the loop of the dispatcher ends, no key and no callback of a view comes first.
+void sim_close_from_outside(void) { ViewDispatcher* vd = g_vd_load(); if(vd) view_dispatcher_stop(vd); }
+
 void view_dispatcher_run(ViewDispatcher* vd) {
     uint32_t next_tick = sim_now_ms() + vd->tick_period;
     pthread_mutex_lock(&vd->lock);

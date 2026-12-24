@@ -210,3 +210,28 @@ static void s_flipper_stealth(void) {
     app_quit("flipper_stealth");
     CHECK(spk_raw_events() == 0, "the app leaves in silence too");
 }
+
+// The system ends the app while a melody is shown and not applied ("loader close", a phone over RPC): the settings are still the current
+// view, so their exit callback runs in the teardown, when the sound and its lock are already gone.
+static void s_closed_from_outside(void) {
+    write_cfg("VPL3\n381012500\n");
+    melody_write("a.csv", MELODY_HEADER "\n880,880,100,100\n");
+    melody_write("b.csv", MELODY_HEADER "\n990,990,100,100\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nsound_type=custom\ncustom_file=a.csv\n");
+    app_start();
+    CHECK(start_in_tetra(7000), "start");
+    open_settings();
+    sim_list_select(row_of_item(SettingsItemCustomFile));
+    sleep_ms(300);
+    sim_tap(KRight); sleep_ms(400);
+    const SimSettingsModel shown = melody_model();
+    CHECK(!strcmp(shown.values.custom.name, "b.csv") && vp_settings_custom_browsing(&shown.values), "b.csv is shown, a.csv stays in use");
+    const int beeps = settings_beeps(SETTINGS_BEEP_CLOSE_HZ);
+    mon_run = false; pthread_join(mon_th, NULL);
+    const uint32_t t0 = sim_now_ms();
+    sim_close_from_outside();
+    app_finish("closed_from_outside", t0, 1500U);
+    CHECK(settings_beeps(SETTINGS_BEEP_CLOSE_HZ) == beeps, "no beep of the settings while the app is taken down");
+    char cfg[4096];
+    CHECK(rel_read(PREFS_REL, cfg, sizeof cfg) && strstr(cfg, "custom_file=a.csv\n") != NULL, "the file in use is kept: what was only shown is forgotten");
+}
