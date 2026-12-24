@@ -41,7 +41,7 @@ static void radio_check_antenna_row(VpRadioSource source) {
     CHECK(wait_view(VIEW_RADAR, 800), "Back in the settings must return to the radar");
 }
 
-// 1.1: while the module measures, GDO2 is driven high (the receive position of an RF switch that follows GDO2, as the firmware's
+// While the module measures, GDO2 is driven high (the receive position of an RF switch that follows GDO2, as the firmware's
 // driver sets it in RX); it goes back to high impedance before the module sleeps (radio_check_module_registers).
 static void radio_check_gdo2_receive(const char* what) {
     CHECK(sim_ext_regs()[VP_CC1101_REG_IOCFG2] == (uint8_t)(VP_CC1101_IOCFG_HW0 | VP_CC1101_IOCFG_INV), "%s: GDO2 must be high while the module receives (IOCFG2 %02X)", what, sim_ext_regs()[VP_CC1101_REG_IOCFG2]);
@@ -78,7 +78,7 @@ static void radio_check_measures_on_module(const char* what) {
     CHECK(internal_rssi_reads() == 0, "%s: the internal chip was read %d times while the module measures", what, internal_rssi_reads());
     CHECK(sim_ext_stats.rssi_reads_outside_rx == 0, "%s: %d RSSI reads of the module outside RX", what, sim_ext_stats.rssi_reads_outside_rx);
     CHECK(sim_tune_count > 10, "%s: only %d tunes", what, sim_tune_count);
-    // 2.0: every window on a locked synthesizer, the automatic choice of the VCO core left on (380 - 385 MHz needs the low core)
+    // Every window on a locked synthesizer, the automatic choice of the VCO core left on (380 - 385 MHz needs the low core)
     CHECK(sim_ext_stats.rssi_reads_unlocked == 0 && (sim_ext_regs()[0x2E] & 0x02U) != 0U, "%s: %d RSSI reads without a PLL lock, TEST0 %02x", what,
           sim_ext_stats.rssi_reads_unlocked, sim_ext_regs()[0x2E]);
 }
@@ -102,7 +102,7 @@ static void s_ext_pa4(void) {
     radio_pins_released("ext_pa4");
     radio_check_module_registers("ext_pa4");
     CHECK(sim_ext_stats.power_downs == 1 && sim_ext_stats.cs_conflicts == 0 && sim_ext_stats.pc3_driven == 0, "ext_pa4: power-downs %d, conflicts %d, PC3 driven %d", sim_ext_stats.power_downs, sim_ext_stats.cs_conflicts, sim_ext_stats.pc3_driven);
-    // 2.2: a report exists only when the session had an alert; without one, no file at all
+    // A report exists only when the session had an alert; without one, no file at all
     if(!file_exists(LOG_REL "/" NAME_2026 ".csv")) { CHECK(log_entries() <= 0, "ext_pa4: no alert, no report (%d entries)", log_entries()); }
     else if(log_load("ext_pa4", NAME_2026 ".csv", "2026-11-05")) {
         int external = 0;
@@ -292,7 +292,7 @@ static void s_ext_dies_mid_window(void) {
     sim_log_errors = 0; // the single line is the expected one (asserted above); the exit check wants a clean log
     app_quit_ms("ext_dies_mid_window", 3000U);
     radio_pins_released("ext_dies_mid_window");
-    // 2.2: the dead module's zeros raised no alert, so no report was made at all (the strongest form of the check)
+    // The dead module's zeros raised no alert, so no report was made at all (the strongest form of the check)
     CHECK(!file_exists(LOG_REL "/" NAME_2026 ".csv") && log_entries() <= 0, "ext_dies_mid_window: a report exists, so something alerted");
     if(file_exists(LOG_REL "/" NAME_2026 ".csv") && log_load("ext_dies_mid_window", NAME_2026 ".csv", "2026-11-05")) {
         int loudest = -127;
@@ -328,7 +328,7 @@ static void s_ext_bus_stuck_mid_run(void) {
 // A loose wire: at a third of the accesses SO is held high for the whole access (the model decides at CS fall, so no transfer is cut in
 // the middle). An access that fails leaves the chip where it was, usually in RX: the HAL must not tune, flush or receive until an
 // idle() has reached IDLE again. The chip model aborts on SCAL, SFRX or a configuration write outside IDLE, so one such access
-// ends the run (found as an intermittent failure of ext_bus_stuck_mid_run on the 0.9.1 tree).
+// ends the run.
 static void s_ext_bus_flapping(void) {
     sim_ext_configure(true, 1);
     radio_start();
@@ -364,7 +364,7 @@ static void s_ext_restart(void) {
     radio_pins_released("ext_restart (second run)");
 }
 
-// 1.1: a board that feeds the module from the 5 V of pin 1. Without OTG the module does not answer at all; the app switches the
+// A board that feeds the module from the 5 V of pin 1. Without OTG the module does not answer at all; the app switches the
 // 5 V on before the probe (as the firmware's Sub-GHz app does), keeps it on while the module measures and switches it off at the exit.
 static void s_ext_needs_5v(void) {
     sim_ext_configure(true, 0);
@@ -380,7 +380,7 @@ static void s_ext_needs_5v(void) {
     CHECK(sim_ext_stats.power_downs == 1, "the module must be put to sleep before its 5 V goes (%d)", sim_ext_stats.power_downs);
 }
 
-// 1.1: the 5 V was already on (another app, the owner's choice): the app uses it and leaves it on.
+// The 5 V was already on (another app, the owner's choice): the app uses it and leaves it on.
 static void s_ext_power_already_on(void) {
     // Twice: the owner switched the 5 V on through the power service ("5V on GPIO"), then another program switched the rail on through
     // the HAL without telling the service. Either way the app must leave it alone, during the run and after it.
@@ -399,7 +399,7 @@ static void s_ext_power_already_on(void) {
     }
 }
 
-// 1.1: the module is lost for good (pulled out on the road). After EXT_LOST_MS without one access that worked the internal chip
+// The module is lost for good (pulled out on the road). After EXT_LOST_MS without one access that worked the internal chip
 // measures, with a quick calibration first (another antenna, another floor), its pins and its 5 V are given back, the settings say
 // "Interna", the trace and the session log say what happened. Not before EXT_LOST_MS: a module that comes back in time is kept.
 static void s_ext_lost_fails_over(void) {
@@ -441,7 +441,7 @@ static void s_ext_lost_fails_over(void) {
     sim_log_errors = 0; // the loss and the failover are the expected error lines
     app_quit_ms("ext_lost_fails_over", 3000U);
     radio_pins_released("ext_lost_fails_over");
-    // 2.0: the session log: the lines of the module, the failover, then the lines of the internal chip
+    // The session log: the lines of the module, the failover, then the lines of the internal chip
     if(log_load("ext_lost_fails_over", NAME_2026 ".csv", "2026-11-05")) {
         const int over = log_find(0, VpLogFailover, NULL);
         bool before_ext = over > 0, after_int = over > 0;
@@ -451,13 +451,13 @@ static void s_ext_lost_fails_over(void) {
         CHECK(log_find(over, VpLogAlert, "382.512500") > over && log_find(0, VpLogAlert, "381.012500") < over, "the alert of the module before, the alert of the internal chip after");
     }
 }
-// 1.1: the same failover in a Romanian world: the session log says it in Romanian.
+// The same failover in a Romanian world: the session log says it in Romanian.
 static void s_ext_lost_fails_over_ro(void) {
     world_language(VpLanguageRo);
     s_ext_lost_fails_over();
 }
 
-// 2.0: the synthesizer of the module did not lock at the first calibrations (FSCAL1 = 0x3F): the app calibrates again, up to
+// The synthesizer of the module did not lock at the first calibrations (FSCAL1 = 0x3F): the app calibrates again, up to
 // EXT_PLL_CAL_TRIES times per tune, and measures only once it has locked; a module that locks in the end loses no window.
 static void s_ext_pll_retry(void) {
     sim_ext_configure(true, 0);
@@ -474,7 +474,7 @@ static void s_ext_pll_retry(void) {
     radio_pins_released("ext_pll_retry");
 }
 
-// 2.0: a module whose synthesizer does not lock below 387 MHz (the TETRA uplinks, 380 - 385 MHz, lie below the band TI specifies):
+// A module whose synthesizer does not lock below 387 MHz (the TETRA uplinks, 380 - 385 MHz, lie below the band TI specifies):
 // those channels are never measured (no RSSI is read on an unlocked PLL: the model would hear a strong false level there, a false
 // alert), their floor keeps the value in force, the log says so a few times only; the PMR channels go on alerting.
 static void s_ext_pll_no_lock(void) {
@@ -503,7 +503,7 @@ static void s_ext_pll_no_lock(void) {
     radio_pins_released("ext_pll_no_lock");
 }
 
-// 2.0: the synthesizer stops locking on a channel in the middle of an activity (the module warms up, the 380 MHz edge drifts):
+// The synthesizer stops locking on a channel in the middle of an activity (the module warms up, the 380 MHz edge drifts):
 // its windows are given up, never judged as a quiet channel, so the activity is not ended by a window that measured nothing.
 static void s_ext_pll_lost_mid_activity(void) {
     sim_ext_configure(true, 0);
@@ -518,7 +518,7 @@ static void s_ext_pll_lost_mid_activity(void) {
     CHECK(sim_ext_stats.rssi_reads_unlocked == 0, "no RSSI read without a lock");
     app_quit_ms("ext_pll_lost_mid_activity", 3000U);
     if(log_load("ext_pll_lost_mid_activity", "2026-11-25_10-00-00.csv", "2026-11-25")) {
-        // 2.1: the activity stays on through the blind windows (it would end 1.5 s after the last good window); its only end is the one of
+        // The activity stays on through the blind windows (it would end 1.5 s after the last good window); its only end is the one of
         // the session's end (vp_radio_tx_finish), so it is written at least as long as the blind span after the alert (its duration is the span of the windows above a threshold).
         const int end = log_find(0, VpLogEnd, "381.012500");
         CHECK(log_count(VpLogAlert, "381.012500") == 1 && log_count(VpLogEnd, "381.012500") == 1 && end >= 0 && atof(g_log[end].f[COL_UPTIME]) - atof(g_log[log_find(0, VpLogAlert, "381.012500")].f[COL_UPTIME]) >= 4.0,
@@ -527,7 +527,7 @@ static void s_ext_pll_lost_mid_activity(void) {
 }
 
 // ============================================================================
-// 2.0: THE VCO CORE PER BAND (core/vp_cc1101.h, TI's rule) and the fallback to the other core when the PLL does not lock
+// THE VCO CORE PER BAND (core/vp_cc1101.h, TI's rule) and the fallback to the other core when the PLL does not lock
 // ============================================================================
 // The tunes since `first` that cross TI's switch point (the reset values are the low setting: a first tune above it counts).
 static int vco_switches_since(int first) {

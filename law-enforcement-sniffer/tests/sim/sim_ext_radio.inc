@@ -20,7 +20,7 @@ const FuriHalSpiBusHandle furi_hal_spi_bus_handle_subghz = {&sim_pin_r_miso, &si
 typedef struct { GpioMode mode; GpioPull pull; bool out; GpioExtiCallback cb; void* cb_ctx; } SimPin;
 static SimPin pins[PIN_COUNT];
 static bool handle_inited[3]; // [2]: the internal chip's handle, initialized by the firmware at boot
-static bool int_selected = false, int_header = true; // 2.0: an access of the internal chip is open / expects a header byte
+static bool int_selected = false, int_header = true; // an access of the internal chip is open / expects a header byte
 static uint8_t int_addr = 0; static bool int_read = false;
 static _Atomic(const FuriHalSpiBusHandle*) spi_current = NULL; // read by the scenarios (sim_spi_held) while the radio thread holds the bus
 static bool gdo0_prev = false;
@@ -65,7 +65,7 @@ static void cc_reset_regs(void) {
     cc.regs[0x10] = 0x8C; cc.regs[0x11] = 0x22; cc.regs[0x12] = 0x02; cc.regs[0x13] = 0x22; cc.regs[0x15] = 0x47; cc.regs[0x16] = 0x07;
     cc.regs[0x17] = 0x30; cc.regs[0x18] = 0x04; cc.regs[0x19] = 0x36; cc.regs[0x1A] = 0x6C; cc.regs[0x1B] = 0x03; cc.regs[0x1C] = 0x40;
     cc.regs[0x1D] = 0x91; cc.regs[0x1E] = 0x87; cc.regs[0x1F] = 0x6B; cc.regs[0x20] = 0xFB; cc.regs[0x21] = 0xB6; cc.regs[0x22] = 0x10;
-    // 2.0: FSCAL3 .. TEST0 (datasheet SWRS061, the reset values): FSCAL2 0x0A (VCO_CORE_H_EN = 0), TEST0 0x0B (VCO_SEL_CAL_EN = 1)
+    // FSCAL3 .. TEST0 (datasheet SWRS061, the reset values): FSCAL2 0x0A (VCO_CORE_H_EN = 0), TEST0 0x0B (VCO_SEL_CAL_EN = 1)
     cc.regs[0x23] = 0xA9; cc.regs[0x24] = 0x0A; cc.regs[0x25] = 0x20; cc.regs[0x26] = 0x0D; cc.regs[0x27] = 0x41; cc.regs[0x28] = 0x00;
     cc.regs[0x29] = 0x59; cc.regs[0x2A] = 0x7F; cc.regs[0x2B] = 0x3F; cc.regs[0x2C] = 0x88; cc.regs[0x2D] = 0x31; cc.regs[0x2E] = 0x0B;
     memset(cc.patable, 0, sizeof cc.patable); cc.patable[0] = 0xC6;
@@ -170,7 +170,7 @@ static void cc_record_tune(void) {
     if(sim_tune_count < SIM_MAX_TUNES) { sim_tunes[sim_tune_count].t_ms = sim_now_ms(); sim_tunes[sim_tune_count].freq = nominal; sim_tune_count++; }
     pthread_mutex_unlock(&rf_lock);
 }
-// 2.0: a calibration of the synthesizer, as the model sees it (sim_pll_locks, core/vp_cc1101.h): FSCAL1 = 0x3F when the PLL did
+// A calibration of the synthesizer, as the model sees it (sim_pll_locks, core/vp_cc1101.h): FSCAL1 = 0x3F when the PLL did
 // not lock; a module locks down to sim_ext.pll_lock_min_hz (0: everywhere the app tunes).
 static void cc_calibrate(void) {
     if(cc.regs[0x2E] & 0x02U) sim_ext_stats.cals_auto++; else sim_ext_stats.cals_high++;
@@ -218,7 +218,7 @@ static uint8_t cc_read_status_reg(uint8_t addr) {
             return cc.last_rssi; // a real chip returns the last latched value
         }
         cc.last_rssi = (uint8_t)(int8_t)rf_level_steps(cc.freq_nominal);
-        if(cc.regs[0x25] == 0x3FU) { // 2.0: no lock: the receiver hears whatever the free-running VCO lands on (a strong level)
+        if(cc.regs[0x25] == 0x3FU) { // no lock: the receiver hears whatever the free-running VCO lands on (a strong level)
             __atomic_add_fetch(&sim_ext_stats.rssi_reads_unlocked, 1, __ATOMIC_RELAXED);
             cc.last_rssi = (uint8_t)68U; // -40 dBm
         }
@@ -286,7 +286,7 @@ static uint8_t cc_byte(uint8_t tx) {
     }
 }
 
-// ---- 2.0: the internal chip over SPI: single register accesses between two firmware calls, the VCO core written, FSCAL1 read ----
+// ---- the internal chip over SPI: single register accesses between two firmware calls, the VCO core written, FSCAL1 read ----
 static void int_trx(const uint8_t* tx, uint8_t* rx, size_t size) {
     if(!int_selected) SIM_FAIL("bytes clocked to the internal chip while its SO is high (the app must wait for SO to fall)");
     if(radio_state == RADIO_SLEEP || !radio_loaded) SIM_FAIL("SPI access of the internal chip before its preset / while it sleeps");

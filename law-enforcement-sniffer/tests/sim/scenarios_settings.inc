@@ -1,5 +1,5 @@
-// 1.2 scenarios: the settings screen of the app's own, the radar's telemetry (the counters of the session and the LAST bar),
-// Settings that are kept, Auto Scan, Reset Settings (2.1: the Custom band and the Custom sound are gone). Included by scenarios.c after scenarios_lang.inc.
+// Scenarios: the settings screen of the app's own, the radar's telemetry (the counters of the session and the LAST bar),
+// Settings that are kept, Auto Scan, Reset Settings (the Custom band and the Custom sound are gone). Included by scenarios.c after scenarios_lang.inc.
 // Every scenario drives the REAL app through its keys; the simulated file browser gives the answer the scenario chose.
 
 // ---- the picture of the settings screen ----
@@ -29,7 +29,7 @@ static void s_settings_view(void) {
     CHECK(wait_settings_header("1/26", 800), "the header: 'SETTINGS' and the position '1/24'");
     SimFrame f; sleep_ms(120); CHECK(sim_get_frame(&f) && f.violations == 0, "the first page: %s", f.violation_text);
     dump_frame("settings_top");
-    // 2.0: the disclaimer is the head of the list (three lines, x 3), the first row (Mode, 2.1) under it: one label at x 18,
+    // The disclaimer is the head of the list (three lines, x 3), the first row (Mode) under it: one label at x 18,
     // y 51, its icon at x 3
     int labels = 0;
     for(int i = 0; i < f.nstr; i++) if(f.x[i] == 18) { CHECK(f.y[i] == 51, "a label at y %d", f.y[i]); labels++; }
@@ -134,7 +134,7 @@ static void s_radar_telemetry(void) {
     app_quit("radar_telemetry");
 }
 
-// ABOUT (2.0): the first row of the settings, "By Ciocanul lui Calin", is an accordion. OK long, or three short OK within
+// ABOUT: the first row of the settings, "By Ciocanul lui Calin", is an accordion. OK long, or three short OK within
 // ABOUT_TAP_WINDOW_MS, open it under the row (and close it); Back closes it; leaving the settings closes it. Its text (the
 // disclaimer first, the facts of the build and of the Flipper, the author) lies in the list: DOWN scrolls through it line by line
 // and then selects Mode, UP reads it back. The text is ASCII (folded), wrapped to the real width of the font, drawn whole.
@@ -184,7 +184,7 @@ static int accordion_read(char* joined, size_t cap) {
 static void accordion_check_text(const char* joined, const char* fap_kb) {
     char want[512];
     const bool ro = (g_lang == VpLanguageRo);
-    // 2.0: the facts first (the disclaimer heads the settings list now, it is not in the accordion)
+    // The facts first (the disclaimer heads the settings list now, it is not in the accordion)
     CHECK(strstr(joined, "Disclaimer") == NULL && strstr(joined, "Avertisment") == NULL, "%s: no disclaimer in the accordion: %s", vp_language_token(g_lang), joined);
     snprintf(want, sizeof want, "%s: %s", T(VpStrInfoVersion), APP_VERSION_FULL);
     CHECK(strstr(joined, want) == joined, "the version '%s' first: %s", want, joined);
@@ -204,7 +204,7 @@ static void accordion_check_text(const char* joined, const char* fap_kb) {
     CHECK(strstr(joined, "E-mail: c4talin+flipper @googlemail.com ") != NULL && strstr(joined, "Web: tulceni.ro") != NULL, "the contact lines: %s", joined);
     CHECK(strstr(joined, "DESPRE MINE") != NULL && strstr(joined, "STATUS") != NULL, "the headings: %s", joined);
     CHECK(strstr(joined, "(C, C++, Python, PHP, JS)") != NULL && strstr(joined, "Sun Tzu") != NULL, "the biography and the attribution survive the wrapping: %s", joined);
-    // 2.0: the author's Romanian page in every language, nothing of the English page
+    // The author's Romanian page in every language, nothing of the English page
     static const char* const fragments[] = {"Toate razboaiele se bazeaza pe inselaciune", "retelistica", "prietena", "relatie relaxata", "20+ ani de experienta", "adaptare"};
     for(size_t i = 0; i < sizeof fragments / sizeof fragments[0]; i++) CHECK(strstr(joined, fragments[i]) != NULL, "%s: the Romanian text lost '%s': %s", vp_language_token(g_lang), fragments[i], joined);
     CHECK(strstr(joined, "ABOUT ME") == NULL && strstr(joined, "years of experience") == NULL && strstr(joined, "Lionel Giles") == NULL, "no English page: %s", joined);
@@ -212,7 +212,7 @@ static void accordion_check_text(const char* joined, const char* fap_kb) {
     (void)ro;
 }
 
-// 2.0: the disclaimer at the head of the list as drawn: the strings at x SIM_HEAD_X, top to bottom, joined by spaces.
+// The disclaimer at the head of the list as drawn: the strings at x SIM_HEAD_X, top to bottom, joined by spaces.
 static int head_drawn(const SimFrame* f, char* joined, size_t cap) {
     int order[8], n = 0;
     for(int i = 0; i < f->nstr && n < 8; i++) if(f->x[i] == SIM_HEAD_X && f->y[i] > 12) order[n++] = i; // not the title in the header bar
@@ -251,7 +251,7 @@ static void s_about_accordion(void) {
     CHECK(wait_accordion(true, 1000), "three quick OK open the accordion");
     sleep_ms(150); CHECK(sim_get_frame(&f) && f.violations == 0, "the open accordion: %s", f.violation_text);
     dump_frame("about_open");
-    // 2.1: the row opens at the top of the window (it is the last one: the list ends with its text), three lines of the text under it
+    // The row opens at the top of the window (it is the last one: the list ends with its text), three lines of the text under it
     {   SimSettingsModel m; CHECK(settings_model(&m) && m.nav.selected == SettingsItemAbout, "open: the About row selected (top %u)", (unsigned)m.nav.top);
         int order[16]; const int n = accordion_frame_lines(&f, order, 16);
         CHECK(n == (int)SETTINGS_SHORT_BLOCK_LINES, "three lines under the open row (%d)", n);
@@ -267,7 +267,7 @@ static void s_about_accordion(void) {
     NOTE("about (%s): %s", vp_language_token(g_lang), joined);
     accordion_check_text(joined, fap_kb);
     dump_frame("about_after_text");
-    // 2.1: the last DOWN wrapped to Mode (the first row); one UP wraps back to the About row, its text still open under it
+    // The last DOWN wrapped to Mode (the first row); one UP wraps back to the About row, its text still open under it
     sim_tap(KUp); sleep_ms(200);
     {   SimSettingsModel m; CHECK(settings_model(&m) && m.nav.selected == SettingsItemAbout && m.accordion != NULL, "UP from Mode wraps back to the open About row"); }
     // OK long closes it; the list is the list again
@@ -316,8 +316,8 @@ static void s_about_accordion(void) {
 }
 
 
-// ---- 2.1, Reset Settings: the row above About; OK deletes settings.cfg and every choice goes back to its default ----
-// 2.2: settings.cfg holds every one of `lines` ("key=value\n" ...), each as a line of its own (the keys sit under their comments now)
+// ---- Reset Settings: the row above About; OK deletes settings.cfg and every choice goes back to its default ----
+// Settings.cfg holds every one of `lines` ("key=value\n" ...), each as a line of its own (the keys sit under their comments now)
 static bool wait_file_keys(const char* rel, const char* lines, int ms) {
     const char* at = lines;
     while(*at) {
@@ -391,7 +391,7 @@ static void s_reset_settings(void) {
     app_quit("reset_settings_2");
 }
 
-// ---- 2.2: Clear Reports: every report of reports/ deleted (the folder and any other file stay), the count on the button ----
+// ---- Clear Reports: every report of reports/ deleted (the folder and any other file stay), the count on the button ----
 static void s_clear_reports(void) {
     set_rtc(2026, 11, 5, 14, 7, 9);
     write_log_dir_file("2026-01-01_10-00-00.csv", "old\r\n");
@@ -424,7 +424,7 @@ static void s_clear_reports(void) {
           "the new report: one start, the one alert after the clearing (%d alerts)", log_count(VpLogAlert, NULL));
 }
 
-// 2.2 (audit B3): Clear Reports with many reports: collected in batches per pass over the folder, every one deleted, the others kept.
+// audit B3: Clear Reports with many reports: collected in batches per pass over the folder, every one deleted, the others kept.
 static void s_clear_reports_many(void) {
     set_rtc(2026, 11, 5, 14, 7, 9);
     for(int i = 0; i < 50; i++) {
@@ -446,7 +446,7 @@ static void s_clear_reports_many(void) {
     app_quit_ms("clear_reports_many", 3000U);
 }
 
-// ---- 2.2: a settings.cfg edited by hand on a phone: a byte order mark, CR LF, any case, comments, no magic line, longer than 640 B ----
+// ---- a settings.cfg edited by hand on a phone: a byte order mark, CR LF, any case, comments, no magic line, longer than 640 B ----
 static void s_prefs_hand_edit(void) {
     char file[2600];
     int at = snprintf(file, sizeof file, "\xEF\xBB\xBF# my settings, edited on the phone\r\n");
@@ -472,7 +472,7 @@ static void s_prefs_hand_edit(void) {
     app_quit("prefs_hand_edit");
 }
 
-// ---- 2.1: every setting is persistent: kept in settings.cfg at every change, and back at the next start ----
+// ---- every setting is persistent: kept in settings.cfg at every change, and back at the next start ----
 static void s_settings_persist(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");
@@ -516,7 +516,7 @@ static void s_settings_persist(void) {
     CHECK(!strcmp(item_text(SettingsItemSensitivity), "+13 dB") && !strcmp(item_text(SettingsItemAutoScan), "30 m") && !strcmp(item_text(SettingsItemThreshold), "Auto"), "+13 dB, 30 m, Auto");
     close_settings();
     app_quit("settings_persist (hand written)");
-    // 2.1: a settings.cfg of 1.2 .. 2.0 that remembers the Custom mode (saved_mode=custom, with its retired keys) starts in Hybrid, with no complaint
+    // A settings.cfg of 1.2 .. 2.0 that remembers the Custom mode (saved_mode=custom, with its retired keys) starts in Hybrid, with no complaint
     world_prefs("custom=on\ncustom_source=csv\nsiren_tone=orga\nremember_mode=on\nsaved_mode=custom\n");
     sim_log_clear();
     app_start();
@@ -535,7 +535,7 @@ static void s_settings_persist(void) {
     app_quit("settings_persist (damaged)");
 }
 
-// ---- 2.1, Auto Scan: the full calibration of BACK short, by itself, every 30 / 60 / 90 mutes (the tick is moved forward: the minutes are not waited for) ----
+// ---- Auto Scan: the full calibration of BACK short, by itself, every 30 / 60 / 90 mutes (the tick is moved forward: the minutes are not waited for) ----
 #define MIN_MS 60000U
 // A scan that was started has run to its end: its last line (the noise floors) is in the log, and the radar shows its mode again.
 static bool scan_done(void) {
@@ -613,7 +613,7 @@ static void s_auto_scan(void) {
     app_quit("auto_scan");
 }
 
-// ---- 2.0: the data of Vine Politia PRO 1.x (/ext/apps_data/vine_politia) is taken over once, at the first start of 2.0 ----
+// ---- the data of Vine Politia PRO 1.x (/ext/apps_data/vine_politia) is taken over once, at the first start of 2.0 ----
 #define LEGACY_DIR_REL "/apps_data/vine_politia"
 static void s_legacy_migration(void) {
     char d[400], b[512];
@@ -644,7 +644,7 @@ static void s_legacy_migration(void) {
     g_lang = VpLanguageEn;
 }
 
-// ---- 2.2: Auto Calibration: a quick calibration by itself (the floors, the uplink list kept), the clock shared with every calibration ----
+// ---- Auto Calibration: a quick calibration by itself (the floors, the uplink list kept), the clock shared with every calibration ----
 static void s_auto_calibration(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");

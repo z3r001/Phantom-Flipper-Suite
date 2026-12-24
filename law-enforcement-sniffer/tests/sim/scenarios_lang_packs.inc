@@ -1,7 +1,7 @@
-// 2.0 scenarios: the language packs and the owner's two easter eggs. Included by scenarios.c after the heap scenarios (it uses the
+// Scenarios: the language packs and the owner's two easter eggs. Included by scenarios.c after the heap scenarios (it uses the
 // helpers of the language, settings, GPS and heap scenarios).
 
-// ---- 2.0: the twelve languages that are not built in: their packs, read from the card while they are in use ----
+// ---- the twelve languages that are not built in: their packs, read from the card while they are in use ----
 static void s_lang_packs(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
@@ -62,7 +62,7 @@ static void s_lang_packs(void) {
     app_quit("lang_packs (missing)");
 }
 
-// ---- 2.0, the owner's two easter eggs: a short beep when Romanian is applied, a short vibration when the About accordion opens ----
+// ---- the owner's two easter eggs: a short beep when Romanian is applied, a short vibration when the About accordion opens ----
 #define SINGLE_VIBRO "vibro_on,delay_100,vibro_off"
 static int beeps_at(int from, float hz) { int n = 0; for(int i = from; i < spk_events(); i++) if(spk_log[i].op == 0 && spk_log[i].freq == hz) n++; return n; }
 static void s_easter_eggs(void) {
@@ -118,7 +118,7 @@ sim_list_select(sim_list_count() - 1);
     app_quit("easter_eggs");
 }
 
-// ---- 2.0: the radar, its states, the calibration screen and the frequency editor in each pack language: every frame is
+// ---- the radar, its states, the calibration screen and the frequency editor in each pack language: every frame is
 // checked by the monitor (texts inside the screen, never over each other) ----
 static void s_lang_radar_packs(void) {
     for(uint32_t p = 0; p < (uint32_t)VpLanguageCount; p++) {

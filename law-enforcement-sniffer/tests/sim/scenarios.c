@@ -3,12 +3,12 @@
 #define SIM_NO_API
 #include "sim.h"
 #include "core/vp_about.h"
-#include "core/vp_telemetry.h" // 1.2: the radar's counters
-#include "core/vp_lang.h" // 1.1: the texts of the screens in both languages
-#include "core/vp_settings_nav.h" // 2.0: the list in pixels and the blocks of text (the About accordion)
-#include "core/vp_settings_rows.h" // 1.1: the rows of the settings list and their labels
+#include "core/vp_telemetry.h" // the radar's counters
+#include "core/vp_lang.h" // the texts of the screens in both languages
+#include "core/vp_settings_nav.h" // the list in pixels and the blocks of text (the About accordion)
+#include "core/vp_settings_rows.h" // the rows of the settings list and their labels
 #include "core/vp_text.h"
-#include "core/vp_lang_pack.h" // 2.0: the language packs
+#include "core/vp_lang_pack.h" // the language packs
 #include "core/vp_siren.h" // the glide itself: the sound recorded by the speaker is compared with it
 #include "core/vp_config.h" // APP_VERSION, the timing constants: the scenarios check against the shipped constants
 #include <stdio.h>
@@ -25,7 +25,7 @@ enum { KUp, KDown, KRight, KLeft, KOk, KBack };
 // checked in one place, radar_keys.
 enum { KModePrev = KUp, KModeNext = KDown, KMore = KRight, KLess = KLeft, KHoldStealth = KDown, KHoldCalibrate = KRight };
 // view ids (ViewId in platform/vp_state.h)
-enum { VIEW_RADAR = 0, VIEW_SETTINGS = 1, VIEW_FREQ_EDIT = 2 }; // 2.0: the About screen and the splash are gone
+enum { VIEW_RADAR = 0, VIEW_SETTINGS = 1, VIEW_FREQ_EDIT = 2 }; // the About screen and the splash are gone
 
 extern int32_t law_enforcement_sniffer_app(void* p);
 
@@ -54,7 +54,7 @@ static void write_cfg(const char* text) { write_named("/apps_data/law_enforcemen
 #define PREFS_TMP_REL "/apps_data/law_enforcement_sniffer/settings.cfg.tmp"
 static void remove_rel(const char* rel) { char p[400]; sdpath(p, sizeof p, rel); unlink(p); }
 
-// ---- 1.1: the language of the simulated world ----
+// ---- the language of the simulated world ----
 // Every scenario starts in an English world: reset_world() writes settings.cfg with language=en, because the scenarios check
 // the English texts of the screens. A scenario about the languages chooses another world with world_language(), or the very
 // first start of the app (no settings.cfg: Romanian, the shipped default) with world_first_start(). The scenarios that check
@@ -68,7 +68,7 @@ static void world_language(VpLanguage language) {
     write_named(PREFS_REL, text);
 }
 static void world_first_start(void) { g_lang = VP_LANGUAGE_DEFAULT; remove_rel(PREFS_REL); remove_rel(PREFS_TMP_REL); }
-// 2.0: settings.cfg of the world with more lines: the switches that are off by default (gps=on: the GPS runs with a dev board;
+// Settings.cfg of the world with more lines: the switches that are off by default (gps=on: the GPS runs with a dev board;
 // debug_trace=on: the run trace is written) or on by default (csv_log=off).
 static void world_prefs(const char* extra) {
     char text[256]; snprintf(text, sizeof text, "VPS1\nlanguage=%s\n%s", vp_language_token(g_lang), extra);
@@ -79,7 +79,7 @@ static bool wait_log(const char* needle, int ms) {
     while(sim_now_ms() - t < (uint32_t)ms) { if(sim_log_contains(needle)) return true; usleep(4000); }
     return false;
 }
-// The mode on the radar (1.2): its name alone ("Hybrid", "Hibrid", "TETRA", "PMR") in FontPrimary at the left of the
+// The mode on the radar: its name alone ("Hybrid", "Hibrid", "TETRA", "PMR") in FontPrimary at the left of the
 // status row (baseline 9). An alert's banner replaces that row, and "TETRA" or "PMR" also start a banner, so the mode is told by
 // its place and its font, never by its text alone.
 #define SIM_FONT_PRIMARY   0
@@ -131,7 +131,7 @@ static int frame_uplink_total(const SimFrame* f) {
 static int frame_uplinks(void) { SimFrame f; return sim_get_frame(&f) ? frame_uplink_total(&f) : -1; }
 // Waits until the radar shows an uplink of a list of `n` (n > 0). n == 0: the radar says there is no uplink (MONITOR_UL), or no
 // uplink is shown for a whole second (HYBRID measures PMR alone then).
-// 1.2 audit: in HYBRID the channel row names the uplink only between the end of its 60 ms window and the end of the next PMR window
+// In HYBRID the channel row names the uplink only between the end of its 60 ms window and the end of the next PMR window
 // (about 10 ms of every 70 ms), and the radar is copied every 100 ms: one frame in eight shows it, so a second can pass without
 // one (measured: 1 s missed it in 13 % to 17 % of the tries, ASan and TSan alike). An uplink count is therefore waited for at least
 // 6 s (a miss then has a probability under 0.1 %); the count itself is still checked exactly.
@@ -164,7 +164,7 @@ static bool read_named(const char* rel, char* buf, size_t cap) {
 
 // Where the simulated SD card lives: in RAM (/dev/shm) when the host has it. The app syncs after every trace line and every save,
 // and an fsync on a busy host disk can stall for seconds: a delay that is the host's, not the app's, and that can fail a timed
-// check (the likely cause of the one failure of siren_threshold in 1.0, right after the build machine had restarted). /tmp is
+// check (the likely cause of one failure of siren_threshold right after the build machine had restarted). /tmp is
 // the fallback; SIM_SD_BASE (a directory without quotes) chooses another place.
 static const char* sd_base(void) {
     const char* chosen = getenv("SIM_SD_BASE");
@@ -172,7 +172,7 @@ static const char* sd_base(void) {
     return (access("/dev/shm", W_OK) == 0) ? "/dev/shm" : "/tmp";
 }
 
-// 2.0: the firmware unpacks the assets of the .fap (the language packs) before the app runs; a scenario that wants another card
+// The firmware unpacks the assets of the .fap (the language packs) before the app runs; a scenario that wants another card
 // sets g_assets_keep and prepares the folder itself.
 static bool g_assets_keep = false;
 static void reset_world(const char* name) {
@@ -191,7 +191,7 @@ static void reset_world(const char* name) {
     sim_serial_held_by_other = false; sim_serial_baud = 0U; sim_serial_acquires = sim_serial_releases = 0;
     sim_heap_reset(); sim_heap_max_block = 80000U; g_assets_keep = false;
     sim_tick_wrap_in(2000); // every scenario sees the 32-bit tick counter wrap 2 s after its start (during the quick calibration)
-    world_language(VpLanguageEn); // 1.1: the scenarios read the English texts (see world_language)
+    world_language(VpLanguageEn); // the scenarios read the English texts (see world_language)
 }
 
 // ---- background frame monitor: every frame must fit the 128x64 screen ----
@@ -224,7 +224,7 @@ static void app_start_raw(void) {
     uint32_t t = sim_now_ms();
     while((sim_current_view() != VIEW_RADAR || sim_frames_drawn() == 0) && sim_now_ms() - t < 3000) usleep(2000); // 3 s: TSan is slow
 }
-// Starts the app: 2.0, no splash: the radar is the first view, drawn at once, and the app holds its three views only.
+// Starts the app: the radar is the first view, drawn at once, and the app holds its two views only.
 static void app_start(void) {
     app_start_raw();
     CHECK(sim_current_view() == VIEW_RADAR && sim_frames_drawn() > 0, "the radar must be the first view of the app, drawn at once");
@@ -261,7 +261,7 @@ static void app_quit_ms(const char* what, uint32_t limit_ms) {
         CHECK(sim_current_view() == 0, "%s: Back in the settings list did not return to the radar", what);
     }
     uint32_t t = sim_now_ms();
-    sim_hold(KBack, 2); // 2.3: Back long leaves the app
+    sim_hold(KBack, 2); // Back long leaves the app
     app_finish(what, t, limit_ms);
 }
 static void app_quit(const char* what) { app_quit_ms(what, 1500U); }
@@ -286,15 +286,15 @@ static void sleep_ms(int ms);
 static bool wait_gone(const char* s, int ms) { uint32_t t = sim_now_ms(); while(sim_now_ms() - t < (uint32_t)ms) { SimFrame f; if(sim_get_frame(&f) && !sim_frame_has(&f, s)) return true; usleep(10000); } return false; }
 static void sleep_ms(int ms) { usleep((useconds_t)ms * 1000U); }
 
-// ---- 1.2: the settings screen, a view of the app's own: driven by its keys, read through its model ----
-// SimSettingsModel mirrors SettingsModel (ui/vp_settings_draw.h: the selection, the copy of the values, 2.0: the lines of the
+// ---- the settings screen, a view of the app's own: driven by its keys, read through its model ----
+// SimSettingsModel mirrors SettingsModel (ui/vp_settings_draw.h: the selection, the copy of the values, the lines of the
 // blocks of text and the open About accordion, a pointer the scenarios only compare with NULL); settings_model() refuses a model
 // of another size, so the mirror cannot drift unnoticed. Every change goes through the real input path (UP / DOWN to the row,
 // LEFT / RIGHT / OK on it), as the owner's fingers would.
-// 2.0: SimSettingsNote mirrors SettingsNote (the laid-out note of the GPS row); SIM_NOTE_X is SETTINGS_NOTE_X, where its lines start.
+// SimSettingsNote mirrors SettingsNote (the laid-out note of the GPS row); SIM_NOTE_X is SETTINGS_NOTE_X, where its lines start.
 typedef struct { bool laid_out; bool cut; VpLanguage language; uint8_t count; VpWrapLine lines[SETTINGS_SHORT_BLOCK_LINES]; } SimSettingsNote;
 #define SIM_NOTE_X 18
-#define SIM_HEAD_X 3 // SETTINGS_HEAD_X: the disclaimer at the head of the list (2.0)
+#define SIM_HEAD_X 3 // SETTINGS_HEAD_X: the disclaimer at the head of the list
 typedef struct { SettingsNav nav; SettingsValues values; SettingsBlocks blocks; SimSettingsNote head; SimSettingsNote gps_note; SimSettingsNote custom_note; char custom_text[72]; void* accordion; } SimSettingsModel;
 static bool settings_model(SimSettingsModel* m) {
     memset(m, 0, sizeof *m);
@@ -476,10 +476,10 @@ static int alert_vibrations(void) { return sim_count_notifications("vibro_on") -
 static int alert_notes(void) { return sim_count_notifications("note_") - sim_count_notifications(SONAR_FULL_PREFIX); }
 static int alert_sound_offs(void) { return sim_count_notifications("sound_off") - sim_count_notifications(SONAR_FULL_PREFIX); }
 
-// 1.0: every start is in HYBRID (the first of the three modes). The scenarios that watch the saved uplinks go one mode to the
+// Every start is in HYBRID (the first of the three modes). The scenarios that watch the saved uplinks go one mode to the
 // right, to MONITOR_UL ("Tetra"), after the start-up calibration; a RIGHT that is not accepted fails here.
 static bool start_in_tetra(int timeout_ms) {
-    // 2.1: the mode is kept in settings.cfg: a restart inside a scenario comes up in the mode it was left in (TETRA), not in Hybrid
+    // The mode is kept in settings.cfg: a restart inside a scenario comes up in the mode it was left in (TETRA), not in Hybrid
     const uint32_t t = sim_now_ms();
     while(!frame_mode(ModeHybrid) && !frame_mode(ModeMonitorUl) && (sim_now_ms() - t < (uint32_t)timeout_ms)) usleep(5000);
     if(frame_mode(ModeMonitorUl)) return true;
@@ -487,8 +487,8 @@ static bool start_in_tetra(int timeout_ms) {
     sim_tap(KModeNext);
     return wait_mode(ModeMonitorUl, 800);
 }
-// 1.0: the stations are discovered by the full calibration only (BACK short on the radar). Starts it and waits for its end.
-// (1.1: the helpers read the texts of the world's language, so the scenarios built on them run in either world.)
+// The stations are discovered by the full calibration only (BACK short on the radar). Starts it and waits for its end.
+// (the helpers read the texts of the world's language, so the scenarios built on them run in either world.)
 static bool discover_now(int timeout_ms) {
     sim_tap(KBack);
     if(!sim_wait_frame_text(T(VpStrCalibrating), 800)) return false;
@@ -496,13 +496,13 @@ static bool discover_now(int timeout_ms) {
     while(frame_has(T(VpStrCalibrating)) && sim_now_ms() - t < (uint32_t)timeout_ms) usleep(50000);
     return !frame_has(T(VpStrCalibrating)) && wait_any_mode(1000);
 }
-// 1.0: a start without a usable uplink list runs that full calibration by itself, with no key. Waits for its end; true when the
+// A start without a usable uplink list runs that full calibration by itself, with no key. Waits for its end; true when the
 // start-up run was the full one (never the quick one) and the radar is back in HYBRID.
 static bool wait_startup_discovery(int timeout_ms) {
     if(!sim_wait_frame_text(T(VpStrCalibrating), 1500)) return false;
     const uint32_t t = sim_now_ms();
     while(frame_has(T(VpStrCalibrating)) && sim_now_ms() - t < (uint32_t)timeout_ms) usleep(50000);
-    return !frame_has(T(VpStrCalibrating)) && wait_any_mode(1000) && // 2.1: Hybrid, or the mode the last run was left in
+    return !frame_has(T(VpStrCalibrating)) && wait_any_mode(1000) && // Hybrid, or the mode the last run was left in
            sim_log_contains("Calibration (full) started") && !sim_log_contains("Calibration (quick) started");
 }
 
@@ -514,7 +514,7 @@ static void s_fresh_start(void) {
     CHECK(sim_wait_frame_text("CALIBRATING", 1500), "no calibration screen at start");
     CHECK(sim_log_contains("below CC1101 spec"), "uplink band caveat not logged at start");
     CHECK(!sim_log_contains("uplinks from .tmp"), "nothing to recover on a fresh card");
-    // No uplink list on the card (1.0): the start-up calibration is the full one, the one BACK short starts. It sweeps the 200
+    // No uplink list on the card: the start-up calibration is the full one, the one BACK short starts. It sweeps the 200
     // downlinks and saves the uplinks of the two carriers without a key press.
     CHECK(sim_log_contains("no usable uplink list: full calibration (discovery)"), "the start without a list must announce the discovery");
     int last_pct = -1; bool grew = false; uint32_t t = sim_now_ms(); SimFrame f;
@@ -565,7 +565,7 @@ static void s_fresh_start(void) {
     CHECK(!frame_has("TETRA 381"), "banner did not expire");
 
     // ---- release + new alert ----
-    // 2.1: every pause below lasts 3.5 s: longer than TX_HANG_MS + TX_POST_GUARD_MS (the transmission has ended, its tail is over) and than
+    // Every pause below lasts 3.5 s: longer than TX_HANG_MS + TX_POST_GUARD_MS (the transmission has ended, its tail is over) and than
     // WATCHDOG_CONTINUITY_MS plus a rotation of the list, so each burst is a NEW transmission and a new run of the watchdog.
     sim_set_carrier(2, 381012500, -72, true, false); sleep_ms(3500);
     sim_set_carrier(2, 381012500, -72, true, true);
@@ -615,7 +615,7 @@ static void s_existing_list(void) {
     CHECK(sim_wait_frame_text("CALIBRATING", 1500), "no calibration at start");
     CHECK(start_in_tetra(6000), "must start in HYBRID (1.0), then RIGHT reaches MONITOR_UL");
     CHECK(wait_uplinks(3, 500), "3 valid uplinks expected (2 bad lines skipped, 1 duplicate)");
-    // A saved list (1.0): the start-up calibration is the quick one; the discovery is not repeated at every start.
+    // A saved list: the start-up calibration is the quick one; the discovery is not repeated at every start.
     CHECK(sim_log_contains("Calibration (quick) started") && !sim_log_contains("Calibration (full) started"), "a start with a saved list must run the quick calibration only, no discovery");
     sleep_ms(600);
     bool dl_scan = false;
@@ -628,13 +628,13 @@ static void s_existing_list(void) {
     app_quit("existing_list");
 }
 
-// A garbage file (no magic) is no list: the start runs the discovery (1.0), and the station it finds replaces the garbage.
+// A garbage file (no magic) is no list: the start runs the discovery, and the station it finds replaces the garbage.
 static void s_corrupt_cfg(void) {
     write_cfg("this is garbage\n380012500\n");
     sim_set_carrier(0, 391012500, -70, false, true);
     app_start();
     CHECK(wait_startup_discovery(40000), "a garbage file is no list: the start must run the full calibration and end in HYBRID");
-    CHECK(wait_uplinks(1, 8000), "the station on the air must be discovered (the garbage line 380012500 is not a list)"); // 1.2: the radar shows "UL n/N" only while an uplink is measured: one HYBRID round is up to about 4 s
+    CHECK(wait_uplinks(1, 8000), "the station on the air must be discovered (the garbage line 380012500 is not a list)"); // the radar shows "UL n/N" only while an uplink is measured: one HYBRID round is up to about 4 s
     char b[512], want[256]; snprintf(want, sizeof want, "%s381012500\n", HDR);
     CHECK(wait_cfg_contains("381012500", 2000) && read_cfg(b, sizeof b) && strcmp(b, want) == 0, "the discovered list must replace the garbage file:\n%s", b);
     app_quit("corrupt_cfg");
@@ -660,7 +660,7 @@ static void s_pmr_hybrid(void) {
 
     sim_set_carrier(3, 446056250, -65, false, true); // PMR channel 5
     CHECK(wait_notifs("green_255", 1, 4000), "no PMR alert in HYBRID");
-    // 1.2 audit: the model's filter (12.5 kHz half width = the PMR spacing) also hears channel 5 on channels 4 and 6, which alert a few ms
+    // The model's filter (12.5 kHz half width = the PMR spacing) also hears channel 5 on channels 4 and 6, which alert a few ms
     // later and take the banner (TECHNICAL_GAPS: the banner names the channel that alerted last): any of the three is right.
     {   const uint32_t t_b = sim_now_ms(); bool banner = false;
         while(!banner && sim_now_ms() - t_b < 600U) { banner = frame_has("PMR 446.04375") || frame_has("PMR 446.05625") || frame_has("PMR 446.06875"); if(!banner) usleep(5000); }
@@ -682,7 +682,7 @@ static void s_pmr_hybrid(void) {
     const int pmr_visits = sim_tune_count - mark;
     NOTE("PMR mode: %d channel visits in 1200 ms (%d per second)", pmr_visits, pmr_visits * 1000 / 1200);
     CHECK(pmr_visits >= 100, "PMR mode made only %d channel visits in 1.2 s (>= 100 expected with the 6 ms window)", pmr_visits);
-    // 1.2 audit: one RSSI sample per kernel tick (furi_delay_tick): a 6 ms window holds 6 samples. The model's furi_delay_ms() lasts n + 1
+    // One RSSI sample per kernel tick (furi_delay_tick): a 6 ms window holds 6 samples. The model's furi_delay_ms() lasts n + 1
     // ticks like the firmware's, so sampling with furi_delay_ms(1) would show here as 3 samples per window.
     NOTE("PMR mode: %d RSSI samples in %d windows (%d.%d per window)", pmr_reads, pmr_visits, pmr_reads / (pmr_visits ? pmr_visits : 1), (pmr_reads * 10 / (pmr_visits ? pmr_visits : 1)) % 10);
     CHECK(2 * pmr_reads >= 9 * pmr_visits, "a 6 ms PMR window must hold a sample per millisecond (%d samples in %d windows)", pmr_reads, pmr_visits);
@@ -760,7 +760,7 @@ static void s_full_calibration(void) {
     app_quit("full_calibration");
 }
 
-// The key map of the radar around the calibration (2.3, swapped): BACK short is the request and never navigation, BACK long
+// The key map of the radar around the calibration (swapped): BACK short is the request and never navigation, BACK long
 // leaves the app (also while a calibration runs), RIGHT long is the same request, and in the settings BACK only navigates.
 static void s_back_keys(void) {
     write_cfg("VPL3\n383012500\n");
@@ -795,7 +795,7 @@ static void s_settings(void) {
     app_start();
     CHECK(start_in_tetra(7000), "start");
     open_settings();
-    // 2.2: 26 rows in five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows
+    // 26 rows in five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows
     CHECK(sim_list_count() == 26, "26 rows expected, got %d", sim_list_count());
     {   // every row in the order of the enum, with its English label (Title Case but the brand) and the number of its values
         static const struct { const char* label; int values; } want[] = {
@@ -807,7 +807,7 @@ static void s_settings(void) {
         for(int i = 0; i < 26 && i < sim_list_count(); i++)
             CHECK(!strcmp(sim_list_label(i), want[i].label) && sim_list_values(i) == want[i].values, "row %d must be '%s' with %d values ('%s' / %d)", i, want[i].label, want[i].values, sim_list_label(i), sim_list_values(i));
     }
-    {   // 2.0: the switch of the session log opens group 4, On by default; Shake to Mute is gone (2.0)
+    {   // the switch of the session log opens group 4, On by default; Shake to Mute is gone
         const int log = row_of_item(SettingsItemCsvLog);
         CHECK(log >= 0 && row_of_item(SettingsItemClearReports) + 1 == log, "2.2: 'CSV Log' follows 'Clear Reports'");
         CHECK(log >= 0 && sim_list_values(log) == 2 && !strcmp(sim_list_text(log), "On"), "'CSV Log' must be a switch, On by default ('%s')", log >= 0 ? sim_list_text(log) : "-");
@@ -815,7 +815,7 @@ static void s_settings(void) {
         for(int i = 0; i < sim_list_count(); i++) any_shake = any_shake || strstr(sim_list_label(i), "Shake") != NULL;
         CHECK(!any_shake, "2.0: no 'Shake to Mute' row");
     }
-    {   // 2.2: the read-only rows close the list (the noise floors, then the About accordion, the LAST row); the antenna is in group 1
+    {   // the read-only rows close the list (the noise floors, then the About accordion, the LAST row); the antenna is in group 1
         const int n = sim_list_count();
         CHECK(!strcmp(sim_list_label(n - 4), "Noise DL") && !strcmp(sim_list_label(n - 2), "Noise PMR"), "the noise rows must come right before the About row");
         const char* expected_antenna = vp_lang_antenna(g_lang, sim_ext.present ? VpRadioExternal : VpRadioInternal);
@@ -840,7 +840,7 @@ static void s_settings(void) {
     SimFrame f; CHECK(sim_get_frame(&f) && f.violations == 0, "settings frame violates the screen: %s", f.violation_text);
     dump_frame("settings");
 
-    // The Mode row: three values in the order of the radar (1.0); LEFT / RIGHT stop at both ends (no wrap).
+    // The Mode row: three values in the order of the radar; LEFT / RIGHT stop at both ends (no wrap).
     CHECK(sim_list_values(mode_row) == 3, "the Mode row must have 3 values (got %d)", sim_list_values(mode_row));
     sim_list_set(mode_row, 2); CHECK(!strcmp(sim_list_text(mode_row), "PMR"), "value 2 of the Mode row must be PMR ('%s')", sim_list_text(mode_row));
     sim_tap(KRight); sleep_ms(150); CHECK(sim_list_value(mode_row) == 2, "RIGHT on the last mode must do nothing");
@@ -903,7 +903,7 @@ static void s_settings(void) {
     CHECK(sim_count_notifications_exact("display_backlight_on") == on_before + 1, "backlight not restored when quitting in stealth");
 }
 
-// No list: the start-up calibration is the full one (1.0, about 16 s). BACK long inside it leaves at once.
+// No list: the start-up calibration is the full one (about 16 s). BACK long inside it leaves at once.
 static void s_quit_in_calibration(void) {
     app_start();
     CHECK(sim_wait_frame_text("CALIBRATING", 1000), "calibrating");
@@ -915,7 +915,7 @@ static void s_quit_in_calibration(void) {
 static void s_storage_failures(void) {
     sim_set_carrier(0, 391012500, -70, false, true);
     app_start();
-    sim_fail_rename = 1; // set while the start-up discovery (no list: the full calibration, 1.0) still measures: its save fails
+    sim_fail_rename = 1; // set while the start-up discovery (no list: the full calibration) still measures: its save fails
     CHECK(wait_startup_discovery(40000), "the start-up discovery did not end");
     CHECK(wait_uplinks(1, 1000), "discovery must still work in RAM when the save fails");
     sleep_ms(300);
@@ -987,7 +987,7 @@ static void s_stale_tmp_ignored(void) {
     sleep_ms(300); CHECK(frame_mode(ModeMonitorUl) && wait_uplinks(0, 800), "clearing the list must keep the mode and empty the list");
     CHECK(!file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg") && !file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg.tmp"), "clearing the list must delete both files");
     app_quit("stale_tmp_ignored");
-    // restart: nothing comes back. No list, so the start runs the discovery (1.0); no station is on the air, nothing is found.
+    // restart: nothing comes back. No list, so the start runs the discovery; no station is on the air, nothing is found.
     sim_log_clear(); // the log of the first run (its quick calibration) must not answer for the second one
     app_start();
     CHECK(wait_startup_discovery(40000), "after the delete the start must run the discovery and end in the mode it was left in");
@@ -997,7 +997,7 @@ static void s_stale_tmp_ignored(void) {
     app_quit("stale_tmp_ignored (restart)");
 }
 
-// Neither file is usable: no list, so the start runs the discovery (1.0). No station is on the air: nothing is found and nothing
+// Neither file is usable: no list, so the start runs the discovery. No station is on the air: nothing is found and nothing
 // is written, no crash, no resurrected data, and HYBRID watches the PMR channels only.
 static void s_both_unusable(void) {
     write_cfg("this is garbage\n380012500\n");
@@ -1244,7 +1244,7 @@ static void s_siren_extreme(void) {
     CHECK(sim_count_notifications_exact(TETRA_FULL_EXACT) == 0, "the red / blue alert must not play on top of the siren");
     dump_frame("alert_siren");
 
-    // 2.1: ONE transmission = ONE alert, however long the carrier stays: no re-alert. The press ends, a new one 4 s later (the tick
+    // ONE transmission = ONE alert, however long the carrier stays: no re-alert. The press ends, a new one 4 s later (the tick
     // counter wraps in between) is a new transmission: LED + vibration only, the siren is inside its pause.
     sleep_ms(2000);
     CHECK(sim_count_notifications(SIREN_LIGHTS) == 1 && sim_count_notifications_exact(TETRA_FULL_EXACT) == 0, "a held carrier is one alert, no re-alert");
@@ -1303,7 +1303,7 @@ static void s_siren_threshold(void) {
     CHECK(wait_notifs(TETRA_FULL_EXACT, 1, 3000), "no alert at -66 dBm");
     CHECK(spk_events() == 0 && sim_count_notifications(SIREN_LIGHTS) == 0, "the siren sounded at -66 dBm");
     CHECK(!sim_log_contains("SIREN"), "SIREN logged at -66 dBm");
-    sim_set_carrier(0, 381012500, -66, false, false); sleep_ms(3500); // 2.1: past the hang and the guard of the transmission
+    sim_set_carrier(0, 381012500, -66, false, false); sleep_ms(3500); // past the hang and the guard of the transmission
     // exactly -65 dBm: the threshold itself counts
     sim_set_carrier(0, 381012500, -65, false, true);
     CHECK(wait_notifs(SIREN_LIGHTS, 1, 3000), "no siren at exactly -65 dBm (RSSI_EXTREME_THRESHOLD_DBM is inclusive)");
@@ -1324,7 +1324,7 @@ static void s_siren_mute_stealth(void) {
     sim_set_carrier(0, 381012500, -55, true, true);
     CHECK(wait_notifs(TETRA_SILENT, 1, 3000), "no silent alert while muted");
     CHECK(spk_events() == 0 && alert_vibrations() == 0, "speaker or vibration while muted");
-    sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // 2.1: a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
+    sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
     sim_tap(KOk); CHECK(wait_gone("MUTE", 800), "MUTE not cleared");
     // stealth (DOWN long): nothing at all
     sim_hold(KHoldStealth, 3);
@@ -1332,7 +1332,7 @@ static void s_siren_mute_stealth(void) {
     const int before = sim_notification_count;
     sim_set_carrier(0, 381012500, -55, true, true); sleep_ms(2500);
     CHECK(sim_notification_count == before && spk_events() == 0, "notification or speaker use during stealth (%d new, %d speaker events)", sim_notification_count - before, spk_events());
-    sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // 2.1: a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
+    sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
     sim_hold(KHoldStealth, 0);
     CHECK(wait_gone("STEALTH", 800), "STEALTH not cleared");
     // a muted / stealth period does not use up the siren: the first audible extreme alert plays it at once
@@ -1462,7 +1462,7 @@ static void s_sonar_policy(void) {
 }
 
 // The siren row one level at a time, waiting for each preview whoop: the sound plays at the level of the moment it starts, so two quick
-// presses would merge into one preview. 1.2: the keys step through the levels, so a walk of two levels is two previews.
+// presses would merge into one preview. The keys step through the levels, so a walk of two levels is two previews.
 static void level_walk(int row, int target) {
     int now = sim_list_value(row);
     while(now != target) { now += (target > now) ? 1 : -1; sim_list_set(row, now); sleep_ms(650); }
@@ -1477,7 +1477,7 @@ static void s_siren_volume(void) {
     const int row = row_of_item(SettingsItemSiren);
     CHECK(row >= 0 && sim_list_values(row) == 4 && sim_list_value(row) == 2 && !strcmp(sim_list_text(row), T(VpStrLevelMid)), "the siren row must offer 4 levels and start at Mid");
     CHECK(spk_events() == 0, "opening the settings plays its own beep and nothing else");
-    // 1.2: the keys move the row one level at a time and each level it passes is previewed (the owner hears the steps), so the
+    // The keys move the row one level at a time and each level it passes is previewed (the owner hears the steps), so the
     // sessions of the speaker are counted from the path: Mid -> High (1), High -> Mid -> Low (2 more), Low -> Off (silent)
     level_walk(row, 3); // High
     CHECK(wait_spk(4, 1, 2000), "no preview at High");
@@ -1518,20 +1518,20 @@ static void s_siren_volume(void) {
 
 
 
-#include "scenarios_csvlog.inc" // 2.0: the session log on the card (it replaces the Markdown report)
+#include "scenarios_csvlog.inc" // the session log on the card (it replaces the Markdown report)
 #include "scenarios_radio.inc"
 #include "scenarios_diag.inc"
 static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
-#include "scenarios_lang.inc" // 1.1: the two languages of the screens and settings.cfg
-#include "scenarios_settings.inc" // 1.2: the settings view, the telemetry of the radar, Settings that are kept, Auto Scan, Reset Settings
-#include "scenarios_watchdog.inc" // 1.2: the continuous carrier watchdog
-#include "scenarios_txtrack.inc" // 2.1: one transmission = one alert
-#include "scenarios_gps.inc" // 2.0: the GPS on the USART of the header
-#include "scenarios_heap.inc" // 2.0: the heap of the app with everything on, and back
-#include "scenarios_lang_packs.inc" // 2.0: the twelve language packs, the easter eggs
-#include "scenarios_gps_lock.inc" // 2.0: the GPS row locked, the silent module given up
+#include "scenarios_lang.inc" // the two languages of the screens and settings.cfg
+#include "scenarios_settings.inc" // the settings view, the telemetry of the radar, Settings that are kept, Auto Scan, Reset Settings
+#include "scenarios_watchdog.inc" // the continuous carrier watchdog
+#include "scenarios_txtrack.inc" // one transmission = one alert
+#include "scenarios_gps.inc" // the GPS on the USART of the header
+#include "scenarios_heap.inc" // the heap of the app with everything on, and back
+#include "scenarios_lang_packs.inc" // the twelve language packs, the easter eggs
+#include "scenarios_gps_lock.inc" // the GPS row locked, the silent module given up
 #include "scenarios_melody.inc" // the custom melody (.csv in sounds/)
-#include "scenarios_roger.inc" // 2.3: the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
+#include "scenarios_roger.inc" // the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
 #include "scenarios_keys_beep.inc" // the direction keys of the radar, the beeps of the settings, who gives way to whom at the speaker
 #include "scenarios_latency.inc" // how long an alert takes and what may not stand in its way
 #include "scenarios_economy.inc" // folders, passes and locks the app does without
@@ -1554,13 +1554,13 @@ static const Scenario scenarios[] = {
     {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart},
     {"no_lock_leaves_time", s_no_lock_leaves_time}, {"clear_reports_live", s_clear_reports_live},
     {"card_lookups", s_card_lookups}, {"melody_one_pass", s_melody_one_pass}, {"only_the_shown_screen", s_only_the_shown_screen},
-    {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // 2.3: three short OK = Stealth
+    {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // three short OK = Stealth
     {"roger_pmr", s_roger_pmr}, {"roger_hybrid", s_roger_hybrid}, {"roger_custom", s_roger_custom}, {"roger_below", s_roger_below},
     {"exit_beep", s_exit_beep}, {"exit_beep_muted", s_exit_beep_muted}, {"exit_beep_stealth", s_exit_beep_stealth}, {"exit_beep_off", s_exit_beep_off},
-    {"roger_muted", s_roger_muted}, {"roger_stealth", s_roger_stealth}, {"roger_off", s_roger_off}, // 2.3: the roger beep of a strong PMR446 transmission
+    {"roger_muted", s_roger_muted}, {"roger_stealth", s_roger_stealth}, {"roger_off", s_roger_off}, // the roger beep of a strong PMR446 transmission
     {"melody_example_fallback", s_melody_example_fallback}, {"melody_custom", s_melody_custom}, {"melody_missing", s_melody_missing},
     {"melody_folders", s_melody_folders}, {"melody_pack", s_melody_pack}, {"melody_long_paths", s_melody_long_paths}, {"melody_fmf", s_melody_fmf}, {"clear_reports", s_clear_reports}, {"clear_reports_many", s_clear_reports_many}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
-    // 2.0: the session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)
+    // The session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)
     {"csvlog_session", s_csvlog_session}, {"csvlog_toggle", s_csvlog_toggle}, {"csvlog_names", s_csvlog_names},
     {"csvlog_no_clock", s_csvlog_no_clock}, {"csvlog_card_failures", s_csvlog_card_failures}, {"csvlog_session_ro", s_csvlog_session_ro},
     {"ext_pa4", s_ext_pa4}, {"ext_pc3", s_ext_pc3}, {"ext_version_04", s_ext_version_04}, {"ext_absent", s_ext_absent},
@@ -1574,10 +1574,10 @@ static const Scenario scenarios[] = {
 #if VP_ENABLE_EXTERNAL_CC1101_PROBE == 0
     {"probes_off", s_probes_off},
 #endif
-    // 1.1: the 5 V of the header, the failover to the internal chip, safe mode from the settings
+    // The 5 V of the header, the failover to the internal chip, safe mode from the settings
     {"ext_needs_5v", s_ext_needs_5v}, {"ext_power_already_on", s_ext_power_already_on}, {"ext_lost_fails_over", s_ext_lost_fails_over},
     {"safe_mode_reset", s_safe_mode_reset},
-    // 1.1: Romanian and English (the first start, the switch, the widths, the screens), settings.cfg (damaged, refused by the
+    // Romanian and English (the first start, the switch, the widths, the screens), settings.cfg (damaged, refused by the
     // card)
     {"lang_first_start_en", s_lang_first_start_en}, {"lang_switch_persist", s_lang_switch_persist}, {"lang_settings_fit", s_lang_settings_fit},
     {"lang_radar_ro", s_lang_radar_ro}, {"ext_lost_fails_over_ro", s_ext_lost_fails_over_ro},
@@ -1585,10 +1585,10 @@ static const Scenario scenarios[] = {
     {"vco_bands_internal", s_vco_bands_internal}, {"vco_fallback_internal", s_vco_fallback_internal}, {"vco_internal_blind", s_vco_internal_blind},
     {"vco_bands_external", s_vco_bands_external},
     {"prefs_damaged", s_prefs_damaged}, {"prefs_unusable_kept", s_prefs_unusable_kept}, {"prefs_save_fails", s_prefs_save_fails},
-    // 1.2: the settings view and the telemetry of the radar
+    // The settings view and the telemetry of the radar
     {"settings_view", s_settings_view}, {"radar_telemetry", s_radar_telemetry},
-    {"carrier_watchdog", s_carrier_watchdog}, {"ptt_one_alert", s_ptt_one_alert}, {"pmr_splatter_centre", s_pmr_splatter_centre}, // 1.2: a carrier that never goes away is heard for 12 s, then muted; released after 3 s
-        // 2.0: Settings that are kept, Auto Scan, Reset Settings, the data of 1.x taken over
+    {"carrier_watchdog", s_carrier_watchdog}, {"ptt_one_alert", s_ptt_one_alert}, {"pmr_splatter_centre", s_pmr_splatter_centre}, // a carrier that never goes away is heard for 12 s, then muted; released after 3 s
+        // Settings that are kept, Auto Scan, Reset Settings, the data of 1.x taken over
     {"settings_persist", s_settings_persist}, {"auto_scan", s_auto_scan}, {"reset_settings", s_reset_settings}, {"legacy_migration", s_legacy_migration},
     {"gps", s_gps}, {"gps_busy", s_gps_busy}, {"gps_shares_5v", s_gps_shares_5v}, {"gps_locked", s_gps_locked}, {"gps_silent_off", s_gps_silent_off}, {"gps_safe_mode", s_gps_safe_mode}, {"settings_head", s_settings_head}, {"heap_all_on", s_heap_all_on}, {"heap_low", s_heap_low}, {"lang_packs", s_lang_packs}, {"easter_eggs", s_easter_eggs}, {"lang_radar_packs", s_lang_radar_packs},
 };

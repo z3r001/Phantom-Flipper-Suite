@@ -1,4 +1,4 @@
-// 2.1: one transmission = one alert (core/vp_txtrack.c, workers/vp_radio_tx.c). Included by scenarios.c after scenarios_watchdog.inc
+// One transmission = one alert (core/vp_txtrack.c, workers/vp_radio_tx.c). Included by scenarios.c after scenarios_watchdog.inc
 // (it uses wait_pill of scenarios_settings.inc and the log helpers of scenarios_csvlog.inc).
 // The owner's report: "I press the PTT and instead of one alert it shows 20 alerts in 3 seconds". A handset near the Flipper is seen on
 // many channels (the skirt of the 58 kHz filter, the overload of the front end): the simulator spreads one carrier over its neighbours

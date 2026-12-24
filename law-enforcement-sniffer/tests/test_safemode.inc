@@ -25,7 +25,7 @@ static void test_safemode(void) {
         CHECK(!vp_breadcrumb_parse(more, n + 1U, &out)); /* a second newline: the first line is not the whole file */
     }
 
-    /* 2.0: a file of an earlier version with the bit of the removed accelerometer probe: read, the bit dropped, nothing else lost */
+    /* A file of an earlier version with the bit of the removed accelerometer probe: read, the bit dropped, nothing else lost */
     {
         static const char old[] = "VP1 a=04 q=0C l=04 c=3\n";
         CHECK(vp_breadcrumb_parse(old, strlen(old), &out) && out.active == 0U && out.quarantine == VpOpSiren && out.last_crash == 0U && out.crashes == 3U);
@@ -33,7 +33,7 @@ static void test_safemode(void) {
 
     /* round trip over every legal value that can occur: the full set of operations x quarantine subsets x counts */
     for(unsigned active = 0; active <= VP_OP_ALL; active++) {
-        if((active & ~(unsigned)VP_OP_ALL) != 0U) continue; /* 2.0: bit 2 is retired */
+        if((active & ~(unsigned)VP_OP_ALL) != 0U) continue; /* bit 2 is retired */
         for(unsigned quarantine = 0; quarantine <= VP_OP_QUARANTINABLE; quarantine++) {
             if((quarantine & ~(unsigned)VP_OP_QUARANTINABLE) != 0U) continue;
             const unsigned last = (active * 5U + quarantine) & VP_OP_ALL;
@@ -103,7 +103,7 @@ static void test_safemode(void) {
     /* recovery: a clean previous run changes nothing; a crash records, quarantines what can be quarantined and counts */
     {
         const VpBreadcrumb clean = {0, 0x0A, 0x02, 4};
-        /* 1.1: the settings row "Safe mode" clears the switched-off features and the history, never the operations in flight */
+        /* The settings row "Safe mode" clears the switched-off features and the history, never the operations in flight */
         {
             const VpBreadcrumb before = {.active = (uint8_t)(VpOpBoot | VpOpLog), .quarantine = (uint8_t)(VpOpRadioProbe | VpOpSiren), .last_crash = (uint8_t)VpOpRadioProbe, .crashes = 7U};
             const VpBreadcrumb after = vp_breadcrumb_cleared(before);

@@ -7,7 +7,7 @@
 _Static_assert(VP_CC1101_PRESET_BYTES == 56U, "23 register pairs + terminator + 8 PATABLE bytes");
 
 static void test_cc1101(void) {
-    /* ---- the names of the two radios (1.1: texts of the language tables; the session log has its own in UTF-8, test_csvlog.inc) ---- */
+    /* ---- the names of the two radios (texts of the language tables; the session log has its own in UTF-8, test_csvlog.inc) ---- */
     CHECK(!strcmp(vp_lang_antenna(VpLanguageRo, VpRadioInternal), "Interna") && !strcmp(vp_lang_antenna(VpLanguageRo, VpRadioExternal), "Externa"));
     CHECK(!strcmp(vp_lang_antenna(VpLanguageEn, VpRadioInternal), "Internal") && !strcmp(vp_lang_antenna(VpLanguageEn, VpRadioExternal), "External"));
     CHECK(!strcmp(vp_lang_antenna(VpLanguageRo, (VpRadioSource)7), "Interna") && !strcmp(vp_lang_antenna(VpLanguageEn, (VpRadioSource)-1), "Internal")); /* never an invented third radio */
@@ -45,11 +45,11 @@ static void test_cc1101(void) {
 
     /* ---- the VERSION register: exactly the two values of real silicon; an empty (0x00) or floating (0xFF) bus is not a chip ---- */
     for(unsigned v = 0; v <= 0xFFU; v++) CHECK(vp_cc1101_version_valid((uint8_t)v) == (v == 0x14U || v == 0x04U));
-    /* 1.1: the external module is lost only when enough accesses in a row failed AND none worked for the whole time */
+    /* The external module is lost only when enough accesses in a row failed AND none worked for the whole time */
     {
         const uint32_t LOST = EXT_LOST_MS, MIN = EXT_LOST_MIN_FAILURES;
         CHECK(MIN == 5U && LOST == 5000U);
-    /* 1.1: the 5 V of the header is this app's to switch only when neither the power service holds a request nor the rail is up */
+    /* The 5 V of the header is this app's to switch only when neither the power service holds a request nor the rail is up */
     CHECK(vp_power_switch_is_ours(false, false));
     CHECK(!vp_power_switch_is_ours(true, false));  /* the owner's "5V on GPIO", or another app through the service */
     CHECK(!vp_power_switch_is_ours(false, true));  /* a program switched the rail on through the HAL */
@@ -146,7 +146,7 @@ static void test_cc1101(void) {
             0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         CHECK(!memcmp(p, golden, sizeof golden));
         /* MDMCFG2 (0x12) = 0x00: 2-FSK, no preamble / sync word, the demodulator stays out of the RSSI; AGCCTRL2 / AGCCTRL1 = 0x03 / 0x40;
-           FSCAL3 = 0xE9; 2.0: MCSM0 (0x18) = 0x08: no calibration on
+           FSCAL3 = 0xE9; MCSM0 (0x18) = 0x08: no calibration on
            IDLE -> RX (the app calibrates and checks the lock itself); TEST2 / TEST1 = 0x81 / 0x35 and FIFOTHR.ADC_RETENTION for a
            filter below 325 kHz; the VCO core registers (TEST0, FSCAL2) are never in the preset: they follow the frequency */
         unsigned narrow = 0U;
@@ -165,7 +165,7 @@ static void test_cc1101(void) {
         CHECK(narrow == 3U);
     }
 
-    /* ---- 2.0: the VCO core per band (TI): the high core from 322.88 / 430.5 / 861 MHz on, in each firmware band ---- */
+    /* ---- the VCO core per band (TI): the high core from 322.88 / 430.5 / 861 MHz on, in each firmware band ---- */
     {   static const struct { uint32_t hz; bool high; } cases[] = {
             {281000000UL, false}, {322879999UL, false}, {322880000UL, true}, {361000000UL, true},
             {378000000UL, false}, {380000000UL, false}, {382512500UL, false}, {385000000UL, false}, {390012500UL, false},

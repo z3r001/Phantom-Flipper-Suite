@@ -190,7 +190,7 @@ static void s_melody_custom(void) {
     sleep_ms(700);
     CHECK(spk_starts_at(pre_off, 1234U) == 0 && spk_starts_at(pre_off, SIREN_FREQ_LOW_HZ) >= 1, "Custom Off: the whoop");
 
-    // 2.2: Reset Settings: the app ends, settings.cfg is deleted, the melodies stay on the card; the next start: Custom Off, the first file
+    // Reset Settings: the app ends, settings.cfg is deleted, the melodies stay on the card; the next start: Custom Off, the first file
     sim_list_set(row_of_item(SettingsItemCustom), 1);
     sim_list_select(row_of_item(SettingsItemResetSettings));
     mon_run = false; pthread_join(mon_th, NULL);
@@ -223,7 +223,7 @@ static void s_melody_missing(void) {
     close_settings();
     app_quit("melody_missing_1");
     remove_rel(MELODY_DIR_REL "/only.csv");
-    char d[400]; sdpath(d, sizeof d, MELODY_DIR_REL "/sub.csv"); mkdir(d, 0755); // 2.2: a folder named like a melody is a folder
+    char d[400]; sdpath(d, sizeof d, MELODY_DIR_REL "/sub.csv"); mkdir(d, 0755); // a folder named like a melody is a folder
     app_start();
     CHECK(start_in_tetra(7000), "restart");
     CHECK(!file_exists(MELODY_DIR_REL "/custom_melody.csv"), "2.2: a folder in sounds/ counts: no example is written next to it");
@@ -253,7 +253,7 @@ static void s_melody_missing(void) {
     app_quit("melody_missing_2");
 }
 
-// 2.2: sounds/ with folders: the row browses one folder at a time (".." first, the folders, the files), OK opens a folder, Back goes up,
+// Sounds/ with folders: the row browses one folder at a time (".." first, the folders, the files), OK opens a folder, Back goes up,
 // a file deep in a folder is kept in settings.cfg by its relative path and the row opens in its folder at the next start.
 static void s_melody_folders(void) {
     static const char tone[] = MELODY_HEADER "\n1234,1234,100,100\n";
@@ -350,7 +350,7 @@ static void s_melody_folders(void) {
     app_quit("melody_folders_2");
 }
 
-// 2.2 (audit B2): the longest paths. Two folders of 31 characters hold a file of 31 characters (path = 95, the longest that custom_file keeps);
+// audit B2: the longest paths. Two folders of 31 characters hold a file of 31 characters (path = 95, the longest that custom_file keeps);
 // a third folder of 31 characters there would leave no room for any file: it is not listed (no entering a folder that holds nothing usable).
 static void s_melody_long_paths(void) {
     static const char tone[] = MELODY_HEADER "\n1234,1234,100,100\n";
@@ -388,7 +388,7 @@ static void s_melody_long_paths(void) {
     app_quit("melody_long_paths");
 }
 
-// 2.2: the owner's Police Sound Pack (docs_2_1/Police_Sound_Pack_Complet: 422 files in 15 folders, two levels under the pack) copied
+// The owner's Police Sound Pack (docs_2_1/Police_Sound_Pack_Complet: 422 files in 15 folders, two levels under the pack) copied
 // whole into sounds/: browsed folder by folder, a Morse phrase of 89 steps three folders deep is valid, chosen, kept and played.
 static void s_melody_pack(void) {
     char cmd[1400], dst[400];
@@ -435,7 +435,7 @@ static void s_melody_pack(void) {
     app_quit("melody_pack");
 }
 
-// 2.2: a .fmf (the Flipper Music Player's file) next to a .csv in sounds/: both are listed in the byte order of the names, the .fmf is
+// A .fmf (the Flipper Music Player's file) next to a .csv in sounds/: both are listed in the byte order of the names, the .fmf is
 // heard when shown, made the siren's melody by OK (kept by its name), a refused one (a wrong note) gives the two low beeps; a song over 10 s is cut, not refused and changes nothing.
 static void s_melody_fmf(void) {
     write_cfg("VPL3\n381012500\n");

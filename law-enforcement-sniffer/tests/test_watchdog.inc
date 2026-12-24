@@ -1,4 +1,4 @@
-/* ---- core/vp_watchdog.c: the continuous carrier watchdog (1.2) ----
+/* ---- core/vp_watchdog.c: the continuous carrier watchdog ----
  * A carrier that is always there (a stuck relay, a local interferer, a beacon) is muted when its run of sightings lasts longer than
  * WATCHDOG_MUTE_AFTER_MS (12 s); a window that finds it absent for WATCHDOG_CONTINUITY_MS (1.5 s) ends the run; a muted carrier that
  * is not seen above the threshold for longer than WATCHDOG_RELEASE_MS (3 s) is released. On the host a tick is a millisecond. */

@@ -1,4 +1,4 @@
-/* ---- core/vp_melody_fmf.c: the Flipper Music Format (.fmf) read into the melody table (2.2) ---- */
+/* ---- core/vp_melody_fmf.c: the Flipper Music Format (.fmf) read into the melody table ---- */
 
 #define FH "Filetype: Flipper Music Format\nVersion: 0\n"
 #define FB "BPM: 120\nDuration: 4\nOctave: 5\n"

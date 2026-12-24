@@ -1,4 +1,4 @@
-/* 2.0: the language packs (core/vp_lang_pack.c) and the texts the screens take from them (core/vp_lang.c). Included by test_pure.c. */
+/* The language packs (core/vp_lang_pack.c) and the texts the screens take from them (core/vp_lang.c). Included by test_pure.c. */
 
 static VpLangPack* langpack_make(const char* file) {
     const size_t n = strlen(file);
@@ -16,7 +16,7 @@ static void test_langpack(void) {
         for(const char* p = key; key && *p; p++) CHECK((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '_');
         for(int b = a + 1; b < (int)VpStrCount; b++) CHECK(strcmp(key, vp_lang_pack_key((VpStr)b)) != 0);
     }
-    for(int a = 0; a < (int)VpStrCount; a++) {   /* 2.0: the program knows the keys by their hashes: each the hash of its name, no two alike */
+    for(int a = 0; a < (int)VpStrCount; a++) {   /* the program knows the keys by their hashes: each the hash of its name, no two alike */
         const char* key = vp_lang_pack_key((VpStr)a);
         CHECK(vp_lang_pack_key_hash((VpStr)a) == vp_lang_pack_hash(key, strlen(key)));
         for(int b = a + 1; b < (int)VpStrCount; b++) CHECK(vp_lang_pack_key_hash((VpStr)a) != vp_lang_pack_key_hash((VpStr)b));

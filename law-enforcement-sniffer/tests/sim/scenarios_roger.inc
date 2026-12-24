@@ -1,4 +1,4 @@
-// 2.3: three short OK = Stealth; the roger beep of a strong PMR446 transmission.
+// Three short OK = Stealth; the roger beep of a strong PMR446 transmission.
 //
 // The triple OK (core/vp_keys.c vp_ok_taps_step, ui/vp_view_radar.c): the first two short OK are the mute toggle they always were, the
 // third gives the mute back as it was before the first and switches Stealth. The roger beep (core/vp_siren.c vp_roger_beep_frame,

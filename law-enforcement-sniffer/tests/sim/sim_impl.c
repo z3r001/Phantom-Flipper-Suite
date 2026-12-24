@@ -43,7 +43,7 @@ __attribute__((constructor)) static void sim_init_time(void) { t0_ms = mono_ms()
 uint32_t furi_get_tick(void) { return __atomic_load_n(&sim_tick_base, __ATOMIC_RELAXED) + (uint32_t)(mono_ms() - t0_ms); }
 uint32_t sim_now_ms(void) { return (uint32_t)(mono_ms() - t0_ms); }
 // Makes the 32-bit tick counter wrap `ms` milliseconds from now (call it while the app is not running).
-void sim_tick_wrap_in(uint32_t ms) { __atomic_store_n(&sim_tick_base, (uint32_t)(0U - ms) - sim_now_ms(), __ATOMIC_SEQ_CST); } // 2.0: the timer service reads the tick between scenarios
+void sim_tick_wrap_in(uint32_t ms) { __atomic_store_n(&sim_tick_base, (uint32_t)(0U - ms) - sim_now_ms(), __ATOMIC_SEQ_CST); } // the timer service reads the tick between scenarios
 // Moves the tick counter forward by `ms` at once (the app sees the time pass, the test does not wait for it).
 void sim_tick_jump(uint32_t ms) { __atomic_add_fetch(&sim_tick_base, ms, __ATOMIC_SEQ_CST); }
 
@@ -51,7 +51,7 @@ static void sim_sleep_ms(uint32_t ms) {
     struct timespec ts = {.tv_sec = ms / 1000U, .tv_nsec = (long)(ms % 1000U) * 1000000L};
     while(nanosleep(&ts, &ts) == -1 && errno == EINTR) {}
 }
-// 1.2 audit: the firmware's furi_delay_ms() adds one tick (furi/core/kernel.c: `milliseconds += 1`, then vTaskDelay), so n ms last
+// The firmware's furi_delay_ms() adds one tick (furi/core/kernel.c: `milliseconds += 1`, then vTaskDelay), so n ms last
 // between n and n + 1 ticks, and n + 1 ticks in a loop. The model sleeps n + 1 ms: a loop of furi_delay_ms(1) samples every 2 ms here
 // as on the device (it slept 1 ms before, and the simulation counted twice the samples the device takes).
 void furi_delay_ms(uint32_t ms) {
@@ -127,7 +127,7 @@ void sim_log(int level, const char* tag, const char* fmt, ...) {
     if(sim_log_stall_needle != NULL && sim_log_stall_ms > 0U && strstr(line, sim_log_stall_needle) != NULL) usleep(sim_log_stall_ms * 1000U);
 }
 // Locked access for the scenario thread: the app threads log concurrently.
-// 2.0: the stage codes are short (B.., R.., S..): a whole line of the log is compared, never a part of another line.
+// The stage codes are short (B.., R.., S..): a whole line of the log is compared, never a part of another line.
 bool sim_log_has_line(const char* line) {
     char needle[96];
     snprintf(needle, sizeof needle, "\n%s\n", line);
@@ -142,7 +142,7 @@ bool sim_log_contains(const char* needle) {
     pthread_mutex_unlock(&log_lock);
     return found;
 }
-// 2.0: how often `needle` is in the log (under the log's lock: the app's threads write it meanwhile)
+// How often `needle` is in the log (under the log's lock: the app's threads write it meanwhile)
 int sim_log_count(const char* needle) {
     pthread_mutex_lock(&log_lock);
     int count = 0;
@@ -157,7 +157,7 @@ void sim_log_clear(void) {
 }
 
 // ============================================================================
-// 2.0: the heap of the app. A block costs what the firmware's heap (FreeRTOS heap_4 in furi/core/memmgr_heap.c) takes for it: the
+// The heap of the app. A block costs what the firmware's heap (FreeRTOS heap_4 in furi/core/memmgr_heap.c) takes for it: the
 // size rounded up to 8 bytes plus its 8-byte header. The app's own malloc() / free() are counted exactly (sim_prelude.h); the objects
 // the firmware allocates for the app are charged at the sizes the ARM build of Momentum (API 87.1) gives them, measured with
 // arm-none-eabi-gcc on its headers: FuriThread 216 B + the stack + a copy of the name + two FuriStrings (12 B each) + the copy of the
@@ -231,9 +231,9 @@ void furi_mutex_free(FuriMutex* m) {
     free(m);
     heap_charge(-FW_MUTEX_COST);
 }
-_Atomic unsigned long sim_mutex_acquires = 0; // 1.2 audit: every acquisition, so a scenario can tell a worker that spins from one that idles
+_Atomic unsigned long sim_mutex_acquires = 0; // every acquisition, so a scenario can tell a worker that spins from one that idles
 FuriStatus furi_mutex_acquire(FuriMutex* m, uint32_t timeout) {
-    if(timeout == 0U) { // 2.0: the sound timer's try-lock (platform/vp_sound.c): never waits
+    if(timeout == 0U) { // the sound timer's try-lock (platform/vp_sound.c): never waits
         __atomic_add_fetch(&sim_mutex_acquires, 1UL, __ATOMIC_RELAXED);
         const int t = pthread_mutex_trylock(&m->m);
         if(t == EBUSY) return FuriStatusErrorTimeout;
@@ -314,7 +314,7 @@ uint32_t furi_thread_get_stack_space(FuriThreadId id) {
     if(id == NULL) SIM_FAIL("furi_thread_get_stack_space(NULL)");
     return 1536U;
 }
-// ---- 2.0: the timer service (furi/core/timer.c on FreeRTOS timers). One thread runs every due callback with service_mx held;
+// ---- the timer service (furi/core/timer.c on FreeRTOS timers). One thread runs every due callback with service_mx held;
 // start / stop / free / flush take service_mx too, so none of them returns while a callback of the service runs (on the device
 // stop only queues a command: flush is what waits, and the app calls it). A callback that blocks shows as a stalled service. ----
 #define SIM_TIMER_MAX 8
@@ -401,7 +401,7 @@ void furi_timer_flush(void) {
 
 size_t memmgr_get_free_heap(void) { return 100000U; }
 size_t memmgr_get_minimum_free_heap(void) { return 90000U; }
-volatile size_t sim_heap_max_block = 80000U; // 2.0: the largest free block the firmware reports (a scenario lowers it: s_heap_low)
+volatile size_t sim_heap_max_block = 80000U; // the largest free block the firmware reports (a scenario lowers it: s_heap_low)
 size_t memmgr_heap_get_max_free_block(void) { return sim_heap_max_block; }
 size_t memmgr_get_total_heap(void) { return 180000U; }
 uint32_t furi_thread_flags_set(FuriThreadId id, uint32_t flags) {
@@ -475,9 +475,9 @@ static int rec_idx(const char* n) {
     if(!strcmp(n, "storage")) return 1;
     if(!strcmp(n, "gui")) return 2;
     if(!strcmp(n, "power")) return 3;
-    if(!strcmp(n, "dialogs")) return 4; // 1.2: the file browser of Upload CSV
-    if(!strcmp(n, "loader")) return 5; // 2.0: the launch path of the .fap (the About accordion)
-    if(!strcmp(n, "expansion")) return 6; // 2.0: the expansion service (the GPS disables it while it holds the USART)
+    if(!strcmp(n, "dialogs")) return 4; // the file browser of Upload CSV
+    if(!strcmp(n, "loader")) return 5; // the launch path of the .fap (the About accordion)
+    if(!strcmp(n, "expansion")) return 6; // the expansion service (the GPS disables it while it holds the USART)
     SIM_FAIL("unknown record %s", n);
     return -1;
 }
@@ -507,7 +507,7 @@ void furi_record_close(const char* name) {
 }
 int sim_records_open(void) { return rec_open[0] + rec_open[1] + rec_open[2] + rec_open[3] + rec_open[4] + rec_open[5] + rec_open[6]; }
 
-// ---- 2.0: the expansion service and the USART of the header (the GPS), as the firmware's rules ----
+// ---- the expansion service and the USART of the header (the GPS), as the firmware's rules ----
 int sim_expansion_disabled = 0; // expansion_disable() calls not yet matched by expansion_enable()
 void expansion_disable(Expansion* instance) {
     if(instance != g_expansion || rec_open[6] <= 0) SIM_FAIL("expansion_disable without the open record of the expansion service");
@@ -577,7 +577,7 @@ int sim_serial_feed(const char* bytes, size_t length) {
 }
 bool sim_serial_is_free(void) { pthread_mutex_lock(&serial_mx); const bool free_ = !serial_acquired && !serial_inited && !serial_cb; pthread_mutex_unlock(&serial_mx); return free_; }
 
-// ---- 2.0: the stream buffer (a byte FIFO: send never waits from the "interrupt", receive waits up to its timeout) ----
+// ---- the stream buffer (a byte FIFO: send never waits from the "interrupt", receive waits up to its timeout) ----
 struct FuriStreamBuffer { pthread_mutex_t mx; pthread_cond_t cv; uint8_t* data; size_t size, head, count, trigger; long heap; };
 FuriStreamBuffer* furi_stream_buffer_alloc(size_t size, size_t trigger) {
     if(size == 0 || trigger == 0 || trigger > size) SIM_FAIL("stream buffer of size %zu with trigger %zu", size, trigger);
@@ -710,7 +710,7 @@ volatile int sim_crumb_writes = 0; // how often the breadcrumb (lastrun.txt) was
 struct File { int fd; bool open; bool refused; bool report; bool trace; FS_Error error; DIR* dir; char dir_path[512]; };
 
 static void map_path(const char* path, char* out, size_t cap) {
-    // 2.0: APP_ASSETS_PATH: the storage service maps /assets to the app's folder of unpacked assets
+    // APP_ASSETS_PATH: the storage service maps /assets to the app's folder of unpacked assets
     if(strncmp(path, "/assets/", 8) == 0) {
         if(strstr(path, "..")) SIM_FAIL("path traversal: %s", path);
         snprintf(out, cap, "%s/apps_assets/law_enforcement_sniffer%s", sim_sd_root, path + 7);
@@ -728,7 +728,7 @@ bool storage_file_open(File* f, const char* path, FS_AccessMode am, FS_OpenMode 
     char p[512]; map_path(path, p, sizeof p);
     int flags = (am == FSAM_READ) ? O_RDONLY : O_WRONLY;
     f->refused = true;
-    // The combinations the app uses: read an existing file; write a file from scratch (a .tmp), a new file only (2.0: the session
+    // The combinations the app uses: read an existing file; write a file from scratch (a .tmp), a new file only (the session
     // log never overwrites a file), or at the end of a file (the session log's later writes; created when missing, like FatFs).
     if(am == FSAM_READ && om != FSOM_OPEN_EXISTING) SIM_FAIL("unexpected open mode combination (read)");
     if(am == FSAM_WRITE && om == FSOM_CREATE_ALWAYS) flags |= O_CREAT | O_TRUNC;
@@ -823,7 +823,7 @@ bool storage_simply_remove(Storage* s, const char* path) {
     int r = unlink(p);
     return r == 0 || errno == ENOENT;
 }
-// 2.0: the size of a file (the About accordion asks for the .fap's); only regular files and folders, as the real one.
+// The size of a file (the About accordion asks for the .fap's); only regular files and folders, as the real one.
 FS_Error storage_common_stat(Storage* s, const char* path, FileInfo* fileinfo) {
     if(s != g_storage) SIM_FAIL("bad storage");
     char p[512]; map_path(path, p, sizeof p);
@@ -908,7 +908,7 @@ static pthread_mutex_t rf_lock = PTHREAD_MUTEX_INITIALIZER;
 SimCarrier sim_carriers[SIM_MAX_CARRIERS];
 double sim_noise_dbm = -104.0;
 uint32_t sim_rf_halfwidth_hz = 12500U;
-double sim_rf_skirt_db_per_khz = 0.0; /* 2.1: the skirt of the receive filter / the overload of a close handset: the level falls this many dB per kHz off the carrier */
+double sim_rf_skirt_db_per_khz = 0.0; /* the skirt of the receive filter / the overload of a close handset: the level falls this many dB per kHz off the carrier */
 static enum { RADIO_SLEEP, RADIO_IDLE, RADIO_RX } radio_state = RADIO_SLEEP;
 static uint32_t radio_freq = 0;
 static bool radio_loaded = false;
@@ -923,7 +923,7 @@ static bool freq_valid(uint32_t f) {
 }
 bool furi_hal_subghz_is_frequency_valid(uint32_t v) { return freq_valid(v); }
 
-// 2.0: the PLL model of both chips (core/vp_cc1101.h). The VCO runs at 4 x f in and below the 387 - 464 MHz band; the calibration's
+// The PLL model of both chips (core/vp_cc1101.h). The VCO runs at 4 x f in and below the 387 - 464 MHz band; the calibration's
 // own choice of the core (TEST0.VCO_SEL_CAL_EN = 1) locks everywhere the app tunes; the forced high core (TEST0.VCO_SEL_CAL_EN = 0,
 // FSCAL2.VCO_CORE_H_EN = 1) does not lock below 387 MHz; a scenario may make one setting never lock (bad_core) or fail the next
 // calibrations wherever they are (fail_next). The forced LOW core (selection off, VCO_CORE_H_EN = 0) is a setting the app never
@@ -1014,7 +1014,7 @@ static int rf_level_steps(uint32_t freq) {
 float furi_hal_subghz_get_rssi(void) {
     __atomic_add_fetch(&sim_rssi_reads, 1, __ATOMIC_RELAXED);
     if(radio_state != RADIO_RX) { __atomic_add_fetch(&sim_rssi_reads_outside_rx, 1, __ATOMIC_RELAXED); return -127.0f; }
-    if(sim_int.regs[0x25] == 0x3FU) { sim_int.rssi_reads_unlocked++; return -40.0f; } // 2.0: no lock: the free-running VCO's level
+    if(sim_int.regs[0x25] == 0x3FU) { sim_int.rssi_reads_unlocked++; return -40.0f; } // no lock: the free-running VCO's level
     return (float)((double)rf_level_steps(radio_freq) / 2.0 - 74.0);
 }
 void sim_set_carrier(int slot, uint32_t freq, int dbm, bool burst, bool active) {
@@ -1115,7 +1115,7 @@ void canvas_set_font(Canvas* c, Font font) {
     else SIM_FAIL("font not used by the app");
 }
 // Every string drawn is checked: inside the screen, printable ASCII (the fonts of the Flipper hold nothing else: a byte of a
-// UTF-8 letter would be drawn as nothing at all, the "missing letter" of 1.1), and not over another string of the same frame.
+// UTF-8 letter would be drawn as nothing at all), and not over another string of the same frame.
 // The box compared is the body of the text, from the top of the ascent to the baseline (descenders may reach into the line
 // below, as the fonts' own line spacing allows).
 static void record_str(Canvas* c, int x, int y, const char* s) {
@@ -1211,7 +1211,7 @@ int sim_text_width(int font, const char* s) {
 }
 
 // ============================================================================
-// FuriString (the path of the file browser) and the dialogs service (1.2)
+// FuriString (the path of the file browser) and the dialogs service
 // ============================================================================
 struct FuriString { char text[512]; long heap; };
 FuriString* furi_string_alloc_set_str(const char* text) {
@@ -1226,7 +1226,7 @@ void furi_string_free(FuriString* s) { if(!s) SIM_FAIL("furi_string_free(NULL)")
 FuriString* furi_string_alloc(void) { return furi_string_alloc_set_str(""); }
 size_t furi_string_size(const FuriString* s) { if(!s) SIM_FAIL("furi_string_size(NULL)"); return strlen(s->text); }
 
-// ---- 2.0: loader, firmware version, API version ----
+// ---- loader, firmware version, API version ----
 char sim_launch_path[128] = "/ext/apps/Sub-GHz/law_enforcement_sniffer.fap";
 bool loader_get_application_launch_path(Loader* instance, FuriString* name) {
     if(instance != g_loader) SIM_FAIL("bad loader");
@@ -1268,7 +1268,7 @@ void dialog_file_browser_set_basic_options(DialogsFileBrowserOptions* options, c
     options->item_loader_context = NULL;
     options->select_right = false;
 }
-// 1.2 audit: the browser's options are written by the app thread and read by the scenario: under one lock (ThreadSanitizer found the
+// The browser's options are written by the app thread and read by the scenario: under one lock (ThreadSanitizer found the
 // unlocked reads of custom_csv_import), and so are the answer and the delay the scenario sets.
 static pthread_mutex_t sim_dialog_lock = PTHREAD_MUTEX_INITIALIZER;
 void sim_dialog_set(const char* answer, int delay_ms) {
@@ -1523,7 +1523,7 @@ int sim_current_view(void) {
     ViewDispatcher* vd = g_vd_load(); if(!vd) return -2;
     pthread_mutex_lock(&vd->lock); int id = (int)current_id_locked(vd); pthread_mutex_unlock(&vd->lock); return id;
 }
-// 2.0: whether a view is still added to the dispatcher; -1 without a dispatcher.
+// Whether a view is still added to the dispatcher; -1 without a dispatcher.
 int sim_view_registered(int id) {
     ViewDispatcher* vd = g_vd_load(); if(!vd) return -1;
     pthread_mutex_lock(&vd->lock); const int registered = (id >= 0 && id < 8 && vd->views[id] != NULL) ? 1 : 0; pthread_mutex_unlock(&vd->lock);

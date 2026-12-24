@@ -1,4 +1,4 @@
-// Crash diagnostics and safe mode (version 0.9.1): the breadcrumb /ext/apps_data/law_enforcement_sniffer/lastrun.txt (platform/vp_diag.c) and the
+// Crash diagnostics and safe mode: the breadcrumb /ext/apps_data/law_enforcement_sniffer/lastrun.txt (platform/vp_diag.c) and the
 // features it switches off (core/vp_safemode.h). A crash cannot be provoked on the host, so every scenario starts from the file a
 // crashed run would have left (an operation still "in flight") and checks what the next run does with it. Included by scenarios.c
 // after scenarios_radio.inc (it uses the radio helpers and the session log's).
@@ -77,7 +77,7 @@ static void s_diag_crash_radio_probe(void) {
     radio_pins_released("diag_crash_radio_probe (third run)");
 }
 
-// ---- 2.0: a lastrun.txt of an earlier version names the accelerometer probe (bit 2, removed): the bit is dropped, nothing else ----
+// ---- a lastrun.txt of an earlier version names the accelerometer probe (bit 2, removed): the bit is dropped, nothing else ----
 static void s_diag_retired_motion_bit(void) {
     write_named(DIAG_REL, "VP1 a=04 q=0C l=04 c=1\n"); // in flight: the motion probe; switched off: the motion probe and the siren
     radio_start();
@@ -199,7 +199,7 @@ static void s_probes_off(void) {
 }
 #endif
 
-// ---- the run trace (version 0.9.2): /ext/apps_data/law_enforcement_sniffer/trace.txt exists only while a run is in progress ----
+// ---- the run trace: /ext/apps_data/law_enforcement_sniffer/trace.txt exists only while a run is in progress ----
 // A clean end renames it to last_trace.txt. A trace.txt that is still there at the next start belongs to a run that died: it is
 // kept as crash_trace.txt. A crash cannot be provoked on the host, so the "crash" scenarios copy the trace of a running app (what a
 // crash at that moment would have left on the card) and put it back after the app has ended.
@@ -260,7 +260,7 @@ static bool trace_format_ok(const char* text, const char** bad) {
 }
 
 static void s_trace_clean_run(void) {
-    world_prefs("debug_trace=on\n"); // 2.0: off by default
+    world_prefs("debug_trace=on\n"); // off by default
     sim_ext_configure(true, 0);
     radio_start();
     CHECK(wait_log("Radio: external CC1101", 3000), "the radio worker decides");
@@ -389,7 +389,7 @@ static void s_trace_unwritable(void) {
 // ---- the rename fails (a card that refuses it): the run goes on, and nothing claims a crash that did not happen ----
 static void s_trace_rename_fails(void) {
     // A clean run whose end cannot rename the trace: the file is removed instead.
-    world_prefs("debug_trace=on\nmode=tetra\n"); // 2.1: already in TETRA: a mode change would be a settings.cfg write, and every rename fails here
+    world_prefs("debug_trace=on\nmode=tetra\n"); // already in TETRA: a mode change would be a settings.cfg write, and every rename fails here
     sim_ext_configure(true, 0);
     sim_fail_rename = 1;
     radio_start();
@@ -414,9 +414,9 @@ static void s_trace_rename_fails(void) {
     CHECK(!file_exists(TRACE_REL), "the run that follows ends cleanly and leaves no trace.txt");
 }
 
-// ---- the "Debug Trace" row of the settings (0.9.3): Off stops the lines, On resumes them, the END line is always written ----
+// ---- the "Debug Trace" row of the settings: Off stops the lines, On resumes them, the END line is always written ----
 static void s_trace_debug_row(void) {
-    // 2.0: the Debug Trace row starts Off (settings.cfg, off by default): no trace file at all. On: a new trace.txt from that
+    // The Debug Trace row starts Off (settings.cfg, off by default): no trace file at all. On: a new trace.txt from that
     // moment, kept in settings.cfg; off: closed like a clean end (last_trace.txt, its last line says why), nothing more written.
     sim_ext_configure(true, 0);
     radio_start();
@@ -460,7 +460,7 @@ static void s_trace_debug_row(void) {
     app_quit("trace_debug_row (next start)");
 }
 
-// ---- 1.1: the settings row "Safe Mode" clears what earlier crashes left, without leaving the app ----
+// ---- the settings row "Safe Mode" clears what earlier crashes left, without leaving the app ----
 static void s_safe_mode_reset(void) {
     world_prefs("debug_trace=on\n"); // the trace is read below
     sim_ext_configure(true, 0);

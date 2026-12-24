@@ -1,4 +1,4 @@
-// 1.2: the continuous carrier watchdog (core/vp_watchdog.c). Included by scenarios.c (it uses its helpers and CHECK).
+// The continuous carrier watchdog (core/vp_watchdog.c). Included by scenarios.c (it uses its helpers and CHECK).
 // A carrier that stays up on a saved TETRA uplink: its alert and the re-alerts of the first 12 s are heard as before; then the channel is a
 // muted carrier: no alert (LED, vibration, banner), no new event on the radar and no line of the session log but its "Carrier muted",
 // while the live level of the radar goes on. After 3 s without the carrier it is released: a burst on the same frequency is heard again.
@@ -19,7 +19,7 @@ static void s_carrier_watchdog(void) {
     sleep_ms(500);
     CHECK(!sim_log_contains("WATCHDOG"), "nothing is muted while no carrier is there");
 
-    // the carrier that never goes away: ONE alert at once (2.1: one transmission = one alert; the detector's re-announcements at 5 s and 10 s only log "Still active")
+    // the carrier that never goes away: ONE alert at once (one transmission = one alert; the detector's re-announcements at 5 s and 10 s only log "Still active")
     sim_set_carrier(2, 381012500, -70, false, true);
     CHECK(wait_notifs(TETRA_FULL, 1, 3000), "no alert for the carrier");
     sleep_ms(8500);

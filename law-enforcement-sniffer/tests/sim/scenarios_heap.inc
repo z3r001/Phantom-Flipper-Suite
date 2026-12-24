@@ -1,4 +1,4 @@
-// 2.0 scenarios: the heap of the app (sim_impl.c, "the heap of the app": the app's own blocks exactly, the firmware's objects at
+// Scenarios: the heap of the app (sim_impl.c, "the heap of the app": the app's own blocks exactly, the firmware's objects at
 // their ARM sizes). Included by scenarios.c after the GPS scenarios (it uses their helpers).
 //
 // Everything on at once (an external CC1101 on the 5 V, the GPS
@@ -7,7 +7,7 @@
 // again the heap at rest must be the one of a start with everything off (nothing that was switched off keeps a byte).
 
 // The most the app may hold with everything on: what is left of the heap of a Flipper Zero with Momentum (about 190 KB in all)
-// once the firmware's services run and the .fap (about 68 KB of code and data, 2.0) is loaded, with a wide margin for the firmware's
+// once the firmware's services run and the .fap (about 72 KB of code and data) is loaded, with a wide margin for the firmware's
 // own buffers while the app runs (the GUI, the storage service, the notifications).
 #define HEAP_ALL_ON_BUDGET (40L * 1024L)
 
@@ -90,10 +90,10 @@ static void s_heap_all_on(void) {
     app_quit_ms("heap_all_on", 3000U); // app_finish: nothing of the app is left on the heap
 }
 
-// 2.0: a heap with little left (another app, a fragmented heap): every feature the owner switches on asks the heap first and stays
+// A heap with little left (another app, a fragmented heap): every feature the owner switches on asks the heap first and stays
 // off with a log line (HEAP_RESERVE_BYTES left for the firmware) instead of stopping the Flipper; with the heap back, they work.
 static void s_heap_low(void) {
-    sim_ext_configure(true, 0); // 2.0: the GPS row is usable only with the external dev board
+    sim_ext_configure(true, 0); // the GPS row is usable only with the external dev board
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000) && wait_log("Radio: external CC1101", 3000), "start with a normal heap, on the dev board");

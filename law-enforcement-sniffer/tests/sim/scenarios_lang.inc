@@ -1,5 +1,5 @@
-// 1.1 scenarios: the languages of the screens and settings.cfg (2.1: the language and the switches; the Custom band and the siren sound are gone).
-// Included by scenarios.c. 1.2: English is the language of the first start.
+// Scenarios: the languages of the screens and settings.cfg (the language and the switches; the Custom band and the siren sound are gone).
+// Included by scenarios.c. English is the language of the first start.
 // Every scenario drives the REAL app: the settings list, the radar, the calibration screen, the radio worker that
 // writes settings.cfg, and the start-up that reads it.
 
@@ -9,7 +9,7 @@ static bool wait_file_contains(const char* rel, const char* needle, int ms) {
     return false;
 }
 
-// 2.2: settings.cfg holds the defaults in `language`, every key under its comment (the image of vp_prefs_format, checked key by key by
+// Settings.cfg holds the defaults in `language`, every key under its comment (the image of vp_prefs_format, checked key by key by
 // the logic tests): byte for byte.
 static bool prefs_file_is_default(const char* b, VpLanguage language) {
     VpPrefs p;
@@ -20,7 +20,7 @@ static bool prefs_file_is_default(const char* b, VpLanguage language) {
     return (n > 0U) && !strcmp(b, want) && strstr(b, "\ncsv_log=on\n") && strstr(b, "\nauto_calibration=off\n") && strstr(b, "\nsound_type=builtin\n");
 }
 
-// The rows of the screen, in order (2.1: all of them, always).
+// The rows of the screen, in order (all of them, always).
 static int lang_expected_rows(SettingsItem* rows) {
     for(int i = 0; i < (int)SettingsItemCount; i++) rows[i] = (SettingsItem)i;
     return (int)SettingsItemCount;
@@ -35,7 +35,7 @@ static void lang_check_labels(const char* what) {
         CHECK(!strcmp(sim_list_label(i), want), "%s: row %d is '%s', the %s label is '%s'", what, i, sim_list_label(i), vp_language_token(g_lang), want);
     }
 }
-// The rows of the settings screen by the item (1.2: the position of a row depends on the rows shown above it).
+// The rows of the settings screen by the item (the position of a row depends on the rows shown above it).
 static int item_row(SettingsItem which) {
     const int row = row_of_item(which);
     CHECK(row >= 0, "the row '%s' is not on the screen", vp_settings_label(which, g_lang));
@@ -46,13 +46,13 @@ static int item_value(SettingsItem which) { return sim_list_value(item_row(which
 static void item_set(SettingsItem which, int value) { sim_list_set(item_row(which), value); }
 static void item_enter(SettingsItem which) { sim_list_enter(item_row(which)); }
 
-// 1.2: the settings screen as drawn: every label ends at least 3 px before the control of its row. The label is the string at
+// The settings screen as drawn: every label ends at least 3 px before the control of its row. The label is the string at
 // x 18 (its baseline 12 px under the top of its row); the 3 columns after it, over the height of a control (rows top + 3 ..
 // top + 13), must be white. The frame monitor checks the rest of every frame (inside the screen, ASCII, no text over another).
 static bool settings_frame_fits(const SimFrame* f, char* why, size_t cap) {
     for(int i = 0; i < f->nstr; i++) {
         if(f->x[i] != 18 || f->font[i] != SIM_FONT_SECONDARY) continue;
-        if(strstr(vp_str(g_lang, VpStrGpsNote), f->text[i]) != NULL) continue; // 2.0: a line of the note under the GPS row has no control beside it
+        if(strstr(vp_str(g_lang, VpStrGpsNote), f->text[i]) != NULL) continue; // a line of the note under the GPS row has no control beside it
         const int top = f->y[i] - 12, right = 18 + sim_text_width(SIM_FONT_SECONDARY, f->text[i]);
         for(int x = right; x < right + 3 && x < 128; x++) for(int y = top + 3; y <= top + 13 && y < 64; y++) {
             if(y >= 0 && f->px[y][x]) { snprintf(why, cap, "the label '%s' touches its control at (%d, %d)", f->text[i], x, y); return false; }
@@ -60,14 +60,14 @@ static bool settings_frame_fits(const SimFrame* f, char* why, size_t cap) {
     }
     return true;
 }
-// 1.2: every label drawn on the settings screen is the label of one of the rows in the language of the screens (g_lang). The labels are
+// Every label drawn on the settings screen is the label of one of the rows in the language of the screens (g_lang). The labels are
 // looked up at draw time: a screen that draws one language while the state says another cannot pass.
 static bool settings_frame_language(const SimFrame* f, char* why, size_t cap) {
     for(int i = 0; i < f->nstr; i++) {
         if(f->x[i] != 18 || f->font[i] != SIM_FONT_SECONDARY) continue;
         bool known = false;
         for(int item = 0; item < SettingsItemCount && !known; item++) known = !strcmp(f->text[i], vp_settings_label((SettingsItem)item, g_lang));
-        known = known || (strstr(vp_str(g_lang, VpStrGpsNote), f->text[i]) != NULL); // 2.0: a line of the note under the GPS row
+        known = known || (strstr(vp_str(g_lang, VpStrGpsNote), f->text[i]) != NULL); // a line of the note under the GPS row
         known = known || (strstr("custom_melody.csv", f->text[i]) != NULL) || (strstr(vp_str(g_lang, VpStrCustomNoFile), f->text[i]) != NULL); // the note of Custom File
         if(!known) { snprintf(why, cap, "the label '%s' is not a label of the %s screens", f->text[i], vp_language_token(g_lang)); return false; }
     }
@@ -83,9 +83,9 @@ static bool settings_wait_fit(const char* what) {
     return drawn && f.violations == 0 && why[0] == 0 && language[0] == 0;
 }
 
-// The keys of settings.cfg after the language (2.0: the session log, the trace, the GPS, the mode and every other setting), all at their defaults.
+// The keys of settings.cfg after the language (the session log, the trace, the GPS, the mode and every other setting), all at their defaults.
 
-// 2.0: the Language row lists fourteen languages: LEFT / RIGHT move the one it shows (nothing is applied), OK applies it.
+// The Language row lists fourteen languages: LEFT / RIGHT move the one it shows (nothing is applied), OK applies it.
 static bool language_is(const SimSettingsModel* m, int language, int unused) { (void)unused; return (int)m->values.language == language; }
 static void lang_apply(VpLanguage language) {
     const int row = item_row(SettingsItemLanguage);
@@ -101,7 +101,7 @@ static void lang_apply(VpLanguage language) {
     CHECK(settings_wait(language_is, (int)language, 0, 3000), "OK applies %s", vp_language_name(language));
 }
 
-// ---- the very first start: no settings.cfg, the app speaks English (1.2); 2.0: settings.cfg is written with the defaults ----
+// ---- the very first start: no settings.cfg, the app speaks English; settings.cfg is written with the defaults ----
 static void s_lang_first_start_en(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");
@@ -122,7 +122,7 @@ static void s_lang_first_start_en(void) {
     sim_tap(KOk); CHECK(sim_wait_frame_text("MUTE", 600), "mute: MUTE");
     sim_tap(KOk); CHECK(sim_wait_frame_text("LIVE", 800), "live again: LIVE");
     app_quit("lang_first_start_en");
-    // 2.0: the first start writes settings.cfg with the defaults, so the owner finds every choice in the file
+    // The first start writes settings.cfg with the defaults, so the owner finds every choice in the file
     {   char b[4096];
         CHECK(read_named(PREFS_REL, b, sizeof b) && prefs_file_is_default(b, VpLanguageEn) && !file_exists(PREFS_TMP_REL),
               "the first start writes settings.cfg with the defaults: '%s'", b); }
@@ -214,7 +214,7 @@ static void lang_settings_fit_one(VpLanguage language) {
     snprintf(what, sizeof what, "lang_settings_fit (%s)", vp_language_token(language)); app_quit(what);
 }
 static void s_lang_settings_fit(void) {
-    for(uint32_t p = 0; p < (uint32_t)VpLanguageCount; p++) lang_settings_fit_one(vp_language_at(p)); // 2.0: the fourteen
+    for(uint32_t p = 0; p < (uint32_t)VpLanguageCount; p++) lang_settings_fit_one(vp_language_at(p)); // the fourteen
 }
 
 // ---- the radar, the calibration screens and the alert banners in Romanian: every frame is checked by the monitor ----
@@ -275,7 +275,7 @@ static void s_lang_radar_ro(void) {
 
 // ---- settings.cfg damaged, cut or partly understood: the app starts with what it can read, never stops ----
 static void s_prefs_damaged(void) {
-    // nothing in it is a setting: the defaults; 2.2: the file is kept as settings.cfg.bad, the defaults are written under its name
+    // nothing in it is a setting: the defaults; the file is kept as settings.cfg.bad, the defaults are written under its name
     remove_rel(PREFS_REL ".bad");
     write_named(PREFS_REL, "VPX9\nhello world\n");
     g_lang = VpLanguageEn;
@@ -287,7 +287,7 @@ static void s_prefs_damaged(void) {
     CHECK(wait_prefs_has("VPS1", 3000) && read_named(PREFS_REL ".bad", kept, sizeof kept) && !strcmp(kept, "VPX9\nhello world\n") && sim_log_contains("kept as settings.cfg.bad"),
           "the foreign file is kept whole as settings.cfg.bad and the defaults are written");
     app_quit("prefs_damaged (foreign)");
-    // 2.2: its magic line damaged by hand, its settings whole: they are applied (the line that is not one is skipped)
+    // Its magic line damaged by hand, its settings whole: they are applied (the line that is not one is skipped)
     write_named(PREFS_REL, "VPX9\nlanguage=ro\n");
     g_lang = VpLanguageRo;
     sim_log_clear();
@@ -313,7 +313,7 @@ static void s_prefs_damaged(void) {
     CHECK(wait_mode(ModeHybrid, 7000), "a wrong language: the default one");
     CHECK(sim_log_contains("settings.cfg: 3 accepted, 2 skipped") && sim_log_contains("Preferences: language en (settings.cfg)"), "the partly understood file must be logged (2.1: the retired keys are accepted and dropped)");
     app_quit("prefs_damaged (by hand)");
-    // 2.2: larger than PREFS_FILE_MAX: read up to its last whole line within it, never refused whole
+    // Larger than PREFS_FILE_MAX: read up to its last whole line within it, never refused whole
     char big[PREFS_FILE_MAX + 64U]; memset(big, '#', sizeof big - 1U); big[sizeof big - 1U] = 0; memcpy(big, "VPS1\nlanguage=ro\n", 17U);
     write_named(PREFS_REL, big);
     g_lang = VpLanguageRo;
@@ -324,7 +324,7 @@ static void s_prefs_damaged(void) {
     app_quit("prefs_damaged (oversized)");
 }
 
-// 2.2: a settings.cfg that is there but cannot be read as one (5000 bytes, no line end) is never overwritten blind: it is moved to
+// A settings.cfg that is there but cannot be read as one (5000 bytes, no line end) is never overwritten blind: it is moved to
 // settings.cfg.bad first, an older .bad is replaced, and the defaults are written as a new settings.cfg.
 static void s_prefs_unusable_kept(void) {
     char big[5001]; memset(big, 'x', sizeof big - 1U); big[sizeof big - 1U] = 0;

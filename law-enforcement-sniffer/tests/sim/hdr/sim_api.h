@@ -47,7 +47,7 @@ void furi_thread_start(FuriThread* t);
 FuriStatus furi_thread_join(FuriThread* t);
 void furi_thread_free(FuriThread* t);
 void furi_thread_yield(void);
-/* 2.1: the priorities of furi/core/thread.h (the WAV player asks for High); the simulation records the request only */
+/* The priorities of furi/core/thread.h (the WAV player asks for High); the simulation records the request only */
 typedef enum {
     FuriThreadPriorityIdle = 1,
     FuriThreadPriorityLowest = 14,
@@ -75,7 +75,7 @@ typedef enum {
     FuriFlagErrorTimeout = 0xFFFFFFFEU,
 } FuriFlag;
 
-// 2.0: the timers of furi/core/timer.h: the callbacks run in ONE timer service thread of their own (the firmware's Timer Service
+// The timers of furi/core/timer.h: the callbacks run in ONE timer service thread of their own (the firmware's Timer Service
 // task), never in the caller's; furi_timer_flush() returns once the service holds no callback any more
 typedef struct FuriTimer FuriTimer;
 typedef void (*FuriTimerCallback)(void* context);
@@ -133,7 +133,7 @@ void canvas_draw_str_aligned(Canvas* c, int32_t x, int32_t y, Align h, Align v, 
 uint16_t canvas_string_width(Canvas* c, const char* s);
 void canvas_draw_box(Canvas* c, int32_t x, int32_t y, size_t w, size_t h);
 void canvas_draw_frame(Canvas* c, int32_t x, int32_t y, size_t w, size_t h);
-// 1.2: the primitives of the 1-bit controls. The rounded shapes keep u8g2's documented rule (width and height >= 2 * (radius + 1);
+// The primitives of the 1-bit controls. The rounded shapes keep u8g2's documented rule (width and height >= 2 * (radius + 1);
 // the real library is exact from 2 * radius): the simulator records a violation otherwise, as it does for any pixel outside the screen.
 void canvas_draw_rbox(Canvas* c, int32_t x, int32_t y, size_t w, size_t h, size_t r);
 void canvas_draw_rframe(Canvas* c, int32_t x, int32_t y, size_t w, size_t h, size_t r);
@@ -153,10 +153,10 @@ FuriString* furi_string_alloc_set_str(const char* text);
 #define furi_string_alloc_set(a) furi_string_alloc_set_str(a) // the app passes a C string (the real macro selects by type)
 const char* furi_string_get_cstr(const FuriString* s);
 void furi_string_free(FuriString* s);
-FuriString* furi_string_alloc(void); // 2.0: the launch path of the loader
+FuriString* furi_string_alloc(void); // the launch path of the loader
 size_t furi_string_size(const FuriString* s);
 
-// ---- dialogs: the file browser of Upload CSV (1.2) ----
+// ---- dialogs: the file browser of Upload CSV ----
 typedef struct DialogsApp DialogsApp;
 typedef struct {
     const char* extension;
@@ -186,7 +186,7 @@ void view_set_draw_callback(View* v, ViewDrawCallback cb);
 void view_set_input_callback(View* v, ViewInputCallback cb);
 void view_set_previous_callback(View* v, ViewNavigationCallback cb);
 void view_set_enter_callback(View* v, ViewCallback cb); // called after the exit callback of the view before it (view_dispatcher.c, view_dispatcher_set_current_view)
-void view_set_exit_callback(View* v, ViewCallback cb); // 2.0: called when the dispatcher leaves the view (applications/services/gui/view.c)
+void view_set_exit_callback(View* v, ViewCallback cb); // called when the dispatcher leaves the view (applications/services/gui/view.c)
 void view_allocate_model(View* v, ViewModelType type, size_t size);
 void* view_get_model(View* v);
 void view_commit_model(View* v, bool update);
@@ -230,7 +230,7 @@ typedef enum { FSAM_READ = 1, FSAM_WRITE = 2 } FS_AccessMode;
 /* The values of applications/services/storage/filesystem_api_defines.h (Momentum API 87.1). */
 typedef enum { FSOM_OPEN_EXISTING = 1, FSOM_OPEN_ALWAYS = 2, FSOM_OPEN_APPEND = 4, FSOM_CREATE_NEW = 8, FSOM_CREATE_ALWAYS = 16 } FS_OpenMode;
 File* storage_file_alloc(Storage* s);
-FS_Error storage_file_get_error(File* f); // the error of the last operation on the file (1.2: the CSV reader tells EOF from a fault)
+FS_Error storage_file_get_error(File* f); // the error of the last operation on the file (the CSV reader tells EOF from a fault)
 void storage_file_free(File* f);
 bool storage_file_open(File* f, const char* path, FS_AccessMode am, FS_OpenMode om);
 bool storage_file_close(File* f);
@@ -248,12 +248,12 @@ bool storage_common_exists(Storage* s, const char* path);
 FS_Error storage_common_rename(Storage* s, const char* old_path, const char* new_path);
 FS_Error storage_sd_status(Storage* s);
 FS_Error storage_common_fs_info(Storage* s, const char* fs_path, uint64_t* total_space, uint64_t* free_space);
-/* 2.0: the folder of the app's unpacked assets, as applications/services/storage/storage.h names it */
+/* The folder of the app's unpacked assets, as applications/services/storage/storage.h names it */
 #define APP_ASSETS_PATH(path) "/assets" "/" path
-/* 2.0: the size of the .fap (the About accordion); the real FileInfo also has its flags */
+/* The size of the .fap (the About accordion); the real FileInfo also has its flags */
 typedef struct { uint32_t flags; uint64_t size; } FileInfo;
 FS_Error storage_common_stat(Storage* s, const char* path, FileInfo* fileinfo);
-/* 2.0: the migration of the data of 1.x (platform/vp_storage.c, vp_storage_migrate_legacy) */
+/* The migration of the data of 1.x (platform/vp_storage.c, vp_storage_migrate_legacy) */
 bool storage_dir_exists(Storage* s, const char* path);
 /* the listing of a folder (the custom melodies): as storage.h, the File must be closed with storage_dir_close even after a failed open */
 bool storage_dir_open(File* file, const char* path);
@@ -263,7 +263,7 @@ bool file_info_is_dir(const FileInfo* fileinfo);
 FS_Error storage_common_rename_safe(Storage* s, const char* old_path, const char* new_path); /* refuses an existing destination */
 const char* storage_error_get_desc(FS_Error error);
 
-// ---- 2.0: the GPS on the USART of the header: the serial HAL, the expansion service, the stream buffer ----
+// ---- the GPS on the USART of the header: the serial HAL, the expansion service, the stream buffer ----
 typedef struct FuriHalSerialHandle FuriHalSerialHandle;
 typedef enum { FuriHalSerialIdUsart, FuriHalSerialIdLpuart, FuriHalSerialIdMax } FuriHalSerialId;
 typedef enum {
@@ -288,11 +288,11 @@ void furi_stream_buffer_free(FuriStreamBuffer* stream_buffer);
 size_t furi_stream_buffer_send(FuriStreamBuffer* stream_buffer, const void* data, size_t length, uint32_t timeout);
 size_t furi_stream_buffer_receive(FuriStreamBuffer* stream_buffer, void* data, size_t length, uint32_t timeout);
 
-// ---- 2.0: loader, firmware version, API version (the facts of the About accordion) ----
+// ---- loader, firmware version, API version (the facts of the About accordion) ----
 #define RECORD_LOADER "loader"
 typedef struct Loader Loader;
 bool loader_get_application_launch_path(Loader* instance, FuriString* name);
-// 2.2: Reset Settings starts the app again through the loader's queue: the simulator records the request
+// Reset Settings starts the app again through the loader's queue: the simulator records the request
 typedef enum {
     LoaderDeferredLaunchFlagNone = 0,
     LoaderDeferredLaunchFlagGui = (1 << 1),

@@ -41,7 +41,7 @@ static void test_melody_parse(void) {
         size_t at = (size_t)snprintf(text, sizeof(text), MH);
         for(uint32_t i = 0; i < MELODY_STEPS_MAX; i++) at += (size_t)snprintf(&text[at], sizeof(text) - at, "%u,%u,100,50\n", 200U + i, 300U + i);
         r = vp_melody_parse(text, at, &m);
-        CHECK(MELODY_STEPS_MAX == 96U && r.error == MelodyOk && m.steps == MELODY_STEPS_MAX && m.total_ms == MELODY_STEPS_MAX * 100U); /* 2.2: 96 steps */
+        CHECK(MELODY_STEPS_MAX == 96U && r.error == MelodyOk && m.steps == MELODY_STEPS_MAX && m.total_ms == MELODY_STEPS_MAX * 100U); /* 96 steps */
         (void)snprintf(&text[at], sizeof(text) - at, "200,200,10,50\n");
         melody_expect_error(text, MelodyErrSteps, MELODY_STEPS_MAX + 2U);
         /* the file size: exactly the limit is read, one byte more is not */
@@ -82,7 +82,7 @@ static void test_melody_parse(void) {
     melody_expect_error(MH "0,1200,120,0\n", MelodyErrFrequency, 2U); /* a pause needs both 0 */
     melody_expect_error(MH "1200,0,120,0\n", MelodyErrFrequency, 2U);
     melody_expect_error(MH "1200,1200,0,70\n", MelodyErrDuration, 2U);
-    melody_expect_error(MH "1200,1200,4,70\n", MelodyErrDuration, 2U); /* 2.2: rounded to 0 frames */
+    melody_expect_error(MH "1200,1200,4,70\n", MelodyErrDuration, 2U); /* rounded to 0 frames */
     melody_expect_error(MH "1200,1200,5005,70\n", MelodyErrDuration, 2U); /* rounded to 5010: over */
     melody_expect_error(MH "1200,1200,5010,70\n", MelodyErrDuration, 2U);
     melody_expect_error(MH "1200,1200,120,101\n", MelodyErrVolume, 2U);
@@ -96,7 +96,7 @@ static void test_melody_parse(void) {
     melody_expect_error("# pause_between_cycles_ms=5010\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U);
     melody_expect_error("# pause_between_cycles_ms=5005\n" MH "1200,1200,120,70\n", MelodyErrDirective, 1U); /* rounded over the limit */
     melody_expect_error("# repeat_count=2\n# repeat_count=2\n" MH "1200,1200,120,70\n", MelodyErrDuplicate, 2U);
-    /* 2.2: the tolerance of real files: "# other=..." is a comment, times between two frames are rounded, too many repeats play fewer */
+    /* The tolerance of real files: "# other=..." is a comment, times between two frames are rounded, too many repeats play fewer */
     {   VpMelody t;
         VpMelodyParse q = melody_parse_str("# tempo=120\n# category=Generic siren/alert effect\n" MH "# note=x\n1200,1200,120,70\n", &t);
         CHECK(q.error == MelodyOk && t.steps == 1U && t.total_ms == 120U);
@@ -184,7 +184,7 @@ static void test_melody_names_prefs(void) {
     CHECK(!vp_melody_name_ok("sub/x.csv", 9U));
     CHECK(!vp_melody_name_ok("sub\\x.csv", 9U));
     CHECK(!vp_melody_name_ok("/ext/x.csv", 10U));
-    CHECK(vp_melody_name_ok("my song.csv", 11U)); /* 2.2: an inner space is a name too */
+    CHECK(vp_melody_name_ok("my song.csv", 11U)); /* an inner space is a name too */
     CHECK(!vp_melody_name_ok(" song.csv", 9U) && vp_melody_name_ok("song .csv", 9U) && !vp_melody_name_ok("a#b.csv", 7U));
     CHECK(!vp_melody_name_ok("melody.txt", 10U));
     CHECK(!vp_melody_name_ok("melody.csv.wav", 14U));
@@ -195,7 +195,7 @@ static void test_melody_names_prefs(void) {
     char unterminated[MELODY_NAME_CHARS];
     memset(unterminated, 'a', sizeof(unterminated));
     CHECK(vp_melody_name_len(unterminated) == MELODY_NAME_CHARS && vp_melody_name_len("ab.csv") == 6U);
-    /* 2.2: folders and paths relative to sounds/ */
+    /* Folders and paths relative to sounds/ */
     CHECK(vp_melody_dir_ok("a", 1U) && vp_melody_dir_ok("Sirene RO", 9U) && vp_melody_dir_ok("v1.2", 4U));
     CHECK(!vp_melody_dir_ok("", 0U) && !vp_melody_dir_ok(".git", 4U) && !vp_melody_dir_ok("..", 2U) && !vp_melody_dir_ok("a/b", 3U) && !vp_melody_dir_ok(" a", 2U) && !vp_melody_dir_ok("a ", 2U));
     CHECK(vp_melody_path_ok("x.csv", 5U) && vp_melody_path_ok("a/x.csv", 7U) && vp_melody_path_ok("a/b/c/x.csv", 11U));
@@ -222,7 +222,7 @@ static void test_melody_names_prefs(void) {
     CHECK(!p.custom_sound && p.custom_file[0] == '\0');
     char buf[PREFS_TEXT_MAX];
     size_t n = vp_prefs_format(&p, buf, sizeof(buf));
-    CHECK(n > 0U && strstr(buf, "\nsound_type=builtin\n") != NULL && strstr(buf, "\ncustom_file=\n") != NULL); /* 2.2: every key, empty here */
+    CHECK(n > 0U && strstr(buf, "\nsound_type=builtin\n") != NULL && strstr(buf, "\ncustom_file=\n") != NULL); /* every key, empty here */
     p.custom_sound = true;
     memcpy(p.custom_file, "abcdefghijklmnopqrstuvwxyz0.csv", 32U);
     p.language = VpLanguageNl;
@@ -380,7 +380,7 @@ static void test_melody_error_beep(void) {
     CHECK(ERROR_BEEP_HZ < SIREN_FREQ_LOW_HZ && ERROR_BEEP_HZ < (uint32_t)CONFIRM_BEEP_HZ); /* low: never mistaken for the siren or the confirmation */
 }
 
-/* 2.3: the roger beep of a strong PMR446 transmission: 1000 Hz 55 ms, 25 ms of silence, 1500 Hz 85 ms, in the volume of the level */
+/* The roger beep of a strong PMR446 transmission: 1000 Hz 55 ms, 25 ms of silence, 1500 Hz 85 ms, in the volume of the level */
 static void test_roger_beep(void) {
     SirenFrame f;
     CHECK(vp_roger_beep_frame(0U, SirenHigh, &f) && f.sound && f.freq_hz == 1000U && f.volume_permille == SIREN_VOLUME_HIGH_PERMILLE);
@@ -441,7 +441,7 @@ static void test_beep_frames(void) {
     }
 }
 
-/* 2.3: the example written into an empty sounds/ is the asset assets/sounds/custom_melody.csv: a valid melody of 7 steps, repeated twice */
+/* The example written into an empty sounds/ is the asset assets/sounds/custom_melody.csv: a valid melody of 7 steps, repeated twice */
 static void test_melody_example_asset(void) {
     static char buf[MELODY_FILE_MAX + 1U];
     const size_t n = read_asset("sounds/custom_melody.csv", buf, MELODY_FILE_MAX);

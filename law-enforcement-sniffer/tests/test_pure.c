@@ -37,21 +37,21 @@ static long checks = 0;
 static uint32_t rng_state = 12345u;
 static uint32_t rnd(void) { rng_state = rng_state * 1664525u + 1013904223u; return rng_state >> 8; }
 
-#include "test_csvlog.inc" /* 2.0: the session log (CSV, RFC 4180) and the calendar rule of its dates */
-#include "test_nmea.inc" /* 2.0: the NMEA sentences of the GPS */
+#include "test_csvlog.inc" /* the session log (CSV, RFC 4180) and the calendar rule of its dates */
+#include "test_nmea.inc" /* the NMEA sentences of the GPS */
 #include "core/vp_lang_pack.h"
-#include "test_langpack.inc" /* 2.0: the language packs */
+#include "test_langpack.inc" /* the language packs */
 #include "test_cc1101.inc" /* the radio chip: headers, status, bands, frequency word, RSSI, preset */
 #include "test_safemode.inc" /* the crash breadcrumb: text format, recovery, quarantine */
 #include "test_trace.inc" /* the lines of the run trace on the card: format, cut, control characters, limit */
 #include "test_baseline.inc" /* the resting level of a channel: the hump measured on the device, a late carrier, a strong signal */
-#include "test_lang.inc" /* 1.1: the two languages, settings.cfg, the rows of the settings list */
+#include "test_lang.inc" /* the two languages, settings.cfg, the rows of the settings list */
 #include "test_custom.inc" /* the telemetry, the settings screen, the About accordion, the build in words */
 #include "core/vp_melody.h"
 #include "core/vp_melody_fmf.h"
 #include "test_melody.inc" /* the custom melody: the .csv grammar and limits, the frame of a moment, settings.cfg, the rows */
 #include "test_fmf.inc" /* the Flipper Music Format: the notes, the header, the limits, the names */
-#include "test_watchdog.inc" /* 1.2: the continuous carrier watchdog: mute after 12 s, release after 3 s, the table, the wrap */
+#include "test_watchdog.inc" /* the continuous carrier watchdog: mute after 12 s, release after 3 s, the table, the wrap */
 
 /* ---- the button map (core/vp_keys.c): every key x every press x busy, against the specification ---- */
 static void test_keys(void) {
@@ -73,7 +73,7 @@ static void test_keys(void) {
     K(VpKeyDown, VpPressLong, false, RadarActionStealthToggle, true); K(VpKeyDown, VpPressLong, true, RadarActionStealthToggle, true);
     /* BACK: long = full recalibration, consumed (else the dispatcher would exit; also consumed, with no action, while busy);
        short = left to the dispatcher (exit), busy or not */
-    /* 2.3: Back short = full recalibration (consumed, not while busy); Back long = leave the app (not consumed, also while busy) */
+    /* Back short = full recalibration (consumed, not while busy); Back long = leave the app (not consumed, also while busy) */
     K(VpKeyBack, VpPressShort, false, RadarActionCalibrateFull, true); K(VpKeyBack, VpPressShort, true, RadarActionNone, true);
     K(VpKeyBack, VpPressLong, false, RadarActionNone, false);       K(VpKeyBack, VpPressLong, true, RadarActionNone, false);
     K(VpKeyBack, VpPressRepeat, false, RadarActionNone, true);      K(VpKeyBack, VpPressPress, false, RadarActionNone, false);
@@ -106,13 +106,13 @@ static void test_keys(void) {
     }
     /* calibration is never reachable while busy, whatever the key */
     for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) CHECK(vp_radar_key((VpKey)k, (VpPress)p, true).action != RadarActionCalibrateFull);
-    /* 2.0: the About screen is gone (the settings' first row is its accordion, tests/test_custom.inc), and its key table with it */
+    /* The About screen is gone (the settings' first row is its accordion, tests/test_custom.inc), and its key table with it */
 }
 
 
 
 /* ---- sonar interval and calibration progress ---- */
-/* ---- 2.3: three short OK in a row = Stealth, the mute back to what it was (core/vp_keys.c, vp_ok_taps_step) ---- */
+/* ---- three short OK in a row = Stealth, the mute back to what it was (core/vp_keys.c, vp_ok_taps_step) ---- */
 static bool taps(VpOkTaps* t, VpKey key, VpPress press, uint32_t now, bool muted, bool* restore) {
     return vp_ok_taps_step(t, key, press, now, 400U, muted, restore);
 }
@@ -170,7 +170,7 @@ static void test_feedback(void) {
     CHECK(vp_sonar_interval_ms(50) == SONAR_START_INTERVAL_MS - ((SONAR_START_INTERVAL_MS - SONAR_END_INTERVAL_MS) * 50U) / 100U);
     CHECK(vp_sonar_interval_ms(50) > SONAR_END_INTERVAL_MS && vp_sonar_interval_ms(50) < SONAR_START_INTERVAL_MS);
 
-    /* the plan: a quick run samples every n-th channel, a full run every channel of the three grids + the discovery share (2.1: no Custom band) */
+    /* the plan: a quick run samples every n-th channel, a full run every channel of the three grids + the discovery share (no Custom band) */
     CalibrationPlan quick, full;
     vp_calibration_plan(&quick, false);
     vp_calibration_plan(&full, true);
@@ -259,7 +259,7 @@ static void test_text(void) {
         vp_ascii_fold("Ciocanul lui Călin și ț", out, cap);
         for(size_t i = 0; out[i]; i++) CHECK(((uint8_t)out[i]) < 0x80U);
     }
-    /* the brand folds to the name the first row of the settings shows (2.0: "De Ciocanul lui Calin", the About accordion) */
+    /* the brand folds to the name the first row of the settings shows ("De Ciocanul lui Calin", the About accordion) */
     CHECK(!strcmp((vp_ascii_fold("De Ciocanul lui Călin", out, sizeof out), out), vp_settings_label(SettingsItemAbout, VpLanguageRo)));
 
     /* wrap: fixed pitch 6 px per character, 60 px = 10 characters */
@@ -349,7 +349,7 @@ static void test_text(void) {
 }
 
 static void test_about(void) {
-    /* the owner's data is in: brand, name, e-mail, website (2.0: shown in the About accordion, core/vp_about.c) */
+    /* the owner's data is in: brand, name, e-mail, website (shown in the About accordion, core/vp_about.c) */
     CHECK(!strcmp(ABOUT_EMAIL, "c4talin+flipper\n@googlemail.com") && !strcmp(ABOUT_SITE, "tulceni.ro") && !strcmp(ABOUT_AUTHOR_NAME, "Călin Cătălin Alexandru"));
     CHECK(!strcmp(ABOUT_BIO_HEADING, "DESPRE MINE"));
     /* the owner's own words, as given (the biography without the "[span_N]" markers of the pasted text) */
@@ -359,7 +359,7 @@ static void test_about(void) {
                   "Mă interesează exclusiv arhitectura din fundal și mecanismele ascunse, nu interfețele grafice."));
     CHECK(!strcmp(ABOUT_STATUS, "Single. Caut o prietenă (sau prietene) pentru o relație relaxată de prietenie cu beneficii."));
     CHECK(strstr(ABOUT_BIO, "span") == NULL && strstr(ABOUT_BIO, "[") == NULL && strstr(ABOUT_BIO, "start_") == NULL);
-    /* 2.0: one page, Romanian, in every language (the English page is gone: core/vp_about.h) */
+    /* One page, Romanian, in every language (the English page is gone: core/vp_about.h) */
     /* every text folds to pure ASCII and fits the block buffer of the screen (320 bytes, terminator included) */
     char folded[400];
     const char* const texts[] = {ABOUT_AUTHOR_NAME, ABOUT_EMAIL_PREFIX ABOUT_EMAIL, ABOUT_SITE_PREFIX ABOUT_SITE, ABOUT_BIO_HEADING,
@@ -419,7 +419,7 @@ static void test_no_data_band(void) {
     }
 }
 
-/* ---- 2.1: one transmission = one alert (core/vp_txtrack.c) ---- */
+/* ---- one transmission = one alert (core/vp_txtrack.c) ---- */
 static VpTxVerdict tx_win(VpTxTrack* t, ChannelKind kind, uint32_t freq, bool above, bool confirmed, bool repeat, int32_t peak, uint32_t now) {
     const ChannelPick p = {.freq = freq, .kind = kind, .index = 0U};
     const VpTxWindow w = {.above = above, .confirmed = confirmed, .repeat = repeat, .peak_dbm = peak};
@@ -771,7 +771,7 @@ int main(void) {
     CHECK(L.count == 200);
     CHECK(!vp_frequency_list_add(&L, vp_channel_frequency(KindUplink, 0)));
 
-    /* ---- modes: HYBRID, MONITOR_UL ("Tetra"), PMR, in this order, no wrap; every start in HYBRID (2.1: the Custom mode is gone) ---- */
+    /* ---- modes: HYBRID, MONITOR_UL ("Tetra"), PMR, in this order, no wrap; every start in HYBRID (the Custom mode is gone) ---- */
     CHECK(ModeHybrid == 0 && ModeMonitorUl == 1 && ModePmr == 2 && ModeCount == 3 && MODE_AT_START == ModeHybrid);
     CHECK(vp_mode_next(ModeHybrid) == ModeMonitorUl && vp_mode_next(ModeMonitorUl) == ModePmr);
     CHECK(vp_mode_next(ModePmr) == ModePmr && vp_mode_prev(ModeHybrid) == ModeHybrid); /* RIGHT on the last / LEFT on the first mode do nothing */
@@ -786,7 +786,7 @@ int main(void) {
     for(int i = 0; i < ModeCount; i++) CHECK(strcmp(vp_mode_name((AppMode)i), "?") != 0);
     CHECK(!strcmp(vp_mode_name(ModeHybrid), "HYBRID") && !strcmp(vp_mode_name(ModeMonitorUl), "MONITOR_UL") && !strcmp(vp_mode_name(ModePmr), "PMR"));
     CHECK(strcmp(vp_mode_name((AppMode)99), "?") == 0);
-    /* the settings row "Mode" (moved to core in 1.1): MON_UL fits the narrow value column, the others as on the radar */
+    /* the settings row "Mode": MON_UL fits the narrow value column, the others as on the radar */
     /* the screens name the modes in core/vp_lang.c (test_lang.inc); vp_mode_name is the fixed English name of the logs */
     CHECK(vp_window_ms_for_kind(KindUplink) == 60U && vp_window_ms_for_kind(KindPmr) == 6U && vp_window_ms_for_kind(KindDownlink) == 16U);
 
@@ -928,7 +928,7 @@ int main(void) {
     { int8_t a[3] = {-10, -5, 0}; CHECK(vp_noise_floor_from_peaks(a, 3) == -55); }   /* clamped to NOISE_FLOOR_MAX */
     { int8_t a[3] = {-127, -127, -127}; CHECK(vp_noise_floor_from_peaks(a, 3) == -125); }
     CHECK(vp_noise_floor_from_peaks(NULL, 0) == NOISE_FLOOR_DEFAULT);
-    /* 2.0: a window without a PLL lock keeps its place in the pass and counts for nothing */
+    /* A window without a PLL lock keeps its place in the pass and counts for nothing */
     CHECK(VP_PEAK_UNTUNED < RSSI_MIN_DBM && VP_PEAK_UNTUNED == INT8_MIN);
     { int8_t a[6] = {VP_PEAK_UNTUNED, -80, VP_PEAK_UNTUNED, -100, -95, VP_PEAK_UNTUNED};
       CHECK(vp_peaks_measured(a, 6) == 3U && vp_median_dbm(a, 6) == -95 && vp_noise_floor_from_peaks(a, 6) == -95); }
@@ -997,7 +997,7 @@ int main(void) {
         CHECK(n > 0 && n <= sizeof buf);
         r = vp_config_parse(buf, n, &out);
         CHECK(r.header_ok && r.accepted == 200 && out.count == 200 && memcmp(in.uplink, out.uplink, 200) == 0);
-        /* 2.3: the save buffer of vp_storage_save_config (CONFIG_TEXT_MAX) holds the longest list the app can write */
+        /* The save buffer of vp_storage_save_config (CONFIG_TEXT_MAX) holds the longest list the app can write */
         CHECK(n <= CONFIG_TEXT_MAX);
         for(uint32_t i = 0; i < 200; i++) CHECK(vp_frequency_list_at(&in, i) == vp_channel_frequency(KindUplink, i));
         CHECK(!vp_frequency_list_contains(&in, 380012501UL) && vp_frequency_list_contains(&in, vp_channel_frequency(KindUplink, 199)));

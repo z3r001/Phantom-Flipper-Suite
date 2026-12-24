@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* 2.0: the NMEA sentences of a GPS receiver (core/vp_nmea.c): GGA and RMC from any talker, the checksum, the position in integers */
+/* The NMEA sentences of a GPS receiver (core/vp_nmea.c): GGA and RMC from any talker, the checksum, the position in integers */
 
 /* "$" + body + "*hh" with the right checksum. */
 static const char* nmea_make(char* out, size_t cap, const char* body) {
@@ -100,7 +100,7 @@ static void test_nmea_reader(void) {
         strcat(line, "\n"); CHECK(nmea_feed_str(&r, line, &fix) == VpNmeaOther);
         body[NMEA_LINE_MAX - 4U] = '0'; body[NMEA_LINE_MAX - 3U] = 0;
         nmea_make(line, sizeof line, body); strcat(line, "\n"); CHECK(nmea_feed_str(&r, line, &fix) == VpNmeaBad); }
-    /* 2.0: the talker of the sentence just read: $GP (GPS) and $GN (multi-GNSS) are a GPS that talks; $GL, $GA, $BD and the
+    /* The talker of the sentence just read: $GP (GPS) and $GN (multi-GNSS) are a GPS that talks; $GL, $GA, $BD and the
        maker's own $P... are not (the row keeps "nothing heard" and the start gives up after GPS_NMEA_WAIT_MS) */
     {   static const struct { const char* body; bool gnss; } talkers[] = {
             {"GPGSV,1,1,00", true}, {"GNGSA,A,1,,,,,,,,,,,,,,,", true}, {"GLGSV,1,1,00", false}, {"GAGSV,1,1,00", false},

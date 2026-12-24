@@ -1,4 +1,4 @@
-// 2.0 scenarios: the GPS module on the USART of the GPIO header (workers/vp_gps.c, core/vp_nmea.c). Included by scenarios.c after
+// Scenarios: the GPS module on the USART of the GPIO header (workers/vp_gps.c, core/vp_nmea.c). Included by scenarios.c after
 // the scenarios of the settings (it uses their helpers). The simulated module is the scenario: every byte it "sends" is one
 // receive interrupt of the simulated USART (sim_serial_feed).
 
@@ -47,7 +47,7 @@ static void gps_wait_released(int ms) {
 }
 
 static void s_gps(void) {
-    sim_ext_configure(true, 0); // 2.0: the dev board answers at the start: the GPS row is usable
+    sim_ext_configure(true, 0); // the dev board answers at the start: the GPS row is usable
     set_rtc(2026, 11, 24, 20, 15, 0);
     write_cfg("VPL3\n381012500\n");
     app_start();
@@ -57,7 +57,7 @@ static void s_gps(void) {
     const int row = item_row(SettingsItemGps);
     CHECK(row >= 0 && row == item_row(SettingsItemCsvLog) + 1 && !strcmp(sim_list_label(row), "GPS") && !strcmp(item_text(SettingsItemGps), "Off"),
           "the GPS row follows CSV Log, Off (row %d)", row);
-    sim_list_select(row + 1); sim_tap(KUp); // 2.1: arriving from below shows the row with the room for its note
+    sim_list_select(row + 1); sim_tap(KUp); // arriving from below shows the row with the room for its note
     sleep_ms(150);
     {   SimFrame f; char note[256] = "";
         CHECK(sim_get_frame(&f) && f.violations == 0, "the GPS row on the screen: %s", f.violation_text);
@@ -69,7 +69,7 @@ static void s_gps(void) {
     CHECK(wait_serial_acquired(1, 2000) && sim_expansion_disabled == 1, "on: the USART at %u bps, the expansion service disabled (%d)", sim_serial_baud, sim_expansion_disabled);
     CHECK(wait_gps_status(VpGpsSilent, 1000) && !strcmp(item_text(SettingsItemGps), "On"), "nothing heard on the wire yet");
     {   SimFrame f; sleep_ms(150); CHECK(sim_get_frame(&f) && frame_has_exact(&f, "--") && f.violations == 0, "the readout '--' by the switch: %s", f.violation_text); }
-    // 2.0: within GPS_NMEA_WAIT_MS the module must say something: a $GP sentence keeps it on from here
+    // Within GPS_NMEA_WAIT_MS the module must say something: a $GP sentence keeps it on from here
     // sentences without a fix: "..."; a sentence with a wrong checksum changes nothing
     gps_send("GPGSV,1,1,03,05,40,083,30,12,20,250,25,25,61,300,33");
     gps_send("GPGGA,201500.00,,,,,0,00,99.99,,,,,,");
@@ -140,7 +140,7 @@ static void s_gps_busy(void) {
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "start");
     CHECK(wait_log("GPS: USART busy, not started", 3000), "the USART is busy: the GPS does not start");
-    // 2.0: a busy USART switches the GPS off at once, and settings.cfg keeps it off: no attempt at every start
+    // A busy USART switches the GPS off at once, and settings.cfg keeps it off: no attempt at every start
     CHECK(wait_log("GPS: it could not start: switched off", 2000) && wait_file_contains(PREFS_REL, "\ngps=off\n", 3000), "Busy: switched off, and kept");
     sleep_ms(1500);
     CHECK(log_occurrences("GPS: USART busy, not started") == 1, "one attempt (%d)", log_occurrences("GPS: USART busy, not started"));
@@ -183,7 +183,7 @@ static void s_gps_shares_5v(void) {
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000) && wait_log("Radio: external CC1101", 3000), "the external module answered on the 5 V");
     CHECK(wait_serial_acquired(1, 2000), "the GPS started after the radio");
-    gps_send("GPGSV,1,1,00"); // 2.0: the module talks within GPS_NMEA_WAIT_MS, so the GPS stays on
+    gps_send("GPGSV,1,1,00"); // the module talks within GPS_NMEA_WAIT_MS, so the GPS stays on
     CHECK(sim_otg_on && sim_otg_switch_ons == 1 && sim_otg_switch_offs == 0, "the 5 V switched on once, for both (%d)", (int)sim_otg_switch_ons);
     // the module dies: the radio fails over to the internal chip and gives back its share; the GPS still needs the rail
     sleep_ms(300);

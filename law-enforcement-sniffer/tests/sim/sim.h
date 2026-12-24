@@ -30,10 +30,10 @@ extern volatile bool sim_speaker_running;    /* the PWM timer is on (a sound is 
 extern volatile bool sim_speaker_unavailable; /* test switch: acquire() fails, as if another app owned the speaker */
 void sim_speaker_reset(void);
 extern int sim_verbose;
-extern char sim_launch_path[128]; /* 2.0: the path the "loader" gives for the running .fap ("" = launched by name) */
-extern char sim_enqueued_launch[128]; /* 2.2: the path the app asked the loader to start once it ended ("" = none) */
-extern int sim_enqueued_launches; /* 2.2: how many times it asked */
-/* 2.0: the USART of the header (the GPS) and the expansion service */
+extern char sim_launch_path[128]; /* the path the "loader" gives for the running .fap ("" = launched by name) */
+extern char sim_enqueued_launch[128]; /* the path the app asked the loader to start once it ended ("" = none) */
+extern int sim_enqueued_launches; /* how many times it asked */
+/* The USART of the header (the GPS) and the expansion service */
 extern volatile bool sim_serial_held_by_other; /* another program holds the USART: acquire gives NULL */
 extern uint32_t sim_serial_baud;
 extern int sim_serial_acquires, sim_serial_releases, sim_expansion_disabled;
@@ -41,7 +41,7 @@ int sim_serial_feed(const char* bytes, size_t length); /* the module sends: each
 bool sim_serial_is_free(void);
 extern char sim_log_text[65536];
 bool sim_log_contains(const char* needle);
-bool sim_log_has_line(const char* line); /* 2.0: one whole line of the log */ /* thread-safe */
+bool sim_log_has_line(const char* line); /* one whole line of the log */ /* thread-safe */
 void sim_log_clear(void);
 extern int sim_log_errors;
 /* test knob: the app thread that logs a line containing sim_log_stall_needle sleeps sim_log_stall_ms right after it, which holds
@@ -104,13 +104,13 @@ typedef struct {
     bool ignore_sres;   /* SRES is not executed */
     int wake_polls;     /* SO polls that read high after CS falls on a chip in power-down */
     bool needs_5v;      /* the board feeds the module from the 5 V of pin 1: without OTG it does not answer at all */
-    uint32_t pll_lock_min_hz; /* 2.0: the synthesizer locks from this frequency up (0: everywhere); FSCAL1 = 0x3F below it */
-    _Atomic int pll_fail_next; /* 2.0: the next calibrations that do not lock, wherever they are */
-    int pll_bad_core; /* 2.0: SIM_CORE_*: a VCO setting that never locks on this module */
+    uint32_t pll_lock_min_hz; /* the synthesizer locks from this frequency up (0: everywhere); FSCAL1 = 0x3F below it */
+    _Atomic int pll_fail_next; /* the next calibrations that do not lock, wherever they are */
+    int pll_bad_core; /* SIM_CORE_*: a VCO setting that never locks on this module */
 } SimExt;
-/* 2.0: a VCO setting (TEST0 / FSCAL2) that never locks: the calibration's own choice (TEST0 0x0B), the forced high core (0x09 / 0x2A) */
+/* A VCO setting (TEST0 / FSCAL2) that never locks: the calibration's own choice (TEST0 0x0B), the forced high core (0x09 / 0x2A) */
 enum { SIM_CORE_NONE = 0, SIM_CORE_AUTO_BAD, SIM_CORE_HIGH_BAD };
-/* 2.0: the internal CC1101 as the app reaches it over SPI (furi_hal_spi_bus_handle_subghz): the VCO core and FSCAL1 only */
+/* The internal CC1101 as the app reaches it over SPI (furi_hal_spi_bus_handle_subghz): the VCO core and FSCAL1 only */
 typedef struct {
     uint8_t regs[0x2F];  /* the configuration registers (reset values, then the preset) */
     int vco_writes;      /* writes of TEST0 / FSCAL2 */
@@ -148,12 +148,12 @@ typedef struct {
     int rssi_reads;
     int rssi_reads_outside_rx;
     int deaths_after_rssi; /* times the module stopped answering right after an RSSI read (sim_ext_kill_after_rssi) */
-    int unlocked_cals;  /* 2.0: calibrations that did not lock the PLL */
-    int rssi_reads_unlocked; /* 2.0: RSSI reads while the PLL was not locked: must stay 0 (the app measures only a locked channel) */
-    int vco_writes;     /* 2.0: writes of TEST0 / FSCAL2 */
-    int cals_high;      /* 2.0: calibrations with the forced high core */
-    int cals_auto;      /* 2.0: calibrations with the calibration's own choice */
-    int cals_off_rule;  /* 2.0: calibrations with the other setting than TI's for that frequency (the fallback) */
+    int unlocked_cals;  /* calibrations that did not lock the PLL */
+    int rssi_reads_unlocked; /* RSSI reads while the PLL was not locked: must stay 0 (the app measures only a locked channel) */
+    int vco_writes;     /* writes of TEST0 / FSCAL2 */
+    int cals_high;      /* calibrations with the forced high core */
+    int cals_auto;      /* calibrations with the calibration's own choice */
+    int cals_off_rule;  /* calibrations with the other setting than TI's for that frequency (the fallback) */
 } SimExtStats;
 extern SimExtStats sim_ext_stats;
 bool sim_ext_sleeping_or_absent(void);
@@ -179,11 +179,11 @@ int sim_records_open(void);
 int sim_gui_record_open(void);
 int sim_text_width(int font, const char* s);
 int sim_current_view(void);
-int sim_log_count(const char* needle); /* 2.0: occurrences in the log, read under its lock */
-int sim_view_registered(int id); /* 2.0: 1 while the view is added to the dispatcher, 0 once removed, -1 without a dispatcher */
-/* 2.0: the heap of the app as the firmware's heap would hold it (sim_impl.c, "the heap of the app"): bytes live now, the most since
+int sim_log_count(const char* needle); /* occurrences in the log, read under its lock */
+int sim_view_registered(int id); /* 1 while the view is added to the dispatcher, 0 once removed, -1 without a dispatcher */
+/* The heap of the app as the firmware's heap would hold it (sim_impl.c, "the heap of the app"): bytes live now, the most since
    the last reset, the app's own blocks alive; the Views alive */
-extern volatile size_t sim_heap_max_block; /* 2.0: what memmgr_heap_get_max_free_block() answers (80000 by default) */
+extern volatile size_t sim_heap_max_block; /* what memmgr_heap_get_max_free_block() answers (80000 by default) */
 long sim_heap_live(void);
 long sim_heap_peak(void);
 long sim_heap_blocks(void);
@@ -199,10 +199,10 @@ int sim_frames_drawn(void);
 void sim_close_from_outside(void);
 bool sim_frame_has(const SimFrame* f, const char* needle);
 bool sim_wait_frame_text(const char* needle, int timeout_ms);
-/* 1.2: a copy of the model of view `id` (taken under the model's lock); returns the model's size (0: no such view), copies only
+/* A copy of the model of view `id` (taken under the model's lock); returns the model's size (0: no such view), copies only
    when it fits `cap`. The scenarios read the settings screen through it (tests/sim/scenarios_settings.inc). */
 size_t sim_view_model_copy(int id, void* out, size_t cap);
-/* 1.2: the file browser of Upload CSV: the answer the owner gives ("" = Back), how long the browser stays open, what it was asked */
+/* The file browser of Upload CSV: the answer the owner gives ("" = Back), how long the browser stays open, what it was asked */
 extern char sim_dialog_answer[256];
 extern int sim_dialog_delay_ms;
 void sim_dialog_set(const char* answer, int delay_ms); /* the answer and the delay of the next browser, under its lock */

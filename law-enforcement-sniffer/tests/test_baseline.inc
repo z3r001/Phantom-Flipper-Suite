@@ -1,4 +1,4 @@
-/* ---- core/vp_detect.c: the channel's own resting level (0.9.3) ----
+/* ---- core/vp_detect.c: the channel's own resting level ----
  * The numbers of the first block are the ones the owner's Flipper measured on 2026-11-12 (report VinePolitia_2026-11-12_124410.md):
  * band floor about -105 dBm, AUTO threshold about -97 dBm, and a hump that is always there: 381.4375 MHz at -89 .. -87 dBm,
  * 381.6125 MHz at -100 .. -92 dBm. With the band threshold alone both alerted (9 and 7 "confirmed events" in 98 s). */
@@ -42,7 +42,7 @@ static void test_baseline(void) {
         memset(&st, 0, sizeof st);
         CHECK(baseline_run(&st, quiet, sizeof quiet, band_high, 4500U, &now) == 0U);
         CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, band_high) == band_high);
-        static const int8_t weak[] = {-95, -94, -95}; /* 2 dB over the band threshold: an alert, as in 0.9.2 */
+        static const int8_t weak[] = {-95, -94, -95}; /* 2 dB over the band threshold: an alert */
         CHECK(baseline_run(&st, weak, sizeof weak, band_high, 100U, &now) == 1U);
     }
     /* a carrier that appears later and never changes: it alerts, and after the adoption time it is background */

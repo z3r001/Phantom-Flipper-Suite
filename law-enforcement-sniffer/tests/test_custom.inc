@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* 1.2, checked without a Flipper:
+/* Checked without a Flipper:
      core/vp_telemetry.c      the radar's counters of the session and the LAST bar
      core/vp_custom.c         the Custom band: the range and its step, the CSV import, custom.cfg, the frequency editor
      core/vp_channels.c       the scheduler of the Custom mode
@@ -9,7 +9,7 @@
      core/vp_about.c          the version and the build at the end of the About screen
    The pictures (pixels, fonts, the widths of every text) are checked by the simulator (tests/sim). */
 
-/* The values the settings screen shows at the start: every choice at its default (2.1: no Custom band, no siren tone, no WAV). */
+/* The values the settings screen shows at the start: every choice at its default (no Custom band, no siren tone, no WAV). */
 static SettingsValues custom_values(void) {
     SettingsValues v;
     memset(&v, 0, sizeof v);
@@ -28,7 +28,7 @@ static void test_telemetry(void) {
     vp_telemetry_reset(&t);
     CHECK(t.events_tetra_ul == 0U && t.events_tetra_dl == 0U && t.events_pmr == 0U);
     CHECK(t.last_hit_band == VpHitNone && t.last_hit_freq_hz == 0U && t.last_hit_rssi_dbm == 0 && t.last_hit_tick == 0U && !vp_telemetry_hot(&t, 0U, 100U));
-    /* the band of an event (2.1: every TETRA uplink is TUL, there is no data band any more) */
+    /* the band of an event (every TETRA uplink is TUL, there is no data band any more) */
     CHECK(vp_hit_band(KindUplink, 381012500UL) == VpHitTetraUl && vp_hit_band(KindUplink, 383987500UL) == VpHitTetraUl);
     CHECK(vp_hit_band(KindUplink, 384000000UL) == VpHitTetraUl && vp_hit_band(KindUplink, 384987500UL) == VpHitTetraUl && vp_hit_band(KindUplink, 385000001UL) == VpHitTetraUl);
     CHECK(vp_hit_band(KindDownlink, 390012500UL) == VpHitTetraDl && vp_hit_band(KindDownlink, 384500000UL) == VpHitTetraDl);
@@ -50,7 +50,7 @@ static void test_telemetry(void) {
     t.events_tetra_dl = 65534U;
     CHECK(vp_telemetry_record(&t, VpHitTetraDl, 391012500UL, -70, 7U) && t.events_tetra_dl == 65535U);
     CHECK(vp_telemetry_record(&t, VpHitTetraDl, 391012500UL, -71, 8U) && t.events_tetra_dl == 65535U && t.last_hit_tick == 8U && t.last_hit_rssi_dbm == -71);
-    /* 2.1: a touch follows the transmission that is on (the LAST bar) and moves no counter; no band, nothing */
+    /* A touch follows the transmission that is on (the LAST bar) and moves no counter; no band, nothing */
     vp_telemetry_touch(&t, VpHitPmr, 446093750UL, -66, 9U);
     CHECK(t.events_pmr == 3U && t.last_hit_band == VpHitPmr && t.last_hit_freq_hz == 446093750UL && t.last_hit_rssi_dbm == -66 && t.last_hit_tick == 9U);
     vp_telemetry_touch(&t, VpHitNone, 1U, -1, 10U);
@@ -81,7 +81,7 @@ static void test_telemetry(void) {
         CHECK(small[0] == 'x');                                      /* no room at all: nothing is written */
         vp_telemetry_count_text(5U, small, sizeof small);
         CHECK(small[0] == '\0' && small[1] == 'x'); }                /* too small for "65k": "", never a cut number */
-    /* the names of the bands in the logs (2.1: no "TETRA DATA UL" any more) */
+    /* the names of the bands in the logs (no "TETRA DATA UL" any more) */
     CHECK(!strcmp(vp_hit_band_name(VpHitTetraUl), "TETRA UL") && !strcmp(vp_hit_band_name(VpHitTetraDl), "TETRA DL"));
     CHECK(!strcmp(vp_hit_band_name(VpHitPmr), "PMR") && !strcmp(vp_hit_band_name(VpHitNone), "NONE"));
     CHECK(!strcmp(vp_hit_band_name((VpHitBand)50), "NONE") && LAST_HIT_HOT_MS >= ALERT_BANNER_MS);
@@ -101,7 +101,7 @@ static void test_custom_settings_rows(void) {
     CHECK(vp_settings_kind(SettingsItemNoiseDl) == SettingsKindLevel && vp_settings_kind(SettingsItemNoiseUl) == SettingsKindLevel && vp_settings_kind(SettingsItemNoisePmr) == SettingsKindLevel);
     CHECK(vp_settings_kind(SettingsItemCount) == SettingsKindCount && vp_settings_kind((SettingsItem)-3) == SettingsKindCount);
 
-    /* 2.2: every row is always on the screen, in the order of the enum: 26 rows in five groups, About last */
+    /* Every row is always on the screen, in the order of the enum: 26 rows in five groups, About last */
     SettingsItem rows[SettingsItemCount];
     SettingsValues v = custom_values();
     CHECK(vp_settings_visible_rows(&v, rows) == 26U && SettingsItemCount == 26);
@@ -119,7 +119,7 @@ static void test_custom_settings_rows(void) {
     /* group 5, read-only */
     CHECK(rows[22] == SettingsItemNoiseDl && rows[23] == SettingsItemNoiseUl && rows[24] == SettingsItemNoisePmr && rows[25] == SettingsItemAbout);
     CHECK(!vp_settings_row_visible(&v, SettingsItemCount) && !vp_settings_row_visible(&v, (SettingsItem)-1));
-    /* 2.2: Reset Settings: an action (it restarts the app), no words on its button; Clear Reports shows its count for a moment */
+    /* Reset Settings: an action (it restarts the app), no words on its button; Clear Reports shows its count for a moment */
     {   SettingsValues rv = custom_values();
         char sb[SETTINGS_TEXT_CHARS];
         CHECK(vp_settings_kind(SettingsItemResetSettings) == SettingsKindAction && vp_settings_row_visible(&rv, SettingsItemResetSettings) && vp_settings_value_count(&rv, SettingsItemResetSettings) == 1U);
@@ -134,7 +134,7 @@ static void test_custom_settings_rows(void) {
         CHECK(!strcmp(vp_settings_value_text(&rv, SettingsItemClearReports, sb, sizeof sb), "0"));
         rv.reports_cleared = 12;
         CHECK(!strcmp(vp_settings_value_text(&rv, SettingsItemClearReports, sb, sizeof sb), "12"));
-        /* 2.2: Auto Calibration: Off, then 5 .. 180 minutes */
+        /* Auto Calibration: Off, then 5 .. 180 minutes */
         static const char* const cal[] = {"Off", "5 m", "20 m", "40 m", "60 m", "120 m", "180 m"};
         CHECK(vp_settings_value_count(&rv, SettingsItemAutoCal) == 7U && vp_settings_kind(SettingsItemAutoCal) == SettingsKindChoice);
         for(uint8_t i = 0; i < 7U; i++) CHECK(!strcmp(vp_settings_value_text_at(&rv, SettingsItemAutoCal, i, sb, sizeof sb), cal[i]));
@@ -145,7 +145,7 @@ static void test_custom_settings_rows(void) {
         CHECK(vp_settings_effect(&rv, SettingsItemAutoCal, SettingsActionRight).kind == SettingsEffectNone);
         CHECK(vp_auto_cal_period_ms(AutoCalOff) == 0U && vp_auto_cal_period_ms(AutoCal5) == 300000U && vp_auto_cal_period_ms(AutoCal180) == 10800000U && vp_auto_cal_period_ms(AutoCalCount) == 0U);
     }
-    /* how many values a row has: Mode has three (2.1: Hybrid, TETRA, PMR) */
+    /* how many values a row has: Mode has three (Hybrid, TETRA, PMR) */
     CHECK(vp_settings_value_count(&v, SettingsItemMode) == 3U);
     CHECK(vp_settings_value_count(&v, SettingsItemSensitivity) == (uint8_t)(SENSITIVITY_MAX - SENSITIVITY_MIN + 1) && vp_settings_value_count(&v, SettingsItemManual) == (uint8_t)(MANUAL_THRESHOLD_MAX - MANUAL_THRESHOLD_MIN + 1));
     CHECK(vp_settings_value_count(&v, SettingsItemSiren) == SirenLevelCount && vp_settings_value_count(&v, SettingsItemLanguage) == 14U && vp_settings_value_count(&v, SettingsItemAbout) == 1U);
@@ -196,7 +196,7 @@ static void test_custom_settings_effects(void) {
     v.muted = true;
     e = vp_settings_effect(&v, SettingsItemMute, SettingsActionOk); CHECK(e.kind == SettingsEffectSet && e.index == 0U);
     v.muted = false; v.stealth = false;
-    /* 2.0: the Language row: LEFT / RIGHT move the language it shows (no wrap), OK applies it, nothing happens while nothing moved */
+    /* The Language row: LEFT / RIGHT move the language it shows (no wrap), OK applies it, nothing happens while nothing moved */
     v.language = VpLanguageEn; v.language_pick = VpLanguageEn;
     e = vp_settings_effect(&v, SettingsItemLanguage, SettingsActionOk); CHECK(e.kind == SettingsEffectNone);
     e = vp_settings_effect(&v, SettingsItemLanguage, SettingsActionLeft); CHECK(e.kind == SettingsEffectNone);   /* English is the first */
@@ -209,7 +209,7 @@ static void test_custom_settings_effects(void) {
     e = vp_settings_effect(&v, SettingsItemLanguage, SettingsActionLeft); CHECK(e.kind == SettingsEffectLanguagePick && vp_language_at(e.index) == VpLanguageFi);
     v.language = VpLanguageEn; v.language_pick = VpLanguageEn;
     e = vp_settings_effect(&v, SettingsItemThreshold, SettingsActionOk); CHECK(e.kind == SettingsEffectSet && e.index == 1U);
-    /* 2.1, Auto Scan: a row of four values (Off, 20, 45, 90 m): LEFT / RIGHT step through them without a wrap, OK does nothing */
+    /* Auto Scan: a row of four values (Off, 20, 45, 90 m): LEFT / RIGHT step through them without a wrap, OK does nothing */
     v.auto_scan = AutoScanOff;
     e = vp_settings_effect(&v, SettingsItemAutoScan, SettingsActionRight); CHECK(e.kind == SettingsEffectSet && e.index == 1U);
     e = vp_settings_effect(&v, SettingsItemAutoScan, SettingsActionLeft); CHECK(e.kind == SettingsEffectNone);
@@ -236,7 +236,7 @@ static void test_custom_settings_effects(void) {
         CHECK(vp_settings_effect(&v, runs[i], SettingsActionOk).kind == SettingsEffectRun);
         CHECK(vp_settings_effect(&v, runs[i], SettingsActionLeft).kind == SettingsEffectNone && vp_settings_effect(&v, runs[i], SettingsActionRight).kind == SettingsEffectNone);
     }
-    /* 2.0, the About accordion: a short OK is a tap (three open or close it), OK long opens or closes it at once, nothing else */
+    /* The About accordion: a short OK is a tap (three open or close it), OK long opens or closes it at once, nothing else */
     for(int a = 0; a <= (int)SettingsActionBack; a++) {
         const SettingsEffectKind kind = vp_settings_effect(&v, SettingsItemAbout, (SettingsAction)a).kind;
         CHECK(kind == ((a == (int)SettingsActionOk) ? SettingsEffectAboutTap : ((a == (int)SettingsActionOkLong) ? SettingsEffectAboutToggle : SettingsEffectNone)));
@@ -304,7 +304,7 @@ static bool custom_nav_sane(const SettingsNav* nav, const SettingsValues* v, con
     if(visible != count || pos >= count || rows[pos] != nav->selected || !vp_settings_row_visible(v, nav->selected)) return false;
     if(nav->top > max_top) return false;
     const uint32_t lines = vp_settings_block_lines(b, nav->selected);
-    /* 2.0: the first row's own stop is the head stop: the row whole, a whole line of the head at the top, as much head as fits */
+    /* The first row's own stop is the head stop: the row whole, a whole line of the head at the top, as much head as fits */
     const uint32_t need = ((uint32_t)y[0] + SETTINGS_ROW_H > SETTINGS_WINDOW_H) ? (uint32_t)y[0] + SETTINGS_ROW_H - SETTINGS_WINDOW_H : 0U;
     uint32_t head_top = ((need + SETTINGS_LINE_H - 1U) / SETTINGS_LINE_H) * SETTINGS_LINE_H;
     if(head_top > y[0]) head_top = y[0];
@@ -314,13 +314,13 @@ static bool custom_nav_sane(const SettingsNav* nav, const SettingsValues* v, con
     if((lines > SETTINGS_SHORT_BLOCK_LINES) && (nav->top > y[pos])) {
         const uint32_t start = (uint32_t)y[pos] + SETTINGS_ROW_H;
         const uint32_t last = start + ((lines > SETTINGS_BLOCK_SCREEN_LINES) ? (lines - SETTINGS_BLOCK_SCREEN_LINES) : 0U) * SETTINGS_LINE_H;
-        if(nav->top == max_top) return true; /* 2.1: the About block ends the list: its last stop is the end of the list */
+        if(nav->top == max_top) return true; /* the About block ends the list: its last stop is the end of the list */
         return (nav->top >= start) && (nav->top <= last) && (((nav->top - start) % SETTINGS_LINE_H) == 0U);
     }
     return (y[pos] >= nav->top) && ((uint32_t)y[pos] + SETTINGS_ROW_H <= (uint32_t)nav->top + SETTINGS_WINDOW_H);
 }
 
-/* ---- the selection and the window (2.0: pixels, and the text of the About accordion under its row; 2.1: About is the LAST row) ---- */
+/* ---- the selection and the window (pixels, and the text of the About accordion under its row; About is the LAST row) ---- */
 static void test_custom_settings_nav(void) {
     SettingsValues off = custom_values();
     SettingsBlocks closed = {.about = 0U};
@@ -408,7 +408,7 @@ static void test_custom_settings_nav(void) {
     }
 }
 
-/* ---- 2.0: the disclaimer at the head of the list, above the first row ---- */
+/* ---- the disclaimer at the head of the list, above the first row ---- */
 static void test_custom_settings_head(void) {
     const SettingsValues v = custom_values();
     SettingsItem rows[SettingsItemCount];
@@ -448,7 +448,7 @@ static void test_custom_settings_head(void) {
     CHECK(vp_settings_nav_move(&nav, &v, &none, 1, true) && nav.selected == SettingsItemThreshold && nav.top == 0U);
 }
 
-/* ---- 2.0: the GPS row: its switch, the readout by it, the note under it ---- */
+/* ---- the GPS row: its switch, the readout by it, the note under it ---- */
 static void test_custom_settings_gps(void) {
     SettingsValues v = custom_values();
     char scratch[SETTINGS_TEXT_CHARS];
@@ -501,7 +501,7 @@ static void test_custom_settings_gps(void) {
     /* the last row with the note above it: the window ends with the list */
     nav = (SettingsNav){.selected = SettingsItemMode, .top = 0U};
     CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemAbout && nav.top == total - 51U);
-    /* 2.0: locked (no dev board at the start, or safe mode): Off whatever settings.cfg says, no readout, LEFT / RIGHT / OK do nothing */
+    /* Locked (no dev board at the start, or safe mode): Off whatever settings.cfg says, no readout, LEFT / RIGHT / OK do nothing */
     for(int on = 0; on < 2; on++) {
         v = custom_values();
         v.gps = (on != 0); v.gps_locked = true; v.gps_status = VpGpsFixed; v.gps_satellites = 7U;
@@ -580,7 +580,7 @@ static const char* custom_about_text(const AboutAccordionText* a, size_t b) {
     return &a->text[a->start[b]];
 }
 
-/* ---- 2.0: the About accordion: the disclaimer first, the facts of the build and of the Flipper, the author ---- */
+/* ---- the About accordion: the disclaimer first, the facts of the build and of the Flipper, the author ---- */
 static void test_custom_about_accordion(void) {
     static AboutAccordionText a; /* 1.6 KB: not on the stack */
     VpSysInfo info;
@@ -610,12 +610,12 @@ static void test_custom_about_accordion(void) {
             for(size_t k = 0; text[k]; k++) CHECK((((unsigned char)text[k]) >= 0x20U && ((unsigned char)text[k]) < 0x7FU) || (b == 9U && text[k] == '\n'));   /* ASCII for the fonts; the e-mail holds its line break */
             if(want[lang].lines[b] != NULL) CHECK(!strcmp(text, want[lang].lines[b]));
         }
-        /* the biography and the status line: the owner's Romanian words, folded, in every language (2.0) */
+        /* the biography and the status line: the owner's Romanian words, folded, in every language */
         vp_ascii_fold(ABOUT_BIO, folded, sizeof folded);
         CHECK(!strcmp(custom_about_text(&a, 13), folded));
         vp_ascii_fold(ABOUT_STATUS, folded, sizeof folded);
         CHECK(!strcmp(custom_about_text(&a, 15), folded));
-        /* 2.0: no disclaimer in the accordion (it heads the settings list) and nothing of the English page */
+        /* No disclaimer in the accordion (it heads the settings list) and nothing of the English page */
         for(size_t b = 0; b < n; b++) {
             CHECK(strstr(custom_about_text(&a, b), "Disclaimer") == NULL && strstr(custom_about_text(&a, b), "Avertisment") == NULL);
             CHECK(strstr(custom_about_text(&a, b), "ABOUT ME") == NULL && strstr(custom_about_text(&a, b), "Giles") == NULL);

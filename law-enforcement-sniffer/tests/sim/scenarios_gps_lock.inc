@@ -1,7 +1,7 @@
-// 2.0 scenarios: the GPS row locked without the dev board or in safe mode, and the start that gives up when the module is silent.
+// Scenarios: the GPS row locked without the dev board or in safe mode, and the start that gives up when the module is silent.
 // Included by scenarios.c after scenarios_heap.inc and scenarios_lang_packs.inc (it uses heap_at_rest and the GPS helpers).
 
-// ---- 2.0: no dev board at the start: the GPS row is locked (Off, its keys ignored, its note), whatever settings.cfg says ----
+// ---- no dev board at the start: the GPS row is locked (Off, its keys ignored, its note), whatever settings.cfg says ----
 static void s_gps_locked(void) {
     sim_ext_configure(false, 0); // the suite on a module (SIM_EXT) must not put one on the header here
     world_prefs("gps=on\n");
@@ -12,7 +12,7 @@ static void s_gps_locked(void) {
     CHECK(sim_serial_acquires == 0 && sim_expansion_disabled == 0, "no GPS without the dev board: no USART, the expansion service untouched");
     open_settings();
     const int row = item_row(SettingsItemGps);
-    sim_list_select(row + 1); sim_tap(KUp); // 2.1: arriving from below shows the row with its note under it
+    sim_list_select(row + 1); sim_tap(KUp); // arriving from below shows the row with its note under it
     sleep_ms(150);
     {   SimFrame f; char note[256] = "";
         CHECK(sim_get_frame(&f) && f.violations == 0, "the locked row: %s", f.violation_text);
@@ -38,7 +38,7 @@ static void s_gps_locked(void) {
     app_quit("gps_locked");
 }
 
-// ---- 2.0: a module that says nothing within GPS_NMEA_WAIT_MS (a wrong wire, no module, a GLONASS-only talker): everything given
+// ---- a module that says nothing within GPS_NMEA_WAIT_MS (a wrong wire, no module, a GLONASS-only talker): everything given
 //      back (USART, thread, RAM, 5 V), the switch Off and kept ----
 static void s_gps_silent_off(void) {
     sim_ext_configure(true, 0);
@@ -70,7 +70,7 @@ static void s_gps_silent_off(void) {
     app_quit("gps_silent_off");
 }
 
-// ---- 2.0: safe mode (an earlier crash switched a feature off) locks the GPS row, even with the dev board; cleared, it is usable ----
+// ---- safe mode (an earlier crash switched a feature off) locks the GPS row, even with the dev board; cleared, it is usable ----
 static void s_gps_safe_mode(void) {
     sim_ext_configure(true, 0);
     world_prefs("gps=on\n");
@@ -92,7 +92,7 @@ static void s_gps_safe_mode(void) {
     app_quit("gps_safe_mode");
 }
 
-// ---- 2.0: the disclaimer heads the settings list in every language: at most three lines, nothing cut, the first row whole under it
+// ---- the disclaimer heads the settings list in every language: at most three lines, nothing cut, the first row whole under it
 //      with the window at the top, and UP / DOWN around it ----
 static void s_settings_head(void) {
     write_cfg("VPL3\n381012500\n");
