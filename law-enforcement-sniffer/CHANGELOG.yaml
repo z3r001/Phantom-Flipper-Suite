@@ -22,7 +22,7 @@ versions:
           shorter look at each uplink. The radar sees nothing while it runs, so this matters most with Auto Scan.
       - id: VP-272
         description: >-
-          The alert comes sooner: 271 ms after the handset keys up instead of 463, in the simulator with one channel to watch.
+          The alert comes sooner: 266 ms after the handset keys up instead of 463, in the simulator with one channel to watch.
           The line in the report is written after the alert, so a slow card no longer holds it up.
       - id: VP-273
         description: >-

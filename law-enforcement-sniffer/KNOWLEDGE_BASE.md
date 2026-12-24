@@ -644,8 +644,8 @@ if(w.tuned && ((4U * w.samples) < (3U * full)) && !vp_window_above(w.peak_dbm, w
 tx_alert(app, &center, peak, furi_get_tick());
 const bool logged = vp_radio_log_alert(&app->session_log, &center, true, peak, high);
 ```
-Measured in the simulator now, the slowest of five presses: 271 ms, and 241 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
-siren either: it is cut, and the siren follows about 0.10 s after the lights.
+Measured in the simulator now, the slowest of five presses: 266 ms, and 241 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
+siren either: it is cut, and the siren follows about 0.12 s after the lights.
 
 **Verification & Debugging Loop**
 ```bash

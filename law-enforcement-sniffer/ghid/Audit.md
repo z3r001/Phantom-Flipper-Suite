@@ -44,9 +44,9 @@ Limite asumate de la început: totul rulează pe un calculator. Radioul, cardul,
 | F23 | P2 | `workers/vp_calibration.c` | calibrarea completă: 16,4 s în care radarul nu vede nimic | 7,0 s, cu toate canalele măsurate | simulator, `full_calibration` |
 | F4 | P2 | `core/vp_channels.c` | canalele vecine ascultate unul după altul, apoi 2 secunde de liniște | vecinii ascultați la distanță unul de altul | calculat |
 | F24 | P3 | `core/vp_config.h` | 60 ms pe fiecare uplink | 52 ms, cât îi trebuie ca să nu scape nicio stație; turul listei scade cu o optime | calculat, `test_tdma.inc` |
-| F3 | P2 | `workers/vp_radio_tx.c` | 463 ms de la apăsare la alertă | 271 ms | simulator, `alert_latency` |
+| F3 | P2 | `workers/vp_radio_tx.c` | 463 ms de la apăsare la alertă | 266 ms | simulator, `alert_latency` |
 | F15 | P2 | `workers/vp_radio_tx.c` | rândul din raport se scria înaintea alertei: peste 4 s pe un card lent | alerta întâi: 241 ms | simulator, `alert_before_card` |
-| F19 | P2 | `platform/vp_sound.c` | sirena aștepta până la 10 s melodia ascultată în Setări | o întrerupe, sună la 0,10 s după lumini | simulator, `siren_cuts_audition` |
+| F19 | P2 | `platform/vp_sound.c` | sirena aștepta până la 10 s melodia ascultată în Setări | o întrerupe, sună la 0,12 s după lumini | simulator, `siren_cuts_audition` |
 | F13 | P3 | `core/vp_config.h` | calibrarea de la pornire: 86 de ferestre | 56 | numărat |
 | F1 | P3 | `ui/` | ambele ecrane se împrospătau de 10 ori pe secundă, 150 de blocări/s | doar cel arătat, 89/s | simulator, `only_the_shown_screen` |
 | F5 | P3 | `platform/vp_diag.c` | întrebări puse la fiecare pas așteptau după card | nu mai așteaptă | control |
