@@ -71,7 +71,7 @@ def main() -> int:
     ours_h = (APP / "core" / "vp_cc1101.h").read_text(encoding="utf-8")
     ours_c = (APP / "core" / "vp_cc1101.c").read_text(encoding="utf-8")
     hal = (APP / "platform" / "vp_radio_hal.c").read_text(encoding="utf-8")
-    spi_link = strip_comments((APP / "platform" / "vp_cc1101_spi.c").read_text(encoding="utf-8"))  # the SPI primitives of the HAL (1.1)
+    spi_link = strip_comments((APP / "platform" / "vp_cc1101_spi.c").read_text(encoding="utf-8"))  # the SPI primitives of the HAL
     mine = macros(ours_h)
     regs_text = load(base, "lib/drivers/cc1101_regs.h")
     fw = macros(regs_text)
@@ -157,7 +157,7 @@ def main() -> int:
         differing = [(hex(a[0]), hex(b[1]), hex(a[1])) for a, b in zip(ours_pairs, theirs_pairs) if a != b]
         check(differing == [("0x12", "0x4", "0x0"), ("0x10", "0x67", "0xf5"), ("0x18", "0x18", "0x8"), ("0x1c", "0x0", "0x40"), ("0x1b", "0x7", "0x3")],
               f"the preset must differ from the firmware's in MDMCFG2, MDMCFG4, MCSM0, AGCCTRL1 and AGCCTRL2 only, differences: {differing}")
-        # 2.0: appended, SmartRF Studio for a receive filter below 325 kHz: FIFOTHR.ADC_RETENTION, TEST2, TEST1; none of them is in
+        # appended, SmartRF Studio for a receive filter below 325 kHz: FIFOTHR.ADC_RETENTION, TEST2, TEST1; none of them is in
         # the firmware's preset (which leaves them at their reset values 0x07, 0x88, 0x31)
         check(ours_pairs[18:] == [(0x03, 0x47), (0x2C, 0x81), (0x2D, 0x35), (0x0C, 0x00), (0x23, 0xE9)], f"appended pairs: {[(hex(a), hex(b)) for a, b in ours_pairs[18:]]}")
         check(all(p[0] not in (0x03, 0x2C, 0x2D, 0x24, 0x2E, 0x0C, 0x23) for p in theirs_pairs), "the firmware's preset now sets FIFOTHR / TEST2 / TEST1 / FSCAL2 / TEST0 / FSCTRL0 / FSCAL3")

@@ -48,7 +48,7 @@ FLAGS = """-std=gnu2x -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -mthumb
 FRAME_LIMIT = 400
 ROOT_LIMITS = (  # (name suffix, limit, thread stack, what)
     ("draw_callback", 768, 2048, "GUI thread"),
-    ("input_callback", 768, 4096, "dispatcher thread: a key"),  # 1.2: the settings and the frequency editor are views of the app's own
+    ("input_callback", 768, 4096, "dispatcher thread: a key"),  # the settings and the frequency editor are views of the app's own
     ("tick_callback", 768, 4096, "dispatcher thread: the 10 Hz tick"),
     ("vp_settings_tick", 768, 4096, "dispatcher thread: the settings model"),
     ("vp_radar_tick", 768, 4096, "dispatcher thread: the radar model"),

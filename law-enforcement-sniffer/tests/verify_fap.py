@@ -57,7 +57,7 @@ def main() -> int:
     check(0 < image <= max_image, f"the image the loader copies into RAM is {image} B, at most {max_image} B (the heap the app needs is what is left)")
 
     if 0 < image <= max_image and (max_image - image) < 2000:
-        print(f"WARN: only {max_image - image} B left before the {max_image} B limit of the image: the next feature must make room first")  # 2.2: a warning, never a failure
+        print(f"WARN: only {max_image - image} B left before the {max_image} B limit of the image: the next feature must make room first")  # a warning, never a failure
 
     strings = tool("strings", "-a", str(fap))
     check("Law Enforcement Sniffer" in strings.splitlines(), "the manifest names the app \"Law Enforcement Sniffer\" (application.fam)")

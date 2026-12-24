@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "law_enforcement_sniffer"
 # Log / helper macros: they expand to exported functions, they are not symbols themselves.
 MACROS = {"FURI_LOG_I", "FURI_LOG_W", "FURI_LOG_E", "FURI_LOG_D", "FURI_LOG_T", "UNUSED", "VP_ARRAY_LEN", "APP_ASSETS_PATH", "X", "offsetof", "furi_check",
-          "__atomic_load_n", "__atomic_store_n", "SET_BIT", "CLEAR_BIT"}  # 2.0: furi_check is the firmware's macro (furi/core/check.h); the two are GCC builtins
+          "__atomic_load_n", "__atomic_store_n", "SET_BIT", "CLEAR_BIT"}  # furi_check is the firmware's macro (furi/core/check.h); the two are GCC builtins
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "_Static_assert", "defined", "else", "do"}
 VARIABLE_PREFIXES = ("message_", "sequence_", "furi_hal_", "gpio_")
 
@@ -42,7 +42,7 @@ def load_inline(momentum: Path) -> set[str]:
             if header.is_file():
                 text = re.sub(r"/\*.*?\*/", "", header.read_text(encoding="utf-8", errors="replace"), flags=re.S)
                 names |= set(re.findall(r"static\s+inline\s+[^;{()]*?\b([A-Za-z_]\w*)\s*\(", text))
-    # 2.1: the WAV player drives TIM16 / TIM2 / DMA1 through the vendor's LL headers, whose functions are all `__STATIC_INLINE`
+    # the WAV player drives TIM16 / TIM2 / DMA1 through the vendor's LL headers, whose functions are all `__STATIC_INLINE`
     # (compiled into the app, nothing to export). Only the two headers platform/vp_wav_hal.c includes are read.
     for name in ("stm32wbxx_ll_dma.h", "stm32wbxx_ll_tim.h"):
         header = momentum / "lib" / "stm32wb_hal" / "Inc" / name
@@ -66,7 +66,7 @@ def definitions(text: str) -> set[str]:
     local |= set(re.findall(r"#define\s+([A-Za-z_]\w*)", text))
     # `static Type\n    name(...) {` (clang-format wraps long return types)
     local |= set(re.findall(r"^\s*static\s+[\w\s\*]+\n\s*([A-Za-z_]\w*)\s*\(", text, flags=re.M))
-    # `static Type __attribute__((noinline)) name(...) {` (2.0: a GCC attribute between the type and the name)
+    # `static Type __attribute__((noinline)) name(...) {` (a GCC attribute between the type and the name)
     local |= set(re.findall(r"^\s*static\s+[\w\s\*]*__attribute__\s*\(\([^()]*(?:\([^()]*\))?[^()]*\)\)\s*([A-Za-z_]\w*)\s*\(", text, flags=re.M))
     # locally defined static variables / tables (`static const Type name = ...` or `name[] = ...`)
     local |= set(re.findall(r"^\s*static\s+[\w\s\*]+?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*=", text, flags=re.M))

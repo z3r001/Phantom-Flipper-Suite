@@ -98,7 +98,7 @@ def simulate(kind: str, compiler: str, u8g2_dir: Path, u8_objects: list[Path], w
     obj.mkdir()
     extra = (["-DVP_ENABLE_EXTERNAL_CC1101_PROBE=0"] if kind == "noprobe" else []) + [
         '-DVP_BUILD_STAMP=202609302359',
-        f'-DSIM_ASSETS_DIR="{APP / "assets"}"',  # 2.0: what the firmware unpacks from the .fap (the language packs)  # 1.2: a real stamp, so the About screen draws the build in words (its longest month name)
+        f'-DSIM_ASSETS_DIR="{APP / "assets"}"',  # what the firmware unpacks from the .fap (the language packs)  # 1.2: a real stamp, so the About screen draws the build in words (its longest month name)
     ]
     common = ["-O1", "-g", *WARN]
     app_objects: list[Path] = []

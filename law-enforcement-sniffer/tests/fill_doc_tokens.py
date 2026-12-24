@@ -282,7 +282,7 @@ def compute(need_build: bool, strict: bool) -> dict[str, str]:
         v["BUILD_STATUS"], v["BUILD_CONTROLS"] = info["build_status"], info["build_controls"]
         v["BUILD_STAMP"] = info["build_stamp"]
         v["VERSION_FULL"] = f"{app_version()}.{info['build_stamp']}"
-        # 2.0: the image the loader copies into RAM (.text + .rodata + .data), measured by tests/verify_fap.py on the release .fap
+        # the image the loader copies into RAM (.text + .rodata + .data), measured by tests/verify_fap.py on the release .fap
         verify = LOGS / "fap_verify_release.log"
         lines = verify.read_text(encoding="utf-8").splitlines() if verify.is_file() else []
         if not lines or lines[0] != f"TREE {digest}" or any(line.startswith("FAIL") for line in lines):

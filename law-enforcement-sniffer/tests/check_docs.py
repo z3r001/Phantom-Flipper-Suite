@@ -247,7 +247,7 @@ def check_consistency(top_version: str, top_text: str) -> None:
     stale = sorted(name for name in listed if name not in sources)
     check(not stale, "no document names a source file that does not exist %s" % (stale or ""))
 
-    # A release artifact carries exactly one .fap. 1.2: the binaries live in the GitHub Release, not in the Git tree (.gitignore), so a
+    # A release artifact carries exactly one .fap. The binaries live in the GitHub Release, not in the Git tree (.gitignore), so a
     # checkout from GitHub carries no .fap but still carries dist/BUILD_INFO.txt, the record of the release that was built from
     # these sources (its size and SHA-256, the same ones the documents quote and dist/SHA256SUMS lists): the documents are then
     # checked against that record. A source snapshot without a record carries no .fap and no document may quote one.
@@ -277,7 +277,7 @@ def check_consistency(top_version: str, top_text: str) -> None:
         row = re.search(r"Release `\.fap`.*?[|,] ([\d,]+) B, SHA-256 `([0-9a-f]{64})`", gaps_text)  # 2.0: "`dist/<file>`, <size> B" in one cell
         check(row is not None and row.group(2) == sha and int(row.group(1).replace(",", "")) == size,
               "release artifact: README section 7 quotes the size and SHA-256 of %s" % source_of_numbers)
-        # 1.1: the build carries its stamp (YYYYMMDDHHMM): in the name of the file, in dist/BUILD_INFO.txt and in the README
+        # the build carries its stamp (YYYYMMDDHHMM): in the name of the file, in dist/BUILD_INFO.txt and in the README
         check(re.fullmatch(r"20\d{10}", stamp) is not None and name == "law_enforcement_sniffer_%s_api87.1.fap" % full,
               "release artifact: the name of the .fap carries the version and the build stamp of dist/BUILD_INFO.txt (%s)" % name)
         check(bool(stamp) and ("`%s`" % full) in read("README.md") and ("`dist/%s`" % name) in gaps_text,

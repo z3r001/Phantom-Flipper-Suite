@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "law_enforcement_sniffer"
 
-# Every header of core/ (1.1: the list was fixed at seven headers, so a probe of a function declared elsewhere compiled with an
+# Every header of core/ (the list was fixed at seven headers, so a probe of a function declared elsewhere compiled with an
 # implicit declaration; the compiler now refuses that, and the docstring's promise holds by construction).
 PRELUDE = (
     "#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\n#include <stddef.h>\n"

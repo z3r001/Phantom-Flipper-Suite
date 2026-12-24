@@ -37,7 +37,7 @@ LIBC = {
     "stdint.h", "stdbool.h", "stddef.h", "string.h", "stdlib.h", "stdio.h", "math.h", "limits.h", "inttypes.h",
 }
 GENERATED = {"law_enforcement_sniffer_icons.h"}  # written by fbt from images/ (declares I_splash and, since 1.2, every icon I_<name>)
-GENERATED_USERS = {  # 1.2: the files that draw the app's pictures
+GENERATED_USERS = {  # the files that draw the app's pictures
     "ui/vp_view_splash.c",  # the splash picture
     "ui/vp_view_about.c",  # the emblem of the About screen
     "ui/vp_widgets.c",  # the glyphs of the controls (tags, digits, the unit dBm)
@@ -46,22 +46,22 @@ GENERATED_USERS = {  # 1.2: the files that draw the app's pictures
 }
 UI_SIBLINGS_ALLOWED = {
     ("ui/vp_view_radar.c", "ui/vp_view_settings.h"),  # opening the settings screen
-    ("ui/vp_view_radar.c", "ui/vp_radar_draw.h"),  # 1.2: the picture of the radar view
+    ("ui/vp_view_radar.c", "ui/vp_radar_draw.h"),  # the picture of the radar view
     ("ui/vp_view_settings.c", "ui/vp_view_about.h"),  # the About row opens the About view
-    ("ui/vp_view_settings.c", "ui/vp_view_freq_edit.h"),  # 1.2: Custom Start / End open the frequency editor
-    ("ui/vp_view_settings.c", "ui/vp_settings_reset.h"),  # 2.1: Reset Settings
-    ("ui/vp_view_settings.c", "ui/vp_settings_files.h"),  # 2.1: the file browser of the CSV and WAV rows
-    ("ui/vp_view_settings.c", "ui/vp_settings_draw.h"),  # 1.2: the picture of the settings view
-    ("ui/vp_settings_draw.c", "ui/vp_widgets.h"),  # 1.2: the controls of the settings rows
-    ("ui/vp_radar_draw.c", "ui/vp_widgets.h"),  # 1.2: the counters and the tags of the radar
+    ("ui/vp_view_settings.c", "ui/vp_view_freq_edit.h"),  # Custom Start / End open the frequency editor
+    ("ui/vp_view_settings.c", "ui/vp_settings_reset.h"),  # Reset Settings
+    ("ui/vp_view_settings.c", "ui/vp_settings_files.h"),  # the file browser of the CSV and WAV rows
+    ("ui/vp_view_settings.c", "ui/vp_settings_draw.h"),  # the picture of the settings view
+    ("ui/vp_settings_draw.c", "ui/vp_widgets.h"),  # the controls of the settings rows
+    ("ui/vp_radar_draw.c", "ui/vp_widgets.h"),  # the counters and the tags of the radar
 }
 WORKER_SIBLINGS_ALLOWED = {
     ("workers/vp_radio_worker.c", "workers/vp_calibration.h"),  # the calibration runs on the radio worker thread, it is part of that worker
-    ("workers/vp_radio_worker.c", "workers/vp_radio_files.h"),  # 1.2: its file work (the uplink list), the same thread
-    ("workers/vp_radio_worker.c", "workers/vp_radio_log.h"),  # 2.0: the session log it writes, the same thread
-    ("workers/vp_radio_worker.c", "workers/vp_radio_tx.h"),  # 2.1: one transmission = one alert: the tracker's verdicts, the same thread
-    ("workers/vp_radio_tx.c", "workers/vp_radio_log.h"),  # 2.1: the "Alert" / "Still active" / "Activity ended" lines of the session log, the same thread
-    ("workers/vp_calibration.c", "workers/vp_radio_log.h"),  # 2.0: the calibration writes its floors and stations in the session log
+    ("workers/vp_radio_worker.c", "workers/vp_radio_files.h"),  # its file work (the uplink list), the same thread
+    ("workers/vp_radio_worker.c", "workers/vp_radio_log.h"),  # the session log it writes, the same thread
+    ("workers/vp_radio_worker.c", "workers/vp_radio_tx.h"),  # one transmission = one alert: the tracker's verdicts, the same thread
+    ("workers/vp_radio_tx.c", "workers/vp_radio_log.h"),  # the "Alert" / "Still active" / "Activity ended" lines of the session log, the same thread
+    ("workers/vp_calibration.c", "workers/vp_radio_log.h"),  # the calibration writes its floors and stations in the session log
 }
 GUI_CALLS = re.compile(r"\b(view_\w+|canvas_\w+|gui_\w+|variable_item\w*|view_dispatcher_\w+)\s*\(")
 HAL_CALLS = re.compile(r"\b(furi_hal_\w+|storage_\w+|furi_thread_\w+)\s*\(")
@@ -195,7 +195,7 @@ def main() -> int:
         if fn == ENTRY_POINT:
             continue
         users = [n for n, t in files.items() if n != name and re.search(rf"\b{fn}\b", strip(t)) and not (n.endswith(".h") and n[:-2] + ".c" == name)]
-        # 2.0: a function called through a macro of its own header (VP_STAGE -> vp_diag_stage) is used where the macro is used
+        # a function called through a macro of its own header (VP_STAGE -> vp_diag_stage) is used where the macro is used
         own_header = files.get(name[:-2] + ".h", "")
         for macro in re.findall(rf"^#define\s+(\w+)\([^)]*\)\s+{fn}\(", own_header, flags=re.M):
             users += [n for n, t in files.items() if n != name[:-2] + ".h" and re.search(rf"\b{macro}\(", strip(t))]

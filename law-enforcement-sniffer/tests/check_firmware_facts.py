@@ -549,7 +549,7 @@ def main() -> int:
         sim_valid = re.findall(r"f >= (\d+)U? && f <= (\d+)U?", function_body(sim_impl, "static bool freq_valid(") or sim_impl[sim_impl.find("freq_valid"):sim_impl.find("freq_valid") + 400])
         check([(int(a), int(b)) for a, b in sim_valid] == bands, f"the simulator's frequency check ({sim_valid}) is not the firmware's ({bands})")
 
-    # ---- 5b. 2.0: what the VCO choice and the lock check of the internal chip rely on (platform/vp_radio_hal.c) ----
+    # ---- 5b. What the VCO choice and the lock check of the internal chip rely on (platform/vp_radio_hal.c) ----
     set_freq = function_body(subghz, "uint32_t furi_hal_subghz_set_frequency(uint32_t value)")
     check(in_order(set_freq, "furi_hal_spi_acquire(&furi_hal_spi_bus_handle_subghz)", "cc1101_set_frequency(", "cc1101_calibrate(",
                    "cc1101_wait_status_state(&furi_hal_spi_bus_handle_subghz, CC1101StateIDLE", "furi_hal_spi_release(&furi_hal_spi_bus_handle_subghz)"),

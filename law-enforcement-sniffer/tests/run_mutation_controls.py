@@ -37,7 +37,7 @@ MUTATIONS = [
      '#include "platform/vp_alert.h"\n#include "ui/vp_view_radar.h"', "a platform/ file includes a ui/ header (upward include)"),
     ("unexported-call", "api", "law_enforcement_sniffer/platform/vp_radio_hal.c", "furi_hal_subghz_flush_rx();",
      "furi_hal_subghz_flush_rx();\n    furi_hal_subghz_not_exported_function();", "a call to a symbol that the firmware does not export"),
-    # ---- police siren (0.8.0) ----
+    # ---- police siren ----
     ("siren-threshold-exclusive", "logic", "law_enforcement_sniffer/core/vp_detect.c", "return peak_dbm >= RSSI_EXTREME_THRESHOLD_DBM;",
      "return peak_dbm > RSSI_EXTREME_THRESHOLD_DBM;", "exactly -65 dBm no longer counts as extreme"),
     ("siren-pause-too-short", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define SIREN_COOLDOWN_MS          (ALERT_SEQUENCE_MS + SIREN_END_SLACK_MS + ALERT_PAUSE_MS)",
@@ -241,7 +241,7 @@ MUTATIONS = [
     # ---- 1.0: a start without a usable uplink list runs the discovery by itself, a start with one does not ----
     ("start-no-auto-discovery", ("sim", "fresh_start"), "law_enforcement_sniffer/app/vp_app.c", "    app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;\n", "    app->calibrate_request = CalibrateQuick;\n", "the first start on a card without a list finds no station until the owner knows about BACK long"),
     ("start-discovery-with-list", ("sim", "existing_list"), "law_enforcement_sniffer/app/vp_app.c", "    app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;\n", "    app->calibrate_request = CalibrateFull;\n", "every start runs the 16 s discovery, also with a saved list"),
-    # ---- 1.0: the radio is announced ready only after the radio's start-up probe is over and recorded (2.0: the GPS waits for it) ----
+    # ---- 1.0: the radio is announced ready only after the radio's start-up probe is over and recorded (the GPS waits for it) ----
     ("radio-ready-early", "contracts", "law_enforcement_sniffer/platform/vp_radio_hal.c", "    app->ext_chip_version = version;\n", "    app->ext_chip_version = version;\n    app->radio_ready = true;\n", "the GPS may start while the radio's start-up probe is still open (the defect of 0.9.x, then for the motion probe)"),
     # ---- 0.9.3: the resting level of a channel, the Debug trace row ----
     ("baseline-ignored", "logic", "law_enforcement_sniffer/core/vp_detect.c", "    return (own > band_high_dbm) ? own : band_high_dbm;\n", "    return band_high_dbm;\n", "a source that is always there on a channel alerts for ever (the false TETRA alerts measured on the device)"),
@@ -458,11 +458,11 @@ MUTATIONS = [
     ("log-mute-keeps-activity", ("sim", "carrier_watchdog"), "law_enforcement_sniffer/workers/vp_radio_log.c",
      "    if((ended != NULL) && ended->logged) {\n        log_set_ended(log, &row, ended);",
      "    if(false) {\n        log_set_ended(log, &row, ended);", "a muted carrier's transmission never ends in the log (the mute line has no duration, the totals do not match)"),
-    # 2.0: the next two guards are redundant at system level (the mute ends the activity, so the detector's own end finds none to write;
+    # the next two guards are redundant at system level (the mute ends the activity, so the detector's own end finds none to write;
     # the app passes NULL for a clock that is not valid): equivalent in the simulation, held by the source contracts
     ("log-muted-windows-logged", "contracts", "law_enforcement_sniffer/workers/vp_radio_worker.c", "        const bool above = above_raw && !muted;",
      "        const bool above = above_raw;", "a muted carrier still counts as a detection (the tracker alerts for it)"),
-    # 2.1: one transmission = one alert (core/vp_txtrack.c)
+    # one transmission = one alert (core/vp_txtrack.c)
     ("tx-hang-ignored", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
      'if(!s->active || !s->anchor_quiet || !vp_ticks_elapsed(now, s->last_seen_tick, spans->hang_ticks)) return false;',
      'if(!s->active || !s->anchor_quiet) return false;', 'a transmission ends the moment its anchor is quiet (a TDMA gap or a DTX pause would end it and alert again)'),
@@ -478,7 +478,7 @@ MUTATIONS = [
     ("tx-mute-no-end", "logic", "law_enforcement_sniffer/core/vp_txtrack.c",
      'if((s == NULL) || !s->active || ((pick->freq != s->anchor_hz) && (pick->freq != s->center.freq))) return false;',
      '(void)now;\n    (void)ended;\n    return false;', 'a muted carrier does not end its transmission'),
-    # 2.1: every setting persistent, Auto Scan (core/vp_prefs.c, platform/vp_state.c, workers/vp_radio_worker.c)
+    # every setting persistent, Auto Scan (core/vp_prefs.c, platform/vp_state.c, workers/vp_radio_worker.c)
     ("autoscan-period-wrong", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "{0U, 30U, 60U, 90U};", "{0U, 30U, 60U, 45U};",
      "2.1: the 90 m period of Auto Scan is 60"),
     ("prefs-range-ignored", "logic", "law_enforcement_sniffer/core/vp_prefs.c", "    if((number < min) || (number > max)) return false;\n", "",
@@ -613,7 +613,7 @@ MUTATIONS = [
 ]
 
 
-# 2.0: a defect that deadlocks the app (a lock never released) hangs the simulation: after this long the whole process group is
+# a defect that deadlocks the app (a lock never released) hangs the simulation: after this long the whole process group is
 # killed and the run counts as failed (the defect was seen). The longest scenario with its build takes about 6 minutes.
 RUN_TIMEOUT_S = 1200
 

@@ -74,7 +74,7 @@ def main() -> int:
     require(not stray, f"law_enforcement_sniffer/ holds compile inputs only (.c .h .fam .png; 2.0: assets/lang/*.lng; 2.3: the two text assets){': ' + ', '.join(stray) if stray else ''}")
     require('sources=["*.c", "!assets"]' in (APP / "application.fam").read_text(encoding="utf-8"),
             "2.3: the sources are C files outside assets/ (the default mask *.c* would compile assets/sounds/custom_melody.csv)")
-    # 2.0: the twelve language packs: one per language that is not built in, each a valid pack (core/vp_lang_pack.h) that gives
+    # the twelve language packs: one per language that is not built in, each a valid pack (core/vp_lang_pack.h) that gives
     # every key it knows once, in printable ASCII, within LANG_PACK_VALUE_MAX, and the same keys in every pack
     pack_keys = re.findall(r'\[VpStr\w+\] = "(\w+)"', FILES["core/vp_lang_pack.c"])
     packs = sorted(p.stem for p in (APP / "assets" / "lang").glob("*.lng"))
@@ -111,23 +111,23 @@ def main() -> int:
     require(ast.literal_eval(args["entry_point"]) == "law_enforcement_sniffer_app", "entry point is law_enforcement_sniffer_app")
     require("int32_t law_enforcement_sniffer_app(void* p)" in FILES["law_enforcement_sniffer.c"], "the entry point is defined in law_enforcement_sniffer.c")
     require(ast.literal_eval(args["targets"]) == ["f7"], "FAP is limited to the F7 (Flipper Zero) target")
-    # 2.0: the manifest name is Law Enforcement Sniffer, the name the launcher shows. fbt packs it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py, "32s";
+    # the manifest name is Law Enforcement Sniffer, the name the launcher shows. fbt packs it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py, "32s";
     # tests/check_firmware_facts.py reads that rule in the firmware): 31 ASCII characters at most
     app_name = ast.literal_eval(args["name"])
     require(app_name == "Law Enforcement Sniffer" and app_name.isascii() and len(app_name) <= 31,
             f"the app's name is the official UI name, ASCII and fits the manifest's 31 characters ({app_name!r}, {len(app_name)})")
-    # 2.0: the name is Law Enforcement Sniffer (no PRO); the Romanian session log and screens keep the name of 1.x, with its t-comma
+    # the name is Law Enforcement Sniffer (no PRO); the Romanian session log and screens keep the name of 1.x, with its t-comma
     config_h = FILES["core/vp_config.h"]
     require('#define APP_NAME          "Law Enforcement Sniffer"' in config_h and '#define APP_NAME_ASCII    "Law Enforcement Sniffer"' in config_h
             and '#define APP_NAME_RO       "Vine Poli\\u021Bia PRO"' in config_h and "APP_SHORT_NAME" not in config_h,
             "APP_NAME / APP_NAME_ASCII are Law Enforcement Sniffer, APP_NAME_RO the Romanian name of 1.x (t-comma), the one the Romanian session log prints")
-    # 1.2: the About texts are 7-bit ASCII source (universal character names for the Romanian letters): no editor, viewer or archive
+    # the About texts are 7-bit ASCII source (universal character names for the Romanian letters): no editor, viewer or archive
     # tool that misreads UTF-8 can damage them again
     for name in ("core/vp_about.h", "core/vp_about.c"):
         raw = (APP / name).read_bytes()
         require(all(b < 0x80 for b in raw), f"{name} is 7-bit ASCII (the Romanian letters are written as \\u escapes)")
     require("\\u0103" in FILES["core/vp_about.h"] and "\\u021B" in FILES["core/vp_about.h"], "the About page keeps its Romanian letters, as universal character names")
-    # 1.1: the build stamp of the version is computed by the manifest (YYYYMMDDHHMM, VP_BUILD_STAMP from the environment wins) and
+    # the build stamp of the version is computed by the manifest (YYYYMMDDHHMM, VP_BUILD_STAMP from the environment wins) and
     # reaches the code as one define; the code shows the release with it (APP_VERSION_FULL), never the release alone
     require(isinstance(args.get("cdefines"), ast.List) and ast.unparse(args["cdefines"]) == "[('VP_BUILD_STAMP', _vp_stamp)]"
             and '_vp_os.environ.get("VP_BUILD_STAMP") or _vp_time.strftime("%Y%m%d%H%M")' in MANIFEST and 'fullmatch(r"20[0-9]{10}", _vp_stamp)' in MANIFEST,
@@ -137,14 +137,14 @@ def main() -> int:
     shown = [n for n, t in FILES.items() if re.search(r"\bAPP_VERSION\b(?!_FULL)", re.sub(r"//[^\n]*", "", t)) and n != "core/vp_config.h"]
     require(not shown and all("APP_VERSION_FULL" in FILES[n] for n in ("ui/vp_view_settings.c", "app/vp_app.c", "platform/vp_diag.c")),
             f"the About accordion, the start log and the trace show the stamped version, nothing shows the release alone ({shown})")
-    # 2.2: the report names neither the app nor the firmware API (the owner's choice): its first line is the note for an AI
+    # the report names neither the app nor the firmware API (the owner's choice): its first line is the note for an AI
     require(all(w not in FILES["workers/vp_radio_log.c"] for w in ("APP_VERSION_FULL", "REPORT_FIRMWARE_API", "APP_NAME")),
             "2.2: the session log names neither the app, its version nor the firmware API")
     icon_name = ast.literal_eval(args["fap_icon"])
     width, height, depth, color_type = png_info(APP / icon_name)
     require((width, height, depth, color_type) == (10, 10, 1, 0), "icon is 10x10, 1-bit grayscale")
     require(ast.literal_eval(args["fap_icon_assets"]) == "images", "fap_icon_assets points at images/")
-    # 1.2: the icons drawn by tools/make_icons.py, nothing else (tests/check_icons.py compares their pixels; 2.0: no splash picture)
+    # the icons drawn by tools/make_icons.py, nothing else (tests/check_icons.py compares their pixels; 2.0: no splash picture)
     spec = importlib.util.spec_from_file_location("vp_make_icons", ROOT / "tools" / "make_icons.py")
     make_icons = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(make_icons)
@@ -175,8 +175,8 @@ def main() -> int:
         "app_running = false",
         "furi_thread_join(app->radio_thread)",
         "furi_thread_free(app->radio_thread)",
-        "vp_gps_stop(app, app->gps);",  # 2.0: the GPS thread (when it runs)
-        "vp_sound_deinit(app);",  # 2.0: the sound timer (no buzzer thread)
+        "vp_gps_stop(app, app->gps);",  # the GPS thread (when it runs)
+        "vp_sound_deinit(app);",  # the sound timer (no buzzer thread)
         "view_dispatcher_remove_view(app->view_dispatcher, ViewIdRadar)",
         "view_dispatcher_remove_view(app->view_dispatcher, ViewIdSettings)",
         "view_dispatcher_free",
@@ -204,7 +204,7 @@ def main() -> int:
         positions[10] < positions[11] < positions[12] < positions[13],
         "records, locks and the app are released last, in this order",
     )
-    # 1.2: every view added to the dispatcher is removed, and the other way round
+    # every view added to the dispatcher is removed, and the other way round
     alloc_text = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
     added = sorted(re.findall(r"view_dispatcher_add_view\(app->view_dispatcher, (ViewId\w+),", alloc_text))
     removed = re.findall(r"view_dispatcher_remove_view\(app->view_dispatcher, (ViewId\w+)\)", free_fn)
@@ -296,7 +296,7 @@ def main() -> int:
             "the GDO0 interrupt is bound and removed inside the self-test, never left bound")
     require("gpio_ext_pc3" not in re.sub(r"//[^\n]*", "", hal), "PC3 is never named by the HAL: it is the chip select through the firmware's bus handle only")
     require(not any(re.search(r"furi_hal_gpio_(init|init_simple|write)\(&gpio_ext_pc3", text) for text in FILES.values()), "no code drives PC3 (the E07 amplifier switch) directly")
-    # 1.1: the 5 V of the header, GDO2 in receive, the failover to the internal chip
+    # the 5 V of the header, GDO2 in receive, the failover to the internal chip
     hal_fn = lambda signature: code(function_body("platform/vp_radio_hal.c", signature))
     power_on, power_off = hal_fn("static void ext_power_on(VineApp* app)"), hal_fn("static void ext_power_off(VineApp* app)")
     rail_on = code(function_body("platform/vp_power.c", "bool vp_power_5v_acquire(VpPower5v* power)"))
@@ -371,7 +371,7 @@ def main() -> int:
     require(define("MANUAL_THRESHOLD_MIN") == -90 and define("MANUAL_THRESHOLD_MAX") == -60,
             "manual threshold range is -90..-60 dBm")
 
-    # ---- persistence (0.6.1: the rename is not atomic, see TECHNICAL_GAPS.md 3.7) ----
+    # ---- persistence (the rename is not atomic, see TECHNICAL_GAPS.md 3.7) ----
     load_fn = function_body("platform/vp_storage.c", "bool vp_storage_load_config")
     require(
         "storage_common_exists(storage, CONFIG_TEMP_PATH)" in load_fn
@@ -389,7 +389,7 @@ def main() -> int:
         and "storage_replace_file(storage, CONFIG_TEMP_PATH, CONFIG_FULL_PATH, buffer, length)" in save_fn,
         "a complete temporary file is kept when uplink.cfg is gone after a failed rename (one writer for both files, 1.1)",
     )
-    # 1.1: settings.cfg is written the same way, read the same way (the temporary copy only when the real file is unusable), and
+    # settings.cfg is written the same way, read the same way (the temporary copy only when the real file is unusable), and
     # only the radio worker writes it; main reads it once, before the first view exists (the list takes its labels from it)
     prefs_load = function_body("platform/vp_storage.c", "bool vp_storage_load_prefs(VpPrefs* prefs)")
     require("storage_replace_file(storage, PREFS_TEMP_PATH, PREFS_FULL_PATH, buffer, length)" in function_body("platform/vp_storage.c", "bool vp_storage_save_prefs(")
@@ -421,7 +421,7 @@ def main() -> int:
         and "storage_simply_remove(storage, CONFIG_TEMP_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_config(void)"),
         "deleting the list removes uplink.cfg and uplink.cfg.tmp",
     )
-    # 2.2: Reset Settings restarts the app: the key only asks for it and stops the dispatcher (no storage call in the key handler); the
+    # Reset Settings restarts the app: the key only asks for it and stops the dispatcher (no storage call in the key handler); the
     # entry point reads the request before the teardown and, once every thread is gone, deletes settings.cfg and asks the loader to start
     # the app again from its own launch path (no path written into the program)
     run_fn = function_body("ui/vp_view_settings.c", "static bool settings_run(")
@@ -440,7 +440,7 @@ def main() -> int:
             and "storage_simply_remove(storage, PREFS_FULL_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_prefs(")
             and not (APP / "ui/vp_settings_reset.c").exists(),
             "2.2: once the restart is asked for, nothing writes settings.cfg again (the sync and the save stop); the soft reset of 2.1 is gone")
-    # 2.1: every setting is persistent: the worker mirrors the live fields into prefs once per pass, before it takes the save request; Reset
+    # every setting is persistent: the worker mirrors the live fields into prefs once per pass, before it takes the save request; Reset
     # takes the mirrors to the defaults first, so that no write follows it; the automatic full scan asks for exactly the calibration of BACK long
     snap_sync = function_body("workers/vp_radio_worker.c", "static void worker_snapshot(")
     require(snap_sync.index("vp_state_sync_prefs_locked(app)") < snap_sync.index("snap->save_prefs = app->prefs_save_request"),
@@ -448,7 +448,7 @@ def main() -> int:
     sync_fn = function_body("platform/vp_state.c", "void vp_state_sync_prefs_locked(")
     require(all(n in sync_fn for n in ("app->mode", "app->threshold_mode", "app->sensitivity", "app->manual_threshold_dbm", "app->muted", "app->stealth", "app->siren_level", "app->prefs_save_request = true")),
             "2.1: the sync covers the mode, the threshold, the sensitivity, the manual level, mute, stealth and the siren volume")
-    # 2.1: since the tracker ignores the re-alerts of an active detector, the gate of the worker is defence in depth that the simulation
+    # since the tracker ignores the re-alerts of an active detector, the gate of the worker is defence in depth that the simulation
     # can no longer tell apart: a muted carrier must stay out of the detector (above = above_raw && !muted) and the verdict must be returned.
     wd_fn = function_body("workers/vp_radio_worker.c", "static bool worker_watchdog_muted(")
     visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit_channel(")
@@ -502,7 +502,7 @@ def main() -> int:
         and "FSOM_CREATE_NEW" in FILES["platform/vp_melody_store.c"] and "FSOM_CREATE_ALWAYS" not in FILES["platform/vp_melody_store.c"],
         "the custom melody: heap asked before both blocks, no card access in the sound timer or the draw, freed only after the timer service let go, the example never overwrites a file; the audition has its own slot, a browsing key cuts a sound of the settings and never an alert, an alert cuts any sound of the settings",
     )
-    # 2.0: every block of a feature the owner switches on asks the heap first (vp_heap_allows: the largest free block and
+    # every block of a feature the owner switches on asks the heap first (vp_heap_allows: the largest free block and
     # HEAP_RESERVE_BYTES for the firmware), so a full heap switches the feature off instead of stopping the Flipper
     for name, signature, alloc in (
         ("ui/vp_view_settings.c", "static void settings_accordion_open(", "SettingsAccordion* accordion = malloc("),
@@ -531,7 +531,7 @@ def main() -> int:
         "the texts about 380-385 MHz carry the owner's result (reception at 381 MHz on his Flipper, 1.1) and no longer call it unconfirmed",
     )
 
-    # ---- start-up (2.0: no splash screen): the radar is the first view, Back on it exits ------------------------------------
+    # ---- start-up (no splash screen): the radar is the first view, Back on it exits ------------------------------------
     require("SPLASH" not in ALL and "splash" not in code(ALL).lower(), "2.0: no splash screen is left in the sources")
     alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
     attach = alloc_fn.index("view_dispatcher_attach_to_gui(")
@@ -563,12 +563,12 @@ def main() -> int:
             "the siren lights end with the vibration stopped and the LED off")
     require(ALL.count("&sequence_police_lights") == 1 and "if(full && siren)" in function_body("platform/vp_alert.c", "void vp_alert_play("),
             "the siren is started from one place and only for the full style")
-    # 2.0: no buzzer thread: platform/vp_sound.c renders the sounds from a timer of the firmware's timer service
+    # no buzzer thread: platform/vp_sound.c renders the sounds from a timer of the firmware's timer service
     require("vp_sound_request(app, VpSoundSiren);" in function_body("platform/vp_alert.c", "void vp_alert_play("), "the siren sound is requested from the sound timer")
     sound_c = FILES["platform/vp_sound.c"]
     callback = code(function_body("platform/vp_sound.c", "static void sound_timer_callback(void* context)"))
     finish = code(function_body("platform/vp_sound.c", "static void sound_finish(VpSound* sound)"))
-    # 2.1: no WAV player: the sound timer is the only owner of the speaker
+    # no WAV player: the sound timer is the only owner of the speaker
     require(sum(text.count("furi_hal_speaker_") for name, text in FILES.items() if name != "platform/vp_sound.c") == 0,
             "2.1: the speaker is touched by platform/vp_sound.c only")
     exit_beep = code(function_body("platform/vp_sound.c", "void vp_sound_exit_beep(bool quiet, SirenLevel level)"))
@@ -595,7 +595,7 @@ def main() -> int:
     lang_apply_fn = function_body("ui/vp_view_settings.c", "static void settings_language_apply(VineApp* app, VpLanguage language)")
     run_body = function_body("ui/vp_view_settings.c", "static bool settings_run(")
     require("if(language == VpLanguageRo) vp_alert_confirm_beep(app);" in lang_apply_fn and FILES["ui/vp_view_settings.c"].count("vp_alert_confirm_beep(") == 2
-            and "if(!quiet) vp_alert_confirm_beep(app);" in run_body and "app->muted || app->stealth" in run_body  # 2.2: Clear Reports confirms, unless muted or stealthy
+            and "if(!quiet) vp_alert_confirm_beep(app);" in run_body and "app->muted || app->stealth" in run_body  # Clear Reports confirms, unless muted or stealthy
             and "vp_alert_vibrate_once(app);" in function_body("ui/vp_view_settings.c", "static void settings_accordion_open(")
             and FILES["ui/vp_view_settings.c"].count("vp_alert_vibrate_once(") == 1 and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
             "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes)")
@@ -661,7 +661,7 @@ def main() -> int:
             "Back short / Up long ask for the full calibration through the existing request (the radio worker runs it)")
     require("RadarActionResetList" not in ALL and "vp_radio_files_reset_uplinks(app)" in FILES["workers/vp_radio_worker.c"],
             "Back short no longer clears the list; clearing stays a settings action")
-    # 1.2: the settings screen decodes its keys through the pure table too, and Back is never its own
+    # the settings screen decodes its keys through the pure table too, and Back is never its own
     settings_in = function_body("ui/vp_view_settings.c", "static bool settings_input_callback(")
     require("vp_settings_key(key, press)" in settings_in
             and all("InputKey" not in body and "InputType" not in body and "vp_input_decode(event, &key, &press)" in body for body in (settings_in,)),
@@ -676,7 +676,7 @@ def main() -> int:
     require(re.search(r"if\(key == VpKeyBack\) \{.*?press == VpPressShort\) \{\s*if\(!busy\) result\.action = RadarActionCalibrateFull;", keys_c, flags=re.S) is not None,
             "the pure map starts the recalibration on Back short (2.3), never while busy; Back long is left to the dispatcher (exit)")
 
-    # ---- calibration coverage and the sonar (0.9.0) ---------------------------------------------------
+    # ---- calibration coverage and the sonar ---------------------------------------------------
     require(define("CAL_FULL_DL_STRIDE") == 1 and define("CAL_FULL_UL_STRIDE") == 1,
             "the full calibration measures every channel of the downlink and the uplink grid (stride 1)")
     require("_Static_assert(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U" in FILES["core/vp_config.h"],
@@ -709,7 +709,7 @@ def main() -> int:
             "the sonar pulse exists as the definition, the declaration and the single call")
     require("below CC1101 spec" in cal or "387" in cal, "the CC1101 < 387 MHz limitation stays documented in the calibration code")
 
-    # ---- the About screen, no Easter egg (0.9.0) ---------------------------------------------------------
+    # ---- the About screen, no Easter egg ---------------------------------------------------------
     for gone in ("SPECIAL_MESSAGE", "SPECIAL_MSG_MS", "special_active", "special_start_tick", "BY CIOCANUL LUI KAL1N", "vp_overlay_key",
                  "OverlayAction", "secret_open", "settings_overlay", "settings_stack", "view_stack", "vp_secret_", "vp_view_secret"):
         require(gone not in ALL, f"the old Easter egg / message screen is gone completely ({gone})")
@@ -776,7 +776,7 @@ def main() -> int:
                                                "furi_hal_info_get_api_version(", "version_get_version(NULL)", "loader_get_application_launch_path(",
                                                "storage_common_stat(")),
             "the facts come from the firmware: the memory manager, the API version, the version name, the loader's launch path and its file size")
-    # 1.2: the settings screen is a view of the app's own: no VariableItemList anywhere, a Locking model drawn from a copy
+    # the settings screen is a view of the app's own: no VariableItemList anywhere, a Locking model drawn from a copy
     require("variable_item" not in code(ALL) and "VariableItem" not in code(ALL), "no VariableItemList is left (1.2: the settings are a view of the app's own)")
     for name, model in (("ui/vp_view_settings.c", "SettingsModel"), ("ui/vp_view_radar.c", "RadarModel")):
         require(f"view_allocate_model(view, ViewModelTypeLocking, sizeof({model}))" in FILES[name], f"{name}: a Locking model ({model}): the view locks it around every draw")
@@ -795,7 +795,7 @@ def main() -> int:
     require('Sun Tzu' in FILES["core/vp_about.h"] and "adaptare" in FILES["core/vp_about.h"], "the quotation is attributed to Sun Tzu and marked as an adaptation")
     require(ALL.count("view_set_previous_callback(") == 1, "exactly one previous-view handler: settings -> radar")
 
-    # ---- the session log on the SD card (2.0: it replaces the Markdown report of 0.9.1 .. 1.2 and its 30 KB of RAM) ----------------
+    # ---- the session log on the SD card (it replaces the Markdown report of 0.9.1 .. 1.2 and its 30 KB of RAM) ----------------
     gone = sorted(n for n in FILES if n.startswith(("core/vp_report", "core/vp_md", "platform/vp_report_storage")))
     require(not gone and "REPORT_MAX_RECORDS" not in ALL and "vp_report_" not in code(ALL) and "VpExport" not in code(ALL) and "ExportPhase" not in code(ALL),
             f"the Markdown report is gone: no module, no record table, no export ({gone})")
@@ -857,12 +857,12 @@ def main() -> int:
     require("AboutPage" not in about_c and code(about_c).count("ABOUT_BIO)") == 1 and code(about_c).count("ABOUT_STATUS)") == 1
             and "vp_author_info" not in code(ALL) and not re.search(r"ABOUT_[A-Z_]*_EN\b", ALL),
             "the author's one page (2.0: Romanian in every language, the English page removed) is the only copy of his texts")
-    # 1.1: the screens carry no word of their own. Every text is in core/vp_lang.c (Romanian and English); what is left in a view is
+    # the screens carry no word of their own. Every text is in core/vp_lang.c (Romanian and English); what is left in a view is
     # a format, a unit or a name that is the same in both languages (the app, the systems, the sensor chips, the channel tags).
     neutral_ui = {"", "%d", "%lddBm", "%lu.%05lu", "%lu.%05lu MHz", "%lu.%05lu MHz  %ld dBm", "%s %d", "%s %ld dBm", "%s %lu", "%s %lu.%05lu", "%s %lu/%lu",
                   "%s %s", "%s %u", "%u%%  %s", "---", "--- (%s)", "CH", "DL", "PMR", "TETRA",
-                  "UL", "MHz", "v", ".csv",  # 1.2: the tag and the name of the Custom band, the unit of the editor, the extension the file browser shows
-                  "SD!",  # 2.0: the card refused the session log (the same word in every language)
+                  "UL", "MHz", "v", ".csv",  # the tag and the name of the Custom band, the unit of the editor, the extension the file browser shows
+                  "SD!",  # the card refused the session log (the same word in every language)
                   "The rows of the settings screen must fit under the header",  # _Static_assert messages, never drawn
                   "The lowest whole line of a block has its baseline on the last row", "The geometry of the blocks of text"}
     views = ("ui/vp_view_radar.c", "ui/vp_radar_draw.c", "ui/vp_view_settings.c", "ui/vp_settings_draw.c",
@@ -889,7 +889,7 @@ def main() -> int:
     require("return false;" in nav, "Back on the radar leaves at once (2.0: there is no report to wait for)")
     require("view_dispatcher_set_navigation_event_callback(app->view_dispatcher, app_navigation_callback)" in FILES["app/vp_app.c"], "the navigation callback is the dispatcher's")
 
-    # ---- crash diagnostics and safe mode (0.9.1) ---------------------------------------------------------------------------------
+    # ---- crash diagnostics and safe mode ---------------------------------------------------------------------------------
     diag_c = FILES["platform/vp_diag.c"]
     alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
     free_all = function_body("app/vp_app.c", "void vp_app_free(VineApp* app)")
@@ -956,7 +956,7 @@ def main() -> int:
             and "#define VP_STAGE(code, text) vp_diag_stage(code)" in FILES["platform/vp_diag.h"] and "#define VP_STACK(code, text) vp_diag_log_stack(code)" in FILES["platform/vp_diag.h"],
             "2.0: every stage code is used once and is in the table of platform/vp_diag.h; the descriptive text stays in the source only")
     require("furi_thread_get_stack_space(" in diag_c, "the stack watermark comes from the firmware's own call")
-    # The run trace (0.9.2): what the app can leave on the card when the firmware shows only the word "BusFault".
+    # The run trace: what the app can leave on the card when the firmware shows only the word "BusFault".
     trace_fn = function_body("platform/vp_diag.c", "static void trace_line(const char* text)")
     require(trace_fn.index("storage_file_write(diag.trace_file") < trace_fn.index("storage_file_sync(diag.trace_file)") and "trace_off(true)" in trace_fn and "FURI_LOG_E" not in trace_fn,
             "a trace line is written and FLUSHED before the code goes on; a failed write only switches the trace off")
@@ -986,7 +986,7 @@ def main() -> int:
     internal_fn = function_body("platform/vp_radio_hal.c", "static void internal_bring_up(void)")
     require(init_stage_fn.index('VP_STAGE("RP0"') < init_stage_fn.index("ext_power_on(app);") and internal_fn.index('VP_STAGE("RP9"') < internal_fn.index("furi_hal_subghz_load_custom_preset("),
             "the 5 V switch-on (1.1) and the preset of the internal chip are each preceded by a stage line")
-    # 2.0: two guards of the external chip that the system tests can no longer see fail, because a later guard catches the same
+    # two guards of the external chip that the system tests can no longer see fail, because a later guard catches the same
     # defect (a failed tune returns before the flush; RX is entered only when the status byte says RX). They stay as defence in
     # depth, and these contracts keep them (mutation rows hal-rssi-state-unchecked, hal-flush-after-failed-idle).
     rssi_fn = code(function_body("platform/vp_radio_hal.c", "float vp_radio_hal_get_rssi(VineApp* app)"))
