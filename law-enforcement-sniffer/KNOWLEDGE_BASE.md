@@ -1,819 +1,22 @@
-# Law Enforcement Sniffer — Knowledge Base (v2.3.0)
+# Law Enforcement Sniffer: knowledge base (v2.4.0)
 
-Technical Q&A for the Flipper app (`law_enforcement_sniffer/`: 55 `.c` files with their headers in five layers, `application.fam`, `icon.png`,
-`images/*.png`, `assets/lang/*.lng`) and the repository tools around it. Every entry follows one loop: **Problem -> Symptoms & Logs ->
-Root Cause -> Code Solution -> Verification & Debugging Loop**. The verification blocks are shell commands meant to be
-run from the **repository root** (the folder that holds `law_enforcement_sniffer/` and `tests/`); each prints `PASS` or `FAIL`.
-Blocks that need a Momentum checkout use `MOM=/root/Momentum-Firmware` (or any other path) and print `SKIP` without
-one. Blocks marked `# [manual]` need the device, the full toolchain or a long run and are not executed by
-`tests/run_kb_checks.py`.
+Questions that came up while the app was built and used, with the answer the code gives today. Every entry has the same five parts:
+**Problem**, **Symptoms & Logs**, **Root Cause**, **Code Solution**, **Verification & Debugging Loop**. The last part holds shell
+commands to run from the folder that contains `law_enforcement_sniffer/` and `tests/`; each line prints `PASS` or `FAIL`.
+`tests/run_kb_checks.py` runs them all. Blocks that need a Momentum checkout look for it in `MOM` and print `SKIP` without one; blocks
+marked `# [manual]` need the device or a long run.
 
-Sources used for claims about the SDK: Momentum commit `d3f89df` (2026-08-18), API 87.1:
-`applications/services/gui/view.c`, `view_dispatcher.c`, `applications/services/input/input.c`,
-`applications/services/notification/notification_app.c`, `notification_app_api.c`, `notification_messages.h`,
-`targets/f7/furi_hal/furi_hal_subghz.c`, `targets/f7/api_symbols.csv`, `scripts/fbt/appmanifest.py`,
-`scripts/fbt_tools/fbt_apps.py`, `fbt_extapps.py`, `sconsrecursiveglob.py`, `scripts/flipper/assets/icon.py`,
-`documentation/AppManifests.md`, `furi/core/thread.c`, `furi/core/memmgr_heap.c`,
-`targets/f7/inc/FreeRTOSConfig.h`, `applications/services/storage/storage_external_api.c`.
+What the entries say about the firmware was read in Momentum's sources at API 87.1 (commit `d3f89df`). Nothing here was run on a radio
+bench; where a statement comes from the simulator or from a calculation, the entry says so.
 
-Note on "memory management / garbage collection": C has no garbage collector. Ownership is explicit: six `malloc` call sites
-(Q31) and a strict teardown order (Q14). `VineApp` and the report records (`VpReport`, about 20 KB) are allocated when the app
-starts and freed in `vp_app_free()`; the model of each `View` (1.x: radar, splash, About; 2.0: radar, settings, frequency editor) is allocated with its view, and the
-About layout (about 4 KB, Q45) lives for the whole run; the fixed arrays (`uplink[200]`, `uplink_detect[200]`,
-`pmr_detect[16]`) sit inside `VineApp`. Two buffers live only for one call: the 4 KB config buffer of
-`vp_storage_save_config()` / `vp_storage_load_config()` and the 1.5 KB block of one report export.
-
-Entries are filed under the agent that owns the topic. Question numbers follow the order of writing, not the order on
-the page, so every cross-reference (`Q9`, `Q13`, ...) stays valid: Q29-Q31 were added in 0.6.1 and sit at the end of
-[Agent-Runtime]; Q32-Q39 were added in 0.7.0 / 0.8.0 (the modular layout, the splash screen, the siren), Q40 in 0.8.2 (the PMR window) and
-Q41-Q50 in 0.9.0 (the scan report, the data band, the key map, the sonar, the About screen, the siren redo, the dual-radio HAL) and Q51-Q58 in 0.9.1 (the Markdown tables and their three checks,
-the crash breadcrumb and safe mode, the staged start-up log, the probe switches, the motion cleanup, the start-up stack chain, the crash dump, the documents against the snapshot) Q59 - Q60 in 0.9.2 (the run trace on the card; the cause of the start-up BusFault: the row pointers of the settings list) Q61 in 0.9.3 (a source that is always there on a group of channels) and Q62 - Q64 in 1.0 (three modes, HYBRID first, no wrap; the discovery at a start without a list; the order of the two start-up probes), Q65 - Q69 in 1.1 for the audit of 2026-11-13 (the 5 V and GDO2 of the external module, the failover, safe mode from the settings, the splash and the motion wait, the audit itself) and Q70 - Q75 in 1.1 for the owner's requests of 2026-11-17 (the two languages, the RO/EN switch and settings.cfg, the report in two languages, the organ tone, the build stamp, a guard of the CHANGELOG); they sit at the
-end of the section of their agent. Entries that an earlier version wrote and a later one superseded keep their text and carry a
-"0.9.0 update", "0.9.1 update" or "1.1 update" paragraph that says what changed; Q43 was rewritten in 0.9.1 (the CSV report of 0.9.0 became a Markdown report).
-
-**2.0.0.** The project folder is `law_enforcement_sniffer/` (the app `law_enforcement_sniffer`, "Law Enforcement Sniffer"; the Romanian screens
-keep the name Vine Poliția PRO). Q76–Q83 are the 2.0 entries and sit at the top of the section of their agent: the VCO core per
-band (Q76), the texts as one block (Q77), the disclaimer at the head of the settings (Q78), the PLL lock and the fallback core
-(Q79), the GPS that gives everything back (Q80), the streamed session log (Q81), the image budget (Q82) and the simulator's model
-of the internal chip (Q83). Q84–Q87 belong to request B of the same day (before the freeze, part of 2.0.0): the sound without a
-thread (Q84), what was removed and how old files are still read (Q85), the stage codes (Q86), the narrow-band register set and
-the three rules the documents contradict (Q87). The entries of 1.x keep their text as a record: where they describe the
-accelerometer (Q19, Q20, Q42, Q55, Q64), the splash (Q33, Q68), the buzzer thread (Q46) or the long stage texts (Q53, Q59), a
-"2.0 update" says what replaced it and their verification block is marked `# [manual]`.
-
-**2.1.** Q88 (one transmission = one alert: the tracker, the centring, no data band) and Q89 (the Custom band and the Custom siren sound
-removed, old `settings.cfg` files still load) sit at the top of [Agent-Core]. Entries of 1.x and 2.0 that describe the Custom band, the
-WAV sound, the data band or the frequency editor keep their text as a record of their version; their verification blocks are marked
-`# [manual]` or describe code that no longer exists, and the current behaviour is in Q88 and Q89. Q90 is Auto Scan and the persistent
-settings; Q91 is the custom melody (a .csv of tones played instead of the built-in siren).
-
-Honest scope: nothing in this file was run on a real Flipper. Entries say which part is a measured fact on the host,
-which part is read from the SDK source and which part is a design decision.
+The numbers are the order in which the entries were written, so a reference such as Q32 stays valid. A missing number belonged to a part
+that is no longer in the app. A paragraph that begins with a version ("1.1 update") says what that version changed.
 
 ---
 
-## [Agent-Core] — Semantics, Syntax, Typing
-
-### Q88. 2.1: one press of the PTT is one alert, centred on the real channel (the transmission tracker)
-
-**Problem**
-Pressing the PTT of a handset next to the Flipper produced a burst of alerts (about 20 in 3 seconds, on neighbouring channels) and the
-banner sometimes named a neighbour of the channel the handset was on. The owner asked for exactly one alert per transmission,
-named on the real channel, in the order TDL, TUL, PMR on the radar, and no separate data band.
-
-**Symptoms & Logs**
-```text
-ALERT TETRA UL 381387500 Hz, peak -60 dBm      <- CH 56, the real channel
-ALERT TETRA UL 381362500 Hz, peak -63 dBm      <- CH 55, the skirt of the 58 kHz filter
-ALERT TETRA UL 381412500 Hz, peak -63 dBm      <- CH 57
-... (a TDMA burst is one slot in four: every channel drops below its threshold between bursts and confirms again)
-```
-
-**Root Cause**
-The detector (`core/vp_detect.c`) confirms CHANNELS. A strong handset is seen on the channels next to it (the skirt of the receive
-filter, the overload of the front end), and a TETRA carrier is a TDMA burst, so each channel falls under its threshold between
-two bursts and confirms again. Nothing above the detector knew that several confirmations were one transmission.
-
-**Code Solution**
-```c
-// core/vp_txtrack.c (pure): one transmission per band (TETRA uplinks, PMR). A window says "above", "confirmed", "repeat" and its peak.
-// New: first confirmation of an idle band; Repeat: the detector re-announced the anchor (a "Still active" line only);
-// Moved: a window TX_RECENTER_DB above the centre; the end: the anchor measured quiet AND TX_HANG_MS without a window above a threshold.
-// A confirmation within TX_POST_GUARD_MS of an end and TX_GUARD_HZ of its centre is the tail of the same transmission.
-if(!window->confirmed || window->repeat) return VpTxNone;
-// workers/vp_radio_tx.c: on VpTxNew the confirmed channel and its neighbours (+-1 TETRA channel, +-2 PMR channels) are measured
-// again (a whole TDMA frame for TETRA); a neighbour becomes the centre only TX_CENTER_DB above it, past its threshold, never a muted carrier.
-// Then ONE radar event, ONE "Alert" line, ONE banner / LED / vibration / siren (tx_alert).
-```
-The data band (384.000-385.000 MHz, its profile, lane and banner) is gone: its channels are ordinary TETRA uplinks. A held carrier is
-one alert (the re-announcements only log "Still active"); a muted carrier ends its transmission (the "Carrier muted" line carries its
-duration); when the mode changes, on a reset and when the worker ends, `vp_radio_tx_finish()` closes every live transmission with its
-"Activity ended" line, so the totals of the session log add up.
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I tests/probe_pure.py 'VpTxTrack t; vp_tx_reset(&t); const ChannelPick p = {.freq = 381387500UL, .kind = KindUplink, .index = 0U}; const VpTxWindow w = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -60}; const VpTxSpans sp = {.hang_ticks = TX_HANG_MS, .guard_ticks = TX_POST_GUARD_MS}; CHECK(vp_tx_window(&t, &p, &w, 100U, &sp) == VpTxNew); const VpTxWindow again = {.above = true, .confirmed = true, .repeat = true, .peak_dbm = -60}; CHECK(vp_tx_window(&t, &p, &again, 5100U, &sp) == VpTxRepeat); VpTxSession e; CHECK(vp_tx_finish(&t, VpTxLaneTetra, 6000U, &e) && !vp_tx_finish(&t, VpTxLaneTetra, 6001U, &e));' && echo "PASS: one press, one New; a re-announcement is Repeat; the end is reported once"
-python3 -I tests/probe_pure.py 'CHECK(vp_tx_lane(KindUplink, 384012500UL) == VpTxLaneTetra && vp_tx_lane(KindPmr, 446093750UL) == VpTxLanePmr && vp_tx_lane(KindDownlink, 391012500UL) == VpTxLaneCount);' && echo "PASS: 384 MHz is an ordinary TETRA uplink (no data band)"
-[ -z "$(grep -rIl 'DATA_BAND\|SignalData\|VpHitData' law_enforcement_sniffer)" ] && echo "PASS: no data band left in the sources"
-# [manual] the whole-app proof is the simulator: SIM_SCENARIO="ptt_one_alert pmr_splatter_centre" python3 tests/run_simulation.py asan (a model of the splash of a handset, not a Flipper)
-```
-
-**Honest scope**: the de-duplication and the centring are verified against the simulator's model of a handset (`sim_rf_skirt_db_per_khz`,
-a TDMA burst of one slot in four); nothing was measured on a Flipper (HARDWARE REQUIRED).
-
----
-
-### Q89. 2.1: the Custom band and the Custom (WAV) siren sound were removed, and old files still load
-
-**Problem**
-At the owner's request (2026-12-02) the Custom band (range or list, CSV import, the frequency editor, the CU pill) and the Custom
-siren sound (WAV file, duration row, tone row) were taken out of the program completely, with all the code only they used.
-
-**Symptoms & Logs**
-A `settings.cfg` written by the previous version still holds the retired keys, and may hold `saved_mode=custom`:
-```text
-VPS1
-language=ro
-siren_tone=custom
-wav_path=/ext/media/siren.wav
-custom=on
-saved_mode=custom
-```
-
-**Root Cause**
-Removing a feature leaves its data on the card: a file that the new parser refused would reset the owner's other choices.
-
-**Code Solution**
-```c
-// core/vp_prefs.c: the retired keys (siren_tone, sound_mode, wav_duration, wav_path, custom, custom_source, custom_start, custom_end)
-// are read and dropped as accepted; saved_mode=custom reads as hybrid. custom.cfg on the card is never read and never deleted.
-```
-The settings list has 22 rows (Mode, Auto Scan, Threshold, Sensitivity, Mute, Stealth, Siren, Calibrate quick, Calibrate full,
-CSV Log, GPS, Manual Level, Clear List, Language, Debug Trace, Safe Mode, Noise DL, Noise UL, Noise PMR, Antenna, Reset Settings, About);
-the modes are Hybrid, Tetra, PMR; the radar has three pills (TDL, TUL, PMR); the siren is the classic one, with a volume.
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "VPS1\nlanguage=ro\nsiren_tone=custom\nwav_path=/ext/media/siren.wav\ncustom=on\nsaved_mode=custom\ngps=on\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 6U && p.gps && p.mode == ModeHybrid);' && echo "PASS: a 2.0 settings.cfg with the retired keys loads, saved_mode=custom is hybrid"
-[ -z "$(ls law_enforcement_sniffer/core/vp_custom.c law_enforcement_sniffer/core/vp_wav.c law_enforcement_sniffer/workers/vp_radio_custom.c law_enforcement_sniffer/ui/vp_view_freq_edit.c 2>/dev/null)" ] && echo "PASS: the modules of the Custom band and the WAV sound are gone"
-python3 -I tests/check_architecture.py | tail -n 1
-```
-
----
-
-### Q90. 2.1: every setting is kept, and Auto Scan repeats the full calibration by itself
-
-**Problem**
-The owner asked for two things: the full calibration of BACK short, repeated by itself every 30, 60 or 90 mutes (row "Auto Scan",
-Off by default), and every setting of the list kept at every change (before, only the language, the session log, the debug trace,
-the GPS and the Remember Mode were).
-
-**Symptoms & Logs**
-After a restart the radar was back in Hybrid with the Auto threshold, the default sensitivity, the alerts on and the siren at Mid,
-whatever had been chosen. A long walk with the radar left the noise floors of the first minutes in use for hours.
-
-**Root Cause**
-Mode, threshold, sensitivity, manual level, mute, stealth and siren volume lived only in the shared state (`VineApp`), changed from
-three places (the settings rows, the radar's keys, the alert module). A setter in each place would have missed one sooner or later.
-
-**Code Solution**
-```c
-// platform/vp_state.c: one place mirrors the live fields into prefs (state_lock held); the radio worker calls it once per pass,
-// right before it takes the save request, so whoever changed a field needs no setter of its own.
-void vp_state_sync_prefs_locked(VineApp* app);
-// workers/vp_radio_worker.c: Auto Scan asks for exactly what BACK short asks for, only when the radio is quiet.
-static bool worker_auto_scan_due(VineApp* app, AutoScanClock* clock, VpAutoScan period, uint32_t now);
-//   due = the period passed (unsigned difference: safe across the 49.7 day tick wrap) && no transmission followed (both tracker lanes)
-//         && no alert && no calibration running or asked for; a scan held back runs in the first quiet pass.
-//   every calibration (BACK short, the start-up one, an automatic one) restarts the clock; another period restarts it too.
-// core/vp_prefs.c: twelve keys; remember_mode is retired (read and dropped), saved_mode is read as mode, a number out of its range
-// (sensitivity 0..17, manual_dbm -90..-60) or an unknown word is skipped and counted.
-```
-Reset Settings takes the mirrors to the defaults before it queues the deletion, so no write follows it. Stealth is applied again at
-the start (the backlight goes dark with the notification service). The row is the second of the 22 (the old Remember Mode slot).
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "VPS1\nmode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-85\nmute=on\nstealth=on\nsiren=low\nauto_scan=60\nremember_mode=off\nsensitivity=99\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 9U && r.skipped == 1U && p.mode == ModePmr && p.threshold_mode == ThresholdManual && p.sensitivity == 3U && p.manual_dbm == -85 && p.muted && p.stealth && p.siren_level == SirenLow && p.auto_scan == AutoScan60 && vp_auto_scan_period_ms(p.auto_scan) == 3600000U);' && echo "PASS: every key is read, remember_mode is dropped, a value out of its range is skipped"
-python3 -I tests/check_source_contracts.py | grep -c "Auto Scan waits for a quiet radio"
-```
-**Honest scope**: the clock is tested in the simulator by moving the tick forward (`auto_scan`), the persistence by restarting the
-app in it (`settings_persist`); the deferral while a transmission or an alert is on is covered by a source contract, not by a run
-(a tick jump also ends the transmission it should wait for). HARDWARE REQUIRED for the real 30 / 60 / 90 mutes.
-
----
-
-### Q91. The custom melody: a .csv of tones on the card plays instead of the built-in siren
-
-**Problem**
-The owner wanted his own siren sound without bringing back the removed WAV player: a melody written as a table (frequency, end
-frequency, duration, volume) in a .csv on the card, chosen in Settings next to Siren Volume (rows "Custom" On / Off and "Custom
-File"), kept in settings.cfg, and obeying every rule the built-in siren obeys (mute, stealth, the volume, a busy speaker, safe mode).
-
-**Symptoms & Logs**
-Before: the speaker could only play the whoops of `core/vp_siren.c`; `sound_mode`, `wav_path` and the `custom*` keys of older files
-were dropped on purpose (Q89). A file the owner writes by hand is untrusted input: a BOM, a CRLF, a stray blank, a decimal point,
-a 50 kHz tone, an hour-long step or a missing header must never reach the timer service, which has a 1 KB stack and may not wait,
-log or touch the card.
-
-**Root Cause**
-There was no data path from the card to the speaker: the frame of a moment was a pure function of time with no table behind it, and
-the sound session had no object it could own while the main thread replaces it.
-
-**Code Solution**
-```c
-// core/vp_melody.c (pure, host tested): a strict grammar, a fixed table, the frame of a moment by halves (no walk through history).
-VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out); // MelodyOk or the error and its line; on an error steps = 0
-bool vp_melody_frame(const VpMelody* m, uint32_t t_ms, SirenLevel level, bool preview, SirenFrame* out);
-//   limits: 2048 B file, 96 steps, 100..5000 Hz (the speaker HAL: 128 kHz / f into a 16-bit autoreload), 10..5000 ms in whole
-//   10 ms frames, volume 0..100 % of Siren Volume, repeat_count 1..10, pause_between_cycles_ms 0..5000, the whole sound <= 10 s.
-// platform/vp_melody_store.c (main thread only): sounds/ made at the start, the example written only into a folder without any .csv
-// (FSOM_CREATE_NEW: never over a file), one pass over the folder per key (no list in RAM), the file read into a heap buffer after
-// vp_heap_allows(), parsed into a new block, published with vp_sound_set_melody() or dropped (one log line says why).
-// platform/vp_sound.c: a session takes `session_melody` at its start (Custom On and a valid melody) and never changes it; a new melody
-// waits in melody_next until the tick has reaped the session (furi_timer_stop + furi_timer_flush), then the old block is freed.
-```
-settings.cfg gains `sound_type=builtin|custom` and `custom_file=<base name>`; a path, `..` or another extension is a skipped line, a
-file without the keys loads as builtin. Reset Settings goes back to builtin and leaves every .csv on the card.
-The Custom File row is a browser: LEFT / RIGHT SHOW a file (`VpMelodyChoice.name`) and play it at once from a second slot of the
-sound (`VpMelodySlotAudition`, one cycle, Custom On or Off) or, for an invalid file, `VpSoundError` (400 Hz, 90 - 70 - 90 ms); OK makes
-the shown file the one in USE (`active`, custom_file, Custom On) or gives the error beep. A browsing key sets the session's `cut` flag
-(the sound of the key before fades out) and replaces whatever of the settings waited; a siren is never cut and never dropped.
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I tests/probe_pure.py 'VpMelody m; const char* f = "# repeat_count=2\r\n" MELODY_HEADER "\r\n1500,1900,180,85\r\n0,0,100,0\r\n"; const VpMelodyParse r = vp_melody_parse(f, strlen(f), &m); SirenFrame fr; CHECK(r.error == MelodyOk && m.steps == 2U && m.total_ms == 560U && vp_melody_frame(&m, 0U, SirenHigh, false, &fr) && fr.freq_hz == 1500U && fr.volume_permille == 850U); const char* g = MELODY_HEADER "\n1500,1900,5005,85\n"; CHECK(vp_melody_parse(g, strlen(g), &m).error == MelodyErrDuration && m.steps == 0U);' && echo "PASS: CRLF and a directive read, a single step longer than 5 s refused, nothing kept"
-python3 -I tests/check_source_contracts.py | grep -c "the custom melody: heap asked before both blocks"
-```
-**Honest scope**: the grammar, the limits and the frames are host tests (`tests/test_melody.inc`, ASan + UBSan); the folder, the
-example, LEFT / RIGHT, settings.cfg, the preview, the alert, mute, Custom Off, a broken file, a removed file and Reset Settings run in
-the simulator (`melody_example_fallback`, `melody_custom`, `melody_missing`, also the release step `custom_sound`): the audition, the
-error beep on a bad file, OK on a bad file, leaving the row, OK and the confirmation, browsing with Custom Off. The owner's file
-`docs_2_1/melodii_politie/sound_of_da_police.csv` is a host test (29 steps, 2 x 2580 ms + 260 ms). HARDWARE
-REQUIRED: the sound itself on the piezo (above about 2.5 kHz the HAL clips loud levels, as it does for the built-in siren).
-
----
-
-### Q92. 2.2: a settings.cfg edited by hand was ignored at the start
-
-**Problem**
-The owner edited settings.cfg on his phone (a few notes, `mode=TETRA`, `mute=ON`) and the app started with every default, as if the
-file were not there; when it saved, it wrote the file back without his lines.
-
-**Symptoms & Logs**
-`settings.cfg: 0 accepted, 0 skipped (no VPS1 line: ignored)` or `settings.cfg has an unusable size` in the log of the firmware; the
-Settings rows show the defaults; the file on the card is overwritten by the next change with fourteen bare keys.
-
-**Root Cause**
-Three causes, each enough alone. (1) `PREFS_FILE_MAX` was 640 B and `storage_read_whole()` refused a larger file WHOLE: a few comment
-lines pushed an edited file over it. (2) Editors on Android and Windows write a UTF-8 byte order mark: the first line read `\xEF\xBB\xBFVPS1`,
-the magic line was not recognised, and a file without it gave the defaults. (3) The parser compared words byte for byte: `ON`, `Auto`,
-`TETRA` and a value followed by `# note` were skipped lines.
-
-**Code Solution**
-```c
-// platform/vp_storage.c: up to PREFS_FILE_MAX (4096 B) is read; a larger file up to its last whole line, never refused whole
-static size_t storage_read_head(Storage* storage, const char* path, char* buffer, size_t cap);
-// core/vp_prefs.c vp_prefs_parse(): a BOM skipped; "#" ends the value (no valid value holds one); keys and words in any case (equals()
-// lowers the text); the language and the mode matched on a lower-case copy; VPS1 anywhere, in any case; the file is a settings file
-// when VPS1 is in it OR one line was understood (header_ok), so a file whose magic line was deleted by hand is still read.
-// core/vp_prefs.c vp_prefs_format(): every key, each under a comment with its valid values (PrefsWriter refuses an image that does not
-// fit, never cuts it); written as before through settings.cfg.tmp + sync + rename.
-```
-
-**Verification & Debugging Loop**
-```bash
-python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "\xEF\xBB\xBFLanguage = RO # ro\r\nMODE=TETRA\r\nmute=ON\r\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 3U && p.language == VpLanguageRo && p.mode == ModeMonitorUl && p.muted);' && echo "PASS: a BOM, CRLF, capitals, a comment after a value, no magic line"
-MOMENTUM_DIR=$MOM SIM_SCENARIO=prefs_hand_edit python3 tests/run_simulation.py asan   # a 1.6 KB file from a phone, read at the start
-```
-**Honest scope**: host tests and the simulator; the FAT driver of the Flipper and the editors of the owner's phone are not modelled
-beyond their bytes (HARDWARE REQUIRED: one edit on the real card).
-
----
-
-### Q93. 2.2: hundreds of melodies in folders, Clear Reports, the report for an AI, the restart of Reset Settings
-
-**Problem**
-Four requests of the owner (2026-12-08): browse sounds/ by folders (13+ folders, 250-500 files) without a flat list; delete the
-reports from the settings; a report that an AI can read in the user's language, without the name of the app and of the API, and no
-report for a quiet session; Reset Settings that really starts the app again.
-
-**Symptoms & Logs**
-Before: the Custom File row walked every file of one flat folder; a report was created at the start of every session (an empty one for
-a session without any alert); its first row named "Law Enforcement Sniffer 2.0.0..., Momentum API 87.1"; Reset Settings put the values
-back in place and left the app running.
-
-**Root Cause**
-The browser knew one folder and base names only (`custom_file` could not name a melody in a folder); the log opened its file with its
-first line; Reset had no way to free the heap and run the start-up again from inside the app.
-
-**Code Solution**
-```c
-// platform/vp_melody_store.c: one folder at a time, ".." < folders < files, by the bytes of the names; one pass per key into a heap
-// block of that key (Work), nothing kept: the RAM does not grow with the files. custom_file = a path relative to sounds/
-// (vp_melody_path_ok: <= 3 folders, no "..", no leading "/"); VineApp.melody_dir / melody_active outside the copy of the rows.
-// platform/vp_csvlog_file.c: armed by the first alert (vp_csvlog_file_arm), before it the lines wait; line 1 CSVLOG_AI_NOTE, line 2
-// the English header; vp_csvlog_reports_clear(): one report per pass with the folder closed, stops on a file the card keeps.
-// law_enforcement_sniffer.c: restart = vp_state_restart_requested(app) before vp_app_free(); then vp_app_relaunch():
-//   vp_storage_remove_prefs(); loader_get_application_launch_path(loader, path); loader_enqueue_launch(loader, path, NULL, ...);
-```
-
-**Verification & Debugging Loop**
-```bash
-MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_folders,clear_reports,reset_settings,auto_calibration,csvlog_session python3 tests/run_simulation.py asan
-python3 -I tests/check_source_contracts.py | grep -E "2.2: (Reset Settings ends|Clear Reports deletes|the report is created)"
-python3 tests/check_stack_frames.py   # the paths of 96 B live on the heap block of a key, not on the stacks of the settings view
-```
-**Honest scope**: the loader's queue is modelled in the simulator (the request and its path are checked; the real relaunch is
-HARDWARE REQUIRED); a folder pass on a card with 500 files is real-time in the simulator but its duration on the Flipper's SD bus is
-not measured (HARDWARE REQUIRED).
-
----
-
-### Q94. 2.2: the Police Sound Pack (422 melodies) was refused by the parser
-
-**Problem**
-The owner's pack of 422 .csv melodies had to work with the whole project. The first run of the app's own parser and path rules over
-the pack accepted 295 files and refused 127.
-
-**Symptoms & Logs**
-`check` program over every file (`vp_melody_path_ok` + `vp_melody_parse`): `MelodyErrDirective` for `# category=siren`-style lines,
-`MelodyErrDuration` for times such as 55 and 225 ms, `MelodyErrSteps` for Morse phrases of up to 89 steps (the table held 64),
-`MelodyErrTooLong` for a repeat_count whose cycles pass 10 s; 8 file names and 1 folder name longer than 31 characters.
-
-**Root Cause**
-The 2.1 grammar was written for the files the app itself wrote: every unknown directive was an error, a time had to be a multiple of
-the 10 ms frame, the step table was sized for sirens, and the repeat count was all-or-nothing. A real pack, written by hand, breaks
-each rule in a way that does not change the sound the author meant.
-
-**Code Solution**
-```c
-// core/vp_melody.c
-static uint32_t frames_rounded(uint32_t ms) { return ((ms + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS; }
-// parse_directive: only repeat_count and pause_between_cycles_ms are directives, any other "# word=value" is a comment
-// parse_row: duration = frames_rounded(field[2]) (55 -> 60), still refused when < 10 ms or > 5000 ms after rounding
-// vp_melody_parse: while(total > MELODY_TOTAL_MAX_MS && repeat > 1) repeat--;   one cycle > 10 s: MelodyErrTooLong
-// core/vp_melody.h: MELODY_STEPS_MAX 96 (2048 B file limit unchanged)
-```
-
-**Verification & Debugging Loop**
-```bash
-python3 tests/check_melody_files.py     # PASS: all 441 melody files are accepted by the app's parser (422 of the pack)
-MOMENTUM_DIR=$MOM SIM_PACK_DIR=$PWD/docs_2_1/Police_Sound_Pack_Complet SIM_SCENARIO=melody_pack,melody_custom python3 tests/run_simulation.py asan
-python3 tests/run_logic_tests.py         # the new parser cases of tests/test_melody.inc
-```
-**Honest scope**: the sound of the pack on the Flipper's piezo was not heard (HARDWARE REQUIRED); 15 files get fewer repeats than
-written, because the whole sound is limited to 10 s. A directive spelled wrongly in a file (`# repeat_cout=3`) is now only a comment:
-the file is accepted and the repeat is not applied (the log does not say so).
-
----
-
-### Q95. 2.2: .fmf (Flipper Music Format) melodies next to the .csv
-
-**Problem**
-The owner asked for the Flipper Music Format, the file of the firmware's Music Player, as a second kind of melody. The siren's sound is
-a pure function of a table of steps (frequency, duration, volume); a note list had to become that table without a second player.
-
-**Symptoms & Logs**
-`Melody song.fmf: bad or missing header (line 0)`, `... frequency out of range (line N)`, `... duration out of range (line N)` (one note
-or pause over 5 s) in the firmware log (one line per refused file; the two low beeps in the app). A song longer than the limits is not
-refused: `Melody song.fmf: 20 steps, 10000 ms` and `Melody song.fmf: the song is cut after 20 notes`.
-
-**Root Cause**
-Nothing to repair: a new input format. The decisions that follow from the speaker and the alert: one note = one step (the same table and
-frame function as a .csv, so the preview, the audition and the alert needed no change); the firmware's float maths (powf, ticks)
-replaced by 32-bit integers (a table of the 12 notes of octave 4 in 1/100 Hz, shifted by the octave; a length in 1/100 ms, +50 % per
-dot as the firmware does; no 64-bit division, so libgcc's __aeabi_uldivmod is not linked); the piezo and the HAL's clip decide the
-100..5000 Hz window; the firmware restarts its speaker between notes, so two equal notes get one 10 ms frame of silence taken from the
-first. A song is a different thing from a siren table: the Momentum songs run to 18 s and more, so the limits (10 s, 96 steps, 2048 B)
-cut it where it stops fitting instead of refusing it (the first version refused it: audit finding A1).
-
-**Code Solution**
-```c
-// core/vp_melody_fmf.c
-VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, VpMelody* out); // the same VpMelody as vp_melody_parse
-// note_hz(): c4_centi[12] = {26163, 27718, ... 49388}; octave >= 4: << (octave - 4), below: rounded >> (4 - octave)
-// add_note(): centi = 24000000UL / (bpm * length); per dot centi += centi / 2; rounded to SIREN_FRAME_MS, at least one frame
-//   room check BEFORE writing: cycle + duration > MELODY_TOTAL_MAX_MS or steps + (gap ? 2 : 1) > MELODY_STEPS_MAX -> build->full = true
-// vp_melody_parse_fmf(): cut = full || part; when cut: repeat = 1 and parse.cut_at = notes kept (the notes after it are not read)
-// core/vp_melody.c: vp_melody_name_ok() accepts ".csv" and ".fmf"; vp_melody_name_is_fmf()
-// platform/vp_melody_store.c melody_read(): a .fmf over 2048 B is read in part (in_part), a .csv over 2048 B is refused
-```
-
-**Verification & Debugging Loop**
-```bash
-# [manual]
-python3 tests/run_logic_tests.py        # tests/test_fmf.inc: A4 = 440 Hz, C6 = 1047 Hz, 4A.. = 1130 ms, cut cases, partial reads, refusals
-python3 tests/check_melody_files.py     # the .fmf of docs_2_1/fmf_exemple/ with the parser the app uses
-MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_fmf python3 tests/run_simulation.py asan
-python3 tests/verify_fap.py <fap>       # image size against the 74,000 B limit (a WARN under 2,000 B of headroom)
-MUT_ONLY=fmf- python3 tests/run_mutation_controls.py fast   # 4 rows: dot x2, no silence between equal notes, name not valid, long song refused
-```
-**Honest scope**: the notes were not heard on a real Flipper (HARDWARE REQUIRED); a single note over 5 s is refused (a step lasts at most
-5000 ms); with 96 steps the melody block is about 970 B of heap, not measured on a Flipper.
-
----
-
-### Q96. 2.2: the complete audit (FMF + the rest of the code) and what it changed
-
-**Problem**
-After the .fmf support the owner asked for a complete audit of the project, not only of the new part (written on Opus, repaired on
-Sonnet). The audit found one serious defect (A1: a long song refused whole), medium ones (A2 64-bit division in the image, A3 texts
-that still said CSV, A4 a .fmf over 2048 B refused although its beginning is usable, B1 a settings.cfg overwritten blind, B7 only 1,141 B
-of image headroom) and several minor ones; nothing critical (no memory corruption, no data race, no security finding). The 32-bit
-arithmetic removed libgcc's 64-bit division from the image, but the new cut and partial-read code took the space back: the headroom is
-only a few dozen bytes more than before (the exact figure is in the table of the README), so the next feature must make room first;
-tests/verify_fap.py now warns under 2,000 B.
-
-**Symptoms & Logs**
-`rick.fmf` refused (`Melody rick.fmf: sound too long`); `__aeabi_uldivmod` in the map of the .fap; the row "Fisier CSV" with a `.fmf`
-chosen; a settings.cfg of 5000 bytes without a line end replaced by the defaults, its text lost; Clear Reports reading the folder once per
-file; `worker_auto_due` comparing ticks with milliseconds.
-
-**Root Cause**
-A1: a song was treated as a siren table (all or nothing). A2: a 64-bit division in the note length. A3: the first texts were written for
-.csv only. A4: a .csv is a table that must be whole, a .fmf is a song whose beginning is already a song. B1: "ignore an unusable file" meant "overwrite it". B2: an unsigned subtraction that wrapped for a 95-character folder
-path. B3: one pass over the folder per deleted file. B4: ms against ticks. B5: a 500 ms wait for a sound whose speaker only the timer
-service's thread can release. Each is a cause in the data or the unit, not a symptom.
-
-**Code Solution**
-```c
-// R1/R2 core/vp_melody_fmf.c: cut instead of refuse; 32-bit only          // R3 core/vp_lang.c: "Fisier sunet", "Nicio melodie valida in sounds/"
-// R6 platform/vp_storage.c: rename(settings.cfg, settings.cfg.bad) before the defaults are written (PREFS_BAD_PATH)
-// R7 platform/vp_melody_store.c: used = strlen(dir) + (dir[0] ? 1 : 0); room = used < 95 ? 95 - used : 0; folders need len + 6 <= room
-// R8 platform/vp_csvlog_file.c: names[CLEAR_BATCH = 8] on the heap, the folder closed, then deleted        // R9 furi_ms_to_ticks(period_ms)
-// R10 platform/vp_sound.c: SOUND_EXIT_WAIT_MS = SIREN_RELEASE_MS + 1000U
-```
-
-**Verification & Debugging Loop**
-```bash
-# [manual]
-python3 tests/run_logic_tests.py && python3 tests/check_source_contracts.py && python3 tests/check_architecture.py
-MOMENTUM_DIR=... python3 tests/run_simulation.py asan   # melody_fmf, melody_long_paths, prefs_unusable_kept, clear_reports_many, melody_pack
-python3 tests/run_mutation_controls.py fast             # the four new .fmf rows
-python3 tests/verify_fap.py <fap>                       # image 71,143 B: no 64-bit division symbol in the ELF
-```
-**Honest scope**: everything above is host and simulator evidence. The sound, the heap with a 96-step melody, the time of Clear Reports
-with hundreds of files and the real relaunch of Reset Settings are HARDWARE REQUIRED (KNOWN_ISSUES KI-14, KI-15, KI-16).
-
----
-
-### Q97. 2.3: three short OK switch Stealth, and a strong PMR446 transmission ends with a roger beep
-
-**Problem**
-Two requests of the owner: (1) three quick OK presses on the radar must switch Stealth without disturbing the mute (OK short) or the
-Settings (OK long); (2) a strong PMR446 transmission must be announced by the walkie-talkie "roger beep" (1000 Hz 55 ms, 25 ms silence,
-1500 Hz 85 ms), built in, played also with a custom melody, and silent with mute, stealth and the siren volume Off.
-
-**Symptoms & Logs**
-Before: OK short only toggled the mute; the siren was TETRA only (`ALERT PMR ...` had LED + vibration and no sound). After, in the serial
-log: `Stealth ON` after three presses; `ALERT PMR 446.056250 Hz, peak -65 dBm, ROGER` for a strong PMR peak.
-
-**Root Cause**
-Nothing was missing in the structure: the radar key table already separated press types, and the alert decision (`tx_alert`) already
-had the full-style / volume-Off / extreme-peak rule for the siren, which was fenced off for PMR by `(pick->kind != KindPmr)`.
-
-**Code Solution**
-- `core/vp_keys.c`: `vp_ok_taps_step()` counts short OK in a row (state `VpOkTaps` in the app, under `state_lock`), window
-  `OK_TRIPLE_WINDOW_MS` (400 ms) between presses, tick arithmetic wrap-safe; a long OK or another key ends the row. On the third press it
-  returns the mute as it was before the first; `ui/vp_view_radar.c` sets it and runs the Stealth action instead of the mute toggle.
-- Stealth is saved by the radio worker (`vp_state_sync_prefs_locked` -> `vp_storage_save_prefs`), as every other choice: the key handler
-  never writes the card.
-- `core/vp_siren.c`: `vp_roger_beep_frame()`; `platform/vp_sound.c`: `VpSoundRoger`, an alert-class sound (mute and volume Off silence it, stealth
-  always), 5 ms frame, never replaced by the custom melody; `workers/vp_radio_tx.c`: the fence for PMR is gone, `platform/vp_alert.c`
-  requests the sound for a PMR alert with the full style.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] about 10 minutes: the logic tests, nine simulator scenarios and the mutation rows
-python3 tests/run_logic_tests.py        # vp_ok_taps_step (gaps, long OK, other keys, tick wrap), vp_roger_beep_frame (edges 55 / 80 / 165 ms)
-MOMENTUM_DIR=$MOM SIM_SCENARIO=ok_triple_stealth,ok_triple_long,roger_pmr,roger_hybrid,roger_custom,roger_below,roger_muted,roger_stealth,roger_off python3 tests/run_simulation.py asan
-MUT_ONLY=roger python3 tests/run_mutation_controls.py fast   # and MUT_ONLY=ok-triple
-```
-A first mutation of the restore of the mute ("the third press leaves the mute toggled once more") turned out to be an equivalent mutant: the
-first two presses already toggled it twice, so the stored value equals the live one; the restore only matters if something else changes the
-mute inside the 400 ms. The row that matters removes the Stealth action of the third press (caught by `ok_triple_stealth`).
-
-Runnable check of the wiring (a few seconds, no build): the three-tap function and the Roger Beep frame exist and the radar view feeds the taps.
-```bash
-set -o pipefail
-python3 -I - <<'PYEND'
-from pathlib import Path
-app = Path('law_enforcement_sniffer')
-def has(rel, text): return text in (app / rel).read_text(encoding='utf-8')
-for rel, text, what in (('core/vp_keys.c', 'vp_ok_taps_step', 'the triple-OK step is in core/vp_keys.c'),
-                        ('core/vp_siren.c', 'vp_roger_beep_frame', 'the Roger Beep frame is in core/vp_siren.c'),
-                        ('platform/vp_sound.c', 'vp_roger_beep_frame', 'the sound timer renders the Roger Beep')):
-    print('PASS' if has(rel, text) else 'FAIL', what)
-PYEND
-```
-
-### Q98. 2.3: Back swapped (short = recalibration, long = leave) and the double beep of leaving the app
-
-**Problem**
-Two requests of the owner: (1) swap the Back key of the radar: short = the full recalibration, long = leave the app (until 2.2 it was the
-other way round); (2) leaving with Back long must end with a short double beep.
-
-**Symptoms & Logs**
-Before: Back short left the app at once; Back long started the calibration (`Calibration (full) started`). After: Back short logs
-`Calibration (full) started`, a second short press while it runs does nothing, Back long leaves also in the middle of a run. A silent exit
-before the change; after it the speaker log of the simulator shows acquire, 1800 Hz start, stop, 1800 Hz start, stop, release.
-
-**Root Cause**
-No structural problem: the rule "which press is navigation" lives in one pure table (`vp_radar_key`, Q45); the dispatcher navigates on every
-unconsumed Back (short or long), so the swap is: Short consumed (action unless busy), Long not consumed. The exit had no sound because
-`sound_read_live` silences every sound once `app_running` is false and the sound timer is gone after `vp_sound_deinit`.
-
-**Code Solution**
-- `core/vp_keys.c`: Back short -> `RadarActionCalibrateFull` when not busy, consumed; Back long / Press / Release not consumed.
-- `core/vp_siren.c`: `vp_exit_beep_frame()` (1800 Hz, 40 ms on, 40 ms off, 40 ms on, volume of the siren level, false from 120 ms);
-  `platform/vp_sound.c`: `vp_sound_exit_beep(quiet, level)` plays it blocking on the main thread, after the sound timer is freed, and
-  `app/vp_app.c vp_app_free` calls it with `quiet = stealth || muted` read before the workers stop. Not played at volume Off, in the safe
-  mode of the siren, or when the speaker is held by another app.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] about 10 minutes: the logic tests, the simulator scenarios of the keys and of the exit, the mutation rows
-python3 tests/run_logic_tests.py        # test_keys (the new table), test_exit_beep (edges 40 / 80 / 120 ms)
-MOMENTUM_DIR=$MOM SIM_SCENARIO=back_keys,full_calibration,quit_in_calibration,exit_beep,exit_beep_muted,exit_beep_stealth,exit_beep_off python3 tests/run_simulation.py asan
-MUT_ONLY=back- python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=exit-beep
-```
-If Back short leaves the app, the table returned `consumed = false` for it; if the exit is silent with sound on, `quiet` was read after the
-state was cleared, or the speaker was held (`sim_speaker_unavailable` models it).
-
-Runnable check of the contract (a few seconds, no build): the Back table and the exit beep call.
-```bash
-set -o pipefail
-python3 -I - <<'PYEND'
-import re
-from pathlib import Path
-app = Path('law_enforcement_sniffer')
-keys = (app / 'core/vp_keys.c').read_text(encoding='utf-8')
-branch = keys[keys.index('if(key == VpKeyBack)'):]
-branch = branch[:branch.index('return result;')]
-print('PASS' if 'RadarActionCalibrateFull' in branch and 'VpPressLong' in branch and 'consumed = false' in branch else 'FAIL', 'Back short recalibrates, Back long is left unconsumed')
-appc = (app / 'app/vp_app.c').read_text(encoding='utf-8')
-print('PASS' if re.search(r'vp_sound_deinit\(app\);.*?vp_sound_exit_beep\(', appc, flags=re.S) else 'FAIL', 'vp_app_free plays the exit beep after the sound timer is freed')
-PYEND
-```
-
-### Q99. 2.3: RAM audit: 1,464 B of heap back without touching the radio
-
-**Problem**
-The owner asked for more free RAM. The image (.text + .rodata, copied into RAM by the loader) had 1,045 B left under its 74,000 B limit;
-the heap the app holds for the whole run is its block `VineApp`, allocated once in `vp_app_alloc`.
-
-**Symptoms & Logs**
-`arm-none-eabi-gdb -batch -ex "p sizeof(VineApp)" law_enforcement_sniffer_d.elf` gave 5612; `ptype /o VineApp` showed the big members:
-`DetectState uplink_detect[200]` 3,200 B, `FrequencyList freq_list` 804 B, `FreqWatchdog watchdog` 516 B, `DetectState pmr_detect[16]` 256 B.
-
-**Root Cause**
-Two representations were wider than their content. An uplink is always a channel of the 200-channel grid (vp_frequency_list_add
-admits nothing else), so its frequency carries 8 bits of information in 32. `DetectState` had 3 bytes of padding after `active` and
-one after `steady_dbm`. And the uplink save borrowed the 4 KB read buffer although what it writes is at most 2,073 B.
-
-**Code Solution**
-- `FrequencyList.uplink` is `uint8_t[MAX_FREQUENCIES]` (grid indices); `vp_frequency_list_at(list, i)` = `vp_channel_frequency(KindUplink,
-  index)`; `_Static_assert(CHANNEL_COUNT <= 256)`. The scheduler and the file formatter read through it; `uplink.cfg` keeps Hz.
-- `DetectState`: `last_alert_tick`, `steady_since`, then `confirm`, `active : 1`, `baseline_set : 1`, `baseline_dbm`, `steady_dbm`;
-  `_Static_assert(sizeof(DetectState) == 12U)`. Only the radio worker writes it, so the shared byte of the two flags has one writer.
-- `CONFIG_TEXT_MAX` = 80 + 200 x 10 for the save; `CONFIG_BUFFER_SIZE` (4 KB) stays for reading.
-Result: `sizeof(VineApp)` 4148, image 72,787 B (it fell by 168 B: byte loads and fewer padding stores).
-- Research (Flipper developer docs, "FAP" and "Apps Assets folder"; firmware `scripts/fbt_tools/fbt_extapps.py`): the `.fapassets`
-  section is added with the flags `contents,noload,readonly,data`, so the loader never copies it into RAM; the firmware unpacks it to
-  `/ext/apps_assets/<appid>` when the app starts and its signature changed. The two long texts the app only WRITES to the card went
-  there: `assets/report/note.txt` (line 1 of a report, `CSVLOG_AI_NOTE` byte for byte, checked by the logic tests) and
-  `assets/sounds/custom_melody.csv` (the example melody). `vp_asset_copy()` (platform/vp_datadir.c) copies an asset into an open file in
-  128-byte steps; a missing asset gives a report without its note and no example, logged once. `application.fam` gets
-  `sources=["*.c", "!assets"]`: the default mask `*.c*` matched `custom_melody.csv` and the linker read it as a script.
-  Image 71,143 B (-1,644 B).
-
-Not changed, and why: the radio worker's stack (4,096 B; the static chain measures 1,728 B but the firmware's log and storage calls are
-outside the measurement, so 3 KB needs the stack marks S00 .. S12 of a real run first: **HARDWARE REQUIRED**); `FreqWatchdogEntry`
-(16 B x 32: packing the mute flag into the frequency would save 128 B for a less readable table).
-
-**Verification & Debugging Loop**
-```bash
-# [manual] about 5 minutes: the logic tests and the mutation rows of the three changes
-python3 tests/run_logic_tests.py
-MUT_ONLY=uplink-index-shifted python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=config-text-max-short
-```
-If a TETRA alert names the wrong uplink, read `vp_frequency_list_at`; if a full list is no longer saved, `CONFIG_TEXT_MAX` became smaller
-than the comment line + `VPL3` + 200 lines of 10 bytes.
-
-Runnable check of the assets and of the packed state (a few seconds, no build).
-```bash
-set -o pipefail
-python3 -I - <<'PYEND'
-from pathlib import Path
-app = Path('law_enforcement_sniffer')
-fam = (app / 'application.fam').read_text(encoding='utf-8')
-print('PASS' if 'sources=["*.c", "!assets"]' in fam and 'fap_file_assets="assets"' in fam else 'FAIL', 'application.fam: assets are packed, and kept out of the sources')
-for rel in ('assets/report/note.txt', 'assets/sounds/custom_melody.csv'):
-    print('PASS' if (app / rel).is_file() and (app / rel).stat().st_size > 0 else 'FAIL', rel + ' is shipped')
-detect = (app / 'core/vp_detect.h').read_text(encoding='utf-8')
-print('PASS' if 'sizeof(DetectState) == 12U' in detect.replace(' ', ' ') or 'sizeof(DetectState)==12U' in detect.replace(' ', '') else 'FAIL', 'DetectState is held at 12 bytes by a static assert')
-PYEND
-```
-
-### Q85. 2.0 (request B): what was removed (the accelerometer, the splash, the buzzer thread) and why old files still work
-
-**Problem**
-Request B of 2026-11-25 asked for 10–13 KB of RAM and image back without touching the radio: Shake to Mute with its I2C
-accelerometer, the splash screen, the thread `LesBuzzer` and the long texts of the start-up stages had to go, and the code that
-nothing uses any more after that.
-
-**Symptoms & Logs**
-Before: an image of 73,907 B (74 B under the limit), a 2 KB stack for a thread that slept between two sirens, 2.4 KB of heap for
-the motion thread while Shake to Mute was on, a splash View with its model for 2.9 s, about 2 KB of stage sentences in `.rodata`.
-After the removal a `settings.cfg` of a 2.0 beta still carries `shake=on` and a `lastrun.txt` of 1.x may carry the bit of the
-accelerometer probe (`q=04`).
-
-**Root Cause**
-Removing a feature leaves three kinds of rest: the code that called it (rows, texts, icons, tests), the code that only it used
-(the integer square root of the shake detector, the alert state the splash read, the vibration pulses of the gesture) and the
-data it wrote on the card. The first two are found by the architecture check (dead exports), `-Werror` (unused statics) and a
-search for macros, texts, fields and includes that nothing reads; the third must be read on purpose.
-
-**Code Solution**
-```c
-// core/vp_prefs.c: the key shake= is no longer known: vp_prefs_parse() skips it like any unknown key (skipped++), the file stays usable
-// core/vp_safemode.h / .c: the bit of the removed probe is dropped when lastrun.txt is read, nothing else is refused
-#define VP_OP_RETIRED ((uint8_t)(1U << 2))
-parsed.active &= (uint8_t)~VP_OP_RETIRED;
-parsed.quarantine &= (uint8_t)~VP_OP_RETIRED;
-parsed.last_crash &= (uint8_t)~VP_OP_RETIRED;
-// app/vp_app.c: no splash: the radar is the first view
-view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar);
-```
-The sound moved to a timer of the firmware (Q84); the stage texts became codes (Q86). Functions that only the host tests need
-are compiled only with `VP_HOST_TESTS` (`vp_csvlog_event_name`, `vp_orga_duration_ms`, `vp_lang_pack_key_hash`). The image went
-from 73,907 B to the value in README section 7 (about 6 KB less); the 62–64 KB the request hoped for were not reachable without
-removing parts the request keeps (KNOWN_ISSUES KI-07).
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I tests/probe_pure.py 'VpBreadcrumb b = {0}; CHECK(vp_breadcrumb_parse("VP1 a=04 q=0C l=04 c=1\n", 24U, &b) && b.active == 0U && b.quarantine == VpOpSiren && b.last_crash == 0U && b.crashes == 1U);' && echo "PASS an old lastrun.txt keeps its other quarantines" || echo "FAIL the retired bit"
-python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "VPS1\nshake=on\ngps=on\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 1U && r.skipped == 1U && p.gps);' && echo "PASS a settings.cfg with shake= is still read" || echo "FAIL shake= in settings.cfg"
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/workers/vp_buzzer.c law_enforcement_sniffer/ui/vp_view_splash.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/splash.png law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the removed modules are gone" || echo "FAIL a removed module is still there"
-python3 -I tests/check_architecture.py | tail -n 1
-```
-
----
-
-### Q87. 2.0 (request B): the narrow-band register set, and the three points of the request that the documents contradict
-
-**Problem**
-Request B gave exact register values for 380–385 MHz and three timing rules. Each value had to be checked against the documents
-the request names (SWRS061, DN022, DN505) before it went into the preset of both chips.
-
-**Symptoms & Logs**
-The request: MDMCFG4 0xF5, MDMCFG3 0x83, FSCTRL1 0x06, FSCTRL0 0x00, FREND1 0x56, FIFOTHR 0x47, TEST2 0x81, TEST1 0x35,
-AGCCTRL2 / 1 / 0 0x03 / 0x40 / 0x91, MDMCFG2 0x00, PKTCTRL0 0x32, FSCAL3 0xE9, MCSM0 0x08, TEST0 / FSCAL2 per band; a
-450 µs settle after SRX, a 16–18 ms dwell with samples every 200 µs, an FSCAL1 cache with a recalibration every 15 s.
-
-**Root Cause**
-The registers are consistent with the documents: 0xF5 and 0xF7 give the same 58 kHz filter (CHANBW_E = 3, CHANBW_M = 3; only
-DRATE_E differs, which an RSSI-only receiver never uses), the AGC values are SmartRF's narrow-band set, FSCAL3 0xE9 enables the
-charge-pump calibration. The three rules are not: DN505 puts a valid RSSI at about 1.3–2.1 ms after RX starts with a 58 kHz
-filter, not 450 µs; a TETRA mobile sends one slot of four in a 56.67 ms frame, so a 16–18 ms dwell sees its burst on about one
-visit in three (the 60 ms window sees every one); the firmware calibrates the internal chip in every
-`furi_hal_subghz_set_frequency()` (a cache cannot skip it), and TI's fast hopping caches FSCAL3, FSCAL2 and FSCAL1 together.
-The owner decided (10:13): the registers as asked, the 60 ms window, the 1 ms settle with `MIN_HITS = 2`, no cache.
-
-**Code Solution**
-```c
-static const uint8_t rssi_preset[VP_CC1101_PRESET_BYTES] = {    // core/vp_cc1101.c, 23 pairs, both chips
-    0x02, 0x0D, 0x0B, 0x06, 0x08, 0x32, 0x07, 0x04, 0x14, 0x00, 0x13, 0x02, 0x12, 0x00, 0x11, 0x83, 0x10, 0xF5,
-    0x15, 0x47, 0x18, 0x08, 0x19, 0x16, 0x1D, 0x91, 0x1C, 0x40, 0x1B, 0x03, 0x20, 0xFB, 0x22, 0x10, 0x21, 0x56,
-    0x03, 0x47, 0x2C, 0x81, 0x2D, 0x35, 0x0C, 0x00, 0x23, 0xE9, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};
-```
-TEST0 / FSCAL2 stay out of the preset: they follow the frequency (Q76), FSCAL1 is read after every calibration (Q79).
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I - <<'EOF'
-bw = lambda reg: 26e6 / (8 * (4 + ((reg >> 4) & 3)) * 2 ** (reg >> 6))
-rate = lambda m4, m3: (256 + m3) * 2 ** (m4 & 15) * 26e6 / 2 ** 28
-print('PASS' if abs(bw(0xF5) - bw(0xF7)) < 1 and abs(bw(0xF5) - 58035.7) < 1 else 'FAIL', 'MDMCFG4 0xF5 and 0xF7: the same %.1f kHz filter' % (bw(0xF5) / 1e3))
-print('PASS' if abs(rate(0xF5, 0x83) - 1199.7) < 1 else 'FAIL', 'DRATE_E 5 with MDMCFG3 0x83: %.1f Baud (unused: RSSI only)' % rate(0xF5, 0x83))
-print('PASS' if 4 * 14.167 > 56 and 18 < 56.67 / 3 + 1 else 'FAIL', 'a mobile sends one slot of four: an 18 ms dwell is shorter than the 56.67 ms frame, the 60 ms window is not')
-EOF
-python3 -I tests/probe_pure.py 'const uint8_t* p = vp_cc1101_rssi_preset(); int agc = 0; for(unsigned i = 0; i < VP_CC1101_PRESET_PAIRS; i++) { if(p[2U * i] == 0x1BU && p[2U * i + 1U] == 0x03U) agc++; if(p[2U * i] == 0x1CU && p[2U * i + 1U] == 0x40U) agc++; if(p[2U * i] == 0x23U && p[2U * i + 1U] == 0xE9U) agc++; } CHECK(VP_CC1101_PRESET_PAIRS == 23U && agc == 3);' && echo "PASS the narrow-band AGC and FSCAL3 are in the preset" || echo "FAIL the preset"
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_cc1101_constants.py | tail -n 1
-```
-
----
-
-### Q76. 2.0: which VCO core the CC1101 must use at 380–385, 390–395 and 446 MHz, and how the app sets it
-
-**Problem**
-The synthesizer of the CC1101 has two VCO cores. The firmware never chooses one: after a reset the calibration picks a core by
-itself (TEST0.VCO_SEL_CAL_EN = 1) at every frequency. TI's SmartRF exports force the high core near the top of each band. Which
-setting is right for the uplinks (380–385 MHz, under TI's 387 MHz edge), the downlinks (390–395 MHz) and PMR446?
-
-**Symptoms & Logs**
-None on the screen: a wrong core shows up as a calibration that does not lock (FSCAL1 = 0x3F, KI-01) or as a level a few dB off.
-2.0 logs `CC1101: no PLL lock at <Hz> Hz with either VCO core (<n> so far)` when neither core locks.
-
-**Root Cause**
-TI's rule (SmartRF Studio, TI E2E "CC1101 VCO selection"): in 387–464 MHz the high core is forced from 430.5 MHz on (TEST0 = 0x09,
-FSCAL2 = 0x2A); below, TEST0 = 0x0B (selection stage on) and FSCAL2 = 0x0A, the reset values. The other bands switch at 322.88 MHz
-(300–348) and 861 MHz (779–928). The firmware's extended bands (281–361, 378–481, 749–962 MHz) extend TI's bands, so they take
-their rule.
-
-**Code Solution**
-```c
-// core/vp_cc1101.c
-bool vp_cc1101_vco_high(uint32_t hz) {
-    if(hz <= 361000000UL) return hz >= 322880000UL;
-    if(hz <= 481000000UL) return hz >= 430500000UL;
-    return hz >= 861000000UL;
-}
-// platform/vp_radio_hal.c: written only when the choice changes (hal.vco caches it; every bring-up resets it to VCO_LOW)
-static bool vco_select(const FuriHalSpiBusHandle* spi, bool high) {
-    const uint8_t want = high ? VCO_HIGH : VCO_LOW;
-    if(hal.vco == want) return true;
-    hal.vco = VCO_UNKNOWN;
-    if(!vp_cc1101_spi_vco(spi, high)) return false; // FSCAL2, then TEST0 (IDLE only)
-    hal.vco = want;
-    return true;
-}
-```
-
-**Verification & Debugging Loop**
-```bash
-python3 -I - <<'EOF'
-import re, pathlib
-c = pathlib.Path("law_enforcement_sniffer/core/vp_cc1101.c").read_text()
-ok = all(s in c for s in ("return hz >= 322880000UL;", "return hz >= 430500000UL;", "return hz >= 861000000UL;"))
-h = pathlib.Path("law_enforcement_sniffer/core/vp_cc1101.h").read_text()
-ok = ok and all(s in h for s in ("VP_CC1101_TEST0_VCO_HIGH  0x09U", "VP_CC1101_FSCAL2_VCO_HIGH 0x2AU", "VP_CC1101_TEST0_VCO_LOW   0x0BU", "VP_CC1101_FSCAL2_VCO_LOW  0x0AU"))
-print("PASS" if ok else "FAIL", "TI's VCO rule and the two register pairs")
-EOF
-```
-In the simulator `vco_bands_internal` and `vco_bands_external` count the writes: exactly two per band change, TI's pair at every
-calibration (`tunes_off_rule == 0`).
-
----
-
-### Q77. 2.0: the built-in texts as one block with 16-bit offsets (the image limit)
-
-**Problem**
-The image the loader copies into RAM must stay under 74,000 B. 2.0 added the VCO choice, the lock fallback, the GPS lock and the
-disclaimer head; the image reached 74,355 B.
-
-**Symptoms & Logs**
-`tests/verify_fap.py`: `FAIL: the image the loader copies into RAM is 74355 B, at most 74000 B`.
-
-**Root Cause**
-The table of the built-in texts was `const char* strings[VpStrCount][2]`: 92 rows × 2 pointers × 4 B = 736 B of pointers on top of
-the texts.
-
-**Code Solution**
-```c
-// core/vp_lang.c: one list, expanded three times
-#define VP_STRINGS(X) X(VpStrRowMode, "Mod", "Mode") /* ... 92 rows ... */
-typedef struct {
-#define VP_STR_FIELDS(id, ro, en) char id##_ro[sizeof(ro)]; char id##_en[sizeof(en)];
-    VP_STRINGS(VP_STR_FIELDS)
-} LangBlob;                                       // every text with its NUL, one after the other
-static const LangBlob blob = { VP_STRINGS(VP_STR_VALUES) };
-static const uint16_t offsets[VpStrCount][VP_LANGUAGE_BUILTIN] = { VP_STRINGS(VP_STR_OFFSETS) }; // 2 B per text
-_Static_assert(LANG_ROWS == (int)VpStrCount, "one row of texts per VpStr");  // an id written twice is a duplicate member: an error
-```
-`vp_str()` returns `(const char*)&blob + offsets[id][lang]`. Together with shorter log lines and the removed English About page the
-image went back under the limit.
-
-**Verification & Debugging Loop**
-```bash
-grep -q "static const uint16_t offsets\[VpStrCount\]\[VP_LANGUAGE_BUILTIN\]" law_enforcement_sniffer/core/vp_lang.c && \
-grep -q "_Static_assert(LANG_ROWS == (int)VpStrCount" law_enforcement_sniffer/core/vp_lang.c && echo "PASS offsets, counted rows" || echo "FAIL"
-python3 -I tests/run_logic_tests.py | tail -1   # every text of both languages is read back by tests/test_lang.inc
-```
-
----
-
-### Q78. 2.0: the disclaimer is the head of the settings list (navigation in pixels)
-
-**Problem**
-The owner wants the disclaimer right under the title, above the first row, in every language, and no longer in the accordion.
-
-**Symptoms & Logs**
-In 1.2 / early 2.0 the disclaimer was the first block of the About accordion: invisible until the accordion was opened.
-
-**Root Cause**
-The settings list is measured in pixels (`core/vp_settings_nav.c`): rows of 17 px, blocks of 9 px lines, a 51 px window. A text
-above the first row needs its own place in that geometry, or the first row and the disclaimer fight for the top of the window.
-
-**Code Solution**
-```c
-// core/vp_settings_nav.c
-uint32_t y = (blocks != NULL) ? ((uint32_t)blocks->head * SETTINGS_LINE_H) : 0U; // the rows start under the head
-// the "head stop": the highest whole-line position that still holds the first row whole (0 for a head of <= 3 lines)
-g->head_top = ((need + SETTINGS_LINE_H - 1U) / SETTINGS_LINE_H) * SETTINGS_LINE_H; // need = y0 + 17 - 51, at least 0
-static uint32_t nav_row_stop(const NavGeometry* g, uint32_t pos) { return (pos == 0U) ? g->head_top : g->y[pos]; }
-```
-The GUI thread lays the disclaimer out (`note_layout(..., VpStrDisclaimer, SETTINGS_HEAD_W)`, 118 px, at most three lines,
-`cut` set when the text needs more) and publishes the count in `blocks.head`. The accordion's first stop scrolls the head away.
-
-**Verification & Debugging Loop**
-```bash
-python3 -I tests/run_logic_tests.py | tail -1          # test_custom_settings_head: 3 and 4 lines, open accordion, wraps
-# simulator: settings_head (14 languages: whole, <= 3 lines, first row whole under it, UP / DOWN / wrap), about_accordion
-```
-
----
+## Behaviour, texts and settings
 
 ### Q1. `fbt` prints "Invalid appid" warnings, then "Missing application manifest for 'law_enforcement_sniffer'"
-
 **Problem**
 `./fbt fap_law_enforcement_sniffer` does not build the app: fbt cannot find the application manifest and the Flipper app is never compiled.
 
@@ -854,13 +57,13 @@ App(
     fap_author="Călin Cătălin Alexandru",
     fap_version="0.9.0",
     fap_icon="icon.png",
-    fap_icon_assets="images",     # images/splash.png -> I_splash (Q33)
+    fap_icon_assets="images",     # images/*.png -> I_<name>
 )
 ```
 `targets=["f7"]` is deliberate: the F18 API table has no `furi_hal_subghz*` exports (0 against 32 for
 F7), so the app cannot link there. `requires` lists only what the source includes (`gui`,
 `notification`, `storage`); the radio is reached through the HAL, not through the Sub-GHz app.
-`fap_icon_assets="images"` makes fbt convert every PNG of `law_enforcement_sniffer/images/` into an `I_<name>` icon (the splash picture, Q33). Rename on the Pi if needed: `mv application.fam.txt application.fam`.
+`fap_icon_assets="images"` makes fbt convert every PNG of `law_enforcement_sniffer/images/` into an `I_<name>` icon. Rename on the Pi if needed: `mv application.fam.txt application.fam`.
 
 **Verification & Debugging Loop**
 ```bash
@@ -895,7 +98,6 @@ Then `./fbt fap_law_enforcement_sniffer` from the Momentum root; ignore warnings
 ---
 
 ### Q2. The icon: why `icon.png` and not `icon.xbm`
-
 **Problem**
 The app icon has to show up in the Apps menu exactly as drawn; which source format guarantees that with Momentum's converter?
 
@@ -915,7 +117,7 @@ so the drawn pixels must be `0`.
 of the supplied visual asset pack (`01_DEVICE/icon.png`, SHA-256 `4826f42c7e177f2a28cbe189d75557d98aaa0bd9ff7a7ff10235d328f2d79c47`),
 as XBM rows `0x10,0x00,0x38,0x00,0x54,0x00,0x92,0x00,0x10,0x00,0x18,0x00,0x14,0x00,0x3e,0x00,0x22,0x00,0xc3,0x00` (the figure of 0.8.0
 and earlier is retired, and so is the old `icon.xbm`). The icon is `law_enforcement_sniffer/icon.png`; the start-up picture is a different file,
-`law_enforcement_sniffer/images/splash.png` (128 x 64, Q33).
+`law_enforcement_sniffer/images/*.png`.
 
 **Verification & Debugging Loop**
 ```bash
@@ -952,7 +154,6 @@ On the device the icon must look like the glyph (a dark antenna tower with signa
 ---
 
 ### Q3. The app starts but the screen stays empty
-
 **Problem**
 The app launches and keeps running, but the display stays blank.
 
@@ -1008,7 +209,6 @@ checks that no text leaves the 128 x 64 screen (`python3 tests/run_simulation.py
 ---
 
 ### Q4. Keys do nothing and Back cannot leave the app
-
 **Problem**
 The app ignores key presses and Back does not leave it; the whole Flipper UI can freeze.
 
@@ -1063,38 +263,44 @@ returns to the Apps menu within about 200 ms.
 
 ---
 
-### Q5. Short and long presses, and why UP/DOWN do not auto-repeat
-
+### Q5. Short and long presses, and the key map of the radar
 **Problem**
 A long press also triggers the short-press action, and a held key keeps firing: the key map is unreliable.
 
 **Symptoms & Logs**
-A long press on OK showed the message **and** flipped mute (0.2.0); holding UP unexpectedly started a
-calibration.
+A long press on OK opened the settings **and** flipped the mute; a direction key held by mistake started a calibration.
 
 **Root Cause**
-`applications/services/input/input.c` emits `InputTypeShort` for a press released before
-`INPUT_LONG_PRESS_COUNTS` and `InputTypeLong` for a longer one, never both for one press; after a long
-press `InputTypeRepeat` events follow while the key stays down. `InputTypePress` and `InputTypeRelease` come with every press.
-Reacting to `InputTypeRelease` (which always follows) is what caused the double action. A held key is therefore a *long press*, so
-sensitivity cannot auto-repeat: every step is one short press.
-**0.9.0 update:** the map is data. `platform/vp_input.c` translates the five input types into `VpPress` values and
-`vp_radar_key()` in `core/vp_keys.c` is the only table: Press, Release and Repeat never carry an action; the long presses are UP =
-full calibration, RIGHT = stealth, OK = settings, Back = full calibration (Q45); DOWN long and LEFT long do nothing (the old "delete the list" is the settings row
-"Clear uplink list", Q16, the old "settings" on DOWN long moved to OK long). The table is exercised for every key, press and busy flag in Q45.
+`applications/services/input/input.c` emits `InputTypeShort` for a press released before `INPUT_LONG_PRESS_COUNTS` and `InputTypeLong`
+for a longer one, never both for one press; after a long press `InputTypeRepeat` events follow while the key stays down, and
+`InputTypePress` and `InputTypeRelease` come with every press. Reacting to `InputTypeRelease`, which always follows, is what causes the
+double action.
 
 **Code Solution**
+The map is data. `platform/vp_input.c` translates the five input types into `VpPress` values and `vp_radar_key()` in `core/vp_keys.c` is
+the only table:
+
+| Key | Short | Long |
+|---|---|---|
+| Up / Down | previous / next mode | Down: Stealth |
+| Left / Right | less / more sensitive | Right: full calibration |
+| OK | mute (three in a row: Stealth, Q97) | settings |
+| Back | full calibration | leave the app (Q98) |
+
 ```c
 // core/vp_keys.c: only Short and Long can carry an action
-if(press == VpPressShort) { switch(key) { case VpKeyUp: if(!busy) result.action = RadarActionLevelUp; break; ... } }
-else if(press == VpPressLong) { switch(key) { case VpKeyUp: if(!busy) result.action = RadarActionCalibrateFull; break; case VpKeyRight: result.action = RadarActionStealthToggle; break; ... } }
+if(press == VpPressShort) { switch(key) { case VpKeyUp: if(!busy) result.action = RadarActionModePrev; break; ... } }
+else if(press == VpPressLong) { switch(key) { case VpKeyRight: if(!busy) result.action = RadarActionCalibrateFull; break; case VpKeyDown: result.action = RadarActionStealthToggle; break; ... } }
 // Press, Release and Repeat: consumed, no action (a held key never repeats an action).
 ```
-While a calibration runs (`busy`), only OK short (mute), RIGHT long (stealth) and Back long (leave, since 2.3) act; the radar cannot change the
-mode or the level in the middle of a measurement run, and a short Back is swallowed (2.3: it was a long Back until 2.2).
+Up to 2.3.0 the pad was used the other way: Left / Right walked the modes and Up / Down set the sensitivity. The owner asked for the two
+pairs to change places; the held keys moved with them, so the whole map turned a quarter clockwise. While a calibration runs (`busy`) only OK
+short, Down long and Back long act: the radar cannot change the mode or the level in the middle of a measurement run, and a short Back is
+swallowed.
 
 **Verification & Debugging Loop**
-The program compiles the shipped `core/vp_keys.c` and checks the whole table: no action on Press / Release / Repeat, no key whose short and long press do the same thing, and that the busy flag removes every action that would start or change a measurement.
+The program compiles the shipped `core/vp_keys.c` and checks the whole table: the map above, no action on Press / Release / Repeat, no key whose
+short and long press do the same thing, and nothing that would start or change a measurement while busy.
 ```bash
 set -o pipefail
 d=$(mktemp -d /tmp/vp-q5-XXXXXX); trap 'rm -rf "$d"' EXIT
@@ -1103,6 +309,15 @@ cat > "$d/p.c" <<'CEOF'
 #include "core/vp_keys.h"
 int main(void) {
     int bad = 0, n = 0;
+    static const struct { VpKey key; RadarAction on_short, on_long; } map[] = {
+        {VpKeyUp, RadarActionModePrev, RadarActionNone}, {VpKeyDown, RadarActionModeNext, RadarActionStealthToggle},
+        {VpKeyLeft, RadarActionLevelDown, RadarActionNone}, {VpKeyRight, RadarActionLevelUp, RadarActionCalibrateFull},
+        {VpKeyOk, RadarActionMuteToggle, RadarActionOpenSettings}, {VpKeyBack, RadarActionCalibrateFull, RadarActionNone},
+    };
+    for(size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
+        if(vp_radar_key(map[i].key, VpPressShort, false).action != map[i].on_short || vp_radar_key(map[i].key, VpPressLong, false).action != map[i].on_long) { bad++; printf("FAIL: the map of key %d\n", (int)map[i].key); }
+        n += 2;
+    }
     for(int k = 0; k < VpKeyCount; k++) {
         for(int busy = 0; busy < 2; busy++) {
             const RadarKeyResult press = vp_radar_key((VpKey)k, VpPressPress, busy), release = vp_radar_key((VpKey)k, VpPressRelease, busy), repeat = vp_radar_key((VpKey)k, VpPressRepeat, busy);
@@ -1110,24 +325,23 @@ int main(void) {
             n += 4;
             if(press.action != RadarActionNone || release.action != RadarActionNone || repeat.action != RadarActionNone) { bad++; printf("FAIL: key %d acts on Press / Release / Repeat\n", k); }
             if(s.action != RadarActionNone && s.action == l.action) { bad++; printf("FAIL: key %d does the same on a short and on a long press\n", k); }
-            if(busy && (s.action == RadarActionLevelUp || s.action == RadarActionLevelDown || s.action == RadarActionModePrev || s.action == RadarActionModeNext || l.action == RadarActionCalibrateFull || l.action == RadarActionOpenSettings)) { bad++; printf("FAIL: key %d changes something while busy\n", k); }
+            if(busy && (s.action == RadarActionLevelUp || s.action == RadarActionLevelDown || s.action == RadarActionModePrev || s.action == RadarActionModeNext || s.action == RadarActionCalibrateFull || l.action == RadarActionCalibrateFull || l.action == RadarActionOpenSettings)) { bad++; printf("FAIL: key %d changes something while busy\n", k); }
         }
     }
     if(bad) return 1;
-    printf("PASS %d combinations: only Short and Long act, never both the same, and busy keeps measurement runs undisturbed\n", n);
+    printf("PASS %d combinations: the map, only Short and Long act, busy keeps measurement runs undisturbed\n", n);
     return 0;
 }
 CEOF
 gcc -std=gnu2x -Wall -Wextra -Werror -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_keys.c -o "$d/p" && "$d/p"
 grep -q 'case InputTypeRepeat:' law_enforcement_sniffer/platform/vp_input.c && grep -q 'case InputTypeRelease:' law_enforcement_sniffer/platform/vp_input.c && echo "PASS the translation layer names all five input types" || echo "FAIL input types"
 ```
-Host simulation: `fresh_start` (RIGHT, OK short / long), `settings` (UP / DOWN in AUTO and MANUAL, LEFT / RIGHT
-mode steps), `full_calibration` and `back_keys` (the keys that must be ignored while the calibration runs).
+Host simulation: `radar_keys` (every direction key, short and held, idle and during a calibration), `pmr_hybrid`, `full_calibration`,
+`back_keys`. If a key does two things, look for a handler that reads `InputTypeRelease`.
 
 ---
 
 ### Q6. `-Werror=sign-compare` on `storage_file_read` / `storage_file_write`
-
 **Problem**
 A signed / unsigned comparison breaks the build under fbt's `-Werror`.
 
@@ -1149,7 +363,7 @@ const size_t length = (size_t)size;                       // size_t on both side
 if(storage_file_read(file, buffer, length) == length) { ... }
 written = (storage_file_write(file, data, length) == length) && storage_file_sync(file);   // storage_replace_file(), 1.1
 ```
-**1.1 update.** `uplink.cfg` and `settings.cfg` are written by one function, `storage_replace_file()` in `platform/vp_storage.c` (Q29, Q71); the comparison is the same.
+**1.1 update.** `uplink.cfg` and `settings.cfg` are written by one function, `storage_replace_file()` in `platform/vp_storage.c` (Q29); the comparison is the same.
 
 **Verification & Debugging Loop**
 ```bash
@@ -1161,7 +375,6 @@ The real proof is a compile with fbt's flags (Q23, Q25).
 ---
 
 ### Q7. Frequencies shown as 390.012 instead of 390.0125, and the PMR grid
-
 **Problem**
 Channel frequencies are shown with a lost digit, so neighboring channels look identical.
 
@@ -1202,7 +415,6 @@ CHECK(vp_pmr_channel(0) == 446006250UL && vp_pmr_channel(15) == 446193750UL);
 ---
 
 ### Q8. Why timed overlays are armed with a start tick and expired in the tick callback
-
 **Problem**
 A banner or text overlay that is timed with a deadline tick misbehaves when the 32-bit tick counter wraps.
 
@@ -1243,7 +455,6 @@ happens inside the start-up calibration) and checks that the alert and the 5 s r
 ---
 
 ### Q9. What `uplink.cfg` contains, why it is plain text, and when it is written
-
 **Problem**
 What does the saved uplink list contain, in which format, and when is it written?
 
@@ -1307,89 +518,7 @@ leaves uplink.cfg untouched, the next save contains the whole list) and the four
 
 ---
 
-### Q10. Settings list: callbacks, read-only rows and Back
-
-**Problem**
-The settings list shows stale values, Back closes the whole app and changes seem not to reach the radio.
-
-**Symptoms & Logs**
-Rows showed stale values after a key press on the radar; Back inside the list closed the whole app; a
-change made with LEFT/RIGHT in the list appeared to be ignored by the radio.
-
-**Root Cause**
-`VariableItemList` calls a row's change callback only when the *user* changes the value;
-`variable_item_set_current_value_index()` (used to refresh a row from the live state) does **not** call
-it. A row created with one value (`values = 1`) behaves as a label. The list is a separate `View`: Back
-inside it reaches the dispatcher's navigation callback unless the view has a `previous` callback.
-
-**Code Solution**
-```c
-// 23 rows (19 in 0.9.0 - 0.9.2, Debug trace since 0.9.3; Siren tone, Safe mode and RO/EN since 1.1), in the order of the enum
-//          SettingsItem (core/vp_settings_rows.h), labels and values in the language of the screens (Q70): Mode, Threshold,
-//          Sensitivity, Manual level, Mute alerts, Stealth mode, Shake to mute, Siren volume, Siren tone (Q73), Quick calibration,
-//          Calibrate + discover, Clear uplink list, Report on exit, Export report, Noise DL, Noise UL, Noise PMR, Antenna
-//          (read-only), Debug trace (On / Off), Safe mode (On / Off, OK clears it: Q67), RO/EN (Q71), a separator, the About row
-for(size_t i = 0; i < SettingsItemCount; i++) {        // one loop over one table {values, change callback} indexed by the enum
-    const SettingsItem which = (SettingsItem)i;
-    settings_add_item(app, vp_settings_label(which, language, scratch, sizeof(scratch)), rows[which].values, rows[which].changed);
-}
-settings_sync(app);                                    // copy the live state into the rows (no callbacks)
-variable_item_list_set_enter_callback(list, settings_enter_callback, app);   // OK on an action row
-view_set_previous_callback(variable_item_list_get_view(list), settings_previous_callback);  // -> radar
-
-static void settings_mute_changed(VariableItem* item) {          // user changed the row
-    VineApp* app = variable_item_get_context(item);
-    furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->muted = (variable_item_get_current_value_index(item) == 1U);
-    furi_mutex_release(app->state_lock);
-    ...                                                           // then refresh the value text
-}
-```
-The action rows (quick calibration, calibration + discovery, clear list) only queue a request
-(`calibrate_request`, `reset_requested`) for the radio worker and switch to the radar, where the progress
-is visible; while a calibration is queued or runs they do nothing. "Export Report Now" queues an export request under the lock
-and shows its result in the row (Q43), the About row opens the About screen (Q44), the separator does nothing. The three noise rows and the
-antenna row are read-only labels (the floors from the last calibration, the radio in use: Q48).
-`settings_sync()` runs every time the list is opened.
-
-**1.1 update.** The list has 23 rows: "Ton sirena" / "Siren Tone" follows the siren volume (Q73), "Mod sigur" / "Safe Mode" (Q67) and "RO/EN" (Q71) follow "Debug trace". The rows are added in one loop over a table indexed by `SettingsItem`, so the position of a row is its enum value by construction (the rule of Q60: a row is looked up by its position, never kept as a pointer). Every label and value is a text of the language of the screens (Q70); "Export Report Now" is "Exporta raport" / "Export Report", "Antena" is "Antena" / "Antenna", and the About row carries the credit of the About page of that language. The RO/EN switch relabels the whole list inside its own change callback (`settings_sync()`, under the recursive lock of the list).
-
-**Verification & Debugging Loop**
-```bash
-# [manual] record of the version it was written for: the table of the rows is no longer in ui/vp_view_settings.c (2.0: core/vp_settings_rows.c, 30 rows); held by the logic tests and the scenario settings_view
-python3 -I - <<'EOF'
-import re
-h = open('law_enforcement_sniffer/core/vp_settings_rows.h', encoding='utf-8').read()
-c = open('law_enforcement_sniffer/ui/vp_view_settings.c', encoding='utf-8').read()
-enum = re.findall(r'^\s+(SettingsItem\w+)', h[h.index('typedef enum {'):h.index('} SettingsItem;')], flags=re.M)
-rows = re.findall(r'^\s+\[(SettingsItem\w+)\] = \{([^,]+), (\w+)\},', c, flags=re.M)
-print('PASS' if len(enum) - 1 == 23 and [r[0] for r in rows] == enum[:-1] else 'FAIL', len(enum) - 1, 'rows, one entry each in the table of the list, in the order of the enum')
-t = {name: (values, cb) for name, values, cb in rows}
-print('PASS' if t['SettingsItemDebug'] == ('2', 'settings_debug_changed') and t['SettingsItemSafeMode'] == ('1', 'NULL') and t['SettingsItemLanguage'] == ('VpLanguageCount', 'settings_language_changed') and t['SettingsItemSirenTone'] == ('VpSirenToneCount', 'settings_siren_tone_changed') else 'FAIL', 'Debug trace On / Off, Safe mode read-only (OK clears it), RO/EN a switch of two, Siren tone two tones')
-print('PASS' if 'for(size_t i = 0; i < SettingsItemCount; i++) {' in c and c.count('variable_item_list_add(app->settings_list') == 1 else 'FAIL', 'the rows are added in one loop over the table, by one call')
-EOF
-grep -q 'variable_item_list_set_enter_callback(app->settings_list, settings_enter_callback, app);' law_enforcement_sniffer/ui/vp_view_settings.c && echo "PASS enter callback" || echo "FAIL enter callback"
-grep -q 'view_set_previous_callback(' law_enforcement_sniffer/ui/vp_view_settings.c && echo "PASS Back returns to the radar" || echo "FAIL previous callback"
-python3 -I - <<'EOF'
-c = ''.join(open(p).read() for p in sorted(__import__('glob').glob('law_enforcement_sniffer/**/*.[ch]', recursive=True)))
-f = c[c.index('static void settings_enter_callback'):]; f = f[:f.index('\n}\n')]
-ok = 'calibrate_request = CalibrateQuick' in f and 'calibrate_request = CalibrateFull' in f and 'reset_requested = true' in f and 'storage_' not in f
-print('PASS' if ok else 'FAIL', 'action rows only queue requests (no storage I/O in the UI thread)')
-EOF
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-out=$(SIM_SCENARIO=settings_view MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the settings list: every row, its label and its value (scenario settings_view)"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the settings list: every row, its label and its value (scenario settings_view)"
-```
-Host simulation: `settings` and `about_screen` check the 23 rows, their synchronization with the live state, every change
-callback, the action rows and Back.
-
----
-
 ### Q32. Why the 2,305-line `law_enforcement_sniffer.c` became a layered set of modules, and the rule that keeps them apart
-
 **Problem**
 Version 0.6.1 was one file of 2,305 lines that mixed grids and list arithmetic, the detector, the CC1101 calls, the SD card, two threads, two screens and the shutdown order. The request was to split it completely, with a full justification, without changing the behavior and without making the build harder than `cp -r` + `./fbt fap_law_enforcement_sniffer`.
 
@@ -1511,73 +640,7 @@ PYEND
 
 ---
 
-### Q33. The splash screen: a picture for at most 3 seconds that never delays the radio and never traps the user
-
-**Problem**
-Show a picture when the app starts, for at most 3 seconds, while the calibration runs in parallel, without a new build step and without the possibility of getting stuck on it.
-
-**Symptoms & Logs**
-Failure modes that this design has to exclude, each one a real way to get this wrong:
-* a splash drawn from `app_main` with `furi_delay_ms(3000)` blocks the dispatcher, so keys and Back are dead for 3 s;
-* a timer that is checked only in the input callback never ends the splash when nobody presses a key;
-* the key that launched the app can still be held down and is delivered as the first key press, so the splash is skipped before it was seen;
-* an unconsumed Back event on a view with no previous view ends the dispatcher loop (the app exits), which is the wanted behavior on the splash, and a view that consumes Back makes the app impossible to leave;
-* an overlay in the wrong color: the supplied artwork has a dark background (its black pixels are the LCD's drawn pixels), so a version text and a progress bar drawn in black on it are there in the frame buffer and invisible on the screen; the overlay of 0.8.0 was written for the light placeholder picture and is the reason `SPLASH_ART_DARK` exists.
-
-**Root Cause**
-Facts read from the SDK (`view_dispatcher.c`, `scripts/flipper/assets/icon.py`):
-* `fap_icon_assets="images"` makes fbt convert every PNG in `images/` into a header `law_enforcement_sniffer_icons.h` with `I_<name>` and a `.c` with the compressed bytes. The converter turns the PNG into 1-bit with Pillow (`convert("1")`, so a gray pixel would be dithered) and then inverts it: a black PNG pixel is a drawn pixel. The file must be 128 x 64. So a picture with a black background is a screen in which almost every pixel is drawn: the lettering is the *undrawn* (white) pixels, and anything the app adds on top must be drawn white (`ColorWhite`) to be seen.
-* The view dispatcher delivers input to the view that owns the ongoing key, drops non-complementary events, and sends an unconsumed Back to the navigation callback; `app_tick_callback` (period `UI_TICK_MS = 100`) runs on the same thread as the input callbacks, so splash state needs no lock.
-* A tick can be late by up to one period, hence the budget rule `SPLASH_MAX_MS + UI_TICK_MS <= 3000`.
-
-**Code Solution**
-```c
-#define SPLASH_MAX_MS        2900U
-#define SPLASH_SKIP_GUARD_MS 300U
-_Static_assert((SPLASH_MAX_MS + UI_TICK_MS) <= 3000U, "The splash screen must be gone within 3 seconds");
-
-bool vp_splash_done(uint32_t now, uint32_t start, uint32_t max_ticks, uint32_t guard_ticks, bool key_pressed, bool alert_active) {
-    if(alert_active || vp_ticks_elapsed(now, start, max_ticks)) return true; // an alert (1.1, Q68) or the timer ends it
-    return key_pressed && vp_ticks_elapsed(now, start, guard_ticks);       // a key ends it, after the guard
-}
-
-static bool splash_input_callback(InputEvent* event, void* context) {
-    VineApp* app = context;
-    if(event->key == InputKeyBack) return false;                           // never consumed: Back leaves the app
-    if((event->type == InputTypeShort) || (event->type == InputTypeLong)) splash_leave_if_due(app, true);
-    return true;
-}
-```
-The splash start tick is taken in `vp_app_alloc()` before the first frame, the radio and sensor threads start in `vp_app_run()` before the dispatcher loop, so the 2.5 s calibration runs behind the picture; if it is not finished when the splash ends, the radar screen shows its CALIBRATING state for the rest. The version text and the progress bar are drawn into the empty strip at the bottom of the picture (rows y 54..63) only when `SPLASH_OVERLAY` is 1 (the default in `core/vp_config.h`): the bar (frame 84 x 4 px at x 4, y 58) on the left, the version right-aligned at x 124, y 62. Their color follows `SPLASH_ART_DARK` (1 = dark artwork, drawn white, the default and the case of the shipped picture; 0 = light artwork, drawn black); the geometry lives in `core/vp_config.h` and is used by the splash view without a coordinate of its own. Set `SPLASH_OVERLAY` to 0 if your own artwork already contains a bar and a version.
-
-Build requirement: `scripts/flipper/assets/icon.py` compresses the bitmap with the Python module `heatshrink2` and falls back to a `heatshrink` command-line tool. If neither exists the build stops after `APPMETA` with `heatshrink: No such file or directory` (seen in the sandbox until a host-built `heatshrink` was put on `PATH`). The firmware's own icons go through the same script, so a Pi that builds Momentum normally should have one of the two (not verified on your Pi); if it does not, `pip install heatshrink2` into the Python that runs fbt fixes it.
-
-The shipped picture is `01_DEVICE/splash_screen_128x64.png` of the supplied visual asset pack (SHA-256 `be1dc3799a2378d3c56c6e4a71a72bd11f919ec4cda77e68737838dbbdcd7d16`, 128 x 64, pure black and white; the placeholder of 0.7.0 / 0.8.0 and its generator script are gone). To replace it, use a 128 x 64 pure black-and-white PNG, keep the strip y 54..63 entirely in the background color while the overlay is on, and set `SPLASH_ART_DARK` to match: `tests/check_splash.py` fails on a stray pixel in the strip or on a picture that is blank or solid. One line of the shipped picture is not legible: the 4 px tall text under the rule (rows y 50..53) lost its shape in the 1-bit export of the pack; the 8-bit gray version of the same file (`splash_screen_128x64_aa.png`) shows it reads "RF / RSSI MONITOR".
-
-**2.0 update.** the splash is gone (request B, Q85): the app starts on the radar; ui/vp_view_splash.c, `images/splash.png`, `tests/check_splash.py`, the overlay switches and the scenarios `splash_*` were removed. This entry is the record of 0.7.0 – 2.0 beta.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] the splash and the files this block runs were removed in 2.0 (Q85); the block ran up to the 2.0 beta
-set -o pipefail
-python3 -I tests/check_splash.py | tail -n 1
-python3 -I tests/probe_pure.py 'const uint32_t s = 1000U; CHECK(!vp_splash_done(s + 29U, s, 290U, 30U, true, false)); CHECK(vp_splash_done(s + 30U, s, 290U, 30U, true, false)); CHECK(!vp_splash_done(s + 289U, s, 290U, 30U, false, false)); CHECK(vp_splash_done(s + 290U, s, 290U, 30U, false, false)); CHECK(vp_splash_done(s + 1U, s, 290U, 30U, false, true)); CHECK(vp_splash_bar_px(s + 145U, s, 290U, 118U) == 59U); CHECK(vp_splash_done(5U, 0xFFFFFFF0U, 290U, 30U, true, false) == false);' && echo "PASS the splash rule (timer, key after the guard, an alert at once, tick wrap)" || echo "FAIL the splash rule"
-SIM_SCENARIO=splash_timeout MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | tail -n 3
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-grep -q "view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar);" law_enforcement_sniffer/app/vp_app.c && echo "PASS the app starts on the radar" || echo "FAIL the start view"
-[ -z "$(ls law_enforcement_sniffer/ui/vp_view_splash.c law_enforcement_sniffer/images/splash.png 2>/dev/null)" ] && echo "PASS the splash is gone" || echo "FAIL a splash file is still there"
-```
-**1.1 update.** `vp_splash_done()` takes the alert state: an alert ends the splash at once (Q68). The version text is `"v" APP_VERSION_FULL`, the release and its build stamp (Q74), up to 94 px in FontSecondary, so the progress bar is 22 px wide (84 px up to 1.0); a `_Static_assert` keeps the two apart, and `splash_overlay` measures both on the frame.
-
-The simulation scenarios `splash_timeout`, `splash_skip`, `splash_back` and `splash_tick_wrap` run the real splash code against the real dispatcher rules: the timer ends it without a key, a key before the guard does not, Back ends the app from the splash, and the tick counter wrap in the middle of the splash does not end it early. `check_splash.py` additionally decodes the heatshrink data that fbt generated (when a built tree is available) and requires that it equals the PNG. What no host check can tell is how the picture looks on the real LCD.
-
----
-
 ### Q35. When may the siren sound? One signal threshold, one value to compare, three exclusions
-
 **Problem**
 The buzzer must sound only when a TETRA transmitter is extremely close, and never for a normal detection; normal detections keep the LED and vibration alert without the buzzer.
 
@@ -1619,14 +682,13 @@ done
 `siren_threshold` drives carriers at -66, -65 and -64 dBm and requires the siren only from -65 up; `siren_mute_stealth` requires no buzzer note while muted or in stealth and a siren at once after both are left; `pmr_hybrid` requires no buzzer note for a PMR alert at -65 dBm. The mutation controls change `>=` to `>`, remove the PMR exclusion and remove the style condition; each one must make a check fail (Q38).
 
 
-**0.9.0 update.** The decision rule is unchanged (TETRA only, full style, extreme confirming peak). Two things were added around it: the "Siren volume" row (Off / Low / Mid / High) - with Off the alert keeps its LED and vibration and does not start the pause - and the sound itself, which is no longer a chirp inside the notification sequence but three whoops (a 1,600 -> 3,200 Hz glide) played by the buzzer thread (Q46). Where this entry says "yelp" or "buzzer note", read "whoop".
+**0.9.0 update.** The decision rule is unchanged (TETRA only, full style, extreme confirming peak). Two things were added around it: the "Siren volume" row (Off / Low / Mid / High) - with Off the alert keeps its LED and vibration and does not start the pause - and the sound itself, which is no longer a chirp inside the notification sequence but three whoops (a 1,600 -> 3,200 Hz glide). Where this entry says "yelp" or "buzzer note", read "whoop".
 
 ---
 
 ### Q37. The siren's lights and vibration: why the delays add up to 1200 ms and why only exported delays are used
-
 **Problem**
-The siren alert (an extremely strong TETRA uplink, volume other than Off) shows a red / blue / red LED sequence and vibrates for `ALERT_SEQUENCE_MS` = 1200 ms; the sound has to last as long as the lights. Up to 0.8.x one `NotificationSequence` (`sequence_police_yelp`) carried the lights, the vibration and the three chirps E6 -> A6 -> C7. In 0.9.0 the sound moved to the buzzer thread (Q46) and the sequence was renamed `sequence_police_lights`; the 1200 ms rule stayed, because the sound (3 whoops of 400 ms) and the lights must end together, and the 30 s pause is counted from that end (Q36).
+The siren alert (an extremely strong TETRA uplink, volume other than Off) shows a red / blue / red LED sequence and vibrates for `ALERT_SEQUENCE_MS` = 1200 ms; the sound has to last as long as the lights. Up to 0.8.x one `NotificationSequence` (`sequence_police_yelp`) carried the lights, the vibration and the three chirps E6 -> A6 -> C7. In 0.9.0 the sound left the sequence, which was renamed `sequence_police_lights`; the 1200 ms rule stayed, because the sound (3 whoops of 400 ms) and the lights must end together, and the 30 s pause is counted from that end (Q36). Since 2.0 the sound is rendered by a timer of the firmware (Q84).
 
 **Symptoms & Logs**
 Two defects of the first draft of the chirp sequence, both found by adding the numbers up and by checking the SDK, not by listening:
@@ -1657,7 +719,7 @@ static const NotificationSequence sequence_police_lights = {
 notification_message(app->notifier, &sequence_police_lights);
 furi_thread_flags_set(furi_thread_get_id(app->buzzer_thread), BuzzerFlagSiren);
 ```
-`notification_message_block()` exists but is deliberately not used: it would hold the radio worker for 1.2 s and the app would miss the next channels. The sound is not part of the sequence any more, so the Flipper's own speaker-volume setting no longer scales it: the app has its own volume (Off / Low / Mid / High, Q46); the vibration setting of the Flipper still applies to the lights sequence.
+`notification_message_block()` exists but is deliberately not used: it would hold the radio worker for 1.2 s and the app would miss the next channels. The sound is not part of the sequence any more, so the Flipper's own speaker-volume setting no longer scales it: the app has its own volume (Off / Low / Mid / High); the vibration setting of the Flipper still applies to the lights sequence.
 
 **Verification & Debugging Loop**
 ```bash
@@ -1679,414 +741,11 @@ KBPY
 MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_api_symbols.py | tail -n 1
 SIM_SCENARIO=siren_extreme MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E ' 0 failures$|exit code 0'
 ```
-The simulator records every `notification_message()` call with its messages; `siren_extreme` rebuilds the lights sequence from the recorded messages (red / blue / red, the 1200 ms sum, vibration off at the end) and checks the sound that the fake speaker recorded (three whoops, Q46). The sound quality itself (the loudness of the piezo, how sharp the sweep is) cannot be judged by any host check: listen on the device, and if the lights and the sound drift apart change only the delays and the `SIREN_*` constants together, then re-run this block.
-
----
-
-### Q41. Short packet-data bursts in the 384.000-385.000 MHz uplinks: why the voice logic never sees them, and the DATA profile that does
-
-**Problem**
-The uplinks in 384.000-385.000 MHz carry short packet-data bursts: a transmission is one TDMA slot of 14.167 ms (`TETRA_SLOT_MS` = 14), sometimes a few slots, not a call of many seconds (this is the premise stated in the comment of `core/vp_config.h`; it was not measured on a device). Up to 0.8.x every uplink was judged by the voice logic: a 60 ms window, `DETECT_CONFIRM` = 3 consecutive windows with at least `MIN_HITS` = 2 samples over the threshold, and one visit per round of the whole saved list. A data burst passes between those visits or ends before the chain is complete. Two obvious fixes were rejected: lowering `DETECT_CONFIRM` for all uplinks, and a list of "data frequencies".
-
-**Symptoms & Logs**
-* No `ALERT` line and no banner although a data terminal transmits on a saved uplink. With the voice profile, one burst of about 12 samples gives `DetectNone` and `vp_detect_wants_dwell()` asks for a second window straight away; that window is empty, `below_low` clears `confirm`, and the chain never reaches 3.
-* An uplink list of the owner's shape (31 voice uplinks + 3 data uplinks, as in `tests/test_pure.c`) is walked round-robin: 34 visits per round, each about 63 ms (60 ms window + about 3 ms hop overhead, an estimate as in Q12, not measured), so a data uplink was looked at about once per 2.1 s.
-* With 0.9.0 the same burst is reported as, for example, `ALERT TETRA DATA UL 384012500 Hz, peak -72 dBm` (the scenario `data_band` requires the text `ALERT TETRA DATA UL`), the radar banner reads `DATA 384.01250`, and the frequency row shows `DT n` instead of `UL n`.
-
-**Root Cause**
-1. *The confirmation chain is longer than the signal.* A burst of 14 ms fits into one 60 ms window; the second and third window of the chain see nothing, so `vp_detect_update()` resets `confirm` before `need` is reached. Making the window longer does not help: it is already at least one TDMA frame (`DATA_WINDOW_MS` 60 >= `TETRA_FRAME_MS` 57).
-2. *The visit interval is the list length.* The data uplinks sat inside the same round-robin as the voice uplinks. `vp_scheduler_next()` now gives the data uplinks every second uplink visit; in the 31 + 3 list a data uplink is revisited every 6th visit instead of every 34th (about 0.4 s instead of about 2.1 s, estimates from the constants). The price is paid by the voice uplinks: each is revisited every 62nd visit instead of every 34th (`tests/test_pure.c` counts 54..56 visits per voice uplink in 3400 visits). A burst that ends while the radio is on another channel is still missed; nothing here guarantees detection, and no hit rate was measured on a device.
-3. *The class comes from the band, never from a list.* `vp_signal_class(kind, freq)` is `SignalData` only for `KindUplink` with `DATA_BAND_MIN_HZ <= freq <= DATA_BAND_MAX_HZ` (both ends inclusive); `KindDownlink` at 384.5 MHz is `SignalVoice`, `KindPmr` is `SignalPmr`. The saved list is produced by the downlink scan, so a hand-kept list of "data channels" would be stale for every other site; the band is a constant, checked by `_Static_assert` to lie on the uplink grid. The edges 384.000 and 385.000 MHz are not grid frequencies (the grid is x.0125 + n x 25 kHz): the 40 data channels are 384.0125 ... 384.9875 MHz, grid indices 160..199.
-4. *Why not the obvious alternative.* `DETECT_CONFIRM` = 1 for every uplink would accept two samples over the threshold in a single 60 ms window on all 200 uplink channels, which is the noise case that the 3-window chain exists to reject. The DATA profile keeps the single decision but asks for more evidence inside the window: `DATA_MIN_HITS` = 4 (a 14 ms burst gives about 12 samples at 1 ms; a 3 ms spike gives at most 3, a count that the host test rejects).
-5. *The siren is not excluded for DATA.* In `worker_raise_alert()` (`workers/vp_radio_worker.c`) the siren condition is `pick->kind != KindPmr` and full style and a volume other than Off and `vp_siren_due(vp_signal_is_extreme(peak_dbm), ...)`. It never asks for the signal class, and a data uplink is a `KindUplink` pick. So a DATA alert whose confirming window peaks at `RSSI_EXTREME_THRESHOLD_DBM` (-65 dBm) or higher plays the siren, and it shares `last_siren_tick` and the `SIREN_COOLDOWN_MS` pause with voice alerts (Q36). No test drives a DATA alert at -65 dBm or more (`data_band` transmits at -72 dBm); this is read from the code.
-6. The 384-385 MHz range lies below the 387 MHz edge of the CC1101 data-sheet range like the whole uplink band; whether it is received reliably is open (Q30).
-
-**Code Solution**
-```c
-// core/vp_config.h
-#define DATA_BAND_MIN_HZ 384000000UL
-#define DATA_BAND_MAX_HZ 385000000UL
-#define TETRA_FRAME_MS   57U // 4 slots x 14.167 ms = 56.67 ms, rounded up
-#define TETRA_SLOT_MS    14U // one slot = the shortest burst a data transmission can have
-#define DATA_WINDOW_MS   60U
-#define DATA_MIN_HITS    4U
-#define DATA_CONFIRM     1U
-_Static_assert(DATA_WINDOW_MS >= TETRA_FRAME_MS, "The data window must cover one whole TDMA frame");
-_Static_assert(DATA_MIN_HITS >= MIN_HITS, "The data profile must not accept less than the voice profile");
-_Static_assert((DATA_MIN_HITS * SAMPLE_DELAY_MS) < TETRA_SLOT_MS, "The needed hits must fit into one 14 ms burst");
-
-// core/vp_channels.c
-SignalClass vp_signal_class(ChannelKind kind, uint32_t freq) {
-    if(kind == KindPmr) return SignalPmr;
-    if((kind == KindUplink) && vp_freq_in_data_band(freq)) return SignalData;
-    return SignalVoice;
-}
-
-// core/vp_profile.c: the profile follows from the class
-if(vp_signal_class(kind, freq) == SignalData) {
-    profile.window_ms = DATA_WINDOW_MS;  profile.need = DATA_CONFIRM;  profile.min_hits = DATA_MIN_HITS;
-}
-```
-`scheduler_pick_uplink()` (`core/vp_channels.c`) flips `s->data_turn` after every visit while the list holds both classes (voice lane first after a reset, because `data_turn` starts false); a list with only one class stays plain round-robin. In HYBRID the uplink turns alternate with PMR turns, so data uplinks get every second uplink visit, i.e. every fourth visit overall (`test_data_band`: 100 data visits in 200 uplink visits of 400). `ui_alert_label()` in `ui/vp_view_radar.c` maps `SignalData` to `"DATA"`.
-
-**Verification & Debugging Loop**
-The probe compiles the shipped `core/vp_profile.c`, `core/vp_channels.c`, `core/vp_detect.c` and `core/vp_util.c` with a small `main()` (`tests/probe_pure.py` does not include `core/vp_profile.h`), so the `_Static_assert` lines above are evaluated by the compiler as well. The four frequencies are the neighbors of the band edges as the code classifies them; 385.0125 MHz is not even on the uplink grid, `vp_signal_class()` answers by band only.
-```bash
-# [manual] record of the version it was written for: the Custom band (1.2) added core/vp_custom.c to the link of vp_channels.c; the DATA profile is held by the logic tests (test_pure.c)
-set -o pipefail
-grep -q '_Static_assert(DATA_WINDOW_MS >= TETRA_FRAME_MS' law_enforcement_sniffer/core/vp_config.h && echo "PASS data window covers one TDMA frame" || echo "FAIL data window assert"
-grep -q '_Static_assert((DATA_MIN_HITS \* SAMPLE_DELAY_MS) < TETRA_SLOT_MS' law_enforcement_sniffer/core/vp_config.h && echo "PASS data hits fit into one slot" || echo "FAIL data hits assert"
-python3 -I - <<'EOF'
-import re
-from pathlib import Path
-text = Path('law_enforcement_sniffer/workers/vp_radio_worker.c').read_text()
-cond = text[text.index('siren = (pick->kind != KindPmr)'):]
-cond = cond[:cond.index(');\n        if(siren)')]
-ok = 'SignalData' not in cond and 'vp_signal_class' not in cond and 'KindPmr' in cond
-print('PASS' if ok else 'FAIL', 'the siren condition looks at the channel kind (not PMR), never at the signal class: DATA may sound the siren')
-EOF
-d=$(mktemp -d /tmp/vp-q41-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include "core/vp_detect.h"
-#include "core/vp_profile.h"
-static int bad = 0, n = 0;
-#define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
-int main(void) {
-    const uint32_t f[4] = {383987500UL, 384012500UL, 384987500UL, 385012500UL};
-    const SignalClass want[4] = {SignalVoice, SignalData, SignalData, SignalVoice};
-    for(int i = 0; i < 4; i++) {
-        const SignalClass got = vp_signal_class(KindUplink, f[i]);
-        printf("%lu Hz uplink -> %s (on the uplink grid: %s)\n", (unsigned long)f[i], got == SignalData ? "DATA" : "VOICE", vp_uplink_is_valid(f[i]) ? "yes" : "no");
-        CHECK(got == want[i]);
-    }
-    CHECK(vp_signal_class(KindDownlink, 384500000UL) == SignalVoice && vp_signal_class(KindPmr, 384500000UL) == SignalPmr);
-    const DetectProfile d = vp_detect_profile(KindUplink, 384012500UL), v = vp_detect_profile(KindUplink, 383987500UL);
-    printf("DATA  profile: window %u ms, need %u, min_hits %u\n", (unsigned)d.window_ms, (unsigned)d.need, (unsigned)d.min_hits);
-    printf("VOICE profile: window %u ms, need %u, min_hits %u\n", (unsigned)v.window_ms, (unsigned)v.need, (unsigned)v.min_hits);
-    CHECK(d.window_ms == DATA_WINDOW_MS && d.window_ms == 60U && d.need == DATA_CONFIRM && d.need == 1U && d.min_hits == DATA_MIN_HITS && d.min_hits == 4U);
-    CHECK(v.window_ms == MONITOR_WINDOW_MS && v.need == DETECT_CONFIRM && v.min_hits == MIN_HITS);
-    uint32_t first = 999, count = 0;
-    for(uint32_t i = 0; i < CHANNEL_COUNT; i++)
-        if(vp_signal_class(KindUplink, vp_channel_frequency(KindUplink, i)) == SignalData) { if(first == 999) first = i; count++; }
-    printf("data channels on the grid: %lu, first index %lu\n", (unsigned long)count, (unsigned long)first);
-    CHECK(count == 40U && first == 160U);
-    DetectState sd = {0}, sv = {0};   /* one 14 ms burst = about 12 samples in ONE window */
-    CHECK(vp_detect_update(&sd, vp_profile_window_above(&d, -72, 12, -80), false, d.need, 1000, 5000) == DetectAlert);
-    CHECK(vp_detect_update(&sv, vp_profile_window_above(&v, -72, 12, -80), false, v.need, 1000, 5000) == DetectNone);
-    CHECK(!vp_profile_window_above(&d, -60, 3, -80) && vp_profile_window_above(&d, -60, 4, -80));
-    if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: band classification, DATA and VOICE profile, one-window confirmation\n", n);
-    return 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_profile.c law_enforcement_sniffer/core/vp_channels.c law_enforcement_sniffer/core/vp_detect.c law_enforcement_sniffer/core/vp_util.c -o "$d/p" && "$d/p"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-# 2.1: the DATA profile and its band were removed; the voice logic is the only one (nothing of the profile is left in the sources)
-! grep -rq 'DATA_WINDOW_MS\|DATA_MIN_HITS\|SignalData' law_enforcement_sniffer && echo "PASS the DATA profile is gone from the sources" || echo "FAIL data window assert"
-python3 -I tests/run_logic_tests.py | tail -n 1 | grep -q " 0 failures$" && echo "PASS the logic tests (core/, host build with the sanitizers)" || echo "FAIL the logic tests"
-```
-The host tests that cover the feature are `test_data_band` in `tests/test_pure.c` (band edges, class, profiles, the 31 + 3 scheduler lane, random lists) and the simulation scenario `data_band` in `tests/sim/scenarios.c` (the `DT` label, 46-54 % of the uplink visits on the data lane, a 450 ms burst series detected on both band edges and the middle, a voice uplink at 383.9875 MHz still alerting with the banner `TETRA`, twelve 2 ms spikes giving no alert). The simulation runs in real time (Q27); it is not part of this block.
-
----
-
-### Q42. Shake to mute, rebuilt in 0.9.0: four strokes, any orientation, one report per gesture
-
-**Problem**
-The 0.8.2 detector counted "spikes" of the jerk between two samples (`SHAKE_JERK_MG` 1800 mg, 3 spikes in 800 ms, 1.5 s refractory). Three weaknesses: one
-fast jolt (a dropped device, a bump of the table) produces several samples above the jerk threshold and counts as a gesture; the jerk between two samples depends on
-the polling period (a 40 ms difference at 25 Hz is another quantity than one at 50 Hz), so the number could not be reasoned about; and the gesture toggled stealth, which
-is not what the owner wants from a quick shake (mute: LED and screen stay).
-
-**Symptoms & Logs**
-* Design analysis, not a field report (nothing was run with a real sensor): with the old rule one jolt can exceed the jerk threshold on more than one sample, and any three jolts inside 800 ms (a table being knocked) counted as a gesture whatever their direction.
-* The log line of the new detector: `Shake: 4 strokes, strongest 1568 mg (stroke threshold 700 mg)` (with `, gesture disabled in the settings` appended when the row "Shake = mute" is off); the strongest value is the peak dynamic acceleration of the gesture, so the owner can compare his own
-  shakes with `SHAKE_PEAK_MG` (`vp_shake_last_peak_mg()`). The 1568 mg in this entry comes from the synthetic test below, not from a real shake.
-* A shake toggles **mute** like OK short (the LED and the screen still alert, the vibration and the buzzer stop). One vibration pulse confirms ON, two confirm OFF. The settings row
-  "Shake = mute" switches the gesture off.
-
-**Root Cause**
-1. *Absolute acceleration depends on the orientation* (1 g moves between the axes), the jerk does not, but it is a derivative of noisy samples. The detector therefore uses the
-   **dynamic acceleration**: the sample minus a slowly following gravity estimate (`g += (sample - g) / SHAKE_GRAVITY_DIV`, 16, a time constant of about 0.3 s at the 50 Hz polling of `MOTION_POLL_MS` = 20 ms).
-   Holding the device at any angle gives the same result, and a slow turn is absorbed by the estimate.
-2. *A shake is a sequence of reversals, not of big samples.* A **stroke** is a strong sample (dynamic magnitude >= `SHAKE_PEAK_MG`, 700 mg) whose direction is opposite to the previous strong sample (negative
-   dot product) or that comes after a rest (magnitude below `SHAKE_REARM_MG`, 350 mg, the hysteresis band between the two). `SHAKE_STROKES` (4) strokes inside `SHAKE_WINDOW_MS` (1200 ms), each
-   `SHAKE_STROKE_GAP_MIN_MS` (60 ms) to `SHAKE_STROKE_GAP_MAX_MS` (450 ms) after the previous one, are a shake: two back-and-forth movements. A bounce (a reversal closer than 60 ms) is not counted; a pause longer than 450 ms forgets the strokes so far.
-3. *One report per gesture.* After a trigger the detector needs `SHAKE_QUIET_MS` (500 ms) of rest before it counts again, so shaking on does not toggle mute five times.
-4. *Integer only and wrap safe.* The arithmetic is 32-bit (no 64-bit division, no float); the elapsed times use `vp_ticks_elapsed()` (unsigned difference), so the 32-bit tick wraparound is harmless; the per-axis dynamic value is clamped to
-   `SHAKE_CLAMP_MG` before it is squared, so int16 extremes cannot overflow.
-5. *Not tuned on hardware.* 700 mg, 350 mg, the gaps and the window are reasoned numbers: a vigorous shake reaches 1-3 g in dynamic acceleration, walking about 0.2-0.5 g (an estimate, not a measurement with this sensor). The Flipper has **no accelerometer of its own**; the sensor is an
-   external MPU-6050 family or LIS3DH on the I2C header (Q19).
-
-**Code Solution**
-```c
-// core/vp_config.h
-#define SHAKE_GRAVITY_DIV       16
-#define SHAKE_PEAK_MG           700
-#define SHAKE_REARM_MG          350
-#define SHAKE_STROKES           4
-#define SHAKE_WINDOW_MS         1200U
-#define SHAKE_STROKE_GAP_MIN_MS 60U
-#define SHAKE_STROKE_GAP_MAX_MS 450U
-#define SHAKE_QUIET_MS          500U
-
-// core/vp_shake.c (the heart of vp_shake_update)
-const bool strong = (m2 >= SHAKE_PEAK_M2);
-const bool calm = (m2 < SHAKE_REARM_M2);
-...
-bool new_stroke = !d->have_dir;                       /* after a rest, or the first strong sample */
-if(d->have_dir) {
-    int32_t along = 0;
-    for(size_t i = 0; i < 3; i++) along += dyn[i] * d->stroke_dir[i];
-    new_stroke = (along < 0);                         /* the direction reversed */
-}
-```
-The worker (workers/vp_motion.c (removed in 2.0)) converts the `SHAKE_*_MS` constants once with `furi_ms_to_ticks()` into a `ShakeTiming`, feeds one sample per poll (a 20 ms delay plus the I2C transfer) and, on `true`, calls `vp_alert_toggle_mute()` when the gesture is enabled; the detector keeps running while the gesture is disabled, so enabling it later starts from a fresh estimate. It stops polling after
-`MOTION_MAX_FAILURES` (50) consecutive failed reads (about 1 s) and ends by itself when no sensor answers at the start.
-
-**2.0 update.** Shake to Mute and core/vp_shake.c are gone (request B, Q85). This entry is the record of 0.9.0 – 2.0 beta.
-
-**Verification & Debugging Loop**
-The program compiled the shipped core/vp_shake.c and `core/vp_util.c` with the sanitizers (a host tick is 1 ms; the real worker converts with `furi_ms_to_ticks`). It feeds synthetic motion sampled like the worker does and checks the cases above.
-The broader test is the shake block of `tests/test_pure.c` (every orientation x axis x frequency x amplitude: exactly one trigger) and the simulation scenarios `sensor_lis`, `sensor_mpu`, `sensor_unknown`, `sensor_flaky`.
-```bash
-# [manual] Shake to Mute was removed in 2.0 (Q85); the block ran up to the 2.0 beta
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q42-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <string.h>
-#include "core/vp_shake.h"
-static int bad = 0, n = 0;
-#define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
-static const ShakeTiming T = {SHAKE_WINDOW_MS, SHAKE_STROKE_GAP_MIN_MS, SHAKE_STROKE_GAP_MAX_MS, SHAKE_QUIET_MS}; /* host: 1 tick = 1 ms */
-static uint32_t tt;
-static int feed(ShakeDetector* s, AccelMg a) { const int r = vp_shake_update(s, &a, tt, &T) ? 1 : 0; tt += MOTION_POLL_MS; return r; }
-static void rest(ShakeDetector* s, AccelMg g, int samples, int* trig) { for(int i = 0; i < samples; i++) *trig += feed(s, g); }
-/* `strokes` hits of +-amp on axis `axis` (0 x, 1 y, 2 z), `pause_ms` of rest between them, gravity vector `g` */
-static int gesture(ShakeDetector* s, AccelMg g, int axis, int amp, int strokes, int pause_ms) {
-    int trig = 0;
-    for(int k = 0; k < strokes; k++) {
-        AccelMg a = g; const int16_t d = (k & 1) ? -amp : amp;
-        if(axis == 0) a.x += d; else if(axis == 1) a.y += d; else a.z += d;
-        trig += feed(s, a);
-        rest(s, g, pause_ms / (int)MOTION_POLL_MS, &trig);
-    }
-    return trig;
-}
-int main(void) {
-    const AccelMg flat = {0, 0, 1000}, on_edge = {1000, 0, 0};
-    int t0 = 0;
-    ShakeDetector s = {0};
-    /* 1. four alternating strokes 120 ms apart: exactly one trigger, on the fourth stroke */
-    tt = 0; rest(&s, flat, 50, &t0);
-    CHECK(gesture(&s, flat, 0, 1500, 3, 100) == 0);              /* three strokes: not yet */
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, flat, 50, &t0);
-    const int fired = gesture(&s, flat, 0, 1500, 4, 100);
-    printf("4 strokes of 1.5 g, 120 ms apart: %d trigger(s), peak %lu mg (threshold %d)\n", fired, (unsigned long)vp_shake_last_peak_mg(&s), SHAKE_PEAK_MG);
-    CHECK(fired == 1);
-    CHECK(vp_shake_last_peak_mg(&s) >= (uint32_t)SHAKE_PEAK_MG);
-    /* 2. the same motion with the device on its edge, along another axis: the orientation does not matter */
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, on_edge, 50, &t0);
-    CHECK(gesture(&s, on_edge, 2, 1500, 4, 100) == 1);
-    /* 3. one hit and return (2 strokes), a slow wave (strokes 600 ms apart: longer than the gap maximum), a hit below the peak */
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, flat, 50, &t0);
-    CHECK(gesture(&s, flat, 0, 1500, 2, 100) == 0);
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, flat, 50, &t0);
-    CHECK(gesture(&s, flat, 0, 1500, 6, 600) == 0);
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, flat, 50, &t0);
-    CHECK(gesture(&s, flat, 0, SHAKE_PEAK_MG - 100, 8, 100) == 0);
-    /* 4. a gesture that goes on is reported once; after 0.5 s of rest the next one counts */
-    memset(&s, 0, sizeof s); tt = 0; t0 = 0; rest(&s, flat, 50, &t0);
-    int total = gesture(&s, flat, 0, 1500, 12, 100);
-    printf("12 strokes in a row: %d trigger(s)\n", total);
-    CHECK(total == 1);
-    rest(&s, flat, 40, &total);                                   /* 800 ms of rest */
-    CHECK(gesture(&s, flat, 0, 1500, 4, 100) == 1);
-    /* 5. sensor decoding: 1 g reads as 1000 mg on both sensors */
-    const uint8_t mpu[6] = {0x40, 0x00, 0xC0, 0x00, 0x00, 0x00}, lis[6] = {0x80, 0x3E, 0x80, 0xC1, 0x00, 0x00};
-    const AccelMg m = vp_accel_from_mpu(mpu), l = vp_accel_from_lis3dh(lis);
-    printf("MPU raw 0x4000 / 0xC000 -> %d / %d mg, LIS3DH raw 0x3E80 / 0xC180 -> %d / %d mg\n", m.x, m.y, l.x, l.y);
-    CHECK(m.x == 1000 && m.y == -1000 && l.x == 1000 && l.y == -1000);
-    CHECK(vp_mpu_who_am_i_valid(0x68) && vp_mpu_who_am_i_valid(0x73) && !vp_mpu_who_am_i_valid(0x33) && !vp_mpu_who_am_i_valid(0x00));
-    if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: stroke counting, orientation, rejects, one report per gesture, sensor decoding\n", n);
-    return 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/core/vp_util.c -o "$d/p" && "$d/p"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-```
-If a real shake does not register, the log line shows its peak: compare it with `SHAKE_PEAK_MG`, lower the constant, rebuild, and test walking and a car for false triggers before trusting the new value.
-
----
-
-### Q43. The scan report: a Markdown file, one row per channel, never a half-written file, never an invented fact
-
-> **Status in 2.0.0.** The Markdown report was replaced by the streamed CSV session log (Q81). The modules this entry names (`vp_report*`, `vp_md*`) and the checkers `tests/check_report_md.py` / `tests/md_validate.inc` are not in the 2.0 tree; the entry stays as the record of 1.x.
-
-**Problem**
-The owner wants every scan written to the SD card as a report that people can read: the observed band and frequency, the RSSI statistics, how often the channel was seen, whether it
-was above the threshold, and the author data. Since 0.9.1 the format is **Markdown** (`.md`); the CSV of 0.9.0 is gone from the app. A naive writer has five ways to produce a wrong or a dangerous file: one row per RSSI window (the radio worker measures about 15 windows per second in MONITOR_UL and more than 100 in PMR, so a long session gives
-tens of thousands of rows); a table cut in the middle by a full card or by a power cut that still carries a report name; a "-127 dBm" (the value for "not measured") averaged into the statistics;
-a date "2000-01-01" from a clock that was never set; and a classification the receiver cannot make (voice / data / encrypted) written as if it were measured.
-
-**Symptoms & Logs**
-* Success: `Report (at exit) saved: VinePolitia_2026-11-06_225107.md, 5000 bytes` (or `(manual)` for the settings row "Export Report Now", which shows `...` and then `Saved`). The name and the byte count in this line are an example; the 1.5 s result screen follows an export at exit.
-* Failure: `Report (manual) NOT saved: Not enough space`; the exit screen shows the same short text. The texts are `No data yet`, `SD card missing`, `Not enough space`, `Cannot create folder`, `Cannot create file`, `Write error`, `Flush error`, `File size mismatch`, `Rename error`, `No free file name`, `Disabled after a crash` (safe mode, Q52) and `Report too large`
-  (since 1.1 `vp_lang_export_result()` of `core/vp_lang.c`, in the language of the screens: `Spatiu insuficient`, `Lipseste cardul SD`, ... in Romanian, Q70; the log keeps English). After any of them `reports/` holds no `report.tmp` and no new `*.md` (the simulation scenario `export_failures` fails every card call in turn and checks exactly that).
-* Calibration windows are observations too: they enter the report as scan windows without a threshold, so a channel that was only calibrated reads `neevaluată` in the `Activitate` column.
-* Without a valid clock the file is `VinePolitia_R0000ABCD.md` (`R` + 8 hexadecimal digits of a random value), the line `Data raportului` says `indisponibilă (ceasul dispozitivului nu este setat)` and no date is printed anywhere.
-
-**Root Cause**
-1. *Aggregate, do not log.* vp_report.c (1.x, removed in 2.0) folds every observation of the same (band, frequency) into one `VpReportRecord`: the counters are separate and never merged (`scan_count`, `monitor_count`, `evaluated_count`, `detection_count`, `confirmed_count`), plus
-   minimum, maximum and sum of the window peaks, the first and the last time (session-relative, milliseconds) and `active_ms`, the summed length of the windows above the threshold, which is a lower bound and not the duration of a transmission. The records are kept
-   sorted by (band, frequency), so a lookup is a binary search and the export needs no sorting. Capacity: `REPORT_MAX_RECORDS` = 200 downlink + 200 uplink + 16 PMR = 416 records, about 20 KB (48 bytes each), part of the app state; a new frequency that no longer fits is counted in `dropped` and section 5 of the report says so.
-2. *A value that is not a measurement never enters a statistic.* `RSSI_MIN_DBM` (-127) is what the radio layer returns for a refused frequency or for an external module that did not answer (Q48); a valid RSSI is `RSSI_MIN_DBM + 1 .. 0`. Everything else is counted in `rejected` and section 5 prints the number.
-3. *No wall-clock lie.* `vp_datetime_valid()` needs a real calendar date and a year of at least `REPORT_MIN_VALID_YEAR` (2024); a clock that reads 2000-01-01 is "no clock". The session id is `S` + date and time, or `R` + 8 hexadecimal digits: never a made-up date.
-4. *Only the evidence is classified.* The CC1101 measures RSSI. Every row is `UNKNOWN`; section 4 lists `VOICE` and `DATA` with a count of 0 and the reason (decoding is needed and does not exist); `Protocol` is the protocol of the band
-   (`TETRA`, `PMR446`) taken from the frequency plan, not from decoding; encryption is stated to be unobservable. `Putere` is a class of the maximum RSSI (`REPORT_STRENGTH_*_DBM`: -65 / -75 / -85 / -95), not a field strength.
-5. *A document made of chunks, with a builder that cannot truncate.* vp_report_md.c (1.x, removed in 2.0) formats ONE chunk per call (a heading with its table header, one table row, a paragraph; the rows of sections 2 and 3 come from vp_report_md_table.c (1.x, removed in 2.0)) with vp_md.c (1.x, removed in 2.0); text from data goes through the escaper (Q51). When something does not fit, `overflow` is set and the call fails: a chunk that did not fit is an error, never a shorter chunk, and the report is never held in memory as a whole.
-6. *The write is a transaction.* vp_report_storage.c (1.x, removed in 2.0): (a) a dry pass over all chunks computes the exact size (the same `VpReportMeta` is used by both passes, so both produce the same bytes) and checks every chunk with the streaming checker; (b) the card must be mounted and have that size plus `REPORT_MIN_FREE_MARGIN` (16 KB) free; (c) `reports/` is created; (d) a name that does not exist yet is chosen (`_2` ... `_99`: the real `storage_common_rename()` deletes an existing destination, so the existence check is what protects an earlier report);
-   (e) everything is written to `reports/report.tmp` through a 512-byte buffer, synced, and its size on the card compared with the dry pass; (f) only then is it renamed. A failure at any step removes `report.tmp`; a power cut can leave `report.tmp` (never a `*.md` that looks complete) and the next export overwrites it. The 0.9.0 name `export.tmp` is removed at the start of an export.
-7. *Where it runs.* The report is written by the radio worker, never from a GUI callback and never under `state_lock` / `freq_list_lock` (Q34). **Report at exit** (default On, `EXPORT_AT_EXIT_DEFAULT`, not persisted) makes Back show the progress, then the result for `EXPORT_RESULT_SHOW_MS` (1.5 s); if the worker is still busy after
-   `EXPORT_EXIT_TIMEOUT_MS` (20 s) the screen stops waiting, and the teardown still joins the worker (Q14). The export is a recorded operation: a crash inside it switches the export off at the next start (Q52).
-
-**Code Solution**
-```c
-// platform/vp_report_storage.c: every chunk is checked before it is handed to the sink, in both passes
-for(uint32_t count = 0; count < CHUNKS_LIMIT; count++) {
-    const VpMdStep step = vp_report_md_next(report, meta, author, &cursor, chunk, REPORT_ROW_MAX, &length);
-    if(step == VpMdDone) return ExportOk;
-    if(step != VpMdChunk || length == 0U || length >= REPORT_ROW_MAX) return ExportErrFormat;
-    if(!vp_md_check_chunk(&checker, chunk, length)) return ExportErrFormat;
-    if(!sink(context, chunk, length)) return ExportErrWrite;
-}
-
-// the transaction (abridged)
-if(storage_sd_status(storage) != FSE_OK) return ExportErrNoSd;
-if(space_free < total + REPORT_MIN_FREE_MARGIN) return ExportErrNoSpace;
-if(!free_name(storage, meta, report->session_id, outcome->name, path)) return ExportErrName;
-result = write_temp_file(storage, report, meta, chunk, total);      // report.tmp, sync, size compared with the dry pass
-if(result == ExportOk && storage_common_rename(storage, REPORT_TEMP_PATH, path) != FSE_OK) result = ExportErrRename;
-if(result != ExportOk) storage_simply_remove(storage, REPORT_TEMP_PATH);   /* a failed export leaves no file behind */
-```
-
-**Verification & Debugging Loop**
-The first block compiles every shipped `core/*.c` with the sanitizers and exercises the pure part: one thousand windows of one channel give one record with 500 + 500 samples, the unmeasured value is rejected, the document is walked chunk by chunk through the streaming checker (no BOM, no CR, no TAB, one table row with 1000 samples, `UNKNOWN` everywhere, no `csv` anywhere), a chunk that does not fit is an error, and the file names. The storage transaction is covered by the simulation scenarios
-`export_exit_on`, `export_manual`, `export_failures`, `export_exit_failure`, `export_names`, `export_invalid_rtc` and `export_storage_boundary` (a fake card that models the firmware's delete-then-rename and fails every call in turn); the files that the app really wrote to the fake card are validated by an independent validator
-(`tests/md_validate.inc`) and re-read by `tests/check_report_md.py` (Q51).
-```bash
-# [manual] 1.x only: the Markdown report and the files this block compiles were removed in 2.0 (the session log is CSV, Q81); the block ran at 1.1.0
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q43-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "core/vp_md.h"
-#include "core/vp_report_md.h"
-static int bad = 0, n = 0;
-#define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
-static VpObservation obs(ChannelKind kind, uint32_t hz, int32_t dbm, VpObsKind how) {
-    VpObservation o = {kind, hz, how, dbm, REPORT_NO_THRESHOLD, false, false, 60U, 0U};
-    return o;
-}
-int main(void) {
-    VpReport* rep = calloc(1, sizeof *rep);
-    const VpDateTime start = {2026, 11, 6, 22, 51, 7};
-    vp_report_init(rep, &start, 1U);
-    /* one thousand windows of one channel = ONE record; the unmeasured value never enters a statistic */
-    for(int i = 0; i < 1000; i++) {
-        VpObservation o = obs(KindUplink, 381012500UL, -100 + (i % 31), (i & 1) ? VpObsMonitor : VpObsScan);
-        o.elapsed_ms = (uint32_t)i * 63U;
-        CHECK(vp_report_observe(rep, &o) == (i == 0 ? VpObserveCreated : VpObserveStored));
-    }
-    VpObservation missing = obs(KindUplink, 381012500UL, RSSI_MIN_DBM, VpObsScan);
-    CHECK(vp_report_observe(rep, &missing) == VpObserveRejected);
-    VpObservation pmr = obs(KindPmr, 446006250UL, -50, VpObsMonitor);
-    CHECK(vp_report_observe(rep, &pmr) == VpObserveCreated);
-    CHECK(rep->count == 2 && rep->observations == 1001 && rep->rejected == 1 && rep->dropped == 0);
-    CHECK(rep->rec[0].scan_count == 500 && rep->rec[0].monitor_count == 500 && vp_report_samples(&rep->rec[0]) == 1000);
-
-    /* the document, chunk by chunk, exactly as platform/vp_report_storage.c walks it: every chunk goes through the checker */
-    VpReportMeta meta;
-    memset(&meta, 0, sizeof meta);
-    meta.generated = start; meta.generated_valid = true; meta.session_elapsed_ms = 63000U; meta.antenna = VpRadioExternal;
-    meta.diag.heap_free = 91000U; meta.diag.radio_version = 0x14;
-    char* doc = calloc(1, 1U << 16); size_t total = 0;
-    char chunk[REPORT_ROW_MAX]; size_t len = 0;
-    VpMdCursor cur = VP_MD_CURSOR_START; VpMdChecker chk; vp_md_checker_init(&chk);
-    VpMdStep step;
-    int chunks = 0;
-    while((step = vp_report_md_next(rep, &meta, vp_author_info(meta.language), &cur, chunk, sizeof chunk, &len)) == VpMdChunk) {
-        CHECK(vp_md_check_chunk(&chk, chunk, len));
-        CHECK(total + len < (1U << 16));
-        memcpy(doc + total, chunk, len); total += len; chunks++;
-    }
-    CHECK(step == VpMdDone && chunks > 10);
-    printf("document: %zu bytes in %d chunks\n", total, chunks);
-    CHECK(strncmp(doc, "# VINE POLI\xC8\x9AIA\n\n## Raport de scanare radio\n", 40) == 0);          /* no BOM: the first byte is '#' */
-    CHECK(memchr(doc, '\r', total) == NULL && memchr(doc, '\t', total) == NULL && doc[total - 1] == '\n');
-    CHECK(strstr(doc, "- **Antenă:** Externă\n") != NULL && strstr(doc, "`S20261106-225107`") != NULL);
-    CHECK(strstr(doc, "| TETRA uplink | 381.012500 | 391.012500 | -100 | -85 | -70 | puternic | 1000 |") != NULL);   /* one row, 1000 samples */
-    CHECK(strstr(doc, "| PMR446 | 446.006250 |") != NULL && strstr(doc, "| UNKNOWN |") != NULL);
-    CHECK(strstr(doc, "VOICE | 0 |") != NULL && strstr(doc, "DATA | 0 |") != NULL);                /* the classes that would need decoding stay at 0 */
-    CHECK(strstr(doc, "csv") == NULL && strstr(doc, "CSV") == NULL);
-    CHECK(strstr(doc, "Heap liber la export | 91000 B") != NULL);
-    /* the cursor is never allowed to run past the end, and a chunk that does not fit is an error, not a shorter chunk */
-    VpMdCursor again = cur;
-    CHECK(vp_report_md_next(rep, &meta, vp_author_info(meta.language), &again, chunk, sizeof chunk, &len) == VpMdDone);
-    VpMdCursor small = VP_MD_CURSOR_START;
-    CHECK(vp_report_md_next(rep, &meta, vp_author_info(meta.language), &small, chunk, 8U, &len) == VpMdError);
-    /* 1.1: the same session in English (the language of the screens when the export was asked for, Q72) */
-    meta.language = VpLanguageEn;
-    VpMdCursor en = VP_MD_CURSOR_START; VpMdChecker chk_en; vp_md_checker_init(&chk_en);
-    total = 0;
-    while((step = vp_report_md_next(rep, &meta, vp_author_info(meta.language), &en, chunk, sizeof chunk, &len)) == VpMdChunk) {
-        CHECK(vp_md_check_chunk(&chk_en, chunk, len));
-        CHECK(total + len < (1U << 16));
-        memcpy(doc + total, chunk, len); total += len;
-    }
-    doc[total] = 0;
-    CHECK(step == VpMdDone && strncmp(doc, "# VINE POLI\xC8\x9AIA\n\n## Radio Scan Report\n", 38) == 0);
-    CHECK(strstr(doc, "- **Antenna:** External\n") != NULL && strstr(doc, "| TETRA uplink | 381.012500 | 391.012500 | -100 | -85 | -70 | strong | 1000 |") != NULL);
-    CHECK(strstr(doc, "Free heap at export | 91000 B") != NULL && strstr(doc, "puternic") == NULL);
-    /* the file name: a valid clock gives the date, otherwise the session id (never a made-up date); a collision gets a new name */
-    char name[REPORT_MAX_NAME];
-    CHECK(vp_report_filename(name, sizeof name, &start, rep->session_id, 0) > 0 && !strcmp(name, "VinePolitia_2026-11-06_225107.md"));
-    CHECK(vp_report_filename(name, sizeof name, &start, rep->session_id, 1) > 0 && !strcmp(name, "VinePolitia_2026-11-06_225107_2.md"));
-    CHECK(vp_report_filename(name, sizeof name, NULL, "R0000ABCD", 0) > 0 && !strcmp(name, "VinePolitia_R0000ABCD.md"));
-    const VpDateTime unset = {2000, 1, 1, 0, 0, 0};
-    CHECK(!vp_datetime_valid(&unset) && vp_datetime_valid(&start));
-    free(doc); free(rep);
-    if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: one record per channel, checked chunks, no BOM / CR / TAB, no 'csv', names, both languages\n", n);
-    return 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/*.c -o "$d/p" && "$d/p"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(grep -rlE 'VinePolitia_|vp_report' law_enforcement_sniffer)" ] && echo "PASS no trace of the Markdown report in the sources" || echo "FAIL the Markdown report is still referenced"
-grep -q "CSVLOG" law_enforcement_sniffer/core/vp_config.h && echo "PASS the session log (CSV) replaces it" || echo "FAIL no session log"
-```
-If a report is wrong in the field, read the log line of the export first (`Report (...) saved` or `NOT saved: <text>`), then section 5 (rejected measurements, dropped frequencies, the 387 MHz note) and section 7 (heap and stack headroom, crashes) of the file itself.
+The simulator records every `notification_message()` call with its messages; `siren_extreme` rebuilds the lights sequence from the recorded messages (red / blue / red, the 1200 ms sum, vibration off at the end) and checks the sound that the fake speaker recorded (three whoops). The sound quality itself (the loudness of the piezo, how sharp the sweep is) cannot be judged by any host check: listen on the device, and if the lights and the sound drift apart change only the delays and the `SIREN_*` constants together, then re-run this block.
 
 ---
 
 ### Q44. Romanian text on a font that has no Romanian letters: real spelling in the data, folded copy on the screen, wrap by pixels
-
 **Problem**
 The owner's name ("Călin Cătălin Alexandru"), the brand ("Ciocanul lui Călin"), the biography ("DESPRE MINE"), the status line and the Sun Tzu quotation must appear in the app, spelled correctly, and in the Markdown report. The Flipper's fonts hold ASCII only: a character such as `ă`, `ș` or `ț`
 is not drawn at all, so a name drawn as it is loses letters ("Clin Ctlin"). A second problem is the width: the screen is 128 pixels wide and the texts are long, so a paragraph has to be broken into lines, and a break in the middle of a two-byte letter produces an invalid string.
@@ -2098,7 +757,7 @@ is not drawn at all, so a name drawn as it is loses letters ("Clin Ctlin"). A se
 
 **Root Cause**
 1. *The data and the display have different needs, so they are two representations of one source.* `core/vp_about.h` holds every string as UTF-8 with the real spelling (the compiler reads the sources as UTF-8: `strlen("ă") == 2`). The screen draws `vp_ascii_fold()` of it; the report writes the original (the file is UTF-8 without a BOM, which every Markdown viewer reads as UTF-8).
-   The single source of the author data is `vp_author_info(language)`: the About screen and every report read the same values, so the app cannot show one name and write another (1.1: one page per language, Q70; name, e-mail, website and brand are the same on both).
+   The single source of the author data is `vp_author_info(language)`: the About screen and every report read the same values, so the app cannot show one name and write another (the page is Romanian in every language).
 2. *The fold is a table, not a guess.* `ă â -> a`, `î -> i`, `ș ş -> s`, `ț ţ -> t` (and the capitals), typographic quotes `„ “ ” « »` -> `"`, `‘ ’` -> `'`, dashes -> `-`, the no-break space -> a space, everything else -> `?`. Both the comma-below letters (U+0219, U+021B) and the old cedilla code points (U+015F, U+0163) are folded, because Romanian text in the wild uses both.
    `vp_utf8_step()` validates every sequence (continuation bytes, overlong forms, the range up to U+10FFFF, surrogates); an invalid or truncated sequence is one unit of one byte, so the caller always makes progress.
 3. *Wrapping is done on the folded text, by pixel width, with a measure that the caller supplies.* `vp_wrap_text()` is greedy: it breaks at spaces, drops the spaces between lines, honors `\n`, splits a word that is wider than a line between two characters, and gives a single over-wide character a line of its own; it never breaks inside a multibyte character (the wrap test runs on the UTF-8 original as well).
@@ -2117,7 +776,7 @@ is not drawn at all, so a name drawn as it is loses letters ("Clin Ctlin"). A se
 // core/vp_settings_rows.c (the list row, 1.1): folded from the credit of the page, no hand-made twin to keep in step
 vp_ascii_fold(vp_author_info(language)->credit, scratch, cap);
 
-// ui/vp_view_about.c (the screen): fold once, wrap by pixels, keep the layout on the heap (Q47)
+// ui/vp_view_about.c (the screen): fold once, wrap by pixels, keep the layout on the heap
 vp_ascii_fold(blocks[b].text, layout->folded, sizeof(layout->folded));
 const size_t lines = vp_wrap_text(layout->folded, about_measure, &measure, ABOUT_TEXT_W, layout->wrapped, room);
 
@@ -2226,7 +885,6 @@ When a text shows `?` on the screen the fold table lacks that letter: add it to 
 ---
 
 ### Q49. CC1101 over SPI: the six places where a plausible register access is wrong
-
 **Problem**
 Writing a second CC1101 driver (for the external module, Q48) is mostly a matter of not repeating the classic mistakes, each of which compiles, runs and returns a plausible number. The app needs only: version check, reset, preset, frequency, RX, RSSI, idle, power-down. No transmit strobe exists in the source.
 
@@ -2314,577 +972,884 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_cc1101_con
 
 ---
 
-### Q51. A Markdown table breaks silently: the escaper, and three checks that do not trust each other
-
-> **Status in 2.0.0.** The Markdown report was replaced by the streamed CSV session log (Q81). The modules this entry names (`vp_report*`, `vp_md*`) and the checkers `tests/check_report_md.py` / `tests/md_validate.inc` are not in the 2.0 tree; the entry stays as the record of 1.x.
-
+### Q62. Three modes in the order HYBRID, MONITOR_UL ("TETRA"), PMR, without a wrap
 **Problem**
-A Markdown report is read in a viewer, in a repository or in a pull request, and nothing warns when its tables are wrong. A `|` inside a cell moves the following cells one column to the right, a line placed right after a table becomes one more row of it, a missing delimiter row turns the whole table into plain text, and an invalid byte can make a viewer refuse the file. The data of the report comes from places the code does not control (a file name, a quotation, a value read from a register), so "the text looks fine today" is not a property that can be left to chance.
+The modes went round in a circle, so one press too many jumped from the last to the first, and a fourth mode did what the full calibration
+does.
 
 **Symptoms & Logs**
-* In a viewer: columns shifted, an extra empty column, a table printed as text with visible pipes, a heading glued to the paragraph above it.
-* In the app: `Report (at exit) NOT saved: Report too large` is what a chunk that does not fit, or one that breaks a table rule, produces (`ExportErrFormat`); nothing is written to a report name.
-* In the simulator and in the host tests the independent validator names the line: `line 57: 14 cells in a table of 15`, `line 80: text right after a table (a reader takes it for a row)`, `a BOM at the start`, `a table without a delimiter row`.
+From PMR, one more press showed the first mode again. A start began in another mode depending on whether a list was saved.
 
 **Root Cause**
-1. *GitHub-style tables are line based and forgiving in the wrong direction.* A row is split on every `|` that is not preceded by an odd number of backslashes (a pipe inside a code span still splits the cell); the second line must be a delimiter row; the table ends at a blank line, and a non-blank line that follows is read as one more row. A reader never reports a mistake: it shows a different table.
-2. *Data must not be able to produce structure.* vp_md.c (1.x, removed in 2.0) has three entry points with three rules: `vp_md_raw()` is for the fixed structure the code itself writes (`| `, `##`), `vp_md_text()` escapes data (valid UTF-8 passes byte for byte, an invalid byte becomes `?`, a control character becomes a space, the characters Markdown reads as formatting or as a cell border get a backslash) and `vp_md_code()` writes a code span whose fence is one backtick longer than the longest run in the text, with a pipe replaced by `?` because a code span cannot carry one inside a table cell.
-3. *A builder that cannot truncate.* A chunk that does not fit sets `overflow`; `vp_md_end()` returns false and the export fails with `ExportErrFormat`. A shorter table row would be a valid row with a wrong content.
-4. *Three checks, no shared code.* (a) The streaming checker `vp_md_check_chunk()` runs on every chunk of both passes of the export (valid UTF-8, no NUL, no CR, a table starts after a blank line, its second line is a delimiter row with as many cells as the header, every row has the same number of cells, the first line after the table is blank). It lives in the same file as the builder, so it could share a mistake with it.
-   (b) `tests/md_validate.inc` is a second implementation, written independently, with stricter rules (no TAB, no BOM, the first line is `# VINE POLIȚIA`, a blank line before and after every heading, never two blank lines in a row); the pure tests and the simulator run it over the files that the app really wrote to the fake card. (c) `tests/check_report_md.py` re-reads such a file in Python, checks the facts of the document (version, platform, session id, the 7 sections, the arithmetic of the summary against the rows, the honesty rules) and, when `markdown-it-py` is installed, parses it with a real CommonMark + tables parser and compares the number of tables and rows.
-5. *What none of the three proves.* They prove the structure, not how a particular viewer draws it: no report was opened in a viewer on a phone or a PC by this project.
+`vp_mode_next()` was `(mode + 1) % ModeCount`: the modulo is the wrap. The fourth mode swept the downlink and saved uplinks, the same sweep with
+the same confirmation as the full calibration (`workers/vp_calibration.c`).
 
 **Code Solution**
 ```c
-// core/vp_md.c: the rule that turns "a table that continues a paragraph" and "text right after a table" into errors
-static bool check_line(VpMdChecker* checker, const char* line, size_t length) {
-    if(length > 0U && line[0] == '|') {
-        const size_t cells = vp_md_table_cells(line, length);
-        if(cells == 0U) return false;
-        if(!checker->in_table) {
-            if(!checker->previous_blank) return false;           // a table that would continue a paragraph
-            checker->in_table = true; checker->cells = cells; checker->table_line = 1U;
-        } else {
-            if(cells != checker->cells) return false;
-            if(checker->table_line == 1U && !is_delimiter_row(line, length)) return false;
-            if(checker->table_line < UINT32_MAX) checker->table_line++;
-        }
-        checker->previous_blank = false;
-        return true;
-    }
-    if(checker->in_table) {
-        if(length != 0U || checker->table_line < 2U) return false;   // only a blank line may end a table, and not before its delimiter row
-        checker->in_table = false;
-    }
-    checker->previous_blank = (length == 0U);
-    return true;
-}
-```
-
-**Verification & Debugging Loop**
-The block feeds one cell with a pipe, a backslash, an LF, a TAB and emphasis, and one with Romanian letters and an invalid byte, through the escaper; the independent validator and the streaming checker must both accept the document and find the text still inside its cell. Then it gives both checkers nine documents that a reader would misread (a row with a missing cell, text after a table, no delimiter row, a delimiter cell of two dashes, a table that continues a paragraph, text after a heading, a BOM, CRLF, an overlong UTF-8 sequence) and requires the refusals. The negative controls `md-*` of `tests/run_mutation_controls.py` break the builder and the checker in the source and require the tests to fail.
-If a real report looks wrong in a viewer although all of this passes, copy the file, run `python3 tests/check_report_md.py --file REPORT.md` and look at the viewer's rule for the construct that is shown wrongly: the checks encode CommonMark and the GitHub table rules, not the quirks of one program.
-```bash
-# [manual] 1.x only: the Markdown report and the files this block compiles were removed in 2.0 (the session log is CSV, Q81); the block ran at 1.1.0
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q51-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <string.h>
-#include "core/vp_md.h"
-#include "md_validate.inc" /* the independent validator of tests/: it shares no code with core/vp_md.c */
-static int bad = 0, n = 0;
-#define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
-#define HEAD "# VINE POLI\xC8\x9AIA\n\n"
-/* Feeds a whole document to the builder's own streaming checker, chunk by chunk (one chunk per line here). */
-static bool chunks_ok(const char* doc) {
-    VpMdChecker chk; vp_md_checker_init(&chk);
-    for(const char* p = doc; *p != '\0';) {
-        const char* nl = strchr(p, '\n');
-        const size_t len = (nl != NULL) ? (size_t)(nl - p) + 1U : strlen(p);
-        if(!vp_md_check_chunk(&chk, p, len)) return false;
-        p += len;
-    }
-    return true;
-}
-int main(void) {
-    char buf[512]; VpMdOut o; vp_md_init(&o, buf, sizeof buf);
-    vp_md_raw(&o, HEAD "| a | b |\n|---|---|\n| ");
-    vp_md_text(&o, "x|y\\z\nw\t*v*");   /* a pipe, a backslash, an LF, a TAB and emphasis in ONE cell */
-    vp_md_raw(&o, " | ");
-    vp_md_text(&o, "Călin \xFF end");    /* the Romanian letters pass byte for byte; an invalid byte becomes '?' */
-    vp_md_raw(&o, " |\n\nend\n");
-    CHECK(vp_md_end(&o));
-    MdFacts f;
-    CHECK(md_validate(buf, o.len, &f) && f.tables == 1 && f.table_rows == 1 && f.headings == 1);
-    CHECK(strstr(buf, "x\\|y\\\\z w") != NULL && strstr(buf, "Călin ? end") != NULL);
-    CHECK(chunks_ok(buf));
-    /* a table whose cell would carry a pipe in a code span cannot be written: the pipe becomes '?' */
-    vp_md_init(&o, buf, sizeof buf); vp_md_code(&o, "a|b"); CHECK(vp_md_end(&o) && strstr(buf, "`a?b`") != NULL);
-    /* the builder never truncates: a chunk that does not fit sets `overflow` and vp_md_end() says so */
-    char tiny[8]; vp_md_init(&o, tiny, sizeof tiny); vp_md_raw(&o, "0123456789"); CHECK(!vp_md_end(&o) && o.overflow);
-    /* documents that a reader would misread: the independent validator must refuse every one of them */
-    static const char* const broken[] = {
-        HEAD "| a | b |\n|---|---|\n| 1 |\n\nend\n",             /* a row with one cell too few */
-        HEAD "| a | b |\n|---|---|\n| 1 | 2 |\ntext\n",         /* text right after a table: a reader takes it for one more row */
-        HEAD "| a | b |\n| 1 | 2 |\n\nend\n",                  /* no delimiter row */
-        HEAD "| a | b |\n|--|---|\n| 1 | 2 |\n\nend\n",         /* a delimiter cell with two dashes */
-        HEAD "intro\n| a | b |\n|---|---|\n| 1 | 2 |\n\nend\n", /* a table that continues a paragraph */
-        HEAD "## H\ntext right after a heading\n",
-        "\xEF\xBB\xBF# VINE POLI\xC8\x9AIA\n",                    /* a BOM */
-        HEAD "line\r\nnext\r\n",                                 /* CRLF */
-        HEAD "bad \xC0\xAF byte\n",                              /* an overlong UTF-8 sequence */
-    };
-    for(size_t i = 0; i < sizeof broken / sizeof broken[0]; i++) {
-        CHECK(!md_validate(broken[i], strlen(broken[i]), &f));
-        if(f.why[0] == '\0') printf("document %zu was accepted\n", i);
-    }
-    /* the builder's own streaming checker refuses the table mistakes and the CR / overlong bytes (it does not look at BOMs or headings) */
-    CHECK(!chunks_ok(broken[0]) && !chunks_ok(broken[1]) && !chunks_ok(broken[2]) && !chunks_ok(broken[3]) && !chunks_ok(broken[4]));
-    CHECK(!chunks_ok(broken[7]) && !chunks_ok(broken[8]));
-    if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: hostile text stays in its cell, the validator refuses %zu broken documents\n", n, sizeof broken / sizeof broken[0]);
-    return 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined -I law_enforcement_sniffer -I tests "$d/p.c" law_enforcement_sniffer/core/vp_md.c law_enforcement_sniffer/core/vp_datetime.c law_enforcement_sniffer/core/vp_text.c -o "$d/p" && "$d/p"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(grep -rlE 'VinePolitia_|vp_report' law_enforcement_sniffer)" ] && echo "PASS no trace of the Markdown report in the sources" || echo "FAIL the Markdown report is still referenced"
-grep -q "CSVLOG" law_enforcement_sniffer/core/vp_config.h && echo "PASS the session log (CSV) replaces it" || echo "FAIL no session log"
-```
-
----
-
-### Q62. 1.0: three modes in the order HYBRID, MONITOR_UL ("Tetra"), PMR, no wrap, HYBRID at every start
-
-**Problem**
-Up to 0.9.3 the radar had four modes, SCAN_DL > MONITOR_UL > HYBRID > PMR, and LEFT / RIGHT went round in a circle: RIGHT on PMR came back to SCAN_DL, LEFT on SCAN_DL jumped to PMR. A start with a saved list began in MONITOR_UL, a start without one in SCAN_DL. The owner asked (2026-11-12) for three modes in the order Hibrid, Tetra, PMR, Hibrid at the start, and no wrap: LEFT on Hibrid and RIGHT on PMR must do nothing. He called the fourth mode redundant: the discovery of the stations is what BACK long already does (the full calibration).
-
-**Symptoms & Logs**
-0.9.3, from MONITOR_UL: RIGHT, RIGHT, RIGHT shows HYBRID, PMR, SCAN_DL; one more RIGHT shows MONITOR_UL again. The start log reads `v0.9.3 start: 34 uplinks loaded, mode MONITOR_UL`. 1.0: `v1.0.0 start: 34 uplinks loaded, mode HYBRID, quick calibration`; from HYBRID, RIGHT, RIGHT, RIGHT shows MONITOR_UL, PMR, PMR.
-
-**Root Cause**
-1. *A circle in the arithmetic.* `vp_mode_next()` was `(mode + 1) % ModeCount` and `vp_mode_prev()` `(mode + ModeCount - 1) % ModeCount`: the modulo is the wrap.
-2. *A fourth mode that duplicated a feature.* SCAN_DL swept the 200 downlink channels and saved the uplink of every carrier it confirmed. The full calibration (BACK short, settings row "Calibrate + discover") does the same sweep, with the same confirmation, and saves the list too (`workers/vp_calibration.c`).
-3. *The start mode followed the list.* `app->mode = have_list ? ModeMonitorUl : ModeScanDl;`.
-
-**Code Solution**
-```c
-// core/vp_channels.h: the order of the enum IS the order of the screen (and the value index of the settings row "Mode")
-typedef enum {
-    ModeHybrid = 0, // alternate: one saved uplink, one PMR channel. The mode of every start.
-    ModeMonitorUl, // "Tetra": watch the saved uplinks, alert on activity
-    ModePmr, // watch the 16 PMR446 channels
-    ModeCount,
-} AppMode;
-#define MODE_AT_START ModeHybrid
-
 // core/vp_channels.c: no modulo, the ends stop
 AppMode vp_mode_next(AppMode mode) {
     const uint32_t m = (uint32_t)mode;
     if(m >= (uint32_t)ModeCount) return MODE_AT_START;
-    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // RIGHT on the last mode does nothing
+    return (m + 1U < (uint32_t)ModeCount) ? (AppMode)(m + 1U) : mode; // the last mode stays
 }
-AppMode vp_mode_prev(AppMode mode) {
-    const uint32_t m = (uint32_t)mode;
-    if(m >= (uint32_t)ModeCount) return MODE_AT_START;
-    return (m > 0U) ? (AppMode)(m - 1U) : mode; // LEFT on the first mode does nothing
-}
-
-// app/vp_app.c: every start
-app->mode = MODE_AT_START;
 ```
-The scheduler has no downlink case any more and the radio worker no discovery branch; "Clear uplink list" keeps the mode (MONITOR_UL then has nothing to measure until BACK short, or until the next start, which has no list and discovers by itself: Q63). The settings row "Mode" has the three values in the same order; the firmware's list never wraps, so it stops at both ends as well.
+The order of the enum is the order of the screen and of the settings row "Mode". The first start begins in HYBRID, later ones in the mode the app
+was left in (Q90). "Clear uplink list" keeps the mode: MONITOR_UL then has nothing to measure until a full calibration, or until the next
+start, which has no list and discovers by itself (Q63).
 
 **Verification & Debugging Loop**
-The program walks the modes in both directions from both ends and checks that the ends stop; the `MUT_ONLY` line puts the old wrap back in a copy and checks that the logic tests catch it. The simulation scenario `pmr_hybrid` does the same with the keys on the radar (start in HYBRID, RIGHT twice to PMR, RIGHT on PMR does nothing, LEFT twice to HYBRID, LEFT on HYBRID does nothing, six presses each way). On the device: start the app, the radar must read `Mode: HYBRID`; LEFT must not change it; RIGHT, RIGHT gives `Mode: MONITOR_UL`, `Mode: PMR`; RIGHT again must not change it.
 ```bash
-# [manual] record of the version it was written for: vp_mode_next() / vp_mode_prev() take the Custom band switch since 1.2 (a fourth mode); the order is held by the logic tests and the mutation row mode-right-wraps
 set -o pipefail
-d=$(mktemp -d /tmp/vp-q62-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <string.h>
-#include "core/vp_channels.h"
-int main(void) {
-    int bad = 0;
-    AppMode m = MODE_AT_START;
-    printf("start: %s\n", vp_mode_name(m));
-    if(m != ModeHybrid) { printf("FAIL: the start mode is not HYBRID\n"); bad = 1; }
-    if(vp_mode_prev(m) != ModeHybrid) { printf("FAIL: LEFT on HYBRID changed the mode\n"); bad = 1; }
-    printf("RIGHT:");
-    for(int i = 0; i < 4; i++) { m = vp_mode_next(m); printf(" %s", vp_mode_name(m)); }
-    printf("\n");
-    if(m != ModePmr || vp_mode_next(ModePmr) != ModePmr) { printf("FAIL: RIGHT does not stop on PMR\n"); bad = 1; }
-    if(vp_mode_next(ModeHybrid) != ModeMonitorUl || vp_mode_next(ModeMonitorUl) != ModePmr) { printf("FAIL: the order is not HYBRID, MONITOR_UL, PMR\n"); bad = 1; }
-    printf("LEFT: ");
-    for(int i = 0; i < 4; i++) { m = vp_mode_prev(m); printf(" %s", vp_mode_name(m)); }
-    printf("\n");
-    if(m != ModeHybrid) { printf("FAIL: LEFT does not stop on HYBRID\n"); bad = 1; }
-    if(ModeCount != 3) { printf("FAIL: %d modes, 3 expected\n", (int)ModeCount); bad = 1; }
-    if(!bad) printf("PASS: HYBRID > MONITOR_UL > PMR, no wrap, HYBRID at the start\n");
-    return bad;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_channels.c -o "$d/p" && "$d/p"
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=mode-right-wraps python3 -I tests/run_mutation_controls.py fast | tail -n 2
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-grep -q "AppMode vp_mode_next(AppMode mode);" law_enforcement_sniffer/core/vp_channels.h && echo "PASS the mode order is a function of the mode alone (2.1: no Custom band)" || echo "FAIL vp_mode_next"
-python3 -I tests/run_logic_tests.py | tail -n 1 | grep -q " 0 failures$" && echo "PASS the logic tests (core/, host build with the sanitizers)" || echo "FAIL the logic tests"
+python3 -I tests/probe_pure.py 'CHECK(vp_mode_next(ModeHybrid) == ModeMonitorUl && vp_mode_next(ModeMonitorUl) == ModePmr && vp_mode_next(ModePmr) == ModePmr); CHECK(vp_mode_prev(ModePmr) == ModeMonitorUl && vp_mode_prev(ModeHybrid) == ModeHybrid); CHECK(ModeCount == 3 && MODE_AT_START == ModeHybrid);' && echo "PASS: HYBRID, MONITOR_UL, PMR, and both ends stop"
 MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=mode-right-wraps python3 -I tests/run_mutation_controls.py fast | tail -n 1
 ```
+On the radar: Up on Hybrid and Down on PMR must do nothing (scenario `pmr_hybrid`).
 
 ---
 
-### Q70. 1.1: two languages on a font without Romanian letters: one table, two columns, every text measured where it is drawn
-
+### Q76. Which VCO core the CC1101 must use at 380–385, 390–395 and 446 MHz, and how the app sets it
 **Problem**
-The owner's request of 2026-11-17: the whole interface in Romanian and in English, Romanian at the first start, the English written the way an English reader expects it (Title Case, not a word-for-word copy), every text fitting the 128 x 64 screen, one central language layer, the choice kept across starts, the About page in two versions. Up to 1.0 the views drew English literals of their own (the labels and values of the settings list, the radar lines, the calibration and export screens), the one Romanian label was "Antena", and the names of the enum values came from helpers spread over three modules (`vp_siren_level_name()`, `vp_radio_source_label()` / `_ascii()`, `vp_export_result_text()`).
+The synthesizer of the CC1101 has two VCO cores. The firmware never chooses one: after a reset the calibration picks a core by
+itself (TEST0.VCO_SEL_CAL_EN = 1) at every frequency. TI's SmartRF exports force the high core near the top of each band. Which
+setting is right for the uplinks (380–385 MHz, under TI's 387 MHz edge), the downlinks (390–395 MHz) and PMR446?
 
 **Symptoms & Logs**
-What a second language breaks when the texts are not in one place and are not measured:
-* a literal in a view does not follow the switch, so one English word stays on a Romanian screen;
-* a translation is longer than its place: the firmware's settings list draws the label in a column that ends where the value begins (66 px next to a value of 4 characters or more, 71 px next to a shorter one, 109 px on a row without a value; the value gets 37 px), so a long label runs under its value; the radar lines have 124 px;
-* a Romanian letter is not drawn at all by the Flipper's fonts (Q44): "Șterge lista" would show as "terge lista".
+None on the screen: a wrong core shows up as a calibration that does not lock (FSCAL1 = 0x3F, KI-01) or as a level a few dB off.
+2.0 logs `CC1101: no PLL lock at <Hz> Hz with either VCO core (<n> so far)` when neither core locks.
 
 **Root Cause**
-The texts that belong to a language were owned by the code that drew them, so there was no place where a second column could be added and checked, and their widths had never been measured against the place where they are drawn.
+TI's rule (SmartRF Studio, TI E2E "CC1101 VCO selection"): in 387–464 MHz the high core is forced from 430.5 MHz on (TEST0 = 0x09,
+FSCAL2 = 0x2A); below, TEST0 = 0x0B (selection stage on) and FSCAL2 = 0x0A, the reset values. The other bands switch at 322.88 MHz
+(300–348) and 861 MHz (779–928). The firmware's extended bands (281–361, 378–481, 749–962 MHz) extend TI's bands, so they take
+their rule.
 
 **Code Solution**
 ```c
-// core/vp_lang.c: one row per text, {Romanian, English}, indexed by VpStr (designated initializers: no row can slip)
-static const char* const strings[VpStrCount][VpLanguageCount] = {
-    [VpStrRowMode] = {"Mod", "Mode"},
-    [VpStrRowClearList] = {"Sterge lista uplink", "Clear Uplink List"},
-    [VpStrRowExportAtExit] = {"Raport la iesire", "Report on Exit"},
-    [VpStrRowLanguage] = {"RO/EN", "RO/EN"}, // the same in both languages: whoever cannot read the screen still finds the switch
-    [VpStrOn] = {"Da", "On"},
-    [VpStrRadarLive] = {"ACTIV", "LIVE"},
-    [VpStrCalibrating] = {"CALIBRARE", "CALIBRATING"},
-    // ...
-};
-const char* vp_str(VpLanguage language, VpStr id); // never NULL, ASCII; a language out of range gives Romanian, an id "?"
-
-// ui/vp_view_radar.c: the snapshot carries the language, the view has no word of its own
-snprintf(line, sizeof(line), "%s: %s", vp_str(language, VpStrRadarMode), vp_lang_mode(language, snap->mode));
-
-// core/vp_settings_rows.c: the label of a row; the About row is the credit of the About page of that language, folded
-if(which == SettingsItemAbout) {
-    vp_ascii_fold(vp_author_info(language)->credit, scratch, cap);
-    return scratch;
+// core/vp_cc1101.c
+bool vp_cc1101_vco_high(uint32_t hz) {
+    if(hz <= 361000000UL) return hz >= 322880000UL;
+    if(hz <= 481000000UL) return hz >= 430500000UL;
+    return hz >= 861000000UL;
+}
+// platform/vp_radio_hal.c: written only when the choice changes (hal.vco caches it; every bring-up resets it to VCO_LOW)
+static bool vco_select(const FuriHalSpiBusHandle* spi, bool high) {
+    const uint8_t want = high ? VCO_HIGH : VCO_LOW;
+    if(hal.vco == want) return true;
+    hal.vco = VCO_UNKNOWN;
+    if(!vp_cc1101_spi_vco(spi, high)) return false; // FSCAL2, then TEST0 (IDLE only)
+    hal.vco = want;
+    return true;
 }
 ```
-The Romanian column is ASCII, written the way the screen can show it ("Sterge", "iesire"); the Markdown report is a file, not drawn by these fonts, and keeps the real spelling in its own table (Q72). What is not a word stays literal in the views and is the same in both languages: TETRA, PMR, DL / UL / DT / CH, RSSI, MHz, dBm, the sensor names. The logs stay in English (they are read with the firmware's CLI, next to the firmware's own English lines). Every text was measured with the real fonts against its column: "Mut la scuturare" (68 px in FontSecondary) is wider than 66 px, but its values are "Da" / "Nu", shorter than 4 characters, so its column is 71 px; "Calibrare + descoperire" (96 px) sits on an action row, which has no value and 109 px; the About row, "Creat de Ciocanul lui Calin" (105 px), too. The About page has two versions (`core/vp_about.c`): the Romanian one keeps the texts of 1.0.0 under the title "Creat de Ciocanul lui Călin", the English one says the same for English readers, with Sun Tzu in Lionel Giles's translation.
 
 **Verification & Debugging Loop**
-`test_lang.inc` checks every cell of the table (filled, printable ASCII, the columns different where the languages are, Title Case of the English labels and values) and the labels of the 23 rows. The simulator draws with the real fonts and measures every frame against the screen; `lang_settings_fit` sets every value of every row in both languages and measures each label against its column, `lang_first_start_ro` starts without settings.cfg and reads Romanian everywhere, `lang_radar_ro` checks the radar, the calibration screens and the alert banners in Romanian, `about_screen` reads both About pages to the end. The mutation rows `lang-default-en`, `lang-en-not-title-case`, `lang-column-copied`, `lang-label-too-wide` and `lang-ui-literal` must be caught. On the device: TECHNICAL_GAPS checklist item 43.
 ```bash
-# [manual] record of the version it was written for: the texts are one X-macro table since 2.0 (VP-221) and ten languages come from packs (VP-219); held by the logic tests and the scenarios lang_packs, lang_radar_packs
+python3 -I - <<'EOF'
+import re, pathlib
+c = pathlib.Path("law_enforcement_sniffer/core/vp_cc1101.c").read_text()
+ok = all(s in c for s in ("return hz >= 322880000UL;", "return hz >= 430500000UL;", "return hz >= 861000000UL;"))
+h = pathlib.Path("law_enforcement_sniffer/core/vp_cc1101.h").read_text()
+ok = ok and all(s in h for s in ("VP_CC1101_TEST0_VCO_HIGH  0x09U", "VP_CC1101_FSCAL2_VCO_HIGH 0x2AU", "VP_CC1101_TEST0_VCO_LOW   0x0BU", "VP_CC1101_FSCAL2_VCO_LOW  0x0AU"))
+print("PASS" if ok else "FAIL", "TI's VCO rule and the two register pairs")
+EOF
+```
+In the simulator `vco_bands_internal` and `vco_bands_external` count the writes: exactly two per band change, TI's pair at every
+calibration (`tunes_off_rule == 0`).
+
+---
+
+### Q77. The built-in texts as one block with 16-bit offsets (the image limit)
+**Problem**
+The image the loader copies into RAM must stay under 74,000 B. 2.0 added the VCO choice, the lock fallback, the GPS lock and the
+disclaimer head; the image reached 74,355 B.
+
+**Symptoms & Logs**
+`tests/verify_fap.py`: `FAIL: the image the loader copies into RAM is 74355 B, at most 74000 B`.
+
+**Root Cause**
+The table of the built-in texts was `const char* strings[VpStrCount][2]`: 92 rows × 2 pointers × 4 B = 736 B of pointers on top of
+the texts.
+
+**Code Solution**
+```c
+// core/vp_lang.c: one list, expanded three times
+#define VP_STRINGS(X) X(VpStrRowMode, "Mod", "Mode") /* ... 92 rows ... */
+typedef struct {
+#define VP_STR_FIELDS(id, ro, en) char id##_ro[sizeof(ro)]; char id##_en[sizeof(en)];
+    VP_STRINGS(VP_STR_FIELDS)
+} LangBlob;                                       // every text with its NUL, one after the other
+static const LangBlob blob = { VP_STRINGS(VP_STR_VALUES) };
+static const uint16_t offsets[VpStrCount][VP_LANGUAGE_BUILTIN] = { VP_STRINGS(VP_STR_OFFSETS) }; // 2 B per text
+_Static_assert(LANG_ROWS == (int)VpStrCount, "one row of texts per VpStr");  // an id written twice is a duplicate member: an error
+```
+`vp_str()` returns `(const char*)&blob + offsets[id][lang]`. Together with shorter log lines and the removed English About page the
+image went back under the limit.
+
+**Verification & Debugging Loop**
+```bash
+grep -q "static const uint16_t offsets\[VpStrCount\]\[VP_LANGUAGE_BUILTIN\]" law_enforcement_sniffer/core/vp_lang.c && \
+grep -q "_Static_assert(LANG_ROWS == (int)VpStrCount" law_enforcement_sniffer/core/vp_lang.c && echo "PASS offsets, counted rows" || echo "FAIL"
+python3 -I tests/run_logic_tests.py | tail -1   # every text of both languages is read back by tests/test_lang.inc
+```
+
+---
+
+### Q78. The disclaimer is the head of the settings list (navigation in pixels)
+**Problem**
+The owner wants the disclaimer right under the title, above the first row, in every language, and no longer in the accordion.
+
+**Symptoms & Logs**
+In 1.2 / early 2.0 the disclaimer was the first block of the About accordion: invisible until the accordion was opened.
+
+**Root Cause**
+The settings list is measured in pixels (`core/vp_settings_nav.c`): rows of 17 px, blocks of 9 px lines, a 51 px window. A text
+above the first row needs its own place in that geometry, or the first row and the disclaimer fight for the top of the window.
+
+**Code Solution**
+```c
+// core/vp_settings_nav.c
+uint32_t y = (blocks != NULL) ? ((uint32_t)blocks->head * SETTINGS_LINE_H) : 0U; // the rows start under the head
+// the "head stop": the highest whole-line position that still holds the first row whole (0 for a head of <= 3 lines)
+g->head_top = ((need + SETTINGS_LINE_H - 1U) / SETTINGS_LINE_H) * SETTINGS_LINE_H; // need = y0 + 17 - 51, at least 0
+static uint32_t nav_row_stop(const NavGeometry* g, uint32_t pos) { return (pos == 0U) ? g->head_top : g->y[pos]; }
+```
+The GUI thread lays the disclaimer out (`note_layout(..., VpStrDisclaimer, SETTINGS_HEAD_W)`, 118 px, at most three lines,
+`cut` set when the text needs more) and publishes the count in `blocks.head`. The accordion's first stop scrolls the head away.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/run_logic_tests.py | tail -1          # test_custom_settings_head: 3 and 4 lines, open accordion, wraps
+# simulator: settings_head (14 languages: whole, <= 3 lines, first row whole under it, UP / DOWN / wrap), about_accordion
+```
+
+---
+
+### Q87. The narrow-band register set, and the three points of the request that the documents contradict
+**Problem**
+Request B gave exact register values for 380–385 MHz and three timing rules. Each value had to be checked against the documents
+the request names (SWRS061, DN022, DN505) before it went into the preset of both chips.
+
+**Symptoms & Logs**
+The request: MDMCFG4 0xF5, MDMCFG3 0x83, FSCTRL1 0x06, FSCTRL0 0x00, FREND1 0x56, FIFOTHR 0x47, TEST2 0x81, TEST1 0x35,
+AGCCTRL2 / 1 / 0 0x03 / 0x40 / 0x91, MDMCFG2 0x00, PKTCTRL0 0x32, FSCAL3 0xE9, MCSM0 0x08, TEST0 / FSCAL2 per band; a
+450 µs settle after SRX, a 16–18 ms dwell with samples every 200 µs, an FSCAL1 cache with a recalibration every 15 s.
+
+**Root Cause**
+The registers are consistent with the documents: 0xF5 and 0xF7 give the same 58 kHz filter (CHANBW_E = 3, CHANBW_M = 3; only
+DRATE_E differs, which an RSSI-only receiver never uses), the AGC values are SmartRF's narrow-band set, FSCAL3 0xE9 enables the
+charge-pump calibration. The three rules are not: DN505 puts a valid RSSI at about 1.3–2.1 ms after RX starts with a 58 kHz
+filter, not 450 µs; a TETRA mobile sends one slot of four in a 56.67 ms frame, so a 16–18 ms dwell sees its burst on about one
+visit in three (the 60 ms window sees every one); the firmware calibrates the internal chip in every
+`furi_hal_subghz_set_frequency()` (a cache cannot skip it), and TI's fast hopping caches FSCAL3, FSCAL2 and FSCAL1 together.
+The owner decided (10:13): the registers as asked, the 60 ms window, the 1 ms settle with `MIN_HITS = 2`, no cache.
+
+**Code Solution**
+```c
+static const uint8_t rssi_preset[VP_CC1101_PRESET_BYTES] = {    // core/vp_cc1101.c, 23 pairs, both chips
+    0x02, 0x0D, 0x0B, 0x06, 0x08, 0x32, 0x07, 0x04, 0x14, 0x00, 0x13, 0x02, 0x12, 0x00, 0x11, 0x83, 0x10, 0xF5,
+    0x15, 0x47, 0x18, 0x08, 0x19, 0x16, 0x1D, 0x91, 0x1C, 0x40, 0x1B, 0x03, 0x20, 0xFB, 0x22, 0x10, 0x21, 0x56,
+    0x03, 0x47, 0x2C, 0x81, 0x2D, 0x35, 0x0C, 0x00, 0x23, 0xE9, 0x00, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+```
+TEST0 / FSCAL2 stay out of the preset: they follow the frequency (Q76), FSCAL1 is read after every calibration (Q79).
+
+**Verification & Debugging Loop**
+```bash
 set -o pipefail
 python3 -I - <<'EOF'
+bw = lambda reg: 26e6 / (8 * (4 + ((reg >> 4) & 3)) * 2 ** (reg >> 6))
+rate = lambda m4, m3: (256 + m3) * 2 ** (m4 & 15) * 26e6 / 2 ** 28
+print('PASS' if abs(bw(0xF5) - bw(0xF7)) < 1 and abs(bw(0xF5) - 58035.7) < 1 else 'FAIL', 'MDMCFG4 0xF5 and 0xF7: the same %.1f kHz filter' % (bw(0xF5) / 1e3))
+print('PASS' if abs(rate(0xF5, 0x83) - 1199.7) < 1 else 'FAIL', 'DRATE_E 5 with MDMCFG3 0x83: %.1f Baud (unused: RSSI only)' % rate(0xF5, 0x83))
+print('PASS' if 4 * 14.167 > 56 and 18 < 56.67 / 3 + 1 else 'FAIL', 'a mobile sends one slot of four: an 18 ms dwell is shorter than the 56.67 ms frame, the 60 ms window is not')
+EOF
+python3 -I tests/probe_pure.py 'const uint8_t* p = vp_cc1101_rssi_preset(); int agc = 0; for(unsigned i = 0; i < VP_CC1101_PRESET_PAIRS; i++) { if(p[2U * i] == 0x1BU && p[2U * i + 1U] == 0x03U) agc++; if(p[2U * i] == 0x1CU && p[2U * i + 1U] == 0x40U) agc++; if(p[2U * i] == 0x23U && p[2U * i + 1U] == 0xE9U) agc++; } CHECK(VP_CC1101_PRESET_PAIRS == 23U && agc == 3);' && echo "PASS the narrow-band AGC and FSCAL3 are in the preset" || echo "FAIL the preset"
+MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_cc1101_constants.py | tail -n 1
+```
+
+---
+
+### Q88. One press of the PTT is one alert, centred on the real channel (the transmission tracker)
+**Problem**
+Pressing the PTT of a handset next to the Flipper produced a burst of alerts (about 20 in 3 seconds, on neighbouring channels) and the
+banner sometimes named a neighbour of the channel the handset was on. The owner asked for exactly one alert per transmission,
+named on the real channel, in the order TDL, TUL, PMR on the radar, and no separate data band.
+
+**Symptoms & Logs**
+```text
+ALERT TETRA UL 381387500 Hz, peak -60 dBm      <- CH 56, the real channel
+ALERT TETRA UL 381362500 Hz, peak -63 dBm      <- CH 55, the skirt of the 58 kHz filter
+ALERT TETRA UL 381412500 Hz, peak -63 dBm      <- CH 57
+... (a TDMA burst is one slot in four: every channel drops below its threshold between bursts and confirms again)
+```
+
+**Root Cause**
+The detector (`core/vp_detect.c`) confirms CHANNELS. A strong handset is seen on the channels next to it (the skirt of the receive
+filter, the overload of the front end), and a TETRA carrier is a TDMA burst, so each channel falls under its threshold between
+two bursts and confirms again. Nothing above the detector knew that several confirmations were one transmission.
+
+**Code Solution**
+```c
+// core/vp_txtrack.c (pure): one transmission per band (TETRA uplinks, PMR). A window says "above", "confirmed", "repeat" and its peak.
+// New: first confirmation of an idle band; Repeat: the detector re-announced the anchor (a "Still active" line only);
+// Moved: a window TX_RECENTER_DB above the centre; the end: the anchor measured quiet AND TX_HANG_MS without a window above a threshold.
+// A confirmation within TX_POST_GUARD_MS of an end and TX_GUARD_HZ of its centre is the tail of the same transmission.
+if(!window->confirmed || window->repeat) return VpTxNone;
+// workers/vp_radio_tx.c: on VpTxNew the confirmed channel and its neighbours (+-1 TETRA channel, +-2 PMR channels) are measured
+// again (a whole TDMA frame for TETRA); a neighbour becomes the centre only TX_CENTER_DB above it, past its threshold, never a muted carrier.
+// Then ONE radar event, ONE "Alert" line, ONE banner / LED / vibration / siren (tx_alert).
+```
+The data band (384.000-385.000 MHz, its profile, lane and banner) is gone: its channels are ordinary TETRA uplinks. A held carrier is
+one alert (the re-announcements only log "Still active"); a muted carrier ends its transmission (the "Carrier muted" line carries its
+duration); when the mode changes, on a reset and when the worker ends, `vp_radio_tx_finish()` closes every live transmission with its
+"Activity ended" line, so the totals of the session log add up.
+
+**Verification & Debugging Loop**
+```bash
+set -o pipefail
+python3 -I tests/probe_pure.py 'VpTxTrack t; vp_tx_reset(&t); const ChannelPick p = {.freq = 381387500UL, .kind = KindUplink, .index = 0U}; const VpTxWindow w = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -60}; const VpTxSpans sp = {.hang_ticks = TX_HANG_MS, .guard_ticks = TX_POST_GUARD_MS}; CHECK(vp_tx_window(&t, &p, &w, 100U, &sp) == VpTxNew); const VpTxWindow again = {.above = true, .confirmed = true, .repeat = true, .peak_dbm = -60}; CHECK(vp_tx_window(&t, &p, &again, 5100U, &sp) == VpTxRepeat); VpTxSession e; CHECK(vp_tx_finish(&t, VpTxLaneTetra, 6000U, &e) && !vp_tx_finish(&t, VpTxLaneTetra, 6001U, &e));' && echo "PASS: one press, one New; a re-announcement is Repeat; the end is reported once"
+python3 -I tests/probe_pure.py 'CHECK(vp_tx_lane(KindUplink, 384012500UL) == VpTxLaneTetra && vp_tx_lane(KindPmr, 446093750UL) == VpTxLanePmr && vp_tx_lane(KindDownlink, 391012500UL) == VpTxLaneCount);' && echo "PASS: 384 MHz is an ordinary TETRA uplink (no data band)"
+[ -z "$(grep -rIl 'DATA_BAND\|SignalData\|VpHitData' law_enforcement_sniffer)" ] && echo "PASS: no data band left in the sources"
+# [manual] the whole-app proof is the simulator: SIM_SCENARIO="ptt_one_alert pmr_splatter_centre" python3 tests/run_simulation.py asan (a model of the splash of a handset, not a Flipper)
+```
+
+**Honest scope**: the de-duplication and the centring are verified against the simulator's model of a handset (`sim_rf_skirt_db_per_khz`,
+a TDMA burst of one slot in four); nothing was measured on a Flipper (HARDWARE REQUIRED).
+
+---
+
+### Q90. Every setting is kept, and Auto Scan repeats the full calibration by itself
+**Problem**
+The owner asked for two things: the full calibration of BACK short, repeated by itself every 30, 60 or 90 mutes (row "Auto Scan",
+Off by default), and every setting of the list kept at every change (before, only the language, the session log, the debug trace,
+the GPS and the Remember Mode were).
+
+**Symptoms & Logs**
+After a restart the radar was back in Hybrid with the Auto threshold, the default sensitivity, the alerts on and the siren at Mid,
+whatever had been chosen. A long walk with the radar left the noise floors of the first minutes in use for hours.
+
+**Root Cause**
+Mode, threshold, sensitivity, manual level, mute, stealth and siren volume lived only in the shared state (`VineApp`), changed from
+three places (the settings rows, the radar's keys, the alert module). A setter in each place would have missed one sooner or later.
+
+**Code Solution**
+```c
+// platform/vp_state.c: one place mirrors the live fields into prefs (state_lock held); the radio worker calls it once per pass,
+// right before it takes the save request, so whoever changed a field needs no setter of its own.
+void vp_state_sync_prefs_locked(VineApp* app);
+// workers/vp_radio_worker.c: Auto Scan asks for exactly what BACK short asks for, only when the radio is quiet.
+static bool worker_auto_scan_due(VineApp* app, AutoScanClock* clock, VpAutoScan period, uint32_t now);
+//   due = the period passed (unsigned difference: safe across the 49.7 day tick wrap) && no transmission followed (both tracker lanes)
+//         && no alert && no calibration running or asked for; a scan held back runs in the first quiet pass.
+//   every calibration (BACK short, the start-up one, an automatic one) restarts the clock; another period restarts it too.
+// core/vp_prefs.c: twelve keys; remember_mode is retired (read and dropped), saved_mode is read as mode, a number out of its range
+// (sensitivity 0..17, manual_dbm -90..-60) or an unknown word is skipped and counted.
+```
+Reset Settings takes the mirrors to the defaults before it queues the deletion, so no write follows it. Stealth is applied again at
+the start (the backlight goes dark with the notification service). The row is the second of the 22 (the old Remember Mode slot).
+
+**Verification & Debugging Loop**
+```bash
+set -o pipefail
+python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "VPS1\nmode=pmr\nthreshold=manual\nsensitivity=3\nmanual_dbm=-85\nmute=on\nstealth=on\nsiren=low\nauto_scan=60\nremember_mode=off\nsensitivity=99\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 9U && r.skipped == 1U && p.mode == ModePmr && p.threshold_mode == ThresholdManual && p.sensitivity == 3U && p.manual_dbm == -85 && p.muted && p.stealth && p.siren_level == SirenLow && p.auto_scan == AutoScan60 && vp_auto_scan_period_ms(p.auto_scan) == 3600000U);' && echo "PASS: every key is read, remember_mode is dropped, a value out of its range is skipped"
+python3 -I tests/check_source_contracts.py | grep -c "Auto Scan waits for a quiet radio"
+```
+**Honest scope**: the clock is tested in the simulator by moving the tick forward (`auto_scan`), the persistence by restarting the
+app in it (`settings_persist`); the deferral while a transmission or an alert is on is covered by a source contract, not by a run
+(a tick jump also ends the transmission it should wait for). HARDWARE REQUIRED for the real 30 / 60 / 90 mutes.
+
+---
+
+### Q91. The custom melody: a .csv of tones on the card plays instead of the built-in siren
+**Problem**
+The owner wanted his own siren sound without bringing back the removed WAV player: a melody written as a table (frequency, end
+frequency, duration, volume) in a .csv on the card, chosen in Settings next to Siren Volume (rows "Custom" On / Off and "Custom
+File"), kept in settings.cfg, and obeying every rule the built-in siren obeys (mute, stealth, the volume, a busy speaker, safe mode).
+
+**Symptoms & Logs**
+Before: the speaker could only play the whoops of `core/vp_siren.c`; `sound_mode`, `wav_path` and the `custom*` keys of older files
+were dropped on purpose. A file the owner writes by hand is untrusted input: a BOM, a CRLF, a stray blank, a decimal point,
+a 50 kHz tone, an hour-long step or a missing header must never reach the timer service, which has a 1 KB stack and may not wait,
+log or touch the card.
+
+**Root Cause**
+There was no data path from the card to the speaker: the frame of a moment was a pure function of time with no table behind it, and
+the sound session had no object it could own while the main thread replaces it.
+
+**Code Solution**
+```c
+// core/vp_melody.c (pure, host tested): a strict grammar, a fixed table, the frame of a moment by halves (no walk through history).
+VpMelodyParse vp_melody_parse(const char* text, size_t len, VpMelody* out); // MelodyOk or the error and its line; on an error steps = 0
+bool vp_melody_frame(const VpMelody* m, uint32_t t_ms, SirenLevel level, bool preview, SirenFrame* out);
+//   limits: 2048 B file, 96 steps, 100..5000 Hz (the speaker HAL: 128 kHz / f into a 16-bit autoreload), 10..5000 ms in whole
+//   10 ms frames, volume 0..100 % of Siren Volume, repeat_count 1..10, pause_between_cycles_ms 0..5000, the whole sound <= 10 s.
+// platform/vp_melody_store.c (main thread only): sounds/ made at the start, the example written only into a folder without any .csv
+// (FSOM_CREATE_NEW: never over a file), one pass over the folder per key (no list in RAM), the file read into a heap buffer after
+// vp_heap_allows(), parsed into a new block, published with vp_sound_set_melody() or dropped (one log line says why).
+// platform/vp_sound.c: a session takes `session_melody` at its start (Custom On and a valid melody) and never changes it; a new melody
+// waits in melody_next until the tick has reaped the session (furi_timer_stop + furi_timer_flush), then the old block is freed.
+```
+settings.cfg gains `sound_type=builtin|custom` and `custom_file=<base name>`; a path, `..` or another extension is a skipped line, a
+file without the keys loads as builtin. Reset Settings goes back to builtin and leaves every .csv on the card.
+The Custom File row is a browser: LEFT / RIGHT SHOW a file (`VpMelodyChoice.name`) and play it at once from a second slot of the
+sound (`VpMelodySlotAudition`, one cycle, Custom On or Off) or, for an invalid file, `VpSoundError` (400 Hz, 90 - 70 - 90 ms); OK makes
+the shown file the one in USE (`active`, custom_file, Custom On) or gives the error beep. A browsing key sets the session's `cut` flag
+(the sound of the key before fades out) and replaces whatever of the settings waited; a siren is never cut and never dropped.
+
+**Verification & Debugging Loop**
+```bash
+set -o pipefail
+python3 -I tests/probe_pure.py 'VpMelody m; const char* f = "# repeat_count=2\r\n" MELODY_HEADER "\r\n1500,1900,180,85\r\n0,0,100,0\r\n"; const VpMelodyParse r = vp_melody_parse(f, strlen(f), &m); SirenFrame fr; CHECK(r.error == MelodyOk && m.steps == 2U && m.total_ms == 560U && vp_melody_frame(&m, 0U, SirenHigh, false, &fr) && fr.freq_hz == 1500U && fr.volume_permille == 850U); const char* g = MELODY_HEADER "\n1500,1900,5005,85\n"; CHECK(vp_melody_parse(g, strlen(g), &m).error == MelodyErrDuration && m.steps == 0U);' && echo "PASS: CRLF and a directive read, a single step longer than 5 s refused, nothing kept"
+python3 -I tests/check_source_contracts.py | grep -c "the custom melody: heap asked before both blocks"
+```
+**Honest scope**: the grammar, the limits and the frames are host tests (`tests/test_melody.inc`, ASan + UBSan); the folder, the
+example, LEFT / RIGHT, settings.cfg, the preview, the alert, mute, Custom Off, a broken file, a removed file and Reset Settings run in
+the simulator (`melody_example_fallback`, `melody_custom`, `melody_missing`, also the release step `custom_sound`): the audition, the
+error beep on a bad file, OK on a bad file, leaving the row, OK and the confirmation, browsing with Custom Off. The owner's file
+`docs_2_1/melodii_politie/sound_of_da_police.csv` is a host test (29 steps, 2 x 2580 ms + 260 ms). HARDWARE
+REQUIRED: the sound itself on the piezo (above about 2.5 kHz the HAL clips loud levels, as it does for the built-in siren).
+
+---
+
+### Q92. A settings.cfg edited by hand was ignored at the start
+**Problem**
+The owner edited settings.cfg on his phone (a few notes, `mode=TETRA`, `mute=ON`) and the app started with every default, as if the
+file were not there; when it saved, it wrote the file back without his lines.
+
+**Symptoms & Logs**
+`settings.cfg: 0 accepted, 0 skipped (no VPS1 line: ignored)` or `settings.cfg has an unusable size` in the log of the firmware; the
+Settings rows show the defaults; the file on the card is overwritten by the next change with fourteen bare keys.
+
+**Root Cause**
+Three causes, each enough alone. (1) `PREFS_FILE_MAX` was 640 B and `storage_read_whole()` refused a larger file WHOLE: a few comment
+lines pushed an edited file over it. (2) Editors on Android and Windows write a UTF-8 byte order mark: the first line read `\xEF\xBB\xBFVPS1`,
+the magic line was not recognised, and a file without it gave the defaults. (3) The parser compared words byte for byte: `ON`, `Auto`,
+`TETRA` and a value followed by `# note` were skipped lines.
+
+**Code Solution**
+```c
+// platform/vp_storage.c: up to PREFS_FILE_MAX (4096 B) is read; a larger file up to its last whole line, never refused whole
+static size_t storage_read_head(Storage* storage, const char* path, char* buffer, size_t cap);
+// core/vp_prefs.c vp_prefs_parse(): a BOM skipped; "#" ends the value (no valid value holds one); keys and words in any case (equals()
+// lowers the text); the language and the mode matched on a lower-case copy; VPS1 anywhere, in any case; the file is a settings file
+// when VPS1 is in it OR one line was understood (header_ok), so a file whose magic line was deleted by hand is still read.
+// core/vp_prefs.c vp_prefs_format(): every key, each under a comment with its valid values (PrefsWriter refuses an image that does not
+// fit, never cuts it); written as before through settings.cfg.tmp + sync + rename.
+```
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "\xEF\xBB\xBFLanguage = RO # ro\r\nMODE=TETRA\r\nmute=ON\r\n"; const VpPrefsParse r = vp_prefs_parse(f, strlen(f), &p); CHECK(r.header_ok && r.accepted == 3U && p.language == VpLanguageRo && p.mode == ModeMonitorUl && p.muted);' && echo "PASS: a BOM, CRLF, capitals, a comment after a value, no magic line"
+MOMENTUM_DIR=$MOM SIM_SCENARIO=prefs_hand_edit python3 tests/run_simulation.py asan   # a 1.6 KB file from a phone, read at the start
+```
+**Honest scope**: host tests and the simulator; the FAT driver of the Flipper and the editors of the owner's phone are not modelled
+beyond their bytes (HARDWARE REQUIRED: one edit on the real card).
+
+---
+
+### Q93. Hundreds of melodies in folders, Clear Reports, the report for an AI, the restart of Reset Settings
+**Problem**
+Four requests of the owner (2026-12-08): browse sounds/ by folders (13+ folders, 250-500 files) without a flat list; delete the
+reports from the settings; a report that an AI can read in the user's language, without the name of the app and of the API, and no
+report for a quiet session; Reset Settings that really starts the app again.
+
+**Symptoms & Logs**
+Before: the Custom File row walked every file of one flat folder; a report was created at the start of every session (an empty one for
+a session without any alert); its first row named "Law Enforcement Sniffer 2.0.0..., Momentum API 87.1"; Reset Settings put the values
+back in place and left the app running.
+
+**Root Cause**
+The browser knew one folder and base names only (`custom_file` could not name a melody in a folder); the log opened its file with its
+first line; Reset had no way to free the heap and run the start-up again from inside the app.
+
+**Code Solution**
+```c
+// platform/vp_melody_store.c: one folder at a time, ".." < folders < files, by the bytes of the names; one pass per key into a heap
+// block of that key (Work), nothing kept: the RAM does not grow with the files. custom_file = a path relative to sounds/
+// (vp_melody_path_ok: <= 3 folders, no "..", no leading "/"); VineApp.melody_dir / melody_active outside the copy of the rows.
+// platform/vp_csvlog_file.c: armed by the first alert (vp_csvlog_file_arm), before it the lines wait; line 1 CSVLOG_AI_NOTE, line 2
+// the English header; vp_csvlog_reports_clear(): one report per pass with the folder closed, stops on a file the card keeps.
+// law_enforcement_sniffer.c: restart = vp_state_restart_requested(app) before vp_app_free(); then vp_app_relaunch():
+//   vp_storage_remove_prefs(); loader_get_application_launch_path(loader, path); loader_enqueue_launch(loader, path, NULL, ...);
+```
+
+**Verification & Debugging Loop**
+```bash
+MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_folders,clear_reports,reset_settings,auto_calibration,csvlog_session python3 tests/run_simulation.py asan
+python3 -I tests/check_source_contracts.py | grep -E "2.2: (Reset Settings ends|Clear Reports deletes|the report is created)"
+python3 tests/check_stack_frames.py   # the paths of 96 B live on the heap block of a key, not on the stacks of the settings view
+```
+**Honest scope**: the loader's queue is modelled in the simulator (the request and its path are checked; the real relaunch is
+HARDWARE REQUIRED); a folder pass on a card with 500 files is real-time in the simulator but its duration on the Flipper's SD bus is
+not measured (HARDWARE REQUIRED).
+
+---
+
+### Q94. The Police Sound Pack (422 melodies) was refused by the parser
+**Problem**
+The owner's pack of 422 .csv melodies had to work with the whole project. The first run of the app's own parser and path rules over
+the pack accepted 295 files and refused 127.
+
+**Symptoms & Logs**
+`check` program over every file (`vp_melody_path_ok` + `vp_melody_parse`): `MelodyErrDirective` for `# category=siren`-style lines,
+`MelodyErrDuration` for times such as 55 and 225 ms, `MelodyErrSteps` for Morse phrases of up to 89 steps (the table held 64),
+`MelodyErrTooLong` for a repeat_count whose cycles pass 10 s; 8 file names and 1 folder name longer than 31 characters.
+
+**Root Cause**
+The 2.1 grammar was written for the files the app itself wrote: every unknown directive was an error, a time had to be a multiple of
+the 10 ms frame, the step table was sized for sirens, and the repeat count was all-or-nothing. A real pack, written by hand, breaks
+each rule in a way that does not change the sound the author meant.
+
+**Code Solution**
+```c
+// core/vp_melody.c
+static uint32_t frames_rounded(uint32_t ms) { return ((ms + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS; }
+// parse_directive: only repeat_count and pause_between_cycles_ms are directives, any other "# word=value" is a comment
+// parse_row: duration = frames_rounded(field[2]) (55 -> 60), still refused when < 10 ms or > 5000 ms after rounding
+// vp_melody_parse: while(total > MELODY_TOTAL_MAX_MS && repeat > 1) repeat--;   one cycle > 10 s: MelodyErrTooLong
+// core/vp_melody.h: MELODY_STEPS_MAX 96 (2048 B file limit unchanged)
+```
+
+**Verification & Debugging Loop**
+```bash
+python3 tests/check_melody_files.py     # PASS: all 441 melody files are accepted by the app's parser (422 of the pack)
+MOMENTUM_DIR=$MOM SIM_PACK_DIR=$PWD/docs_2_1/Police_Sound_Pack_Complet SIM_SCENARIO=melody_pack,melody_custom python3 tests/run_simulation.py asan
+python3 tests/run_logic_tests.py         # the new parser cases of tests/test_melody.inc
+```
+**Honest scope**: the sound of the pack on the Flipper's piezo was not heard (HARDWARE REQUIRED); 15 files get fewer repeats than
+written, because the whole sound is limited to 10 s. A directive spelled wrongly in a file (`# repeat_cout=3`) is now only a comment:
+the file is accepted and the repeat is not applied (the log does not say so).
+
+---
+
+### Q95. .fmf (Flipper Music Format) melodies next to the .csv
+**Problem**
+The owner asked for the Flipper Music Format, the file of the firmware's Music Player, as a second kind of melody. The siren's sound is
+a pure function of a table of steps (frequency, duration, volume); a note list had to become that table without a second player.
+
+**Symptoms & Logs**
+`Melody song.fmf: bad or missing header (line 0)`, `... frequency out of range (line N)`, `... duration out of range (line N)` (one note
+or pause over 5 s) in the firmware log (one line per refused file; the two low beeps in the app). A song longer than the limits is not
+refused: `Melody song.fmf: 20 steps, 10000 ms` and `Melody song.fmf: the song is cut after 20 notes`.
+
+**Root Cause**
+Nothing to repair: a new input format. The decisions that follow from the speaker and the alert: one note = one step (the same table and
+frame function as a .csv, so the preview, the audition and the alert needed no change); the firmware's float maths (powf, ticks)
+replaced by 32-bit integers (a table of the 12 notes of octave 4 in 1/100 Hz, shifted by the octave; a length in 1/100 ms, +50 % per
+dot as the firmware does; no 64-bit division, so libgcc's __aeabi_uldivmod is not linked); the piezo and the HAL's clip decide the
+100..5000 Hz window; the firmware restarts its speaker between notes, so two equal notes get one 10 ms frame of silence taken from the
+first. A song is a different thing from a siren table: the Momentum songs run to 18 s and more, so the limits (10 s, 96 steps, 2048 B)
+cut it where it stops fitting instead of refusing it (the first version refused it: audit finding A1).
+
+**Code Solution**
+```c
+// core/vp_melody_fmf.c
+VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, VpMelody* out); // the same VpMelody as vp_melody_parse
+// note_hz(): c4_centi[12] = {26163, 27718, ... 49388}; octave >= 4: << (octave - 4), below: rounded >> (4 - octave)
+// add_note(): centi = 24000000UL / (bpm * length); per dot centi += centi / 2; rounded to SIREN_FRAME_MS, at least one frame
+//   room check BEFORE writing: cycle + duration > MELODY_TOTAL_MAX_MS or steps + (gap ? 2 : 1) > MELODY_STEPS_MAX -> build->full = true
+// vp_melody_parse_fmf(): cut = full || part; when cut: repeat = 1 and parse.cut_at = notes kept (the notes after it are not read)
+// core/vp_melody.c: vp_melody_name_ok() accepts ".csv" and ".fmf"; vp_melody_name_is_fmf()
+// platform/vp_melody_store.c melody_read(): a .fmf over 2048 B is read in part (in_part), a .csv over 2048 B is refused
+```
+
+**Verification & Debugging Loop**
+```bash
+# [manual]
+python3 tests/run_logic_tests.py        # tests/test_fmf.inc: A4 = 440 Hz, C6 = 1047 Hz, 4A.. = 1130 ms, cut cases, partial reads, refusals
+python3 tests/check_melody_files.py     # the .fmf of docs_2_1/fmf_exemple/ with the parser the app uses
+MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_fmf python3 tests/run_simulation.py asan
+python3 tests/verify_fap.py <fap>       # image size against the 74,000 B limit (a WARN under 2,000 B of headroom)
+MUT_ONLY=fmf- python3 tests/run_mutation_controls.py fast   # 4 rows: dot x2, no silence between equal notes, name not valid, long song refused
+```
+**Honest scope**: the notes were not heard on a real Flipper (HARDWARE REQUIRED); a single note over 5 s is refused (a step lasts at most
+5000 ms); with 96 steps the melody block is about 970 B of heap, not measured on a Flipper.
+
+---
+
+### Q97. Three short OK switch Stealth, and a strong PMR446 transmission ends with a roger beep
+**Problem**
+Two requests of the owner: (1) three quick OK presses on the radar must switch Stealth without disturbing the mute (OK short) or the
+Settings (OK long); (2) a strong PMR446 transmission must be announced by the walkie-talkie "roger beep" (1000 Hz 55 ms, 25 ms silence,
+1500 Hz 85 ms), built in, played also with a custom melody, and silent with mute, stealth and the siren volume Off.
+
+**Symptoms & Logs**
+Before: OK short only toggled the mute; the siren was TETRA only (`ALERT PMR ...` had LED + vibration and no sound). After, in the serial
+log: `Stealth ON` after three presses; `ALERT PMR 446.056250 Hz, peak -65 dBm, ROGER` for a strong PMR peak.
+
+**Root Cause**
+Nothing was missing in the structure: the radar key table already separated press types, and the alert decision (`tx_alert`) already
+had the full-style / volume-Off / extreme-peak rule for the siren, which was fenced off for PMR by `(pick->kind != KindPmr)`.
+
+**Code Solution**
+- `core/vp_keys.c`: `vp_ok_taps_step()` counts short OK in a row (state `VpOkTaps` in the app, under `state_lock`), window
+  `OK_TRIPLE_WINDOW_MS` (400 ms) between presses, tick arithmetic wrap-safe; a long OK or another key ends the row. On the third press it
+  returns the mute as it was before the first; `ui/vp_view_radar.c` sets it and runs the Stealth action instead of the mute toggle.
+- Stealth is saved by the radio worker (`vp_state_sync_prefs_locked` -> `vp_storage_save_prefs`), as every other choice: the key handler
+  never writes the card.
+- `core/vp_siren.c`: `vp_roger_beep_frame()`; `platform/vp_sound.c`: `VpSoundRoger`, an alert-class sound (mute and volume Off silence it, stealth
+  always), 5 ms frame, never replaced by the custom melody; `workers/vp_radio_tx.c`: the fence for PMR is gone, `platform/vp_alert.c`
+  requests the sound for a PMR alert with the full style.
+
+**Verification & Debugging Loop**
+```bash
+# [manual] about 10 minutes: the logic tests, nine simulator scenarios and the mutation rows
+python3 tests/run_logic_tests.py        # vp_ok_taps_step (gaps, long OK, other keys, tick wrap), vp_roger_beep_frame (edges 55 / 80 / 165 ms)
+MOMENTUM_DIR=$MOM SIM_SCENARIO=ok_triple_stealth,ok_triple_long,roger_pmr,roger_hybrid,roger_custom,roger_below,roger_muted,roger_stealth,roger_off python3 tests/run_simulation.py asan
+MUT_ONLY=roger python3 tests/run_mutation_controls.py fast   # and MUT_ONLY=ok-triple
+```
+A first mutation of the restore of the mute ("the third press leaves the mute toggled once more") turned out to be an equivalent mutant: the
+first two presses already toggled it twice, so the stored value equals the live one; the restore only matters if something else changes the
+mute inside the 400 ms. The row that matters removes the Stealth action of the third press (caught by `ok_triple_stealth`).
+
+Runnable check of the wiring (a few seconds, no build): the three-tap function and the Roger Beep frame exist and the radar view feeds the taps.
+```bash
+set -o pipefail
+python3 -I - <<'PYEND'
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+def has(rel, text): return text in (app / rel).read_text(encoding='utf-8')
+for rel, text, what in (('core/vp_keys.c', 'vp_ok_taps_step', 'the triple-OK step is in core/vp_keys.c'),
+                        ('core/vp_siren.c', 'vp_roger_beep_frame', 'the Roger Beep frame is in core/vp_siren.c'),
+                        ('platform/vp_sound.c', 'vp_roger_beep_frame', 'the sound timer renders the Roger Beep')):
+    print('PASS' if has(rel, text) else 'FAIL', what)
+PYEND
+```
+
+---
+
+### Q98. Back swapped (short = recalibration, long = leave) and the double beep of leaving the app
+**Problem**
+Two requests of the owner: (1) swap the Back key of the radar: short = the full recalibration, long = leave the app (until 2.2 it was the
+other way round); (2) leaving with Back long must end with a short double beep.
+
+**Symptoms & Logs**
+Before: Back short left the app at once; Back long started the calibration (`Calibration (full) started`). After: Back short logs
+`Calibration (full) started`, a second short press while it runs does nothing, Back long leaves also in the middle of a run. A silent exit
+before the change; after it the speaker log of the simulator shows acquire, 1800 Hz start, stop, 1800 Hz start, stop, release.
+
+**Root Cause**
+No structural problem: the rule "which press is navigation" lives in one pure table (`vp_radar_key`, Q45); the dispatcher navigates on every
+unconsumed Back (short or long), so the swap is: Short consumed (action unless busy), Long not consumed. The exit had no sound because
+`sound_read_live` silences every sound once `app_running` is false and the sound timer is gone after `vp_sound_deinit`.
+
+**Code Solution**
+- `core/vp_keys.c`: Back short -> `RadarActionCalibrateFull` when not busy, consumed; Back long / Press / Release not consumed.
+- `core/vp_siren.c`: `vp_exit_beep_frame()` (1800 Hz, 40 ms on, 40 ms off, 40 ms on, volume of the siren level, false from 120 ms);
+  `platform/vp_sound.c`: `vp_sound_exit_beep(quiet, level)` plays it blocking on the main thread, after the sound timer is freed, and
+  `app/vp_app.c vp_app_free` calls it with `quiet = stealth || muted` read before the workers stop. Not played at volume Off, in the safe
+  mode of the siren, or when the speaker is held by another app.
+
+**Verification & Debugging Loop**
+```bash
+# [manual] about 10 minutes: the logic tests, the simulator scenarios of the keys and of the exit, the mutation rows
+python3 tests/run_logic_tests.py        # test_keys (the new table), test_exit_beep (edges 40 / 80 / 120 ms)
+MOMENTUM_DIR=$MOM SIM_SCENARIO=back_keys,full_calibration,quit_in_calibration,exit_beep,exit_beep_muted,exit_beep_stealth,exit_beep_off python3 tests/run_simulation.py asan
+MUT_ONLY=back- python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=exit-beep
+```
+If Back short leaves the app, the table returned `consumed = false` for it; if the exit is silent with sound on, `quiet` was read after the
+state was cleared, or the speaker was held (`sim_speaker_unavailable` models it).
+
+Runnable check of the contract (a few seconds, no build): the Back table and the exit beep call.
+```bash
+set -o pipefail
+python3 -I - <<'PYEND'
 import re
-h = open('law_enforcement_sniffer/core/vp_lang.h', encoding='utf-8').read()
-c = open('law_enforcement_sniffer/core/vp_lang.c', encoding='utf-8').read()
-body = h[h.index('typedef enum {\n    // ---- the labels'):h.index('} VpStr;')]
-ids = [i for i in re.findall(r'^\s+(VpStr\w+)', body, flags=re.M) if i != 'VpStrCount']
-rows = {k: (ro, en) for k, ro, en in re.findall(r'\[(VpStr\w+)\] = \{"([^"]*)", "([^"]*)"\}', c)}
-print('PASS' if sorted(rows) == sorted(ids) else 'FAIL', '%d texts, each with a Romanian and an English column, for %d ids' % (len(rows), len(ids)))
-print('PASS' if all(t and all(31 < ord(ch) < 127 for ch in t) for pair in rows.values() for t in pair) else 'FAIL', 'every text is printable ASCII: the fonts have no Romanian letters (Q44)')
-same = sorted(k for k, (ro, en) in rows.items() if ro == en)
-print('PASS' if set(same) <= {'VpStrRowLanguage', 'VpStrAuto', 'VpStrManual', 'VpStrModeTetra', 'VpStrModePmr', 'VpStrExportBusy', 'VpStrExportFolder', 'VpStrRadarMan'} else 'FAIL', 'the columns differ wherever the languages do; the same in both:', ', '.join(same))
-small = {'to', 'on', 'of', 'and', 'a', 'the', 'in'}
-labels = [en for k, (ro, en) in rows.items() if k.startswith('VpStrRow') and k != 'VpStrRowLanguage']
-print('PASS' if all(all(w[0].isupper() or w in small or not w[0].isalpha() for w in en.split()) for en in labels) else 'FAIL', 'the %d English labels of the list are in Title Case' % len(labels))
-views = ''.join(open(p, encoding='utf-8').read() for p in ('law_enforcement_sniffer/ui/vp_view_radar.c', 'law_enforcement_sniffer/ui/vp_view_settings.c', 'law_enforcement_sniffer/ui/vp_view_about.c'))
-print('PASS' if 'vp_str(' in views and '"Mute alerts"' not in views and '"CALIBRATING"' not in views and '"Antena"' not in views else 'FAIL', 'the views draw the texts of the table, not literals of their own')
-EOF
-M="${MOM:-/root/Momentum-Firmware}"
-[ -d "$M/lib/u8g2" ] || { echo "SKIP (no Momentum checkout at $M)"; exit 0; }
-out=$(SIM_SCENARIO=lang_first_start_ro,lang_settings_fit,lang_radar_ro,about_screen MOMENTUM_DIR="$M" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the screens in both languages"; exit 1; }
-printf '%s\n' "$out" | grep -E "^== (lang_first_start_ro|lang_settings_fit|lang_radar_ro|about_screen)|   -> |scenarios, "
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-out=$(SIM_SCENARIO=lang_packs,lang_radar_packs MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the language packs on the list and on the radar"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the language packs on the list and on the radar"
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+keys = (app / 'core/vp_keys.c').read_text(encoding='utf-8')
+branch = keys[keys.index('if(key == VpKeyBack)'):]
+branch = branch[:branch.index('return result;')]
+print('PASS' if 'RadarActionCalibrateFull' in branch and 'VpPressLong' in branch and 'consumed = false' in branch else 'FAIL', 'Back short recalibrates, Back long is left unconsumed')
+appc = (app / 'app/vp_app.c').read_text(encoding='utf-8')
+print('PASS' if re.search(r'vp_sound_deinit\(app\);.*?vp_sound_exit_beep\(', appc, flags=re.S) else 'FAIL', 'vp_app_free plays the exit beep after the sound timer is freed')
+PYEND
 ```
 
 ---
 
-### Q72. 1.1: the report in the language of the screens: real spelling in the file, one layout for both, four reports read back by a checker that shares nothing with it
-
-> **Status in 2.0.0.** The Markdown report was replaced by the streamed CSV session log (Q81). The modules this entry names (`vp_report*`, `vp_md*`) and the checkers `tests/check_report_md.py` / `tests/md_validate.inc` are not in the 2.0 tree; the entry stays as the record of 1.x.
-
+### Q99. RAM audit: 1,464 B of heap back without touching the radio
 **Problem**
-The owner's request of 2026-11-17: the exported Markdown report in the active language. Up to 1.0 the report was Romanian only, its words were literals inside vp_report_md.c (1.x, removed in 2.0) and vp_report_md_table.c (1.x, removed in 2.0), and the independent checker (`tests/check_report_md.py`, Q51) knew the Romanian vocabulary only.
+The owner asked for more free RAM. The image (.text + .rodata, copied into RAM by the loader) had 1,045 B left under its 74,000 B limit;
+the heap the app holds for the whole run is its block `VineApp`, allocated once in `vp_app_alloc`.
 
 **Symptoms & Logs**
-The risks of a second language in a file that a program also reads: a heading that differs between the languages breaks a reader that looks for it; a table whose header and rows are written by different code loses a column in one language only; a number formatted differently in one language (a decimal comma) makes the two reports disagree; a report of an exit written in a language other than the one the owner saw on the screen.
+`arm-none-eabi-gdb -batch -ex "p sizeof(VineApp)" law_enforcement_sniffer_d.elf` gave 5612; `ptype /o VineApp` showed the big members:
+`DetectState uplink_detect[200]` 3,200 B, `FrequencyList freq_list` 804 B, `FreqWatchdog watchdog` 516 B, `DetectState pmr_detect[16]` 256 B.
 
 **Root Cause**
-The words of the report were mixed into the layout code, so a second language would have meant a second copy of the layout, and nothing tied the language of a report to the moment it was asked for.
+Two representations were wider than their content. An uplink is always a channel of the 200-channel grid (vp_frequency_list_add
+admits nothing else), so its frequency carries 8 bits of information in 32. `DetectState` had 3 bytes of padding after `active` and
+one after `steady_dbm`. And the uplink save borrowed the 4 KB read buffer although what it writes is at most 2,073 B.
 
 **Code Solution**
-```c
-// core/vp_report_text.c: every text of the report, {Romanian (real spelling), English}
-[VpRtTitle] = {"# VINE POLIȚIA\n\n## Raport de scanare radio\n\n", "# VINE POLIȚIA\n\n## Radio Scan Report\n\n"},
-[VpRtFactAntenna] = {"\n- **Antenă:** ", "\n- **Antenna:** "},
-[VpRtStrengthStrong] = {"puternic", "strong"},
-[VpRtActivityConfirmed] = {"eveniment confirmat", "confirmed event"},
-// core/vp_report_md.c: one layout, the words looked up in the language of the report
-put(out, meta, VpRtFactVersion);
-// platform/vp_report_storage.c: the language travels with the request; the radio worker took it under state_lock
-meta.language = request->language;
-// workers/vp_radio_worker.c
-worker_export(app, snap.export_trigger, snap.prefs.language); // the report is written in the language of the screens
-```
-The numbers, the units, the frequencies, the Markdown syntax, `VINE POLIȚIA`, TETRA, PMR446 and the classification values `UNKNOWN` / `VOICE` / `DATA` are written by the same code in both languages, so the tables of the two reports differ in their words only. The author block comes from the About page of the same language (Q70). A text cut in pieces around a value (the line of a lost module: head, session time, tail) keeps the value in the same place in both languages.
+- `FrequencyList.uplink` is `uint8_t[MAX_FREQUENCIES]` (grid indices); `vp_frequency_list_at(list, i)` = `vp_channel_frequency(KindUplink,
+  index)`; `_Static_assert(CHANNEL_COUNT <= 256)`. The scheduler and the file formatter read through it; `uplink.cfg` keeps Hz.
+- `DetectState`: `last_alert_tick`, `steady_since`, then `confirm`, `active : 1`, `baseline_set : 1`, `baseline_dbm`, `steady_dbm`;
+  `_Static_assert(sizeof(DetectState) == 12U)`. Only the radio worker writes it, so the shared byte of the two flags has one writer.
+- `CONFIG_TEXT_MAX` = 80 + 200 x 10 for the save; `CONFIG_BUFFER_SIZE` (4 KB) stays for reading.
+Result: `sizeof(VineApp)` 4148, image 72,787 B (it fell by 168 B: byte loads and fewer padding stores).
+- Research (Flipper developer docs, "FAP" and "Apps Assets folder"; firmware `scripts/fbt_tools/fbt_extapps.py`): the `.fapassets`
+  section is added with the flags `contents,noload,readonly,data`, so the loader never copies it into RAM; the firmware unpacks it to
+  `/ext/apps_assets/<appid>` when the app starts and its signature changed. The two long texts the app only WRITES to the card went
+  there: `assets/report/note.txt` (line 1 of a report, `CSVLOG_AI_NOTE` byte for byte, checked by the logic tests) and
+  `assets/sounds/custom_melody.csv` (the example melody). `vp_asset_copy()` (platform/vp_datadir.c) copies an asset into an open file in
+  128-byte steps; a missing asset gives a report without its note and no example, logged once. `application.fam` gets
+  `sources=["*.c", "!assets"]`: the default mask `*.c*` matched `custom_melody.csv` and the linker read it as a script.
+  Image 71,143 B (-1,644 B).
+
+Not changed, and why: the radio worker's stack (4,096 B; the static chain measures 1,728 B but the firmware's log and storage calls are
+outside the measurement, so 3 KB needs the stack marks S00 .. S12 of a real run first: **HARDWARE REQUIRED**); `FreqWatchdogEntry`
+(16 B x 32: packing the mute flag into the frequency would save 128 B for a less readable table).
 
 **Verification & Debugging Loop**
-The probe below compiles every shipped `core/*.c` and writes the same session twice, in Romanian and in English; Python then compares the two files table row by table row (the same number of rows and cells, the same numbers in the same cells) and checks the outline of each. `tests/check_report_md.py` runs the app in the simulator and validates four reports it wrote (an ordinary session and a session that lost its external module, each in both languages) with its own vocabulary of each language and with `markdown-it-py`. `test_lang.inc` checks every text of the report in both columns (valid UTF-8, no Romanian letter in the English one outside the names). The mutation row `report-language-ignored` must be caught.
 ```bash
-# [manual] 1.x only: the Markdown report and the files this block compiles were removed in 2.0 (the session log is CSV, Q81); the block ran at 1.1.0
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q72-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "core/vp_about.h"
-#include "core/vp_md.h"
-#include "core/vp_report_md.h"
-static int write_doc(const VpReport* rep, VpLanguage language, const char* path) {
-    VpReportMeta meta;
-    memset(&meta, 0, sizeof meta);
-    const VpDateTime start = {2026, 11, 17, 21, 30, 5};
-    meta.generated = start; meta.generated_valid = true; meta.session_elapsed_ms = 63000U; meta.antenna = VpRadioExternal;
-    meta.diag.heap_free = 91000U; meta.diag.radio_version = 0x14; meta.language = language;
-    FILE* f = fopen(path, "wb");
-    if(!f) return 1;
-    char chunk[REPORT_ROW_MAX]; size_t len = 0;
-    VpMdCursor cur = VP_MD_CURSOR_START; VpMdChecker chk; vp_md_checker_init(&chk);
-    VpMdStep step;
-    while((step = vp_report_md_next(rep, &meta, vp_author_info(language), &cur, chunk, sizeof chunk, &len)) == VpMdChunk) {
-        if(!vp_md_check_chunk(&chk, chunk, len)) { fclose(f); return 2; }
-        fwrite(chunk, 1, len, f);
-    }
-    fclose(f);
-    return step == VpMdDone ? 0 : 3;
-}
-int main(int argc, char** argv) {
-    (void)argc;
-    VpReport* rep = calloc(1, sizeof *rep);
-    const VpDateTime start = {2026, 11, 17, 21, 30, 5};
-    vp_report_init(rep, &start, 1U);
-    for(int i = 0; i < 300; i++) {
-        VpObservation o = {KindUplink, 381012500UL + (uint32_t)(i % 3) * 25000UL, VpObsMonitor, -100 + (i % 37), -96, (i % 50) == 0, false, 60U, (uint32_t)i * 63U};
-        vp_report_observe(rep, &o);
-    }
-    VpObservation pmr = {KindPmr, 446006250UL, VpObsMonitor, -50, -90, true, false, 6U, 900U};
-    vp_report_observe(rep, &pmr);
-    const int ro = write_doc(rep, VpLanguageRo, argv[1]), en = write_doc(rep, VpLanguageEn, argv[2]);
-    free(rep);
-    printf("%s two documents of the same session (ro %d, en %d), every chunk through the checker\n", (ro || en) ? "FAIL" : "PASS", ro, en);
-    return (ro || en) ? 1 : 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/*.c -o "$d/p" && "$d/p" "$d/ro.md" "$d/en.md"
-python3 -I - "$d/ro.md" "$d/en.md" <<'EOF'
-import re, sys
-ro, en = (open(p, encoding='utf-8').read() for p in sys.argv[1:3])
-def rows(t): return [[c.strip() for c in l.strip('|').split('|')] for l in t.splitlines() if l.startswith('|') and not l.startswith('|---')]
-def number(c): return re.fullmatch(r'[-+]?\d+(\.\d+)?( B| ms| dBm)?', c) is not None
-r, e = rows(ro), rows(en)
-same_shape = len(r) == len(e) and all(len(a) == len(b) for a, b in zip(r, e))
-print('PASS' if same_shape else 'FAIL', 'the same %d table rows with the same number of cells in both languages' % len(r))
-print('PASS' if same_shape and all(x == y for a, b in zip(r, e) for x, y in zip(a, b) if number(x) or number(y)) else 'FAIL', 'every number sits in the same cell of both reports')
-print('PASS' if ro.startswith('# VINE POLIȚIA\n\n## Raport de scanare radio\n') and en.startswith('# VINE POLIȚIA\n\n## Radio Scan Report\n') else 'FAIL', 'the title of each language')
-print('PASS' if '- **Antenă:** Externă' in ro and '- **Antenna:** External' in en and 'ș' not in en.replace('POLIȚIA', '') .replace('Călin', '') else 'FAIL', 'the facts in each language; no Romanian word in the English report')
-print('PASS' if [l for l in ro.splitlines() if l.startswith('## ')][1:] and len([l for l in ro.splitlines() if l.startswith('#')]) == len([l for l in en.splitlines() if l.startswith('#')]) else 'FAIL', 'the same outline (%d headings)' % len([l for l in en.splitlines() if l.startswith('#')]))
-EOF
-grep -q "meta.language = request->language;" law_enforcement_sniffer/platform/vp_report_storage.c && echo "PASS the report is written in the language of its request" || echo "FAIL the language of the request"
-M="${MOM:-/root/Momentum-Firmware}"
-[ -d "$M/lib/u8g2" ] || { echo "SKIP (no Momentum checkout at $M)"; exit 0; }
-out=$(MOMENTUM_DIR="$M" python3 -I tests/check_report_md.py 2>&1) || { printf '%s\n' "$out" | tail -n 15; echo "FAIL the four reports of the simulator"; exit 1; }
-printf '%s\n' "$out" | grep -E "^(markdown-it-py|export_exit_on|ext_lost_fails_over|[0-9]+ checks)"
+# [manual] about 5 minutes: the logic tests and the mutation rows of the three changes
+python3 tests/run_logic_tests.py
+MUT_ONLY=uplink-index-shifted python3 tests/run_mutation_controls.py logic   # and MUT_ONLY=config-text-max-short
 ```
+If a TETRA alert names the wrong uplink, read `vp_frequency_list_at`; if a full list is no longer saved, `CONFIG_TEXT_MAX` became smaller
+than the comment line + `VPL3` + 200 lines of 10 bytes.
 
+Runnable check of the assets and of the packed state (a few seconds, no build).
 ```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(grep -rlE 'VinePolitia_|vp_report' law_enforcement_sniffer)" ] && echo "PASS no trace of the Markdown report in the sources" || echo "FAIL the Markdown report is still referenced"
-grep -q "CSVLOG" law_enforcement_sniffer/core/vp_config.h && echo "PASS the session log (CSV) replaces it" || echo "FAIL no session log"
+set -o pipefail
+python3 -I - <<'PYEND'
+from pathlib import Path
+app = Path('law_enforcement_sniffer')
+fam = (app / 'application.fam').read_text(encoding='utf-8')
+print('PASS' if 'sources=["*.c", "!assets"]' in fam and 'fap_file_assets="assets"' in fam else 'FAIL', 'application.fam: assets are packed, and kept out of the sources')
+for rel in ('assets/report/note.txt', 'assets/sounds/custom_melody.csv'):
+    print('PASS' if (app / rel).is_file() and (app / rel).stat().st_size > 0 else 'FAIL', rel + ' is shipped')
+detect = (app / 'core/vp_detect.h').read_text(encoding='utf-8')
+print('PASS' if 'sizeof(DetectState) == 12U' in detect.replace(' ', ' ') or 'sizeof(DetectState)==12U' in detect.replace(' ', '') else 'FAIL', 'DetectState is held at 12 bytes by a static assert')
+PYEND
 ```
 
 ---
 
-## [Agent-Runtime] — Memory, Lifecycle, Performance
-
-### Q84. 2.0 (request B): the siren without a thread: a timer of the firmware's timer service, reaped by the main tick
-
+### Q100. The settings open and close with a beep: when it is silent, and why it never sits on a siren
 **Problem**
-The thread `LesBuzzer` held 2 KB of stack for the whole run to play a sound a few times an hour. Request B asked for the sound in
-`app_tick_callback` with `furi_get_tick()`, keeping the classic tone and the organ tone exactly as they are.
+Opening and leaving the settings should be heard: one short beep in, a lower one out. The speaker already belongs to the siren, the roger beep,
+the melodies and the error beep.
 
 **Symptoms & Logs**
-The main tick runs every `UI_TICK_MS` (100 ms); the classic whoops need a frame every 10 ms, the organ theme every 5 ms (its
-22 ms grace notes and 8 ms gates). Rendering in the tick would play one frame in ten: the tones would not be the same.
+`sound_start` runs for a moment and the speaker plays 2000 Hz for 40 ms when OK is held on the radar, 1500 Hz when Back leaves the settings. No beep
+with Mute Alerts, Stealth, Siren Volume Off, the Flipper's own Stealth Mode, Safe Mode after a crash of the sound, or while an alert sounds.
 
 **Root Cause**
-Firmware facts (read in `furi/core/timer.c`, `targets/f7/furi_hal/furi_hal_speaker.c`, `targets/f7/inc/FreeRTOSConfig.h`, and
-checked by `tests/check_firmware_facts.py`): a FuriTimer callback runs in the Timer Service task (1 KB stack, priority 2);
-`furi_timer_stop()` only queues a command, `furi_timer_flush()` waits until the service has run a function queued behind it;
-every speaker call `furi_check`s that the caller is the thread that acquired the speaker. So the whole sound — acquire, frames,
-release — must happen in the timer service, without waiting (every timer of the system shares it) and without logging (1 KB).
+Every sound goes through `vp_sound_request()`, which keeps what cannot play now for later. A beep that waited for a siren would sound a second
+after the key, for no reason anybody remembers; a beep that cut the siren would be worse. The sound also writes `lastrun.txt` at its start and
+end, so that a crash while the speaker plays can be told apart: four writes to the card for each visit of the settings.
 
 **Code Solution**
 ```c
-// platform/vp_sound.c
-static void sound_timer_callback(void* context) {              // every frame of the session, in the timer service
-    VineApp* app = context; VpSound* sound = &app->sound;
-    if(sound_flag(&sound->done)) return;                         // the tick stops the timer
-    if(!sound->held) {
-        if(!furi_hal_speaker_acquire(0U)) { sound->busy = true; sound_set_flag(&sound->done); return; } // never waits
-        sound->held = true; sound->started = furi_get_tick();
-    }
-    if(sound->fading) sound_fade_frame(sound);                   // SIREN_RELEASE_MS in SIREN_FRAME_MS steps, then release
-    else if(sound->kind == VpSoundConfirm) sound_confirm_frame(app, sound);
-    else sound_tone_frame(app, sound);                           // the whoops, a melody or the error beep (2.0: vp_siren_tone_frame)
-}
-static void sound_reap(VpSound* sound) {                         // the main tick, once `done` is set
-    furi_timer_stop(sound->timer);
-    furi_timer_flush();                                          // no callback of this session runs any more
-    if(sound->kind != VpSoundConfirm) vp_diag_leave(VpOpSiren);
-    sound->active = false;
-}
+// platform/vp_sound.c, vp_sound_request(): the answer to a key gives way to the alerts of the radio, and is not kept for later
+if(sound_is_settings_beep(kind) && (radio_sounds || ((sound->pending & from_radio) != 0U))) { ...; return; }
+// sound_is_recorded(): no lastrun.txt for a beep
+return (kind != VpSoundConfirm) && !sound_is_settings_beep(kind);
+// ui/vp_view_settings.c, the exit callback: asked for before the card is read, so the beep is not late
 ```
-`vp_sound_request()` starts a sound at once from the thread that asks (the siren from the radio worker, at the moment of its
-lights) and records the operation; a request while a sound plays waits (one per kind, the siren before the preview). The
-callback reads mute / stealth / the volume with `furi_mutex_acquire(state_lock, 0)` and keeps the values of the frame before
-when the lock is busy. The exit sets `quit`: a playing sound fades out, `vp_sound_deinit()` waits for it (at most 500 ms).
+The tone is a pure function of time (`vp_settings_beep_frame()` in `core/vp_siren.c`), like every other sound. 70 % of the Siren Volume comes out
+at about a third of its loudness, because the speaker HAL cubes the volume.
 
 **Verification & Debugging Loop**
 ```bash
 set -o pipefail
-grep -c "LesBuzzer\|furi_thread_alloc_ex(\"LesBuzzer" law_enforcement_sniffer/app/vp_app.c | grep -qx 0 && echo "PASS no buzzer thread" || echo "FAIL a buzzer thread"
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_firmware_facts.py | tail -n 1
-python3 -I tests/check_source_contracts.py | tail -n 1
-# [manual] the simulation of the sounds (several minutes): siren_extreme siren_organ siren_mute_mid siren_quit_mid siren_busy siren_volume
-# SIM_SCENARIO=siren_extreme,siren_organ,siren_mute_mid MOMENTUM_DIR=$MOM python3 -I tests/run_simulation.py asan | tail -n 3
+python3 -I tests/probe_pure.py 'SirenFrame f; CHECK(vp_settings_beep_frame(0U, true, SirenMid, &f) && f.sound && f.freq_hz == 2000U); CHECK(vp_settings_beep_frame(0U, false, SirenMid, &f) && f.freq_hz == 1500U && f.volume_permille == 490U); CHECK(!vp_settings_beep_frame(SETTINGS_BEEP_MS, true, SirenMid, &f) && !f.sound); CHECK(vp_settings_beep_frame(0U, true, SirenOff, &f) && !f.sound);' && echo "PASS: 2000 Hz in, 1500 Hz out, 40 ms, silent at volume Off"
+python3 -I tests/check_source_contracts.py | grep -c "the settings open and close with their own beep"
 ```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-python3 -I tests/check_source_contracts.py | tail -n 1 | grep -q "^PASS: all source-contract checks" && echo "PASS the source contracts" || echo "FAIL the source contracts"
-out=$(SIM_SCENARIO=siren_volume,siren_mute_mid MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the siren timer: volume and mute in the middle of a sound"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the siren timer: volume and mute in the middle of a sound"
-```
+Host simulation: `settings_beep`, `settings_beep_quiet`, `settings_beep_alert`, `flipper_stealth`.
 
 ---
 
-### Q79. 2.0: a channel the PLL did not lock on is never measured (both chips, the fallback core)
-
+### Q101. A walkie-talkie silenced the police siren for half a minute
 **Problem**
-Below 387 MHz the CC1101's PLL may not lock. A free-running VCO receives whatever frequency it lands on: an RSSI read there is a
-level of another frequency, often a strong one, i.e. a false alert.
+In Hybrid, a PMR446 handset close by raised its alert, and a TETRA handset that came on the air right after it got neither light nor siren.
 
 **Symptoms & Logs**
-`CC1101: no PLL lock at 381012500 Hz with either VCO core (1 so far)` (1st, 2nd, 4th, 8th … time), at the exit
-`Radio released, N tunes without a PLL lock`. With the internal chip's registers out of reach:
-`Internal CC1101: no register access, no lock check` (once).
+```text
+ALERT PMR 446056250 Hz, peak -58 dBm, ROGER
+ALERT TETRA UL 381012500 Hz, peak -55 dBm         <- no ", SIREN": 31 s of pause left by the roger beep
+```
 
 **Root Cause**
-The firmware calibrates in `furi_hal_subghz_set_frequency()` and never reads the result. With MCSM0.FS_AUTOCAL = 01 (the
-firmware's presets) the chip even calibrated a second time on SRX, so the calibration that a check would read was not the one
-it received with. FSCAL1 = 0x3F after a calibration means no lock (SWRS061 "VCO", errata SWRZ020).
+One set of pauses for two bands: `last_notify_tick` (1.5 s between two LED / vibration alerts) and `last_siren_tick` (31.3 s between two loud ones)
+were shared. The pause exists so that ONE transmitter does not sound for ever; it was never meant to rank a walkie-talkie before a siren.
 
 **Code Solution**
 ```c
-// core/vp_cc1101.c: MCSM0 0x18 -> 0x08 (no calibration on IDLE -> RX)
-// platform/vp_radio_hal.c, vp_radio_hal_set_frequency(): TI's core first, the other one when it did not lock
-bool high = vp_cc1101_vco_high(frequency);
-for(uint32_t core = 0U; core < 2U; core++, high = !high) {
-    const bool selected = !hal.int_blind && vco_select(spi, high);
-    VpCc1101Lock lock = VpCc1101LockFailed;
-    if(!external) {
-        real = furi_hal_subghz_set_frequency_and_path(frequency);           // FREQ, SCAL, RF path (the firmware)
-        if(selected) lock = vp_cc1101_spi_calibrate(spi, 0U);              // FSCAL1 of that calibration
-        if(lock == VpCc1101LockFailed) { /* log once */ hal.int_blind = true; return real; }
-    } else {
-        if(selected && vp_cc1101_spi_write_burst(spi, VP_CC1101_REG_FREQ2, regs, sizeof(regs)))
-            lock = vp_cc1101_spi_calibrate(spi, EXT_PLL_CAL_TRIES);       // up to 3 SCAL + FSCAL1
-        if(lock == VpCc1101LockFailed) { ext_failed("tune"); return 0U; }
-    }
-    if(lock == VpCc1101LockOk) return real;
-}
-hal.unlocked++; /* logged at powers of two */ return 0U;                    // the window is not measured
+// platform/vp_state.h: every band has its own pauses
+typedef struct { uint32_t notify_tick; uint32_t sound_tick; bool sounded; } VpAlertPause;
+VpAlertPause alert_pause[VpTxLaneCount];
 ```
-The internal chip is reached over `furi_hal_spi_bus_handle_subghz` (exported, the firmware's own handle) between two
-`furi_hal_subghz_*` calls on the radio worker thread, the only thread that uses the radio: the bus mutex of
-`furi_hal_spi_acquire` is never held twice.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/check_source_contracts.py | grep -c "every tune (2.0)"   # 1: the order VCO -> tune -> FSCAL1 -> fallback
-MOMENTUM_DIR=$MOM python3 -I tests/check_firmware_facts.py | tail -1      # set_frequency calibrates and waits for IDLE in one acquire
-# simulator: vco_bands_internal, vco_fallback_internal (high core never locks: PMR falls back and alerts),
-# vco_internal_blind (one SPI attempt, logged once), vco_bands_external, ext_pll_retry, ext_pll_no_lock, ext_pll_lost_mid_activity
+grep -q "VpAlertPause alert_pause\[VpTxLaneCount\];" law_enforcement_sniffer/platform/vp_state.h && echo "PASS one set of pauses per band" || echo "FAIL the pauses"
+SIM_SCENARIO=bands_apart MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E "^== |checks" | tail -n 3
 ```
 
 ---
 
-### Q80. 2.0: the GPS gives everything back when it cannot work (locked row, busy USART, a silent module)
-
+### Q102. A short press was missed although its channel was on the list
 **Problem**
-A GPS that runs without a module costs a 1 KB thread stack, a 512 B stream buffer, the USART (which another program or the
-expansion service may need) and part of the 5 V of the header, for nothing.
+A handset keyed for one second next to the Flipper raised no alert about half of the time.
 
 **Symptoms & Logs**
-`GPS: it could not start: switched off` (busy USART, or the heap guard said no),
-`GPS: no $GP / $GN sentence within 3 s: switched off`, then
-`GPS: stopped, the USART and the expansion service given back`; settings.cfg gets `gps=off`.
+Nothing in the log: no window saw the channel. A list of 34 uplinks has 31 side by side, as base stations use blocks of channels.
 
 **Root Cause**
-Up to the first 2.0 builds a start was kept until the owner switched it off: a busy USART showed "Busy", a missing module "--".
+The 58 kHz filter hears a strong handset on the channels beside its own, so each press has three chances to be seen. The scan visited the list in
+order: the three channels were measured one after the other within 200 ms, then not again for a whole tour of 2 s. Three looks at the same moment
+are one look.
 
 **Code Solution**
 ```c
-// app/vp_app.c, main thread
-const bool safe_mode = vp_diag_safe_mode();                 // its own lock: never under state_lock
-const bool wanted = app->prefs.gps && app->dev_board && app->app_running && !safe_mode;
-const bool mute = app->gps_started && !heard &&
-                  ((app->gps == NULL) || vp_ticks_elapsed(furi_get_tick(), app->gps_start_tick, furi_ms_to_ticks(GPS_NMEA_WAIT_MS)));
-if(app->gps_started && (!wanted || (moves != app->gps_moves_seen) || mute)) {
-    vp_gps_stop(app, app->gps);                             // IRQ, thread join + free, USART, expansion, buffer, 5 V
-    app->gps = NULL; app->gps_started = false;
-    if(mute) vp_state_set_gps(app, false);                  // saved: no new attempt by itself
-}
-// workers/vp_gps.c: only "$GP" / "$GN" sentences with a right checksum count as heard (vp_nmea_gnss_talker)
+// core/vp_channels.h: a tour takes three passes over the list, each over the channels of one residue of the grid index;
+// the PMR channels are taken in steps of 5
+#define UPLINK_PASSES 3U
+#define PMR_STRIDE    5U
 ```
-The row is locked (`gps_locked = !dev_board || safe mode`): Off, no keys, the note under it.
+Every channel still gets one window per tour, so a tour takes as long as before. By calculation, for that list and a handset heard on the channels
+beside its own, a press of 1 s is caught always instead of 44 % of the time in TETRA mode and 94 % instead of 38 % in HYBRID; the longest time without
+a look falls from 2.00 to 0.81 s and from 2.27 to 0.92 s. A weak handset, heard on one channel only, gains nothing and loses nothing.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/run_logic_tests.py | tail -1   # the locked row, the talker rule (GP, GN yes; GL, GA, BD, P no)
-# simulator: gps_locked (no board, 14 languages), gps_silent_off (no sentence / $GL only: off after ~3 s, heap back to its value),
-# gps_busy, gps_safe_mode, gps, gps_shares_5v
+set -o pipefail
+python3 -I tests/probe_pure.py 'FrequencyList l; vp_frequency_list_clear(&l); for(uint32_t i = 0; i < 30U; i++) CHECK(vp_frequency_list_add(&l, UPLINK_MIN + (40U + i) * DOWNLINK_STEP)); Scheduler s; memset(&s, 0, sizeof s); uint32_t seen[30] = {0}; uint32_t last = 0; for(uint32_t n = 0; n < 30U; n++) { ChannelPick p; CHECK(vp_scheduler_next(&s, ModeMonitorUl, &l, &p)); seen[p.index]++; if(n > 0U) CHECK(p.freq > last + DOWNLINK_STEP || p.freq + DOWNLINK_STEP < last); last = p.freq; } for(uint32_t i = 0; i < 30U; i++) CHECK(seen[i] == 1U);' && echo "PASS: one window per channel and tour, never two neighbours in a row"
 ```
 
 ---
 
-### Q81. 2.0: the session log streams to the card without holding a file open
-
+### Q103. The alert came half a second after the handset
 **Problem**
-A log that keeps its file open loses the file system when the card is pulled; a log that writes every line wears the card and
-blocks the radio worker.
+Between the moment a transmission was confirmed and its light and sound there was a wait that grew with a slow card.
 
 **Symptoms & Logs**
-`CSV log: N lines written, M lost` at the end of a session; the Settings row shows "SD!" by the CSV Log switch after a failed write.
+In the simulator, a one-channel list: 463 ms from the carrier to the alert. With a card that takes a second per write: more than 4 s.
 
 **Root Cause**
-Lines wait in RAM (`CSVLOG_BUFFER`, 1,024 B, on the heap only while the log is On) and go to the card when the buffer is nearly full,
-after `CSVLOG_FLUSH_MS` (5 s) or at the end. One write = open, append, close. The first write creates the file (UTF-8 BOM, header in
-the language of that moment) under a name no other file has; a write cut short is cut back to the last whole line.
+Before the alert, the app looks for the real channel among the neighbours (Q88). It measured the confirmed channel again although its window had
+just been taken, and every neighbour twice, to be sure not to miss the burst of a handset (one slot in four of a 57 ms frame). A window as long as the
+frame cannot miss it. Then the "Alert" line went to the session log first, and a full buffer means a write.
 
 **Code Solution**
-`platform/vp_csvlog_file.c` (`vp_csvlog_file_flush`, `csvlog_open`), `core/vp_csvlog.c` (`vp_csvlog_line`), `workers/vp_radio_log.c`.
+```c
+// workers/vp_radio_tx.c: a second look only when another thread held the window up and a quarter of its samples is missing
+if(w.tuned && ((4U * w.samples) < (3U * full)) && !vp_window_above(w.peak_dbm, w.hits, high)) { ... }
+// the banner, the lights and the sound first, the line of the log last
+tx_alert(app, &center, peak, furi_get_tick());
+const bool logged = vp_radio_log_alert(&app->session_log, &center, true, peak, high);
+```
+Measured in the simulator after the change: 285 ms, and 296 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
+siren either: it is cut, and the siren follows within about 0.15 s.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/run_logic_tests.py | tail -1   # test_csvlog.inc: the lines, the BOM, the header, the names
-# simulator: the csvlog_* scenarios (pulled card, full card, a cut write cut back, names that exist)
+python3 -I - <<'EOF'
+c = open('law_enforcement_sniffer/workers/vp_radio_tx.c', encoding='utf-8').read()
+f = c[c.index('void vp_radio_tx_window('):]
+print('PASS' if f.index('tx_alert(app, &center') < f.index('vp_radio_log_alert(&app->session_log, &center, true') else 'FAIL', 'the alert comes before the line of the log')
+EOF
+SIM_SCENARIO=alert_latency,alert_before_card MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E "^== |  \. |checks" | tail -n 6
 ```
 
 ---
+
+### Q104. A module without a lock kept the processor for itself, and Back long did nothing
+**Problem**
+With an external module whose synthesizer locks nowhere in the band, the app could not be left.
+
+**Symptoms & Logs**
+```text
+CC1101: no PLL lock at 381012500 Hz with either VCO core
+```
+over and over; holding Back or OK had no effect. In the simulator: 285,957 tunes in 1.5 s.
+
+**Root Cause**
+A tune that does not lock is given up without a measurement, and the measurement is where the radio thread sleeps. The thread went round without
+ever waiting. It runs at a higher priority than the firmware's timer service, and it is that service which turns a held key into a long press.
+
+**Code Solution**
+```c
+// platform/vp_radio.c
+if(vp_radio_hal_set_frequency(app, freq) == 0U) {
+    furi_delay_tick(1U); // nothing was measured and nothing slept
+    return result;
+}
+```
+1,335 tunes in the same 1.5 s, and the keys work.
+
+**Verification & Debugging Loop**
+```bash
+SIM_SCENARIO=no_lock_leaves_time MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E "^== |  \. |checks" | tail -n 4
+```
+
+---
+
+### Q105. A crash when the app is closed from outside with the settings open
+**Problem**
+`loader close` on the command line, or a phone or PC that ends the app, crashed the Flipper when a melody was shown on the row "Custom File" and not yet
+applied.
+
+**Symptoms & Logs**
+In the simulator: `SIM VIOLATION: mutex lock error 22`. With Back, or from any other row, nothing.
+
+**Root Cause**
+Such a request stops the event loop with the settings still on the screen. `vp_app_free()` ends the sound, then removes the views; removing the view
+that is shown calls its exit callback, which put the melody in use back, through the lock of a sound that no longer existed.
+
+**Code Solution**
+```c
+// ui/vp_view_settings.c, settings_exit_callback()
+if(vp_state_is_running(app)) {
+    vp_sound_request(app, VpSoundSettingsClose);
+    vp_melody_store_browse_end(app);
+}
+```
+What was only shown is forgotten anyway when the app ends.
+
+**Verification & Debugging Loop**
+```bash
+SIM_SCENARIO=closed_from_outside MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E "^== |checks" | tail -n 3
+```
+
+---
+
+### Q106. Work nobody saw: look-ups on the card, a second pass over the folder, a radar copied behind the settings
+**Problem**
+The app worked, but did a good part of its work twice or for nothing. On a Flipper that is battery, and time the radio waits.
+
+**Symptoms & Logs**
+Counted in the simulator, before and after: seven `mkdir` calls for one changed setting, one alert and one report write, now none; two passes over the
+folder for each key on "Custom File", now one; 150 locks per second on an idle radar, now 89; the GPS thread woken for each of 960 bytes a second, now
+about 30 times.
+
+**Root Cause**
+Each write made sure its folders exist, although they are missing once in the life of a card. A step to the next melody asked first where the neighbours
+are, then where the new file stands, which the first pass already knows. Both screens copied the shared state ten times a second whichever was shown.
+The switched-off features of Safe Mode were asked for under a lock that is held while the card works. The stream buffer of the GPS woke its reader
+at one byte.
+
+**Code Solution**
+* `platform/vp_datadir.c`, `vp_data_file_open()`: the folders are made when the card refuses the file, not before.
+* `platform/vp_melody_store.c`, `FolderScan`: one pass gives the neighbours and their places.
+* `app->settings_shown`: only the screen that is shown is refreshed; the radar refreshes itself when it comes back.
+* `platform/vp_diag.c`: the questions read an atomic copy and never wait for the card.
+* `GPS_RX_TRIGGER` 32: the thread wakes for 32 bytes or after 100 ms.
+
+**Verification & Debugging Loop**
+```bash
+SIM_SCENARIO=card_lookups,melody_one_pass,only_the_shown_screen MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan | grep -E "^== |  \. |checks" | tail -n 8
+```
+
+---
+
+## Threads, memory, radio and sound
 
 ### Q11. Nothing was ever detected (one shared filter for every channel)
-
 **Problem**
 The scan never finds a carrier and monitor mode never alerts, although a strong site is nearby.
 
@@ -2957,7 +1922,6 @@ EOF
 ---
 
 ### Q12. Uplink bursts were missed about half of the time
-
 **Problem**
 Short uplink bursts are missed or reported late.
 
@@ -3017,7 +1981,6 @@ EOF
 ---
 
 ### Q13. Which threads exist, who owns what, and why there is no storage thread
-
 **Problem**
 Which thread owns which resource, and can one thread touch an object that another thread has already freed?
 
@@ -3089,7 +2052,6 @@ the ones that stress the exit and the card.
 ---
 
 ### Q14. Start-up and shutdown order (no leaks, no crash on exit)
-
 **Problem**
 Start-up and exit have to release GUI, locks, records and threads in an order that neither crashes nor leaks.
 
@@ -3156,7 +2118,6 @@ measurement run; the sensor scenarios check the sleep command and the restored b
 ---
 
 ### Q15. UI stutter on every alert, and alert spam
-
 **Problem**
 Every alert freezes the UI for a moment and a continuous carrier produces a notification on every measurement window.
 
@@ -3217,65 +2178,7 @@ Host simulation: `fresh_start` (first alert with the exact LED / vibration seque
 
 ---
 
-### Q16. LEFT-long (delete) must never touch the SD card from the input handler
-
-**Problem**
-Deleting the saved list from the input handler can block the UI or leave RAM and file out of sync.
-
-**Symptoms & Logs**
-In 0.2.0 a short UI freeze when delete was pressed while the worker was saving. Design risk (not an observed
-bug): clearing the RAM list before the file is really gone would show an empty list while the card still holds the
-old one, which comes back at the next start.
-
-**Root Cause**
-`radar_input_callback` runs in the main (event-loop) thread; deleting a file there blocks it behind the storage
-service. A RAM list that is cleared before the file is really gone diverges from the card.
-
-**Code Solution**
-```c
-case InputKeyLeft:                              // radar_input_callback, long press: a flag only
-    if(!busy) app->reset_requested = true;
-    break;
-
-// radio worker, once per loop pass (flag consumed in worker_snapshot):
-static void worker_reset_list(VineApp* app) {
-    const bool removed = storage_simply_remove(storage, CONFIG_FULL_PATH);   // true for FSE_OK and FSE_NOT_EXIST
-    storage_simply_remove(storage, CONFIG_TEMP_PATH);
-    if(!removed) { FURI_LOG_E(TAG, "Could not delete %s", CONFIG_FULL_PATH); return; }   // RAM untouched
-    /* clear the list under freq_list_lock, reset detector states and scheduler, mode = SCAN_DL */
-}
-```
-Delete is a long press because LEFT / RIGHT short step through the four modes (a deliberate deviation from
-the original "LEFT = delete", see the README, section 1).
-
-**Verification & Debugging Loop**
-```bash
-# [manual] record of the version it was written for: worker_reset_list no longer exists (the reset of the list moved in 1.2); the input handler without card I/O is held by tests/check_source_contracts.py
-python3 -I - <<'EOF'
-c = ''.join(open(p).read() for p in sorted(__import__('glob').glob('law_enforcement_sniffer/**/*.[ch]', recursive=True)))
-i = c[c.index('static bool radar_input_callback'):]; i = i[:i.index('\n}\n')]
-print('PASS' if 'storage_' not in i else 'FAIL', 'radar_input_callback does no storage I/O')
-f = c[c.index('static void worker_reset_list'):]; f = f[:f.index('\n}\n')]
-ok = f.index('if(!removed)') < f.index('vp_frequency_list_clear(&app->freq_list)')
-print('PASS' if ok else 'FAIL', 'RAM list cleared only after the file is really gone')
-EOF
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-python3 -I - <<'EOF'
-c = ''.join(open(p).read() for p in sorted(__import__('glob').glob('law_enforcement_sniffer/**/*.[ch]', recursive=True)))
-i = c[c.index('static bool radar_input_callback'):]; i = i[:i.index('\n}\n')]
-print('PASS' if 'storage_' not in i else 'FAIL', 'radar_input_callback does no storage I/O')
-EOF
-python3 -I tests/check_source_contracts.py | tail -n 1 | grep -q "^PASS: all source-contract checks" && echo "PASS the source contracts" || echo "FAIL the source contracts"
-```
-Host simulation: `reset` (LEFT long: file deleted, list empty, back to SCAN_DL, file not re-created without a discovery). Since 1.0 the list is cleared by the settings row "Clear uplink list", the mode stays, and only the full calibration discovers again (Q62): BACK long, or the next start, which has no list and runs it by itself (Q63).
-
----
-
 ### Q17. A fixed threshold was wrong everywhere: noise-floor calibration
-
 **Problem**
 A fixed alert threshold is wrong in most places and in most bands.
 
@@ -3332,7 +2235,6 @@ Host simulation: `fresh_start` (CALIBRATING screen first, progress grows, the qu
 ---
 
 ### Q18. Radio timing: which waits are needed after a hop
-
 **Problem**
 Fixed sleeps in the hop sequence cost time on every channel; which waits does the CC1101 really need?
 
@@ -3382,123 +2284,7 @@ MDMCFG4 is wrong, and the scenario fails when RSSI is read while the radio is no
 
 ---
 
-### Q19. An optional I2C sensor must never freeze or damage anything
-
-**Problem**
-A missing, wrong or hung I2C sensor can block the app, keep the bus acquired or receive writes meant for another chip.
-
-**Symptoms & Logs**
-Design risks (not observed bugs): without protection a missing, wrong or hung sensor can block the thread forever,
-keep the bus acquired and block other apps, or receive configuration writes meant for another chip.
-
-**Root Cause**
-The external I2C bus is shared with every GPIO accessory. The Furi HAL I2C calls take a timeout in ms, and a
-transaction needs the bus handle acquired. Addresses are 8-bit (7-bit address shifted left). Pins: 15 = SCL (C0),
-16 = SDA (C1), 9 = 3V3, 8 = GND.
-
-**Code Solution**
-```c
-#define I2C_TIMEOUT_MS 50U                                  // every call, never 0
-furi_hal_i2c_acquire(bus);                                  // per transaction, released right after
-const bool ok = furi_hal_i2c_read_mem(bus, address, reg, raw, 6, I2C_TIMEOUT_MS);
-furi_hal_i2c_release(bus);
-
-// probe: MPU 0x68 / 0x69 with WHO_AM_I in {0x68, 0x70, 0x71, 0x73}; LIS3DH 0x18 / 0x19 with WHO_AM_I 0x33.
-// A device with another id is NEVER written to. 25 consecutive failed reads (MOTION_MAX_FAILURES) -> one error
-// log line, status ACC:ERR, the thread ends. No device at all -> the thread ends at once ("ACC:-").
-```
-The thread polls every 40 ms and keeps feeding the detector even when the gesture is switched off, so enabling it
-later does not start from a stale sample. On exit the chip is put to sleep (MPU `PWR_MGMT_1 = 0x40`, LIS3DH
-`CTRL1 = 0`).
-
-**2.0 update.** the accelerometer and every I2C call are gone (request B, Q85). This entry is the record of 0.6 – 2.0 beta.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] the I2C sensor was removed in 2.0 (Q85); the block ran up to the 2.0 beta
-grep -Eq '#define I2C_TIMEOUT_MS +50U' law_enforcement_sniffer/core/vp_config.h && echo "PASS 50 ms timeout" || echo "FAIL timeout"
-python3 -I - <<'EOF'
-import re
-c = ''.join(open(p).read() for p in sorted(__import__('glob').glob('law_enforcement_sniffer/**/*.[ch]', recursive=True)))
-calls = re.findall(r'furi_hal_i2c_(?:is_device_ready|read_reg_8|write_reg_8|read_mem)\([^;]*;', c)
-bad = [x for x in calls if 'I2C_TIMEOUT_MS' not in x]
-print('PASS' if calls and not bad else 'FAIL', '%d I2C calls, all with a timeout' % len(calls))
-print('PASS' if c.count('furi_hal_i2c_acquire(bus)') == c.count('furi_hal_i2c_release(bus)') else 'FAIL', 'acquire / release are paired')
-EOF
-python3 -I tests/probe_pure.py '
-CHECK(vp_mpu_who_am_i_valid(0x68) && vp_mpu_who_am_i_valid(0x70) && vp_mpu_who_am_i_valid(0x71) && vp_mpu_who_am_i_valid(0x73));
-CHECK(!vp_mpu_who_am_i_valid(0x00) && !vp_mpu_who_am_i_valid(0x33) && !vp_mpu_who_am_i_valid(0xFF));
-uint8_t m[6] = {0x40, 0x00, 0, 0, 0, 0};  CHECK(vp_accel_from_mpu(m).x == 1000);      /* 16384 LSB = 1 g */
-uint8_t l[6] = {0x80, 0x3E, 0, 0, 0, 0};  CHECK(vp_accel_from_lis3dh(l).x == 1000);   /* 16000 / 16 = 1000 mg */
-'
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-```
-Host simulation: `sensor_lis`, `sensor_mpu` (detected, configured, put to sleep on exit), `sensor_unknown` (unknown
-WHO_AM_I: zero writes), `sensor_flaky` (a silent sensor ends in `ACC:ERR` with exactly one error line).
-
----
-
-### Q20. Shake to mute: what counts as a shake, and what is not tuned
-
-**Problem**
-The motion gesture can fire when the device is merely turned over or carried, and its thresholds are not measured.
-
-**Symptoms & Logs**
-Design risk (not an observed bug): a gesture that fires when the device is only turned over, or in a pocket, would
-switch an alert state on unexpectedly.
-
-**Root Cause**
-A threshold on the absolute acceleration reacts to orientation (1 g of gravity moves between axes). **0.9.0 update:** the jerk rule of 0.8.2 (three spikes of the jerk between two samples) was replaced by a detector of
-*strokes of the dynamic acceleration* (the sample minus a slowly following gravity estimate), four direction reversals in 1.2 s, one report per gesture; the gesture now toggles **mute** and not stealth. The full account, the constants and a
-test of the real source are in Q42; the thresholds are still **not tuned on hardware**.
-
-**Code Solution**
-```c
-// core/vp_shake.h
-bool vp_shake_update(ShakeDetector* d, const AccelMg* sample, uint32_t now, const ShakeTiming* timing);
-// SHAKE_STROKES (4) strokes of at least SHAKE_PEAK_MG (700 mg) with reversed direction, each 60..450 ms after the previous one,
-// inside SHAKE_WINDOW_MS (1200 ms); then SHAKE_QUIET_MS (500 ms) of rest before the next gesture counts.
-```
-A shake toggles mute (the "Shake = mute" row can switch the gesture off); one vibration pulse confirms mute ON, two confirm OFF. If a normal shake does not register, the log line shows the strongest value of the gesture:
-lower `SHAKE_PEAK_MG` in the constants block, rebuild, and test walking and car vibration for false triggers.
-
-**2.0 update.** Shake to Mute is gone (request B, Q85). This entry is the record of 0.6 – 2.0 beta.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] Shake to Mute was removed in 2.0 (Q85); the block ran up to the 2.0 beta
-python3 -I tests/probe_pure.py '
-const ShakeTiming timing = {SHAKE_WINDOW_MS, SHAKE_STROKE_GAP_MIN_MS, SHAKE_STROKE_GAP_MAX_MS, SHAKE_QUIET_MS};
-const AccelMg rest = {0, 0, 1000};
-ShakeDetector d; memset(&d, 0, sizeof d);
-uint32_t now = 0; int fired = 0;
-for(int i = 0; i < 50; i++) { fired += vp_shake_update(&d, &rest, now, &timing) ? 1 : 0; now += 20; }
-CHECK(fired == 0);                                                      /* a device that lies still never triggers */
-for(int stroke = 0; stroke < 4; stroke++) {
-    const AccelMg hit = {(stroke & 1) ? -1500 : 1500, 0, 1000};
-    fired += vp_shake_update(&d, &hit, now, &timing) ? 1 : 0; now += 20;
-    for(int i = 0; i < 5; i++) { fired += vp_shake_update(&d, &rest, now, &timing) ? 1 : 0; now += 20; }
-}
-CHECK(fired == 1);                                                      /* four reversals: exactly one trigger */
-'
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-```
-The complete set of cases (orientation, slow waves, one report per gesture, sensor decoding) is the program of Q42.
-
----
-
 ### Q21. Why the receive filter is 58 kHz, and what "adjacent-channel skirts" means
-
 **Problem**
 With the official 270 kHz receive filter one strong carrier appears on many neighboring grid channels and scan mode would add them all.
 
@@ -3544,7 +2330,6 @@ EOF
 ---
 
 ### Q29. Power loss or card loss while the uplink list is saved (`storage_common_rename()` is not atomic)
-
 **Problem**
 The saved uplink list is one file, replaced on every save. If the battery or the SD card goes away during a save, the
 list can disappear and the next start has to rediscover every carrier in a SCAN_DL sweep. Versions up to 0.6.0
@@ -3591,7 +2376,7 @@ system; and a second cut while the recovery rename itself failed and a later sav
 
 **Code Solution**
 The code lives in `platform/vp_storage.c` (0.9.0 layout; earlier versions had it in one file). Since 1.1 the transaction is one
-function for both files of the app, `uplink.cfg` and `settings.cfg` (Q71); the log names the full path of the temporary file.
+function for both files of the app, `uplink.cfg` and `settings.cfg`; the log names the full path of the temporary file.
 ```c
 // storage_replace_file(): tmp is written, synced and closed completely before any rename.
 const bool ok = written && (storage_common_rename(storage, temp_path, full_path) == FSE_OK);
@@ -3685,7 +2470,6 @@ the unusable case on the host.
 ---
 
 ### Q30. Does the CC1101 really receive the 380-385 MHz uplink band? (specified range versus HAL range)
-
 **Problem**
 The requirement fixes the uplink at downlink minus 10 MHz, i.e. 380.0125-384.9875 MHz. The CC1101 data sheet specifies
 the chip for 300-348 / 387-464 / 779-928 MHz, so the whole uplink band sits **below the specified 387 MHz edge**, while
@@ -3776,7 +2560,6 @@ signature of a chip that is not receiving there.
 ---
 
 ### Q31. Why `malloc()` results are not checked for NULL
-
 **Problem**
 An audit asked for a NULL check after every `malloc()` ("production-ready code never trusts the allocator"). The app
 has six `malloc()` calls: the `VineApp` block, the `VpReport` (the scan-report records), the 4 KB config buffer in
@@ -3837,7 +2620,6 @@ question has to be reopened for the six calls; the first block keeps the number 
 ---
 
 ### Q34. Who may touch which field of `VineApp` after the split (the thread-safety map)
-
 **Problem**
 Four threads (the dispatcher thread that runs the GUI callbacks, `VineRadio`, `VineMotion` and, since 0.8.x, the siren thread `VineBuzzer`) share one `VineApp`; the GUI service thread also runs the draw callbacks. After the split the code that touches a field is in different files, so the rule "who may read and write what" has to be written down and checkable, or a later edit introduces a data race that no compiler reports.
 
@@ -3905,7 +2687,6 @@ The TSan run takes a few minutes (it runs in real time, Q27) and must end with `
 ---
 
 ### Q36. The 30 seconds of silence after the siren: counted from the sound, not from the call, and not through `ALERT_COOLDOWN_MS`
-
 **Problem**
 After a siren there must be 30 s without the buzzer, counted strictly from the moment the sound has stopped, while `notification_message()` returns immediately.
 
@@ -3957,7 +2738,6 @@ SIM_SCENARIO=siren_extreme MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python
 ---
 
 ### Q40. Faster PMR446 detection: why the window shrinks to 6 ms and the tour stays per channel (no wideband measurement)
-
 **Problem**
 Finding out whether there is activity on the 16 PMR446 channels takes one tour: 16 x (window + settle + hop overhead), about
 304 ms with the 16 ms window of 0.8.1. A transmission shorter than the time between two visits of its channel is reported late
@@ -4101,333 +2881,82 @@ EOF
 
 ---
 
-### Q45. Back = full recalibration (2.3: SHORT; it was long until 2.2), three-band calibration and the sonar: a progress you can follow without looking
-
+### Q45. The calibration of three bands and the sonar: a progress you can follow without looking
 **Problem**
-Three requests of the 0.9.0 audit meet in one place. (1) A long press of Back must start a full recalibration, and a short press must still leave the app; on the Flipper an unconsumed Back (short or long) is read by the ViewDispatcher as navigation and ends the app, so the table of keys has to
-say exactly which presses are consumed. (2) The calibration must cover all three bands (TETRA downlink, TETRA uplink, PMR446), not only the downlink and a sample of the others, and the noise floors must change together or not at all. (3) While it runs, the owner (the device is often in a pocket) wants a rhythm he can hear and feel that tells him how
-far the run is: a sonar whose pulses come faster as the run advances.
+The calibration must cover the TETRA downlink, the TETRA uplink and PMR446, and the three noise floors must change together or not at all.
+While it runs, the Flipper is often in a pocket: its progress should be heard and felt.
 
 **Symptoms & Logs**
-* 2.3 swap: Back SHORT during a calibration must not start a second one: it is swallowed (`consumed` true, no action). Back LONG during a calibration still leaves (the worker finishes cleanly, Q14). Until 2.2 the two were the other way round.
-* The log of a full run: `Noise floor DL -105 / UL -103 / PMR -101 dBm` (example values) once, after the last measurement; a run cut short by Back leaves the three floors as they were, so a half-measured band can never be mixed with an old one.
-* The screen shows `CALIBRATING`, the progress bar and the frequency under measurement; the bar never moves backwards and reads 100 only after the last measurement. The pulse interval falls from 900 ms at 0 % to 160 ms at 100 %: 900, 715, 530, 345, 160 ms at 0, 25, 50, 75, 100 %.
-* With MUTE the pulses keep only the vibration, with STEALTH nothing (the simulation scenarios `sonar_startup`, `sonar_policy`).
+* The log of a full run: `Noise floor DL -105 / UL -103 / PMR -101 dBm` (example values) once, after the last measurement. A run cut short by
+  leaving the app leaves the three floors as they were.
+* The screen shows `CALIBRATING`, the progress bar and the frequency under measurement; the bar never moves backwards and reads 100 only
+  after the last measurement.
+* The pulse interval falls from 900 ms at 0 % to 160 ms at 100 %. Muted, the pulses keep only the vibration; in Stealth there are none.
 
 **Root Cause**
-1. *The key table is data.* `vp_radar_key(key, press, busy)` in `core/vp_keys.c` returns an action and a `consumed` flag; `ui/vp_view_radar.c` applies it. Back short is `RadarActionCalibrateFull`, consumed; Back long is `RadarActionNone`, **not** consumed, which is how the dispatcher leaves (2.3: swapped). While `busy` (a calibration queued or running)
-   only mute (OK short) and stealth (RIGHT long) keep their meaning; Back short is swallowed and Back long still leaves. The loop at the end of the probe asserts that no key / press / busy combination ever returns a calibration while busy. The old LEFT long "delete the list" is now the settings row "Clear uplink list" (Q16): a destructive action does not belong on a gesture that can be made by accident.
-2. *One plan, one percent.* `vp_calibration_plan()` gives each phase a weight in units (one unit = one channel measurement): quick = 50 downlink (every 4th) + 20 uplink (every 10th) + 16 PMR = 86; full = 200 downlink + 20 discovery (`CAL_DISCOVERY_UNITS`) + 200 uplink + 16 PMR = 436.
-   `vp_calibration_progress(plan, phase, done, of)` is the percent inside the plan: `done` is clamped to `of`, an empty phase counts as complete, the result is capped so that 100 is reached only when the last measurement of the last phase is done. The worker keeps the maximum of what it has published, so the bar is monotonic by construction.
-3. *The three floors change together.* `vp_calibration_run()` measures the bands into a local `floors` array and copies it to `noise_floor_dbm` only when the run completed (`vp_state_keep_measuring()` stayed true throughout); a discovery that already added uplinks still saves the list. The uplink and PMR passes only estimate a floor: a peak in them is never counted as traffic. The discovery pass of a full run measures again every downlink channel above the threshold of the fresh floor and adds the confirmed ones to the saved list (never clears it).
-   Every calibration window is also an observation of the report, as a scan window without a threshold (Q43).
-4. *The sonar must not slow the sampling.* `calibration_sonar_poll()` runs between two measurements: the first pulse at the start, then one whenever `vp_sonar_interval_ms(percent)` has elapsed (wrap-safe `vp_ticks_elapsed()`). The pulse is a notification message queued with `notification_message()` (`SONAR_PULSE_MS` = 50 ms: vibration plus the note A6, or the vibration alone when muted), never a sleep inside the worker and never `notification_message_block()` (a source contract forbids the blocking variant, Q15).
-   The interval is linear in integer arithmetic (no float), never increases, is never zero, and is longer than the pulse (`SONAR_PULSE_MS` < `SONAR_END_INTERVAL_MS`).
-5. *Time.* A full run is about 17-20 s by estimate: 200 downlink windows of 16 ms plus the hop overhead, 200 uplink windows of 60 ms (the part that dominates), the discovery re-measurements and 16 PMR windows. It was not measured on a device.
+1. *One plan, one percent.* `vp_calibration_plan()` gives each phase a weight in units (one unit = one channel measurement): quick = 20
+   downlink + 20 uplink (every 10th channel) + 16 PMR = 56; full = 200 downlink + 20 discovery (`CAL_DISCOVERY_UNITS`) + 200 uplink + 16 PMR
+   = 436. The quick run took every 4th downlink channel until 2.3.0, although nothing but the row "Noise DL" reads that floor: 30 windows
+   of every start bought nothing.
+2. *The floors change together.* `vp_calibration_run()` measures into a local `floors` array and copies it to `noise_floor_dbm` only when the run
+   completed. The uplink and PMR passes only estimate a floor: a peak in them is never counted as traffic. The discovery of a full run
+   measures again every downlink channel above the threshold of the fresh floor and adds the confirmed ones to the saved list.
+3. *The sonar must not slow the sampling.* `calibration_sonar_poll()` runs between two measurements and queues a notification
+   (`SONAR_PULSE_MS` = 50 ms); it never sleeps in the worker and never uses `notification_message_block()` (a source contract forbids it, Q15).
+4. *Time.* By calculation about 1.7 s for a quick run and 16 s for a full one, plus the confirmations: the 200 uplink windows of 60 ms dominate.
 
 **Code Solution**
 ```c
-// core/vp_keys.c: the Back key (the whole point of "consumed")
-if(key == VpKeyBack) {
-    if(press == VpPressShort) {
-        if(!busy) result.action = RadarActionCalibrateFull;   /* 2.3: consumed: an unconsumed Back would end the app too */
-    } else if(press == VpPressLong || press == VpPressPress || press == VpPressRelease) {
-        result.consumed = false;                          /* the dispatcher navigates back: the app ends (Long), or sees the raw event */
-    }
-    return result;
-}
-
 // core/vp_feedback.c
 uint32_t vp_sonar_interval_ms(uint8_t progress) {
     if(progress > 100U) progress = 100U;
     const uint32_t range = SONAR_START_INTERVAL_MS - SONAR_END_INTERVAL_MS;
     return SONAR_START_INTERVAL_MS - ((range * progress) / 100U);
 }
-
 // workers/vp_calibration.c: the floors are replaced together, only when the whole run was completed
 if(completed) memcpy(app->noise_floor_dbm, floors, sizeof(floors));
 ```
 
 **Verification & Debugging Loop**
-The program compiles every shipped `core/*.c` with the sanitizers: the weights of the quick and the full plan, a walk through all 440 steps of a full run (monotonic, 100 only at the very end), the clamping rules, the sonar interval at the ends and in between, and the key table for every combination of key, press and busy flag.
-The whole behavior (keys through the real view, the calibration thread, the sonar pulses against the progress) is in the simulation scenarios `back_keys`, `full_calibration`, `quit_in_calibration`, `sonar_startup`, `sonar_policy`.
+The program walks through a whole full run, measurement by measurement.
 ```bash
-# [manual] record of the version it was written for: vp_calibration_plan() takes the Custom band's samples since 1.2; the plan and the progress are held by the logic tests
 set -o pipefail
 d=$(mktemp -d /tmp/vp-q45-XXXXXX); trap 'rm -rf "$d"' EXIT
 cat > "$d/p.c" <<'CEOF'
 #include <stdio.h>
-#include <string.h>
 #include "core/vp_feedback.h"
-#include "core/vp_keys.h"
 static int bad = 0, n = 0;
 #define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
 int main(void) {
-    /* 1. the plan: how much each phase weighs in the progress bar */
     CalibrationPlan quick, full;
     vp_calibration_plan(&quick, false); vp_calibration_plan(&full, true);
-    printf("quick: DL %u + discovery %u + UL %u + PMR %u = %u units\n", (unsigned)quick.units[CalPhaseDownlink], (unsigned)quick.units[CalPhaseDiscovery], (unsigned)quick.units[CalPhaseUplink], (unsigned)quick.units[CalPhasePmr], (unsigned)quick.total);
-    printf("full : DL %u + discovery %u + UL %u + PMR %u = %u units\n", (unsigned)full.units[CalPhaseDownlink], (unsigned)full.units[CalPhaseDiscovery], (unsigned)full.units[CalPhaseUplink], (unsigned)full.units[CalPhasePmr], (unsigned)full.total);
-    CHECK(quick.units[CalPhaseDownlink] == 50U && quick.units[CalPhaseDiscovery] == 0U && quick.units[CalPhaseUplink] == 20U && quick.units[CalPhasePmr] == 16U && quick.total == 86U);
+    CHECK(quick.units[CalPhaseDownlink] == 20U && quick.units[CalPhaseDiscovery] == 0U && quick.units[CalPhaseUplink] == 20U && quick.units[CalPhasePmr] == 16U && quick.total == 56U);
     CHECK(full.units[CalPhaseDownlink] == 200U && full.units[CalPhaseDiscovery] == CAL_DISCOVERY_UNITS && full.units[CalPhaseUplink] == 200U && full.units[CalPhasePmr] == 16U && full.total == 436U);
-    /* 2. the percent: walk a whole full run measurement by measurement; it never moves backwards and reads 100 only after the last one */
     const CalPhase order[] = {CalPhaseDownlink, CalPhaseDiscovery, CalPhaseUplink, CalPhasePmr};
-    uint8_t previous = 0; int reached_100_early = 0; unsigned steps = 0;
-    for(size_t p = 0; p < 4; p++) {
-        const uint32_t of = full.units[order[p]];
-        for(uint32_t done = 0; done <= of; done++) {
-            const uint8_t pct = vp_calibration_progress(&full, order[p], done, of);
-            CHECK(pct >= previous && pct <= 100U);
-            if(pct == 100U && !(p == 3 && done == of)) reached_100_early++;
-            previous = pct; steps++;
-        }
+    uint8_t previous = 0; int early = 0;
+    for(size_t p = 0; p < 4; p++) for(uint32_t done = 0; done <= full.units[order[p]]; done++) {
+        const uint8_t pct = vp_calibration_progress(&full, order[p], done, full.units[order[p]]);
+        CHECK(pct >= previous && pct <= 100U);
+        if(pct == 100U && !(p == 3 && done == full.units[order[p]])) early++;
+        previous = pct;
     }
-    printf("%u steps, last percent %u, 100 reached early: %d times\n", steps, previous, reached_100_early);
-    CHECK(previous == 100U && reached_100_early == 0);
-    CHECK(vp_calibration_progress(&full, CalPhaseUplink, 9999U, 200U) == vp_calibration_progress(&full, CalPhaseUplink, 200U, 200U));   /* done is clamped */
-    CHECK(vp_calibration_progress(&full, CalPhaseDiscovery, 0U, 0U) == vp_calibration_progress(&full, CalPhaseUplink, 0U, 200U));     /* an empty phase counts as complete */
-    /* 3. the sonar: 900 ms at 0 %, 160 ms at 100 %, linear, never increasing, never zero, no float */
-    printf("sonar interval: 0%% %u ms, 25%% %u ms, 50%% %u ms, 75%% %u ms, 100%% %u ms\n", (unsigned)vp_sonar_interval_ms(0), (unsigned)vp_sonar_interval_ms(25), (unsigned)vp_sonar_interval_ms(50), (unsigned)vp_sonar_interval_ms(75), (unsigned)vp_sonar_interval_ms(100));
+    CHECK(previous == 100U && early == 0);
     CHECK(vp_sonar_interval_ms(0) == SONAR_START_INTERVAL_MS && vp_sonar_interval_ms(100) == SONAR_END_INTERVAL_MS && vp_sonar_interval_ms(200) == SONAR_END_INTERVAL_MS);
-    for(unsigned pct = 1; pct <= 100; pct++) CHECK(vp_sonar_interval_ms((uint8_t)pct) <= vp_sonar_interval_ms((uint8_t)(pct - 1U)) && vp_sonar_interval_ms((uint8_t)pct) > 0U);
-    CHECK(SONAR_PULSE_MS < SONAR_END_INTERVAL_MS);                                         /* the pulse is shorter than the shortest gap */
-    /* 4. the keys (2.3): Back short = full recalibration, consumed; Back long = leave, NOT consumed (the dispatcher ends the app) */
-    RadarKeyResult r = vp_radar_key(VpKeyBack, VpPressShort, false);
-    CHECK(r.action == RadarActionCalibrateFull && r.consumed);
-    r = vp_radar_key(VpKeyBack, VpPressLong, false);  CHECK(r.action == RadarActionNone && !r.consumed);
-    r = vp_radar_key(VpKeyBack, VpPressShort, true);  CHECK(r.action == RadarActionNone && r.consumed);      /* busy: swallowed, no second request, no exit */
-    r = vp_radar_key(VpKeyBack, VpPressLong, true);   CHECK(r.action == RadarActionNone && !r.consumed);     /* busy: Back long still leaves */
-    r = vp_radar_key(VpKeyUp, VpPressLong, false);    CHECK(r.action == RadarActionCalibrateFull && r.consumed);
-    r = vp_radar_key(VpKeyOk, VpPressShort, false);   CHECK(r.action == RadarActionMuteToggle && r.consumed);
-    r = vp_radar_key(VpKeyOk, VpPressLong, false);    CHECK(r.action == RadarActionOpenSettings && r.consumed);
-    r = vp_radar_key(VpKeyRight, VpPressLong, false); CHECK(r.action == RadarActionStealthToggle && r.consumed);
-    r = vp_radar_key(VpKeyOk, VpPressShort, true);    CHECK(r.action == RadarActionMuteToggle);               /* busy: mute and stealth keep their meaning */
-    r = vp_radar_key(VpKeyRight, VpPressLong, true);  CHECK(r.action == RadarActionStealthToggle);
-    r = vp_radar_key(VpKeyOk, VpPressLong, true);     CHECK(r.action == RadarActionNone);
-    r = vp_radar_key(VpKeyUp, VpPressShort, true);    CHECK(r.action == RadarActionNone);
-    r = vp_radar_key(VpKeyDown, VpPressLong, false);  CHECK(r.action == RadarActionNone);
-    r = vp_radar_key(VpKeyLeft, VpPressLong, false);  CHECK(r.action == RadarActionNone);
-    /* no combination of key, press and busy flag ever returns a calibration while busy */
-    for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) CHECK(vp_radar_key((VpKey)k, (VpPress)p, true).action != RadarActionCalibrateFull);
+    for(unsigned pct = 1; pct <= 100; pct++) CHECK(vp_sonar_interval_ms((uint8_t)pct) <= vp_sonar_interval_ms((uint8_t)(pct - 1U)) && vp_sonar_interval_ms((uint8_t)pct) > SONAR_PULSE_MS);
     if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: plan, monotonic progress, sonar rhythm, key table (busy and idle)\n", n);
+    printf("PASS %d checks: the plans, a progress that never goes back, the rhythm of the sonar\n", n);
     return 0;
 }
 CEOF
 gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/*.c -o "$d/p" && "$d/p"
 ```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-grep -q "void vp_calibration_plan(CalibrationPlan\* plan, bool full);" law_enforcement_sniffer/core/vp_feedback.h && echo "PASS the plan is quick or full (2.1: no Custom band samples)" || echo "FAIL the plan signature"
-python3 -I tests/run_logic_tests.py | tail -n 1 | grep -q " 0 failures$" && echo "PASS the logic tests (core/, host build with the sanitizers)" || echo "FAIL the logic tests"
-```
-If Back short exits the app (2.3), the table returned `consumed = false` for it (read the first lines of `vp_radar_key()`); if the bar jumps back, a phase was published with a `done` that is smaller than the previous one (`calibration_progress()` keeps the maximum, so look at the plan weights); if the pulses delay the sampling, a sleep or a blocking notification crept into `workers/vp_calibration.c`.
-
----
-
-### Q46. The siren rebuilt: a sound that is a pure function of time, owned by one thread
-
-**Problem**
-The 0.8.x siren was a `NotificationSequence` of three fixed chirps (E6 -> A6 -> C7, Q37). The notification service plays notes of fixed pitch, scales them by the Flipper's own speaker setting (`notification_app.c`: `volume * speaker_volume_setting`), cannot glide and cannot be faded. The 0.9.0 request is a real siren
-(a rising whoop), with a volume that belongs to the app (Off / Low / Mid / High), a preview of it in the settings, and unchanged rules: only an extremely strong TETRA uplink triggers it, never PMR, never when muted or in stealth, and 30 s of silence **after the sound has ended**.
-
-**Symptoms & Logs**
-* The alert still starts the LED and the vibration with a `NotificationSequence` (red / blue / red, one color per whoop, 400 ms each); only the sound comes from the buzzer thread. If another app owns the speaker the log shows
-  `Speaker is busy: the siren stays silent (LED and vibration alert as usual)` after the `SPEAKER_ACQUIRE_TIMEOUT_MS` (100 ms) wait.
-* The numbers of the probe below: the glide reads 1600 Hz at 0 ms, 2263 Hz at 150 ms, 3200 Hz at 300 ms; in 1200 ms at 10 ms steps there are 87 frames with sound and 33 silent ones (the pause of every whoop and the first frame of each fade-in); the peak volume per level is 0 / 450 / 700 / 1000 permille.
-* The settings row "Siren volume" plays **one** whoop (300 ms, `SIREN_PREVIEW_MS`) when the value changes, and nothing when the level is Off.
-
-**Root Cause**
-1. *The sound is data, not a script.* `vp_siren_frame(t_ms, level, &frame)` in `core/vp_siren.c` is a pure function: for any time since the start it gives the pitch, the volume and whether to sound, and returns `false` from `ALERT_SEQUENCE_MS` (1200 ms) on. A whoop is `SIREN_SWEEP_MS` (300 ms) of exponential glide
-   inside a `SIREN_YELP_MS` (400 ms) period; `SIREN_YELPS` (3) of them fill the 1200 ms exactly (a `_Static_assert`). The remaining 100 ms of each period is the pause that separates the whoops. Because it has no state, the whole sound is tested on the host without a speaker, and the buzzer thread only samples it.
-2. *An octave without floating point.* `glide_table[33]` holds `round(65536 * 2^(i/32))`; the position inside the sweep is interpolated linearly between two entries in Q16 and multiplied by `SIREN_FREQ_LOW_HZ` (1600). The result stays within 1 Hz of the real `1600 * 2^(t/300)` (the probe compares all 301 positions with `pow()`) and never decreases. The pitch is held for `SIREN_STEP_MS` (20 ms) because every change of the pitch restarts the PWM timer (a step of 10 ms would restart it twice as often for no audible gain).
-3. *Fades remove the clicks.* The volume ramps over `SIREN_ATTACK_MS` (30 ms) at the start of a whoop and over `SIREN_RELEASE_MS` (50 ms) at its end, in `SIREN_FRAME_MS` (10 ms) frames; `furi_hal_speaker_set_volume()` only moves the pulse width, so it is the call used for the fades, while `furi_hal_speaker_start()` is used only when the pitch changes.
-   The first frame of a whoop is silent (volume 0), so no step in the signal.
-4. *The app owns its volume.* `SirenLevel` (Off / Low 450 / Mid 700 / High 1000 permille) is applied by the buzzer thread through the speaker HAL, which the Flipper's sound setting does not touch (that setting only scales notes that go through the notification service). In the Momentum revision reviewed `furi_hal_speaker_calculate_compare()` cubes the volume, so the pulse width follows 0.45 cubed / 0.7 cubed / 1 (about 9 % / 34 % / 100 % before the HAL's clipping):
-   Low is a lot quieter than the number looks. The three values were reasoned, not listened to, and are the first thing to tune on a device.
-5. *One owner of the speaker.* `vp_buzzer_worker()` waits on thread flags (`BuzzerFlagSiren`, `BuzzerFlagPreview`, `BuzzerFlagQuit`), acquires the speaker with a timeout (it never waits for another app), plays the frames and releases it; only exported HAL calls are used (`acquire / start / set_volume / stop / release`, all `+` in `api_symbols.csv`).
-   Muting, stealth or quitting the app (`app_running` false) during the sound makes the thread fade out and stop within one release time; `BuzzerFlagQuit` ends the thread, and the app joins it before the state is freed (Q14).
-6. *The pause is counted from the sound, not from the decision.* `vp_siren_due(extreme, played_before, now, last_start, cooldown_ticks)` is wrap-safe, and the cooldown is `SIREN_COOLDOWN_MS` = `ALERT_SEQUENCE_MS` + `SIREN_END_SLACK_MS` (100 ms: thread start and fade-out latency) + `ALERT_PAUSE_MS` (30 s) = 31 300 ms from the call, so the siren stays silent for 30 s strictly after its last sound (Q36).
-
-**Code Solution**
-```c
-// core/vp_siren.c: a whoop at `within` ms after its start (the envelope is the minimum of the two fades)
-uint32_t envelope = 1000U;
-if(within < SIREN_ATTACK_MS) envelope = (within * 1000U) / SIREN_ATTACK_MS;
-const uint32_t remaining = SIREN_SWEEP_MS - within;
-if(remaining < SIREN_RELEASE_MS) {
-    const uint32_t release = (remaining * 1000U) / SIREN_RELEASE_MS;
-    if(release < envelope) envelope = release;
-}
-out->volume_permille = (envelope * level_permille) / 1000U;
-out->freq_hz = vp_siren_glide_hz(within - (within % SIREN_STEP_MS));
-
-// workers/vp_buzzer.c: the loop that samples it
-if(!furi_hal_speaker_acquire(SPEAKER_ACQUIRE_TIMEOUT_MS)) { FURI_LOG_W(TAG, "Speaker is busy: ..."); return; }
-...
-if(!playing || (frame.freq_hz != playing_hz)) furi_hal_speaker_start((float)frame.freq_hz, volume);
-else furi_hal_speaker_set_volume(volume);
-```
-
-**2.0 update.** the buzzer thread is gone (request B): the same pure function of time (`vp_siren_tone_frame`) is rendered by a timer of the firmware's timer service, see Q84. This entry is the record of 0.9.0 – 2.0 beta.
-
-**Verification & Debugging Loop**
-The program compiles the shipped `core/*.c` (three `_Static_assert`s of its own repeat the timing relations): the glide against `pow()` for every millisecond of the sweep, monotonic; 120 frames of the alert (87 with sound), the first frame of a whoop silent, the pause between two whoops silent, the end of the sequence, three identical whoops,
-the peak volume of every level, the level names and the clamp of a bad index, and the one-whoop preview. The thread, the speaker ownership, the mute / stealth / quit cases and the 31 300 ms cooldown are in the simulation scenarios `siren_extreme`, `siren_threshold`, `siren_mute_stealth`, `siren_mute_mid`, `siren_quit_mid`, `siren_busy`, `siren_volume`
-(a fake speaker records every `start / set_volume / stop` with its time).
-```bash
-# [manual] the buzzer thread was replaced by the sound timer in 2.0 (Q84); the block ran up to the 2.0 beta
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q46-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "core/vp_lang.h"
-#include "core/vp_siren.h"
-static int bad = 0, n = 0;
-#define CHECK(c) do { n++; if(!(c)) { bad++; printf("FAIL: %s\n", #c); } } while(0)
-_Static_assert(SIREN_YELPS * SIREN_YELP_MS == ALERT_SEQUENCE_MS, "three whoops of 400 ms are the 1200 ms of the sequence");
-_Static_assert(SIREN_SWEEP_MS < SIREN_YELP_MS, "every whoop ends before the next one starts");
-_Static_assert(SIREN_ATTACK_MS + SIREN_RELEASE_MS <= SIREN_SWEEP_MS, "the fades fit into the sweep");
-int main(void) {
-    /* 1. the glide: an exponential sweep 1600 -> 3200 Hz from an integer table, within 1 Hz of the real 2^x */
-    int worst = 0;
-    for(uint32_t pos = 0; pos <= SIREN_SWEEP_MS; pos++) {
-        const double ideal = SIREN_FREQ_LOW_HZ * pow(2.0, (double)pos / SIREN_SWEEP_MS);
-        const int diff = abs((int)vp_siren_glide_hz(pos) - (int)lround(ideal));
-        if(diff > worst) worst = diff;
-        if(pos > 0) CHECK(vp_siren_glide_hz(pos) >= vp_siren_glide_hz(pos - 1U));
-    }
-    printf("glide: %u Hz at 0 ms, %u Hz at 150 ms, %u Hz at 300 ms; worst error against 2^x: %d Hz\n", (unsigned)vp_siren_glide_hz(0), (unsigned)vp_siren_glide_hz(150), (unsigned)vp_siren_glide_hz(300), worst);
-    CHECK(vp_siren_glide_hz(0) == SIREN_FREQ_LOW_HZ && vp_siren_glide_hz(SIREN_SWEEP_MS) == SIREN_FREQ_HIGH_HZ && vp_siren_glide_hz(100000U) == SIREN_FREQ_HIGH_HZ && worst <= 1);
-    /* 2. the alert: three whoops of 300 ms in a 400 ms period, fade in 30 ms, fade out 50 ms, silent after 1200 ms */
-    SirenFrame f; unsigned sound_frames = 0, silent_frames = 0; uint32_t peak = 0, previous_hz = 0;
-    for(uint32_t t = 0; t < ALERT_SEQUENCE_MS; t += SIREN_FRAME_MS) {
-        CHECK(vp_siren_frame(t, SirenMid, &f));
-        if(f.sound) {
-            sound_frames++; if(f.volume_permille > peak) peak = f.volume_permille;
-            CHECK(f.freq_hz >= SIREN_FREQ_LOW_HZ && f.freq_hz <= SIREN_FREQ_HIGH_HZ && f.volume_permille >= 1U && f.volume_permille <= 1000U);
-            if((t % SIREN_YELP_MS) != 0U && previous_hz != 0U && (t % SIREN_YELP_MS) < SIREN_SWEEP_MS) CHECK(f.freq_hz >= previous_hz);
-            previous_hz = f.freq_hz;
-        } else { silent_frames++; previous_hz = 0; CHECK(f.freq_hz == 0U && f.volume_permille == 0U); }
-    }
-    printf("1200 ms at 10 ms: %u sound frames, %u silent frames, peak volume %u permille (Mid = %u)\n", sound_frames, silent_frames, (unsigned)peak, SIREN_VOLUME_MID_PERMILLE);
-    CHECK(sound_frames + silent_frames == 120U && peak == SIREN_VOLUME_MID_PERMILLE);
-    CHECK(vp_siren_frame(0, SirenMid, &f) && !f.sound);                                  /* the first millisecond is the start of the fade-in: no click */
-    CHECK(vp_siren_frame(10, SirenMid, &f) && f.sound && f.freq_hz == SIREN_FREQ_LOW_HZ && f.volume_permille < SIREN_VOLUME_MID_PERMILLE);
-    CHECK(vp_siren_frame(350, SirenMid, &f) && !f.sound);                                /* the gap between two whoops */
-    CHECK(!vp_siren_frame(ALERT_SEQUENCE_MS, SirenMid, &f) && !f.sound);                 /* past the end: false and silent */
-    CHECK(!vp_siren_frame(0xFFFFFFFFU, SirenHigh, &f) && !f.sound);
-    for(uint32_t t = 0; t < SIREN_YELP_MS; t += SIREN_FRAME_MS) {                        /* every whoop is the same */
-        SirenFrame a, b, c; vp_siren_frame(t, SirenMid, &a); vp_siren_frame(t + SIREN_YELP_MS, SirenMid, &b); vp_siren_frame(t + 2U * SIREN_YELP_MS, SirenMid, &c);
-        CHECK(a.sound == b.sound && b.sound == c.sound && a.freq_hz == b.freq_hz && b.freq_hz == c.freq_hz && a.volume_permille == c.volume_permille);
-    }
-    /* 3. the volume levels: Off is silence (the LED and the vibration still alert), Low < Mid < High, peaks as configured */
-    const SirenLevel levels[] = {SirenOff, SirenLow, SirenMid, SirenHigh};
-    uint32_t peaks[4];
-    for(int i = 0; i < 4; i++) {
-        peaks[i] = 0;
-        for(uint32_t t = 0; t < ALERT_SEQUENCE_MS; t += 5U) { vp_siren_frame(t, levels[i], &f); if(f.sound && f.volume_permille > peaks[i]) peaks[i] = f.volume_permille; }
-    }
-    printf("peak volume per level: Off %u, Low %u, Mid %u, High %u permille\n", (unsigned)peaks[0], (unsigned)peaks[1], (unsigned)peaks[2], (unsigned)peaks[3]);
-    CHECK(peaks[0] == 0U && peaks[1] == SIREN_VOLUME_LOW_PERMILLE && peaks[2] == SIREN_VOLUME_MID_PERMILLE && peaks[3] == SIREN_VOLUME_HIGH_PERMILLE);
-    /* the names of the levels are texts of the language tables since 1.1 (Q70) */
-    CHECK(!strcmp(vp_lang_siren_level(VpLanguageEn, SirenOff), "Off") && !strcmp(vp_lang_siren_level(VpLanguageRo, SirenOff), "Oprit") && !strcmp(vp_lang_siren_level(VpLanguageEn, (SirenLevel)9), "?") && vp_siren_level_from_index(99) == SirenHigh && vp_siren_level_permille((SirenLevel)9) == 0U);
-    /* 4. the preview of the settings row is one whoop of 300 ms */
-    CHECK(vp_siren_preview_frame(0, SirenMid, &f) && vp_siren_preview_frame(150, SirenMid, &f) && f.sound && !vp_siren_preview_frame(SIREN_PREVIEW_MS, SirenMid, &f) && !f.sound);
-    if(bad) { printf("FAIL %d of %d checks\n", bad, n); return 1; }
-    printf("PASS %d checks: glide, envelope, three whoops, levels, preview\n", n);
-    return 0;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/*.c -lm -o "$d/p" && "$d/p"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-python3 -I tests/check_source_contracts.py | tail -n 1 | grep -q "^PASS: all source-contract checks" && echo "PASS the source contracts" || echo "FAIL the source contracts"
-# 2.1: the organ siren is retired (Off / Low / Mid / High of the whoop siren only); the sound timer plays the whoops
-out=$(SIM_SCENARIO=siren_extreme,siren_volume MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the siren played by the sound timer (scenarios siren_extreme, siren_volume)"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the siren played by the sound timer (scenarios siren_extreme, siren_volume)"
-```
-**1.1 update.** A second tone, the organ theme, is rendered by the same thread from the same kind of pure function (Q73); `vp_siren_tone_frame()` hands out the frames of the chosen tone and, for the classic one, exactly the frames of `vp_siren_frame()` / `vp_siren_preview_frame()` (a logic test compares every millisecond). The names of the levels ("Oprit" / "Off", "Mic" / "Low", "Mediu" / "Medium", "Mare" / "High") are texts of `core/vp_lang.c`; `vp_siren_level_name()` is gone.
-
-If the siren is too quiet or too sharp on the device, change `SIREN_VOLUME_*_PERMILLE` (remember the cube) or `SIREN_FREQ_LOW_HZ` (keep `SIREN_FREQ_HIGH_HZ` at exactly twice that value, the glide table is for one octave), rebuild, and rerun this block: the `_Static_assert`s name the relations that must still hold.
-
----
-
-### Q47. The 2 KB stack of the GUI thread: a frame the host simulation cannot see
-
-**Problem**
-Every draw callback of every view runs on the GUI service thread of the firmware, and that thread has **2 KB** of stack in total (`applications/services/gui/application.fam`: `stack_size=2 * 1024`), shared with the canvas and u8g2 calls underneath it. The 0.9.0 About screen first wrapped its text into a local layout
-(lines, the folded block, the wrap table) inside the draw callback. On the ARM object that frame was 1856 B: almost the whole thread stack, before the first firmware function is called.
-
-**Symptoms & Logs**
-* On the host nothing can be seen: the simulation threads have megabytes of stack, so neither ASan, UBSan nor any scenario can show this class of defect. That is the point of this entry: **an overflow of a small thread is invisible to every host test**.
-* On a device the expected result is memory corruption or a fault when the About screen opens; the reviewed Momentum build has `configCHECK_FOR_STACK_OVERFLOW 0` (`targets/f7/inc/FreeRTOSConfig.h`), so the kernel would not even name the culprit. This was **not observed** on a device: the defect was found by measurement before the first flash.
-* The tool that found it, on the ARM objects: `FAIL: frame of vp_view_about.c:about_draw_callback is 1856 B (limit 400)`. Today the same function reads `ok vp_view_about.c:about_draw_callback chain 252 B (limit 768, GUI thread (2048 B))`.
-
-**Root Cause**
-1. *A stack is a fixed budget, per thread.* The app's own threads are `main` (4096 B, the dispatcher callbacks run here), `VineRadio` (4096 B), `VineMotion` (2048 B) and `VineBuzzer` (2048 B); the draw callbacks do not run on any of them but on the GUI thread of the firmware (2048 B), over which the app has no control.
-2. *The measurement has to come from the target compiler.* `tests/check_stack_frames.py` compiles every `.c` file with fbt's own flags (taken from `./fbt fap_law_enforcement_sniffer VERBOSE=1`: `-std=gnu2x -mcpu=cortex-m4 -mthumb -Os ...`) plus `-fstack-usage -fcallgraph-info=su`, joins the call graphs and computes, for every thread entry point, the deepest chain of **app** functions (the sum of the frames).
-   Calls through function pointers and into the firmware are not in the chain, which is why the limits are far below the thread sizes: the rest is left to the firmware.
-3. *The limits.* GUI draw callbacks <= 768 B (of 2048), dispatcher callbacks <= 768 B (of 4096), the radio worker <= 2048 B (of 4096), the motion worker <= 1024 B (of 2048), the buzzer worker <= 768 B (of 2048), and no single frame over 400 B. Measured on the 0.9.0 sources: About draw 252 B, radar draw 348 B, splash 32 B, settings sync 192 B, radio worker 948 B (the deepest chain
-   goes through the report export), motion worker 232 B, buzzer worker 120 B; the largest frame is `vp_calibration_run` with 336 B. (The numbers of the final build are in TECHNICAL_GAPS 3.9.)
-4. *The fix is where the data lives.* The About view keeps an `AboutLayout` (about 4 KB: 48 lines of 64 characters, the folded block, a slice buffer and the wrap table) on the **heap**, allocated with the view and freed in `vp_about_free()`; the draw callback reads it through the view model and only the GUI thread touches it, so no lock is needed. The text is
-   rebuilt at every draw because the canvas is the only thing that knows the width of a string; nothing is cached that could go stale.
-5. *A checker is only evidence if it was seen failing.* The negative control `about-layout-on-stack` of `tests/run_mutation_controls.py` puts the layout back on the stack of the draw callback; the checker must fail. Run on the current layout it reports a frame of 4128 B, because the structure has grown since the first draft.
-
-**Code Solution**
-```c
-// ui/vp_view_about.c
-typedef struct { VineApp* app; AboutLayout* layout; } AboutModel;     // the model carries a pointer, not the 4 KB
-
-static void about_draw_callback(Canvas* canvas, void* model) {
-    AboutModel* view_model = model;
-    AboutLayout* layout = view_model->layout;                          // heap, owned by the view
-    about_layout_build(canvas, layout);
-    ...
-}
-void vp_about_free(View* view) { /* free the layout, then the view */ }
-```
-
-**Verification & Debugging Loop**
-The first block needs the reviewed Momentum checkout (`MOM`) that has been built once with the app (for the generated icon headers) and the ARM compiler on `PATH`; it measures the real objects. The second block copies the sources to a temporary directory, puts the layout back on the stack there and requires the checker to fail with the frame of the About callback.
-```bash
-set -o pipefail
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_stack_frames.py | tail -n 9
-```
-```bash
-# [manual] record of the version it was written for: the About accordion replaced ui/vp_view_about.c in 1.2; the frames of the GUI thread are held by tests/check_stack_frames.py (block 1 above)
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q47-XXXXXX); trap 'rm -rf "$d"' EXIT
-cp -r law_enforcement_sniffer tests "$d"/
-python3 -I - "$d" <<'EOF'
-import sys
-from pathlib import Path
-p = Path(sys.argv[1]) / 'law_enforcement_sniffer/ui/vp_view_about.c'
-s = p.read_text()
-old = "    AboutLayout* layout = view_model->layout;\n    const VpLanguage language = vp_state_language(app);\n    about_layout_build(canvas, layout, language);"
-new = "    AboutLayout local;\n    AboutLayout* layout = &local;\n    const VpLanguage language = vp_state_language(app);\n    about_layout_build(canvas, layout, language);"
-assert s.count(old) == 1
-p.write_text(s.replace(old, new))
-EOF
-out=$(cd "$d" && MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_stack_frames.py 2>&1); rc=$?
-if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q '^FAIL: frame of vp_view_about.c:about_draw_callback'; then
-    echo "PASS negative control: the layout on the stack of the GUI thread is refused ($(printf '%s\n' "$out" | grep -o 'is [0-9]* B' | head -n 1))"
-else
-    echo "FAIL negative control: the stack checker did not refuse the layout on the stack"
-fi
-```
-When a new view or worker grows a frame, the first block names the function and its chain: move the buffer to the heap (allocated once with the view) or shrink it, and never raise a limit to make the check pass: raise the thread's stack only where the app owns the thread.
+Host simulation: `full_calibration`, `quit_in_calibration`, `sonar_startup`, `sonar_policy`. If the bar jumps back, a phase was published with a
+`done` smaller than the one before; if the pulses delay the sampling, a sleep or a blocking notification crept into
+`workers/vp_calibration.c`.
 
 ---
 
 ### Q48. Two radios behind one HAL: detect the AIO / E07 module, prove the reset, never let a lost chip look like a measurement
-
 **Problem**
 The Flipper Zero AIO board (V1.4) carries an Ebyte E07 CC1101 module with its own antenna, wired to the GPIO header. The app must use that module when it is present and the Flipper's internal CC1101 otherwise, without a setting, without removing any existing logic, and with the same measurement loop. The firmware's `furi_hal_subghz_*` calls are bound to the internal chip (they use the internal SPI handle),
 so the external chip needs its own driver for exactly the calls the measurement loop makes. The hard parts: (1) the chip-select pin of the module is not known for certain (the photos of the board do not show it; the request says PC3 for CS and PB2 for GDO0, which is the "SpiExtra" wiring of Momentum, while the standard external bus uses PA4); (2) a missing module reads zeros or ones, not an error;
@@ -4456,7 +2985,7 @@ The settings list shows the read-only row `Antena: Interna / Externa` (ASCII: th
 3. *The reset is proven, not assumed.* After SRES the VERSION must still read valid **and** IOCFG0 must read `0x3F` (the reset value; after a program has configured the chip it is almost never that). A module that ignores SRES while it holds a foreign configuration is refused (scenarios `ext_foreign_config`, `ext_sres_ignored`). Then the 18 register pairs of the preset are written and **read back**, PATABLE is written in burst, and IOCFG2 goes high-Z (up to 1.0) or, since 1.1, to a constant 1: GDO2 high, the receive level of the firmware's driver (Q65).
 4. *GDO0 is checked, not required.* IOCFG0 is set to "constant 0", PB2 is bound to its EXTI line (rising), IOCFG0 is switched to "constant 1" through the inversion bit, and the edge must arrive within 2 ms; then IOCFG0 returns to high-Z, the callback is removed and PB2 goes back to analog (no callback stays bound; control `hal-exti-left-bound`).
    The result is logged and does not decide anything: RSSI is read over SPI, so a module whose GDO0 is not wired to PB2 still measures (`ext_no_gdo0`). The chip ends in IDLE.
-5. *Lost chip = no measurement, not -74 dBm.* `vp_radio_hal_get_rssi()` returns the value only when the last `rx()` succeeded **and** the status byte of the RSSI read itself says RX; a chip that went away answers zeros, whose status says IDLE. Otherwise it returns `RSSI_NONE_DBM` (-127, "not measured"), which the radio layer, the detector, the calibration and the report treat as no data (Q43), and `ext_failed()` logs one line.
+5. *Lost chip = no measurement, not -74 dBm.* `vp_radio_hal_get_rssi()` returns the value only when the last `rx()` succeeded **and** the status byte of the RSSI read itself says RX; a chip that went away answers zeros, whose status says IDLE. Otherwise it returns `RSSI_NONE_DBM` (-127, "not measured"), which the radio layer, the detector, the calibration and the report treat as no data, and `ext_failed()` logs one line.
    The next successful `rx()` makes the module the radio again: the app resumes by itself when the module comes back within 5 s; since 1.1 a module silent for longer is replaced by the internal chip (Q66). A failure at start (any step above) powers the module down, gives the pins back and uses the internal chip.
 6. *Threads and shutdown.* Only the radio worker touches `hal` (the EXTI callback only increments a volatile counter during the self-test). At the exit the external chip goes to IDLE and then SPWD (power-down is accepted in IDLE only), the SPI bus is deinitialized (CS back to analog) and PA4 is released if it was held; the internal chip is idled and put to sleep as before.
 7. *Honesty about the hardware.* None of this has run on a real AIO board. The only real data points are the datasheet, the firmware sources and the user's statement of PC3 / PB2; both wirings are probed because the photos cannot settle it. A persistent GDO0 binding (not just a self-test) is a candidate for 0.9.1.
@@ -4499,7 +3028,6 @@ When the module is not found on the device, read the log in this order: since 1.
 ---
 
 ### Q52. The crash breadcrumb: what "the last run died inside X" can and cannot say
-
 **Problem**
 A BusFault restarts the Flipper and leaves nothing behind that the app can read: no register, no log of the dead run, no message. Without a record the same fault repeats at every start, and the owner has only a device that restarts. The app needs a way to learn, at the next start, which risky operation was running when the previous run ended, and to keep that operation switched off until the owner decides otherwise.
 
@@ -4594,7 +3122,6 @@ gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforce
 ---
 
 ### Q53. A BusFault at start-up: what the log of the dead run can still say (staged lines and stack watermarks)
-
 **Problem**
 The Flipper restarts at a BusFault. Whatever the app held in RAM is lost; the only thing that survives is what already reached the serial / CLI log. An unstructured log ("Radio: internal CC1101") says that something worked, not **how far** the start got, so a crash between two lines cannot be placed. A second question hides behind the first: was the stack of a thread almost used up when it died? A function with a small frame does not prove that a whole call chain is small, and the reviewed Momentum build has `configCHECK_FOR_STACK_OVERFLOW 0`, so the kernel would not name an overflow.
 
@@ -4667,7 +3194,6 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" SIM_SCENARIO=diag_crash_radio_pro
 ---
 
 ### Q54. Two build switches for the riskiest probes, and a build in which they are really gone
-
 **Problem**
 The two pieces of code that touch hardware the app does not own are the probe of an external CC1101 on the GPIO header (SPI bus handle, GPIO setup of PA4 / PC3 / PB2, an EXTI binding for the GDO0 self-test) and the probe of an accelerometer on the external I2C bus. Both run at every start. For the hardware bisection of a BusFault (Q57, README 9.4) the tester must be able to take **one** of them out of the start-up with **one** change and without touching anything else, and the build in which they are out must be tested like any other.
 
@@ -4702,7 +3228,7 @@ To use a switch on the device: change the `#define` line in `core/vp_config.h`, 
 The block compiles `core/vp_config.h` with each switch at 0 and 1 (it must compile) and at 2 (it must be refused), then runs the whole simulation with both probes compiled out. If `probes_off` fails, the failing line names the HAL call that still happened; the usual cause is a new call that was placed before the `probe` condition.
 ```bash
 set -o pipefail
-for flag in VP_ENABLE_EXTERNAL_CC1101_PROBE; do   # 2.0: the motion probe is gone with the accelerometer (Q85)
+for flag in VP_ENABLE_EXTERNAL_CC1101_PROBE; do
     for value in 0 1; do
         if echo '#include "core/vp_config.h"' | gcc -std=gnu2x -fsyntax-only -I law_enforcement_sniffer -D$flag=$value -x c - 2>/dev/null; then
             echo "PASS $flag=$value compiles"
@@ -4723,234 +3249,7 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.p
 
 ---
 
-### Q55. The motion sensor must be put to sleep on the error path too (VP-AUD-004)
-
-**Problem**
-The motion worker polls the accelerometer; after `MOTION_MAX_FAILURES` (50) failed reads in a row (1 s) it gives up. In 0.9.0 it gave up with `return 0;` from **inside** the polling loop, so the call that puts the chip into power-down (`motion_power_down()`, after the loop) was skipped exactly when something was wrong with the chip or the bus. A sensor that is left running on a bus that the app stops using keeps drawing current and can keep the lines busy for the next user of the I2C header.
-
-**Symptoms & Logs**
-* `Motion sensor stopped answering, polling disabled` (E level) and the status row `ACC:ERR`; in 0.9.0 nothing followed, in 0.9.1 the best-effort power-down write follows (a bus that is dead answers with a timeout of at most 50 ms; the result is ignored).
-* In the simulator: the register `CTRL1` of the fake LIS3DH is `0x57` while the sensor answers and must be `0x00` after the failure, and stay `0x00` after the exit (scenario `sensor_flaky`); in 0.9.0 it stayed `0x57`.
-
-**Root Cause**
-1. *An early `return` in a loop skips the cleanup that follows it.* The cleanup of a worker belongs on every path out of it. The loop now ends with `break`, and the one `motion_power_down(&sensor);` after it runs after a failure, after the end of the app and after a normal exit.
-2. *Why best effort.* The power-down write after a failure may itself fail (the bus is the thing that failed); it uses the same 50 ms timeout as every other I2C call and its result is ignored, because the alternative (leaving the chip as it is) is not better.
-3. *What this does not cover.* A sensor that matched its WHO_AM_I and then failed one of the configuration writes of the **probe** is treated as "not found" and is left as it is (an MPU-6050 whose first write woke it stays awake); the bus is the thing that failed there, a second write would meet the same fault, and the case is listed in `TECHNICAL_GAPS.md`. A device with an unknown WHO_AM_I is never written to at all.
-
-**Code Solution**
-```c
-while(vp_state_is_running(app)) {
-    furi_delay_ms(MOTION_POLL_MS);
-    uint8_t raw[6];
-    if(!motion_read(&sensor, raw)) {
-        failures++;
-        if(failures >= MOTION_MAX_FAILURES) {
-            FURI_LOG_E(TAG, "Motion sensor stopped answering, polling disabled");
-            motion_set_state(app, sensor.kind, true);
-            break; // not `return`: the chip is put to sleep below on this path too (best effort)
-        }
-        continue;
-    }
-    /* ... */
-}
-motion_power_down(&sensor);
-return 0;
-```
-
-**2.0 update.** the motion worker is gone (request B, Q85). This entry is the record of 0.9.1 – 2.0 beta.
-
-**Verification & Debugging Loop**
-The first part of the block reads the source of the worker with its comments removed and requires that the polling loop contains no `return` and does contain a `break`. The second part runs the simulation scenario `sensor_flaky`, which makes the fake sensor stop answering and then checks the register of the chip after the failure and after the exit. The negative control `motion-sleep-skipped` puts the `return` back and requires that scenario to fail.
-When a similar worker is added, write its cleanup once, after the loop, and make every exit of the loop a `break`.
-```bash
-# [manual] the motion worker was removed in 2.0 (Q85); the block ran up to the 2.0 beta
-set -o pipefail
-python3 -I - <<'EOF'
-import re
-from pathlib import Path
-text = Path('law_enforcement_sniffer/workers/vp_motion.c').read_text()
-body = text[text.index('int32_t vp_motion_worker(void*'):]
-loop = body[body.index('while(vp_state_is_running(app))'):body.index('motion_power_down(&sensor);')]
-code = re.sub(r'//[^\n]*', '', loop)                      # comments may talk about `return`; only code counts
-returns = re.findall(r'\breturn\b', code)
-ok = not returns and 'break;' in code
-print('PASS' if ok else 'FAIL', f'the polling loop leaves by `break` ({len(returns)} return statement inside it), so motion_power_down() runs on the error path too')
-EOF
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" SIM_SCENARIO=sensor_flaky python3 -I tests/run_simulation.py asan 2>&1 | tail -n 4
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-```
-
----
-
-### Q61. "TETRA uplink" alerts that never stop on a group of adjacent channels: a source that is always there
-
-**Problem**
-The owner's reports of 2026-11-12 (internal antenna, 98 s of monitoring) show 17 adjacent uplink channels, 381.2375 - 381.6375 MHz, with "eveniment confirmat" and 4 to 10 confirmed events each, while no handset was known to be transmitting. He suspected a false positive. He was right.
-
-**Symptoms & Logs**
-Rows of section 2.1 of the report (`VinePolitia_2026-11-12_124410.md`), columns min / mean / max dBm, samples, above the threshold, events:
-```
-| TETRA uplink | 381.237500 | ... | -98 | -97 | -95 | slab | 23 | 21 |  9 | ... | eveniment confirmat |
-| TETRA uplink | 381.437500 | ... | -89 | -88 | -87 | slab | 21 | 20 | 10 | ... | eveniment confirmat |
-| TETRA uplink | 381.637500 | ... | -101 | -98 | -94 | slab | 21 |  8 |  4 | ... | eveniment confirmat |
-| TETRA uplink | 381.662500 | ... | -103 | -100 | -96 | foarte slab | 19 | 0 | 0 | ... | fără depășire |
-```
-The band floor was about -105 dBm and the AUTO threshold about -97 dBm. The levels form one hump about 400 kHz wide with its top at 381.4375 MHz, and every channel of it holds its level within 2 - 4 dB from the first window to the last.
-
-**Root Cause**
-1. *One threshold for the whole band.* AUTO = median floor of the band + margin. The median is the right estimate for the band (most channels are quiet), but a channel that carries a signal that is always there is above that number for ever.
-2. *The confirmation cannot help.* Three consecutive windows over the threshold confirm a handset and a steady source alike; the re-alert every 5 s of a latched channel turned a source that never changes into a stream of events.
-3. *What tells them apart is change.* A handset comes up, transmits in bursts and goes; the hump held its level for the whole session on 17 channels. The detector had no notion of what is normal for one channel.
-What the hump is (a spur of the Flipper itself, a nearby device, a real wideband source) is not known from the data.
-
-**Code Solution**
-```c
-// core/vp_detect.c: the threshold of one channel (AUTO only)
-int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm) {
-    if((state == NULL) || (mode == ThresholdManual) || !state->baseline_set) return band_high_dbm;
-    const int32_t own = (int32_t)state->baseline_dbm + BASELINE_MARGIN_DB;           // resting level + 6 dB
-    return (own > band_high_dbm) ? own : band_high_dbm;
-}
-// vp_baseline_update(): first window = the level (unless > band threshold + 12 dB); inside the margin: 1 dB per window towards
-// the window; a level held within 3 dB for 20 s is adopted; never above BASELINE_MAX_DBM (-75 dBm: under the siren threshold).
-
-// workers/vp_radio_worker.c: every window of a monitored channel is judged against its own threshold, then teaches it
-const int32_t high = vp_channel_threshold_dbm(resting, snap->threshold_mode, band_high);
-const WindowResult window = vp_radio_measure(app, pick->freq, profile.window_ms, high);
-vp_baseline_update(resting, window.peak_dbm, band_high, furi_get_tick(), adopt_ticks);
-```
-`resting` is NULL for the downlink scan: a base station is a carrier that never changes, and it is exactly what the scan must find.
-
-**Verification & Debugging Loop**
-The program below replays, window by window, the levels the owner's Flipper measured at the centre (381.4375 MHz) and at the edge (381.6125 MHz) of the hump, then a handset 15 dB over the centre. With the band threshold alone (the rule of 0.9.2) the hump alerts; with the channel's own level it does not, and the handset does. The `MUT_ONLY` line puts the rule of 0.9.2 back in a copy and checks that the logic tests catch it. On the device: monitor where the reports were made, export the report; the rows of the hump must keep their RSSI values and lose "eveniment confirmat".
-```bash
-set -o pipefail
-d=$(mktemp -d /tmp/vp-q61-XXXXXX); trap 'rm -rf "$d"' EXIT
-cat > "$d/p.c" <<'CEOF'
-#include <stdio.h>
-#include <string.h>
-#include "core/vp_detect.h"
-static unsigned run(DetectState* st, const int8_t* peaks, size_t n, int32_t band, int own, uint32_t* now) {
-    unsigned alerts = 0U;
-    for(size_t i = 0; i < n; i++) {
-        const int32_t high = own ? vp_channel_threshold_dbm(st, ThresholdAuto, band) : band;
-        if(own) vp_baseline_update(st, peaks[i], band, *now, 20000U);
-        if(vp_detect_update(st, vp_window_above(peaks[i], MIN_HITS, high), peaks[i] < vp_threshold_low_dbm(high), DETECT_CONFIRM, *now, 5000U) == DetectAlert) alerts++;
-        *now += 4500U;
-    }
-    return alerts;
-}
-int main(void) {
-    static const int8_t centre[] = {-89, -88, -88, -87, -89, -88, -88, -89, -87, -88, -88, -89, -88, -87, -88, -89, -88, -88, -87, -88, -89};
-    static const int8_t edge[] = {-98, -96, -100, -94, -97, -92, -99, -95, -93, -98, -96, -94, -100, -97, -92, -95, -96, -99, -93, -96, -94};
-    static const int8_t handset[] = {-73, -72, -73, -74};
-    const int32_t band = -97;
-    uint32_t now = 1000U;
-    DetectState st;
-    int bad = 0;
-    memset(&st, 0, sizeof st); const unsigned old_centre = run(&st, centre, sizeof centre, band, 0, &now);
-    memset(&st, 0, sizeof st); const unsigned old_edge = run(&st, edge, sizeof edge, band, 0, &now);
-    memset(&st, 0, sizeof st); const unsigned new_centre = run(&st, centre, sizeof centre, band, 1, &now);
-    const unsigned new_handset = run(&st, handset, sizeof handset, band, 1, &now);
-    memset(&st, 0, sizeof st); const unsigned new_edge = run(&st, edge, sizeof edge, band, 1, &now);
-    printf("band threshold only (0.9.2): centre %u alerts, edge %u alerts\n", old_centre, old_edge);
-    printf("own resting level (0.9.3):   centre %u alerts, edge %u alerts, handset over the centre %u alert(s)\n", new_centre, new_edge, new_handset);
-    if(old_centre == 0U) { printf("FAIL: the replay does not reproduce the alerts of the device\n"); bad = 1; }
-    if(new_centre != 0U || new_edge != 0U) { printf("FAIL: the hump still alerts\n"); bad = 1; }
-    if(new_handset != 1U) { printf("FAIL: a handset over the hump must alert once\n"); bad = 1; }
-    if(!bad) printf("PASS: the hump of 2026-11-12 is quiet, a handset over it is reported\n");
-    return bad;
-}
-CEOF
-gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_detect.c law_enforcement_sniffer/core/vp_util.c -o "$d/p" && "$d/p"
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=baseline-ignored python3 -I tests/run_mutation_controls.py fast | tail -n 2
-```
-
----
-
-### Q60. BusFault at start-up since 0.9.0: the row pointers of the settings list dangle after the 17th row
-
-**Problem**
-0.9.0 and 0.9.1 crash when the app starts ("Flipper crashed and was rebooted - BusFault"); 0.8.2 does not. The audit of 0.9.1 went through the app's own allocations, locks, stacks and probes, and five simulator configurations with sanitizers passed, because the defect is not in what the app does with its own memory: it is in what the app **assumed about the firmware's memory**, and the simulator shared the assumption.
-
-**Symptoms & Logs**
-On the device: the crash screen after the reboot. The word on it depends on what the heap had put into a freed block at that moment (Root Cause 3): `BusFault`, `NULL pointer dereference` or a `furi_check`. With the run trace of this version (Q59) the last line of `trace.txt` would be `BOOT K: radar view allocated` (stage L, the settings list, is next), or a later line when the damaged heap was only tripped over afterwards.
-On the host, with the simulator as it was until 0.9.1: nothing, every scenario passed.
-On the host, with the firmware's own array (the measuring program of `tests/check_firmware_facts.py`, and the simulator since 0.9.2):
-```
-measured with the firmware's lib/mlib: rows=13 first_capacity=16 moved_at=0 moves=0 stale=0 stale_null_text=0
-measured with the firmware's lib/mlib: rows=17 first_capacity=16 moved_at=17 moves=1 stale=16 stale_null_text=16
-measured with the firmware's lib/mlib: rows=19 first_capacity=16 moved_at=17 moves=1 stale=16 stale_null_text=16
-SIM VIOLATION: variable_item_set_current_value_index(): STALE VariableItem* (row 0 of the 16-row block the list left when it grew). The firmware keeps the rows by value in an M*LIB array and realloc() moved it: a pointer returned by variable_item_list_add() before that is dangling, and on the device this call reads or writes freed memory
-```
-The last line is what the simulator of 0.9.2 prints, at the first scenario, when the settings code of 0.9.1 is compiled against it.
-
-**Root Cause**
-1. *The rows are values in an array, not objects.* `applications/services/gui/modules/variable_item_list.c` of the firmware: `ARRAY_DEF(VariableItemArray, VariableItem, M_POD_OPLIST)`, and `variable_item_list_add()` returns `VariableItemArray_push_new(model->items)`: a pointer **into** the array.
-2. *The array moves when it grows.* `lib/mlib`: `M_INC_ALLOC_DEFAULT(n) = (M_MAX(8, (n))*2)`: room for 16 rows at first, then 32. `furi/core/memmgr.c`: `realloc()` is `pvPortMalloc()` + `memcpy()` + `vPortFree()`: the block **always** moves, and `configHEAP_CLEAR_MEMORY_ON_FREE 1` wipes the old one. So the 17th `variable_item_list_add()` leaves the 16 pointers returned before it dangling.
-3. *The app kept all the pointers and used them at once.* `app->settings_item[]` held the pointer of every row, and when the list was complete `settings_sync()` wrote the state through all 19. The first statement, `variable_item_set_current_value_index(item[SettingsItemMode], ...)`, writes one byte into the freed block. The second, `variable_item_set_current_value_text(item[SettingsItemMode], ...)`, is `furi_string_set(item->current_value_text, ...)`: the `FuriString*` is **read from the freed block**. If nothing has reused the block it reads NULL (the wipe): a NULL dereference. If the heap (first fit, lowest address) has already handed the block to the strings of rows 17 to 19, which are the allocations that follow the move, it reads the bytes of a label or of a heap header as a pointer, for example `0x2D2D2D2D` (four dashes of the separator row): a write to an unmapped address, a BusFault. Which of the two happens depends on the state of the heap when the app is started; both are this defect.
-4. *Why 0.8.2 worked.* 13 rows: the array never moved (no move up to 16). 0.9.0 added six rows (siren volume, report at exit, export now, antenna, separator, about): 19. The 17th row, "Antena", arrived with the dual-radio request, the last feature before the first delivery that crashed. The owner's reading, "the fault is in what was added after 0.8.2", was right.
-5. *Why nothing found it.* The simulated list kept its rows in a fixed array inside the list object: the pointers never moved, so every sanitizer run was clean. A fake that is more forgiving than the real thing hides exactly the defect it should find. Nobody had opened `variable_item_list.c`.
-6. *A second defect in the same place.* The tick replaced the text of a row (`Export Report Now`, `Antena`) while the list was on the screen, without the lock of the list's model. The GUI thread draws the rows under that lock and the firmware's setters take none; `furi_string_set()` can free the text the GUI thread is reading.
-
-**Code Solution**
-```c
-// ui/vp_view_settings.c: rule 1, the pointer that the firmware returns is never kept
-static void settings_add_item(VineApp* app, SettingsItem which, const char* label, uint8_t values, VariableItemChangeCallback callback) {
-    if((size_t)which != (size_t)app->settings_row_count) {
-        FURI_LOG_E(TAG, "Settings: row %u is added at position %u (the rows must follow the SettingsItem enum)", (unsigned)which, (unsigned)app->settings_row_count);
-    }
-    (void)variable_item_list_add(app->settings_list, label, values, callback, app);
-    app->settings_row_count++;
-}
-
-// rule 2: a row is looked up by its position when it is needed, after the list is complete
-static bool settings_rows(VineApp* app, VariableItem* rows[SettingsItemCount]) {
-    for(size_t i = 0; i < SettingsItemCount; i++) {
-        rows[i] = variable_item_list_get(app->settings_list, (uint8_t)i);
-        if(rows[i] == NULL) return false;
-    }
-    return true;
-}
-
-// rule 3: outside the list's own callbacks a row is changed with the model of the list locked
-static void settings_set_row_text(VineApp* app, SettingsItem which, const char* text) {
-    VariableItem* item = variable_item_list_get(app->settings_list, (uint8_t)which);
-    if(item == NULL) return;
-    settings_lock(app);                                  // view_get_model() of the list's view
-    variable_item_set_current_value_text(item, text);
-    settings_unlock(app, true);                          // view_commit_model(..., true): unlock, then redraw
-}
-```
-`VineApp` has no `VariableItem*` field any more. `settings_sync()` reads the state, looks the rows up (19 in 0.9.2, 20 since 0.9.3), locks, writes, unlocks. The change callbacks use the pointer the list passes them (the list holds its lock there), and the enter callback sets the export row to `...` through the same lookup (the list's lock is recursive and already held there).
-The simulator (`tests/sim/sim_impl.c`) now keeps the rows of its list in the firmware's own `lib/mlib` array, moves the block like Furi's `realloc()`, wipes and keeps the old block, and stops the run when any call receives a pointer into it; its views have locking models, and a row that is changed while the list is on the screen without that lock stops the run too.
-
-**Verification & Debugging Loop**
-Three steps. (1) `tests/check_firmware_facts.py` reads the firmware's sources (the array by value, the pointer that `variable_item_list_add()` returns, `realloc()`, the wipe, the locks, the exported `variable_item_list_get`), **runs** the firmware's `m-array.h` with the firmware's `VariableItem` struct to measure where the array moves, and checks the app (more than 16 rows, no stored row pointer, lookup by position, changes under the lock). (2) The regression scenario: 19 rows, exactly one move while the list is built, every row shows the state, rows of the first block follow the tick, a change callback and a second opening of the list. (3) The negative control: the pattern of 0.9.1 is put back in a copy (the pointer of row 0 is kept and used after the 17th row) and the same scenario must fail. On the device the check is the start itself: the app must reach the radar, and `last_trace.txt` (Q59) must end with `END: the run ended cleanly` after Back.
-```bash
-# [manual] record of the version it was written for: the scenario settings_rows_after_growth is gone in 2.0; the rows of the list (and their labels) are held by the scenario settings_view
-set -o pipefail
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_firmware_facts.py | tail -n 8
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" SIM_SCENARIO=settings_rows_after_growth python3 -I tests/run_simulation.py asan 2>&1 | tail -n 4
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=settings-row-pointer-kept python3 -I tests/run_mutation_controls.py sim | tail -n 2
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_firmware_facts.py | tail -n 1
-out=$(SIM_SCENARIO=settings_view MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the rows of the list after its growth to 30 rows (scenario settings_view)"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the rows of the list after its growth to 30 rows (scenario settings_view)"
-```
-
----
-
 ### Q59. The app crashes at start-up and nothing is on the card: the run trace ("flight recorder")
-
 **Problem**
 The owner's 0.9.1 crashed at start-up on the device. The staged `BOOT` lines of 0.9.1 go to the Furi log, which is the USB serial port and nothing else; the firmware's crash screen shows only the name of the fault (`furi_crash` prints the registers to the serial port too, and keeps one pointer in the RTC); the breadcrumb `lastrun.txt` says *which of six operations* was in flight ("01 = the start", as a whole). With no cable and no terminal connected nothing readable was left: the question "where did it die?" had no answer, and the right question for the author was "why did the app not write something to the card?". It should have: a BusFault resets the MCU and the RAM is lost, so the card is the only place that survives. (The cause of that crash was then found by reading the firmware: Q60. The trace stays in the app: it is what makes the next crash readable, and its heap and stack numbers are the first measurements of the app on a device.)
 
@@ -5082,8 +3381,92 @@ MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" SIM_SCENARIO=trace_crash_run pyth
 
 ---
 
-### Q63. 1.0: a start on a card without a usable uplink list discovers the stations by itself
+### Q61. "TETRA uplink" alerts that never stop on a group of adjacent channels: a source that is always there
+**Problem**
+The owner's reports of 2026-11-12 (internal antenna, 98 s of monitoring) show 17 adjacent uplink channels, 381.2375 - 381.6375 MHz, with "eveniment confirmat" and 4 to 10 confirmed events each, while no handset was known to be transmitting. He suspected a false positive. He was right.
 
+**Symptoms & Logs**
+Rows of section 2.1 of the report (`VinePolitia_2026-11-12_124410.md`), columns min / mean / max dBm, samples, above the threshold, events:
+```
+| TETRA uplink | 381.237500 | ... | -98 | -97 | -95 | slab | 23 | 21 |  9 | ... | eveniment confirmat |
+| TETRA uplink | 381.437500 | ... | -89 | -88 | -87 | slab | 21 | 20 | 10 | ... | eveniment confirmat |
+| TETRA uplink | 381.637500 | ... | -101 | -98 | -94 | slab | 21 |  8 |  4 | ... | eveniment confirmat |
+| TETRA uplink | 381.662500 | ... | -103 | -100 | -96 | foarte slab | 19 | 0 | 0 | ... | fără depășire |
+```
+The band floor was about -105 dBm and the AUTO threshold about -97 dBm. The levels form one hump about 400 kHz wide with its top at 381.4375 MHz, and every channel of it holds its level within 2 - 4 dB from the first window to the last.
+
+**Root Cause**
+1. *One threshold for the whole band.* AUTO = median floor of the band + margin. The median is the right estimate for the band (most channels are quiet), but a channel that carries a signal that is always there is above that number for ever.
+2. *The confirmation cannot help.* Three consecutive windows over the threshold confirm a handset and a steady source alike; the re-alert every 5 s of a latched channel turned a source that never changes into a stream of events.
+3. *What tells them apart is change.* A handset comes up, transmits in bursts and goes; the hump held its level for the whole session on 17 channels. The detector had no notion of what is normal for one channel.
+What the hump is (a spur of the Flipper itself, a nearby device, a real wideband source) is not known from the data.
+
+**Code Solution**
+```c
+// core/vp_detect.c: the threshold of one channel (AUTO only)
+int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm) {
+    if((state == NULL) || (mode == ThresholdManual) || !state->baseline_set) return band_high_dbm;
+    const int32_t own = (int32_t)state->baseline_dbm + BASELINE_MARGIN_DB;           // resting level + 6 dB
+    return (own > band_high_dbm) ? own : band_high_dbm;
+}
+// vp_baseline_update(): first window = the level (unless > band threshold + 12 dB); inside the margin: 1 dB per window towards
+// the window; a level held within 3 dB for 20 s is adopted; never above BASELINE_MAX_DBM (-75 dBm: under the siren threshold).
+
+// workers/vp_radio_worker.c: every window of a monitored channel is judged against its own threshold, then teaches it
+const int32_t high = vp_channel_threshold_dbm(resting, snap->threshold_mode, band_high);
+const WindowResult window = vp_radio_measure(app, pick->freq, profile.window_ms, high);
+vp_baseline_update(resting, window.peak_dbm, band_high, furi_get_tick(), adopt_ticks);
+```
+`resting` is NULL for the downlink scan: a base station is a carrier that never changes, and it is exactly what the scan must find.
+
+**Verification & Debugging Loop**
+The program below replays, window by window, the levels the owner's Flipper measured at the centre (381.4375 MHz) and at the edge (381.6125 MHz) of the hump, then a handset 15 dB over the centre. With the band threshold alone (the rule of 0.9.2) the hump alerts; with the channel's own level it does not, and the handset does. The `MUT_ONLY` line puts the rule of 0.9.2 back in a copy and checks that the logic tests catch it. On the device: monitor where the reports were made, export the report; the rows of the hump must keep their RSSI values and lose "eveniment confirmat".
+```bash
+set -o pipefail
+d=$(mktemp -d /tmp/vp-q61-XXXXXX); trap 'rm -rf "$d"' EXIT
+cat > "$d/p.c" <<'CEOF'
+#include <stdio.h>
+#include <string.h>
+#include "core/vp_detect.h"
+static unsigned run(DetectState* st, const int8_t* peaks, size_t n, int32_t band, int own, uint32_t* now) {
+    unsigned alerts = 0U;
+    for(size_t i = 0; i < n; i++) {
+        const int32_t high = own ? vp_channel_threshold_dbm(st, ThresholdAuto, band) : band;
+        if(own) vp_baseline_update(st, peaks[i], band, *now, 20000U);
+        if(vp_detect_update(st, vp_window_above(peaks[i], MIN_HITS, high), peaks[i] < vp_threshold_low_dbm(high), DETECT_CONFIRM, *now, 5000U) == DetectAlert) alerts++;
+        *now += 4500U;
+    }
+    return alerts;
+}
+int main(void) {
+    static const int8_t centre[] = {-89, -88, -88, -87, -89, -88, -88, -89, -87, -88, -88, -89, -88, -87, -88, -89, -88, -88, -87, -88, -89};
+    static const int8_t edge[] = {-98, -96, -100, -94, -97, -92, -99, -95, -93, -98, -96, -94, -100, -97, -92, -95, -96, -99, -93, -96, -94};
+    static const int8_t handset[] = {-73, -72, -73, -74};
+    const int32_t band = -97;
+    uint32_t now = 1000U;
+    DetectState st;
+    int bad = 0;
+    memset(&st, 0, sizeof st); const unsigned old_centre = run(&st, centre, sizeof centre, band, 0, &now);
+    memset(&st, 0, sizeof st); const unsigned old_edge = run(&st, edge, sizeof edge, band, 0, &now);
+    memset(&st, 0, sizeof st); const unsigned new_centre = run(&st, centre, sizeof centre, band, 1, &now);
+    const unsigned new_handset = run(&st, handset, sizeof handset, band, 1, &now);
+    memset(&st, 0, sizeof st); const unsigned new_edge = run(&st, edge, sizeof edge, band, 1, &now);
+    printf("band threshold only (0.9.2): centre %u alerts, edge %u alerts\n", old_centre, old_edge);
+    printf("own resting level (0.9.3):   centre %u alerts, edge %u alerts, handset over the centre %u alert(s)\n", new_centre, new_edge, new_handset);
+    if(old_centre == 0U) { printf("FAIL: the replay does not reproduce the alerts of the device\n"); bad = 1; }
+    if(new_centre != 0U || new_edge != 0U) { printf("FAIL: the hump still alerts\n"); bad = 1; }
+    if(new_handset != 1U) { printf("FAIL: a handset over the hump must alert once\n"); bad = 1; }
+    if(!bad) printf("PASS: the hump of 2026-11-12 is quiet, a handset over it is reported\n");
+    return bad;
+}
+CEOF
+gcc -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined -I law_enforcement_sniffer "$d/p.c" law_enforcement_sniffer/core/vp_detect.c law_enforcement_sniffer/core/vp_util.c -o "$d/p" && "$d/p"
+MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=baseline-ignored python3 -I tests/run_mutation_controls.py fast | tail -n 2
+```
+
+---
+
+### Q63. A start on a card without a usable uplink list discovers the stations by itself
 **Problem**
 1.0 as first built started in HYBRID without a saved list and watched the PMR channels only: the TETRA stations were found only when the owner pressed BACK long. The owner (2026-11-12, 22:49): at the first start, when the file with the uplink channels is not there, the calibration and the scan should run by themselves; when the file is there, there is no point.
 
@@ -5115,62 +3498,7 @@ grep -c "app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;" l
 
 ---
 
-### Q64. 1.0: the motion probe could start before the start-up probe of the radio was over
-
-**Problem**
-The start-up runs two risky probes: the external CC1101 on the GPIO header (radio worker) and the accelerometer on the external I2C bus (motion worker). Since 0.9.1 the rule is one at a time, so that a crash inside one of them is blamed on that one and safe mode switches off only that probe. The radio worker released the motion worker too early, inside its own probe.
-
-**Symptoms & Logs**
-The PC3 run of the 1.0 verification (`dist/verification/sim_ext_pc3.log` of that run): `FAIL line 345: trace_in_order(trace_a, order, ...) -- the stages must be in the trace in order (missing or out of order: 'MOTION P1: before the external I2C bus is acquired')`, in `trace_clean_run`, once. The same scenario passed in the ASan, TSan and PA4 runs of the same chain and in every earlier release run. In such a trace `MOTION P1` stands before `RADIO 01: the radio is decided`; with the internal chip it could even stand before `RADIO P9` (the preset load).
-
-**Root Cause**
-`publish_radio()` in `platform/vp_radio_hal.c` set `app->radio_ready = true` together with `active_radio`, in the middle of `vp_radio_hal_init()`. After it the radio worker still loads the preset of the internal chip, logs its decision, writes a stack watermark, closes its operation (`vp_diag_leave(VpOpRadioProbe)`) and writes `RADIO 01`. The motion worker polls `radio_ready` every `MOTION_START_POLL_MS` (10 ms); a poll inside that window starts the I2C probe (`vp_diag_enter(VpOpMotionProbe)`, `MOTION P1`) while the radio operation is still open. On a device, a crash in that window leaves a breadcrumb with both operations active, and `vp_breadcrumb_recover()` quarantines every operation that was active: a fault of the I2C probe would also switch off the external CC1101 until `lastrun.txt` is deleted.
-
-**Code Solution**
-```c
-// platform/vp_radio_hal.c: the HAL publishes which radio measures, nothing more
-static void publish_radio(VineApp* app, VpRadioSource source, uint8_t version) {
-    furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->active_radio = source;
-    app->ext_chip_version = version;
-    furi_mutex_release(app->state_lock);
-}
-
-// workers/vp_radio_worker.c, worker_start_radio(): released only when the probe is over and recorded
-    vp_radio_hal_init(app, probe);
-    vp_diag_log_stack("after the radio HAL init");
-    if(probe) vp_diag_leave(VpOpRadioProbe);
-    vp_diag_stage("RADIO 01: the radio is decided");
-    furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->radio_ready = true;
-    furi_mutex_release(app->state_lock);
-```
-In 1.0 the motion worker still gave up after `MOTION_START_WAIT_MS` (3 s) and probed anyway; since 1.1 it waits without a time limit (Q68).
-
-**2.0 update.** the motion probe is gone (request B, Q85); `radio_ready` now holds the GPS back (it shares the 5 V the probe decides). This entry is the record of 1.0 – 2.0 beta.
-
-**Verification & Debugging Loop**
-A race that shows once in many runs is no test, so the scenario makes the window certain: `sim_log_stall_needle` / `sim_log_stall_ms` (tests/sim/sim.h) hold the thread that logs a given line still for a while. `trace_clean_run` holds the radio worker for 300 ms right after `Radio: external CC1101`, which is logged before the probe operation is closed. With the old code the motion worker, polling every 10 ms, probes inside that pause and `MOTION P1` comes before `RADIO 01` in every run; with the fix it waits. The mutation row `radio-ready-early` puts the early publication back and must be caught.
-```bash
-# [manual] the motion probe was removed in 2.0 (Q85); the block ran up to the 2.0 beta
-set -o pipefail
-out=$(SIM_SCENARIO=trace_clean_run MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL: trace_clean_run"; exit 1; }
-printf '%s\n' "$out" | grep -E "^== trace_clean_run|   -> |scenarios, "
-test "$(grep -c 'app->radio_ready = true;' law_enforcement_sniffer/platform/vp_radio_hal.c)" = "0" || echo "FAIL: radio_ready is published inside the HAL again"
-grep -n "app->radio_ready = true;" law_enforcement_sniffer/workers/vp_radio_worker.c
-MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=radio-ready-early python3 -I tests/run_mutation_controls.py sim | tail -n 2
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-```
-
----
-
-### Q65. 1.1: the external module gets the 5 V of the header, and GDO2 the firmware's receive level
-
+### Q65. The external module gets the 5 V of the header, and GDO2 the firmware's receive level
 **Problem**
 Two things that the firmware's own Sub-GHz app does for an external CC1101 and 1.0 did not: it switches on the 5 V of pin 1 of the GPIO header (OTG) before it looks for the module, and its driver drives the module's GDO2 high while receiving. The owner's rule of 2026-11-17: switch the 5 V on only when neither a request to the power service nor the rail itself has it on, and switch it off only when the app switched it on. The trace of 0.9.2 from the owner's Flipper (2026-11-12) says that neither wiring answered the probe; whether a module was fitted and how it was powered then is not known.
 
@@ -5232,8 +3560,7 @@ printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the 5 V of the header
 
 ---
 
-### Q66. 1.1: a module lost for good is replaced by the internal chip, and an IDLE answer is no proof of life
-
+### Q66. A module lost for good is replaced by the internal chip, and an IDLE answer is no proof of life
 **Problem**
 Task 3 of the audit of 2026-11-13: when the external module loses its contact on the road, 1.0 logged one error line and then measured nothing ("no measurement", -127 dBm) until the module answered again, for the rest of the run if it never did. The audit asked for a switch to the internal chip after 5 SPI errors in a row.
 
@@ -5300,8 +3627,7 @@ EOF
 
 ---
 
-### Q67. 1.1: safe mode is cleared from the settings, and the record of the running operations stays
-
+### Q67. Safe mode is cleared from the settings, and the record of the running operations stays
 **Problem**
 Task 6 of the audit of 2026-11-13: after a crash the switched-off features stayed off until the owner deleted `lastrun.txt` with the file manager or the CLI; in the field that means leaving the app.
 
@@ -5356,292 +3682,182 @@ printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS safe mode cleared fro
 
 ---
 
-### Q68. 1.1: an alert ends the splash, and the motion probe waits for the radio probe as long as it takes
-
+### Q79. A channel the PLL did not lock on is never measured (both chips, the fallback core)
 **Problem**
-Task 4 of the audit of 2026-11-13: (a) the motion worker gave up waiting for the radio probe after 3 s and probed the I2C bus anyway ("probing I2C anyway"); (b) an alert that comes while the splash is on the screen; the audit asked to hold the alerts back until the splash is over.
+Below 387 MHz the CC1101's PLL may not lock. A free-running VCO receives whatever frequency it lands on: an RSSI read there is a
+level of another frequency, often a strong one, i.e. a false alert.
 
 **Symptoms & Logs**
-(a) 1.0 with a radio probe longer than 3 s: `MOTION: the radio worker did not finish within 3000 ms, probing I2C anyway`, and in the trace `MOTION P1` before `RADIO 01`; a crash there leaves both operations in `a=` and safe mode switches both features off. In 1.1 the 5 V settle of Q65 makes the probe 50 ms longer, and a module that answers late makes it longer still. (b) 1.0: an alert during the first 2.9 s vibrates and blinks while the picture stays on the screen; the banner is seen only when the splash ends.
+`CC1101: no PLL lock at 381012500 Hz with either VCO core (1 so far)` (1st, 2nd, 4th, 8th … time), at the exit
+`Radio released, N tunes without a PLL lock`. With the internal chip's registers out of reach:
+`Internal CC1101: no register access, no lock check` (once).
 
 **Root Cause**
-(a) `MOTION_START_WAIT_MS` was a time limit on a wait whose only purpose is to keep the two risky probes apart (TECHNICAL_GAPS 3.18): a limit defeats the purpose exactly when the radio probe is slow. (b) `vp_splash_done()` knew the time and the keys only. Holding the alerts back, as the audit proposed, would hide a real detection for up to 2.9 s; the screen should give way instead.
+The firmware calibrates in `furi_hal_subghz_set_frequency()` and never reads the result. With MCSM0.FS_AUTOCAL = 01 (the
+firmware's presets) the chip even calibrated a second time on SRX, so the calibration that a check would read was not the one
+it received with. FSCAL1 = 0x3F after a calibration means no lock (SWRS061 "VCO", errata SWRZ020).
 
 **Code Solution**
 ```c
-// workers/vp_motion.c: no time limit; the wait ends when the radio is ready or the app stops
-static bool motion_wait_for_radio(VineApp* app) {
-    while(true) {
-        furi_mutex_acquire(app->state_lock, FuriWaitForever);
-        const bool ready = app->radio_ready;
-        const bool running = app->app_running;
-        furi_mutex_release(app->state_lock);
-        if(ready) return true;
-        if(!running) return false;
-        furi_delay_ms(MOTION_START_POLL_MS);
+// core/vp_cc1101.c: MCSM0 0x18 -> 0x08 (no calibration on IDLE -> RX)
+// platform/vp_radio_hal.c, vp_radio_hal_set_frequency(): TI's core first, the other one when it did not lock
+bool high = vp_cc1101_vco_high(frequency);
+for(uint32_t core = 0U; core < 2U; core++, high = !high) {
+    const bool selected = !hal.int_blind && vco_select(spi, high);
+    VpCc1101Lock lock = VpCc1101LockFailed;
+    if(!external) {
+        real = furi_hal_subghz_set_frequency_and_path(frequency);           // FREQ, SCAL, RF path (the firmware)
+        if(selected) lock = vp_cc1101_spi_calibrate(spi, 0U);              // FSCAL1 of that calibration
+        if(lock == VpCc1101LockFailed) { /* log once */ hal.int_blind = true; return real; }
+    } else {
+        if(selected && vp_cc1101_spi_write_burst(spi, VP_CC1101_REG_FREQ2, regs, sizeof(regs)))
+            lock = vp_cc1101_spi_calibrate(spi, EXT_PLL_CAL_TRIES);       // up to 3 SCAL + FSCAL1
+        if(lock == VpCc1101LockFailed) { ext_failed("tune"); return 0U; }
     }
+    if(lock == VpCc1101LockOk) return real;
 }
-// core/vp_present.c: an alert ends the splash at once
-if(alert_active || vp_ticks_elapsed(now, start, max_ticks)) return true;
-return key_pressed && vp_ticks_elapsed(now, start, guard_ticks);
-// app/vp_app.c, the 10 Hz tick
-vp_splash_tick(app, vp_state_alert_active(app));
+hal.unlocked++; /* logged at powers of two */ return 0U;                    // the window is not measured
 ```
-The audit's event flag (`FuriEventFlag` with RADIO_READY | EXIT) would carry the same two facts that `radio_ready` and `app_running` carry under `state_lock`; the flag is set by the radio worker after `RADIO 01` (Q64), so nothing new was needed but the end of the time limit. At a normal start an alert during the splash is rare: the start-up calibration runs behind the picture and no channel is judged before it ends.
-
-**2.0 update.** the splash and the motion probe are gone (request B, Q85). This entry is the record of 1.1 – 2.0 beta.
+The internal chip is reached over `furi_hal_spi_bus_handle_subghz` (exported, the firmware's own handle) between two
+`furi_hal_subghz_*` calls on the radio worker thread, the only thread that uses the radio: the bus mutex of
+`furi_hal_spi_acquire` is never held twice.
 
 **Verification & Debugging Loop**
-`motion_waits_for_slow_radio` holds the radio worker for 3.5 s right after it switched the 5 V on (inside its probe operation): the trace must show the radio probe ended and `RADIO 01` before `OPERATION starts: motion probe` and `MOTION P1`, and no line may say `probing I2C anyway`. `splash_alert` raises an alert while the splash is shown and requires the radar at once. Logic tests of `vp_splash_done()` with the alert flag. The mutation rows `motion-wait-bounded`, `splash-alert-ignored` and `splash-alert-not-passed` must be caught. On the device: checklist item 42.
 ```bash
-# [manual] the splash and the motion probe were removed in 2.0 (Q85); the block ran up to the 2.0 beta
+python3 -I tests/check_source_contracts.py | grep -c "every tune (2.0)"   # 1: the order VCO -> tune -> FSCAL1 -> fallback
+MOMENTUM_DIR=$MOM python3 -I tests/check_firmware_facts.py | tail -1      # set_frequency calibrates and waits for IDLE in one acquire
+# simulator: vco_bands_internal, vco_fallback_internal (high core never locks: PMR falls back and alerts),
+# vco_internal_blind (one SPI attempt, logged once), vco_bands_external, ext_pll_retry, ext_pll_no_lock, ext_pll_lost_mid_activity
+```
+
+---
+
+### Q80. The GPS gives everything back when it cannot work (locked row, busy USART, a silent module)
+**Problem**
+A GPS that runs without a module costs a 1 KB thread stack, a 512 B stream buffer, the USART (which another program or the
+expansion service may need) and part of the 5 V of the header, for nothing.
+
+**Symptoms & Logs**
+`GPS: it could not start: switched off` (busy USART, or the heap guard said no),
+`GPS: no $GP / $GN sentence within 3 s: switched off`, then
+`GPS: stopped, the USART and the expansion service given back`; settings.cfg gets `gps=off`.
+
+**Root Cause**
+Up to the first 2.0 builds a start was kept until the owner switched it off: a busy USART showed "Busy", a missing module "--".
+
+**Code Solution**
+```c
+// app/vp_app.c, main thread
+const bool safe_mode = vp_diag_safe_mode();                 // its own lock: never under state_lock
+const bool wanted = app->prefs.gps && app->dev_board && app->app_running && !safe_mode;
+const bool mute = app->gps_started && !heard &&
+                  ((app->gps == NULL) || vp_ticks_elapsed(furi_get_tick(), app->gps_start_tick, furi_ms_to_ticks(GPS_NMEA_WAIT_MS)));
+if(app->gps_started && (!wanted || (moves != app->gps_moves_seen) || mute)) {
+    vp_gps_stop(app, app->gps);                             // IRQ, thread join + free, USART, expansion, buffer, 5 V
+    app->gps = NULL; app->gps_started = false;
+    if(mute) vp_state_set_gps(app, false);                  // saved: no new attempt by itself
+}
+// workers/vp_gps.c: only "$GP" / "$GN" sentences with a right checksum count as heard (vp_nmea_gnss_talker)
+```
+The row is locked (`gps_locked = !dev_board || safe mode`): Off, no keys, the note under it.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/run_logic_tests.py | tail -1   # the locked row, the talker rule (GP, GN yes; GL, GA, BD, P no)
+# simulator: gps_locked (no board, 14 languages), gps_silent_off (no sentence / $GL only: off after ~3 s, heap back to its value),
+# gps_busy, gps_safe_mode, gps, gps_shares_5v
+```
+
+---
+
+### Q81. The session log streams to the card without holding a file open
+**Problem**
+A log that keeps its file open loses the file system when the card is pulled; a log that writes every line wears the card and
+blocks the radio worker.
+
+**Symptoms & Logs**
+`CSV log: N lines written, M lost` at the end of a session; the Settings row shows "SD!" by the CSV Log switch after a failed write.
+
+**Root Cause**
+Lines wait in RAM (`CSVLOG_BUFFER`, 1,024 B, on the heap only while the log is On) and go to the card when the buffer is nearly full,
+after `CSVLOG_FLUSH_MS` (5 s) or at the end. One write = open, append, close. The first write creates the file (UTF-8 BOM, header in
+the language of that moment) under a name no other file has; a write cut short is cut back to the last whole line.
+
+**Code Solution**
+`platform/vp_csvlog_file.c` (`vp_csvlog_file_flush`, `csvlog_open`), `core/vp_csvlog.c` (`vp_csvlog_line`), `workers/vp_radio_log.c`.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/run_logic_tests.py | tail -1   # test_csvlog.inc: the lines, the BOM, the header, the names
+# simulator: the csvlog_* scenarios (pulled card, full card, a cut write cut back, names that exist)
+```
+
+---
+
+### Q84. The siren without a thread: a timer of the firmware's timer service, reaped by the main tick
+**Problem**
+The thread `LesBuzzer` held 2 KB of stack for the whole run to play a sound a few times an hour. Request B asked for the sound in
+`app_tick_callback` with `furi_get_tick()`, keeping the classic tone and the organ tone exactly as they are.
+
+**Symptoms & Logs**
+The main tick runs every `UI_TICK_MS` (100 ms); the classic whoops need a frame every 10 ms, the organ theme every 5 ms (its
+22 ms grace notes and 8 ms gates). Rendering in the tick would play one frame in ten: the tones would not be the same.
+
+**Root Cause**
+Firmware facts (read in `furi/core/timer.c`, `targets/f7/furi_hal/furi_hal_speaker.c`, `targets/f7/inc/FreeRTOSConfig.h`, and
+checked by `tests/check_firmware_facts.py`): a FuriTimer callback runs in the Timer Service task (1 KB stack, priority 2);
+`furi_timer_stop()` only queues a command, `furi_timer_flush()` waits until the service has run a function queued behind it;
+every speaker call `furi_check`s that the caller is the thread that acquired the speaker. So the whole sound — acquire, frames,
+release — must happen in the timer service, without waiting (every timer of the system shares it) and without logging (1 KB).
+
+**Code Solution**
+```c
+// platform/vp_sound.c
+static void sound_timer_callback(void* context) {              // every frame of the session, in the timer service
+    VineApp* app = context; VpSound* sound = &app->sound;
+    if(sound_flag(&sound->done)) return;                         // the tick stops the timer
+    if(!sound->held) {
+        if(!furi_hal_speaker_acquire(0U)) { sound->busy = true; sound_set_flag(&sound->done); return; } // never waits
+        sound->held = true; sound->started = furi_get_tick();
+    }
+    if(sound->fading) sound_fade_frame(sound);                   // SIREN_RELEASE_MS in SIREN_FRAME_MS steps, then release
+    else if(sound->kind == VpSoundConfirm) sound_confirm_frame(app, sound);
+    else sound_tone_frame(app, sound);                           // the whoops, a melody or the error beep (2.0: vp_siren_tone_frame)
+}
+static void sound_reap(VpSound* sound) {                         // the main tick, once `done` is set
+    furi_timer_stop(sound->timer);
+    furi_timer_flush();                                          // no callback of this session runs any more
+    if(sound->kind != VpSoundConfirm) vp_diag_leave(VpOpSiren);
+    sound->active = false;
+}
+```
+`vp_sound_request()` starts a sound at once from the thread that asks (the siren from the radio worker, at the moment of its
+lights) and records the operation; a request while a sound plays waits (one per kind, the siren before the preview). The
+callback reads mute / stealth / the volume with `furi_mutex_acquire(state_lock, 0)` and keeps the values of the frame before
+when the lock is busy. The exit sets `quit`: a playing sound fades out, `vp_sound_deinit()` waits for it (at most 500 ms).
+
+**Verification & Debugging Loop**
+```bash
 set -o pipefail
-out=$(SIM_SCENARIO=motion_waits_for_slow_radio,splash_alert MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL: the start-up order and the splash alert"; exit 1; }
-printf '%s\n' "$out" | grep -E "^== (motion_waits_for_slow_radio|splash_alert)|   -> |scenarios, "
-grep -rq "MOTION_START_WAIT_MS\|probing I2C anyway" law_enforcement_sniffer && echo "FAIL the time limit of the motion wait is back" || echo "PASS no time limit on the motion wait"
-grep -q "vp_splash_tick(app, vp_state_alert_active(app));" law_enforcement_sniffer/app/vp_app.c && echo "PASS the tick passes the alert state to the splash" || echo "FAIL the splash does not see the alert"
+grep -c "LesBuzzer\|furi_thread_alloc_ex(\"LesBuzzer" law_enforcement_sniffer/app/vp_app.c | grep -qx 0 && echo "PASS no buzzer thread" || echo "FAIL a buzzer thread"
+MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/check_firmware_facts.py | tail -n 1
+python3 -I tests/check_source_contracts.py | tail -n 1
+# [manual] the simulation of the sounds (several minutes): siren_extreme siren_organ siren_mute_mid siren_quit_mid siren_busy siren_volume
+# SIM_SCENARIO=siren_extreme,siren_organ,siren_mute_mid MOMENTUM_DIR=$MOM python3 -I tests/run_simulation.py asan | tail -n 3
 ```
 
 ```bash
 # 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-[ -z "$(ls law_enforcement_sniffer/workers/vp_motion.c law_enforcement_sniffer/core/vp_shake.c law_enforcement_sniffer/images/s_shake.png 2>/dev/null)" ] && echo "PASS the motion worker and the shake detector are gone" || echo "FAIL a motion file is still there"
-! grep -rq "furi_hal_i2c_" law_enforcement_sniffer && echo "PASS no I2C call in the app" || echo "FAIL an I2C call is left"
-! grep -q "ViewIdSplash" law_enforcement_sniffer/app/vp_app.c && echo "PASS no splash view" || echo "FAIL the splash view is still registered"
+python3 -I tests/check_source_contracts.py | tail -n 1 | grep -q "^PASS: all source-contract checks" && echo "PASS the source contracts" || echo "FAIL the source contracts"
+out=$(SIM_SCENARIO=siren_volume,siren_mute_mid MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the siren timer: volume and mute in the middle of a sound"; exit 1; }
+printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the siren timer: volume and mute in the middle of a sound"
 ```
 
 ---
 
-### Q71. 1.1: the RO/EN switch and settings.cfg: the list changes at once, the card is written by the radio worker, a damaged file never stops the app
-
-**Problem**
-The owner's request of 2026-11-17 (15:09): a settings entry "RO/EN" with a two-position switch, Romanian on the left and English on the right, and the choice must survive a restart. The siren tone (Q73) is a second choice of the same kind. Up to 1.0 no setting survived a restart; the only file the app wrote at the owner's request was the uplink list, from the radio worker.
-
-**Symptoms & Logs**
-What the obvious implementation gets wrong: writing the file in the change callback of the row runs on the main thread **inside the lock of the list** (the firmware calls a change callback with the model of the `VariableItemList` locked), so the GUI thread that wants to draw the list waits for an SD card write, and a slow or failing card freezes the screen; a list that relabels only the row that changed shows two languages at once; one damaged byte in a hand-edited file must not cost the start. The log lines of 1.1: `Preferences: language ro, siren tone classic (defaults)` at a start without the file, `settings.cfg saved: language en, siren tone orga` after a change, `settings.cfg: 2 accepted, 1 skipped` for a file with an unknown line, `settings.cfg unusable: recovered from settings.cfg.tmp (moved back to settings.cfg)`, `settings.cfg NOT saved: the choice holds until the app is left`.
-
-**Root Cause**
-A setting that survives a restart needs a file, and the file must be written by the thread that already owns the card writes (the radio worker, Q13 and Q29), never by a callback that holds a lock of the firmware.
-
-**Code Solution**
-```c
-// ui/vp_view_settings.c: the row is a switch with two values, RO (index 0, the left end) and EN (index 1, the right end)
-[SettingsItemLanguage] = {VpLanguageCount, settings_language_changed},
-static void settings_language_changed(VariableItem* item) {
-    VineApp* app = variable_item_get_context(item);
-    vp_state_set_language(app, vp_language_from_index(variable_item_get_current_value_index(item)));
-    settings_sync(app); // every row in the new language; the lock of the list is recursive and already held here
-}
-// platform/vp_state.c: the change only asks for a save
-if(app->prefs.language != language) {
-    app->prefs.language = language;
-    app->prefs_save_request = true;
-}
-// workers/vp_radio_worker.c: the radio worker writes it, also when the change came right before Back
-if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs);
-if(!snap.running) break;
-// platform/vp_storage.c: the same transaction as uplink.cfg (Q29): settings.cfg.tmp, sync, rename
-ok = storage_replace_file(storage, PREFS_TEMP_PATH, PREFS_FULL_PATH, buffer, length);
-```
-The file is `/ext/apps_data/law_enforcement_sniffer/settings.cfg`, three lines (`VPS1`, `language=ro`, `siren_tone=classic`), separate from `uplink.cfg`, so "Clear uplink list" keeps the language. `core/vp_prefs.c` reads it tolerantly: a missing file or one without the `VPS1` line gives the defaults (Romanian, the classic tone); an unknown key, an unknown value or a line that is not `key=value` is skipped and counted; a later line of the same key wins; `#` comments, CR LF and a missing last newline are accepted; a file larger than 256 bytes is ignored. It is loaded before the first view is built, so the settings list is built and the radar draws its first frame in the chosen language. Nothing is written while nothing changes (the first start leaves no file). A save that fails costs only the persistence: the choice holds for the session and the next start finds the old file.
-
-**Verification & Debugging Loop**
-`lang_switch_persist` switches RO -> EN on the row, checks that every screen follows, that `settings.cfg` holds the new choice, that a restart brings it back and that "Clear uplink list" keeps the file; `prefs_damaged` starts on a damaged, cut, partly understood file and on a missing file with a usable `settings.cfg.tmp`; `prefs_save_fails` makes the card refuse the write. `test_lang.inc` writes and reads back every combination and feeds the parser garbage. The mutation rows `lang-switch-not-saved`, `lang-relabel-missing`, `prefs-saved-after-exit-test`, `prefs-magic-ignored` and `prefs-tmp-not-recovered` must be caught. On the device: TECHNICAL_GAPS checklist item 44.
-```bash
-# [manual] record of the version it was written for: the code this block greps changed in 2.0 (settings.cfg and the language packs); held by the scenarios lang_switch_persist, prefs_damaged, prefs_save_fails
-set -o pipefail
-python3 -I - <<'EOF'
-st = open('law_enforcement_sniffer/platform/vp_state.c', encoding='utf-8').read()
-w = open('law_enforcement_sniffer/workers/vp_radio_worker.c', encoding='utf-8').read()
-s = open('law_enforcement_sniffer/platform/vp_storage.c', encoding='utf-8').read()
-v = open('law_enforcement_sniffer/ui/vp_view_settings.c', encoding='utf-8').read()
-def ok(cond, what): print('PASS' if cond else 'FAIL', what)
-f = st[st.index('void vp_state_set_language('):]; f = f[:f.index('\n}\n')]
-ok('app->prefs_save_request = true;' in f and 'storage' not in f, 'a change only asks for a save (under state_lock): no card I/O in the callback of the list')
-ok('storage_file' not in v and 'vp_storage_' not in v, 'the settings view never touches the card')
-ok(w.index('if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs);') < w.index('if(!snap.running) break;'), 'the radio worker saves before it ends: a change made right before Back is kept')
-ok('ok = storage_replace_file(storage, PREFS_TEMP_PATH, PREFS_FULL_PATH, buffer, length);' in s, 'settings.cfg is written like uplink.cfg: temporary file, sync, rename')
-load = s[s.index('bool vp_storage_load_prefs('):]; load = load[:load.index('\n}\n')]
-ok(load.index('PREFS_FULL_PATH') < load.index('PREFS_TEMP_PATH') and 'if(!ok) vp_prefs_default(prefs);' in load, 'settings.cfg first, the temporary copy only when it is unusable, the defaults when neither is')
-EOF
-M="${MOM:-/root/Momentum-Firmware}"
-[ -d "$M/lib/u8g2" ] || { echo "SKIP (no Momentum checkout at $M)"; exit 0; }
-out=$(SIM_SCENARIO=lang_switch_persist,prefs_damaged,prefs_save_fails MOMENTUM_DIR="$M" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the RO/EN switch and settings.cfg"; exit 1; }
-printf '%s\n' "$out" | grep -E "^== (lang_switch_persist|prefs_damaged|prefs_save_fails)|   -> |scenarios, "
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-out=$(SIM_SCENARIO=lang_switch_persist,prefs_damaged,prefs_save_fails MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the language switch and settings.cfg"; exit 1; }
-printf '%s\n' "$out" | grep -E "scenarios, " && echo "PASS the language switch and settings.cfg"
-```
-If the choice does not survive a restart on the device: read the CLI log of the start (`Preferences: ... (defaults)` means the file was not read; the line before it says why), then `settings.cfg` itself in `apps_data/law_enforcement_sniffer/` (qFlipper or a card reader).
-
----
-
-### Q73. 1.1: the organ siren: a 10.1 s theme rendered in 5 ms frames, and a pause that follows the tone that played
-
-**Problem**
-The specification attached on 2026-11-17: a second siren tone, a short organ theme in D Hijaz (D Eb F# G A Bb C# D) at 95 BPM, with grace notes, glides, vibrato and articulated notes, playable on the Flipper's piezo, chosen in the settings; the owner left the default to the author (it stays the classic tone). The classic siren of 0.9.0 (Q46) lasts 1.2 s and the 30 s pause after it (Q36) was computed for that length.
-
-**Symptoms & Logs**
-What goes wrong when a second tone is added to the classic code: the pause of the classic tone (`SIREN_COOLDOWN_MS`, 31.3 s from the call) would let the next siren start 21 s after the end of a 10 s theme instead of 30 s; the buzzer thread renders in 10 ms frames, too coarse for 22 ms grace notes and 8 ms gates; a theme played legato on a piezo is one smeared tone (the articulation of an organ comes from the gaps). The log of 1.1 at start: `plays the orga tone (10112 ms of buzzer)`.
-
-**Root Cause**
-The length of the sound, its frame and its pause belonged to the one tone that existed, so they were constants; with two tones they are properties of the tone.
-
-**Code Solution**
-```c
-// core/vp_siren.c: the score, 42 notes in four bars of 2528 ms (a quarter is 632 ms at 95 BPM), 10112 ms in all
-{880.00f, 932.33f, 316, 18}, // A5, grace Bb5
-{587.33f, 622.25f, 790, 22}, // D5, grace Eb5: the tonic, with vibrato
-{587.33f, 622.25f, 1264, 0}, // D5, grace Eb5: the final cadence, held to the end
-// a pure function of time, like the classic siren: the gate, the grace note, the glide, the vibrato
-if(local_ms >= active_ms) return 0.0f; // the gate: the speaker is stopped so the next note attacks again
-if((note->grace_hz > 0.0f) && (local_ms < VP_ORGA_GRACE_MS)) return note->grace_hz;          // 22 ms of the upper neighbour
-if((note->grace_hz <= 0.0f) && (i > 0U) && (local_ms < VP_ORGA_GLIDE_MS)) { /* 18 ms from the note before */ }
-if(local_ms > VP_ORGA_VIB_DELAY_MS) { /* +-1.15 % at 6.8 Hz, a 32-step sine table, no libm */ }
-// the tone decides its length, its frame and its pause
-uint32_t vp_siren_tone_cooldown_ms(VpSirenTone tone); // sequence + SIREN_END_SLACK_MS + ALERT_PAUSE_MS
-uint32_t vp_siren_tone_frame_ms(VpSirenTone tone);    // SIREN_FRAME_MS (10 ms) or VP_ORGA_FRAME_MS (5 ms)
-// workers/vp_radio_worker.c: the pause and the sound are decided together
-app->last_siren_cooldown_ms = vp_siren_tone_cooldown_ms(siren_tone);
-app->siren_tone_armed = siren_tone; // the buzzer plays the tone the pause was computed for
-```
-The siren rule itself is unchanged (an extremely strong TETRA uplink, not muted, not in stealth, Q35). A tone chosen while a siren plays changes the next siren, never the one that sounds (the buzzer plays the armed tone; the volume and MUTE still act at once). The row "Ton sirena" / "Siren Tone" previews the new tone at once: the first bar of the theme (2528 ms) or one whoop, silent when muted, in stealth or at volume Off; the volume row previews the chosen tone. The piezo is not an organ: what the specification calls the timbre (drawbars, a Leslie) cannot be made by one square-wave voice; the theme keeps what a single voice can carry: the notes, the rhythm, the ornaments and the articulation.
-
-**Verification & Debugging Loop**
-`test_orga.inc` walks every millisecond of the theme (the range D5..D6 widened by the vibrato, the 41 gates of 8-24 ms, the glides, the grace notes, the vibrato depth and rate, the loop, the preview, the tone frames at every level) and the pause rule. The simulator records every call to the speaker HAL: `siren_organ` plays the whole theme for an extremely strong uplink and checks that the second siren comes no earlier than 30 s after the end of the first one, `siren_organ_mute` stops it with MUTE within 250 ms, `siren_tone_preview` checks both previews, the silence when muted and the file. The mutation rows `organ-gate-ignored`, `organ-preview-whole-theme`, `organ-cooldown-classic` and `organ-tone-not-armed` must be caught. On the device: TECHNICAL_GAPS checklist item 45 (how it sounds on the piezo is not known).
-```bash
-set -o pipefail
-# 2.1: the organ siren (the D Hijaz theme, the siren_tone key, the tone preview) is retired; the siren is the whoop siren at Off / Low / Mid / High
-! grep -rq 'vp_siren_tone\|siren_tone_armed\|last_siren_cooldown_ms' law_enforcement_sniffer && echo "PASS no organ siren, tone or tone pause is left in the sources" || echo "FAIL the organ siren is still in the sources"
-grep -q 'retired\[\] = {"remember_mode", "siren_tone"' law_enforcement_sniffer/core/vp_prefs.c && echo "PASS a siren_tone key of an older settings.cfg is read and dropped" || echo "FAIL siren_tone is not retired"
-python3 -I tests/run_logic_tests.py 2>&1 | tail -n 1 | grep -E "^[0-9]+ checks, 0 failures$" && echo "PASS the logic tests (the whoop siren frames and the pause rule among them)" || echo "FAIL the logic tests"
-M="${MOM:-/root/Momentum-Firmware}"
-[ -d "$M/lib/u8g2" ] || { echo "SKIP (no Momentum checkout at $M)"; exit 0; }
-out=$(SIM_SCENARIO=siren_extreme,siren_mute_mid,siren_volume MOMENTUM_DIR="$M" python3 -I tests/run_simulation.py asan 2>&1) || { printf '%s\n' "$out" | tail -n 12; echo "FAIL the siren"; exit 1; }
-printf '%s\n' "$out" | grep -E "^== siren|   -> |scenarios, "
-```
-
----
-
-## [Agent-Tooling] — Compiler, Linter, CLI
-
-### Q86. 2.0 (request B): the stage codes of trace.txt, and how to read a trace of 2.0
-
-**Problem**
-The stage lines ("BOOT A: allocating VineApp", "RADIO P3: before the first SPI read (VERSION)" …) cost about 2 KB of the image,
-which lives in RAM. Request B asked for short codes, keeping the diagnostics and safe mode.
-
-**Symptoms & Logs**
-A trace of 2.0 (`trace.txt`, `last_trace.txt`, `crash_trace.txt`), one line per stage:
-`[412 ms, heap 97616 B] RP3`. The last line of a crashed run names the step that did not finish.
-
-**Root Cause**
-The text only has to be readable next to the code that writes it; the card needs a unique tag. A macro that takes both keeps the
-sentence in the source and compiles only the code.
-
-**Code Solution**
-```c
-// platform/vp_diag.h
-#define VP_BOOT(stage, text) vp_diag_stage("B" stage)
-#define VP_STAGE(code, text) vp_diag_stage(code)
-#define VP_STACK(code, text) vp_diag_log_stack(code)
-```
-| Code | Stage |
-|---|---|
-| `B00` `B01` `B99` `B100` `B101` | entry; before / after `vp_app_alloc`; the dispatcher returned; the app freed |
-| `BA` … `BV` | the steps of `vp_app_alloc` (A allocating, D diagnostics, F / G the lists, I / J notifications, K / L / M the views, O dispatcher, P / Q GUI record, R / S attach and the radar shown, T / U the radio thread, V the sound timer) |
-| `R00` `R01` `R02` | radio worker entry; the radio decided; the external CC1101 lost (the internal one measures) |
-| `RP0` … `RP9`, `RPE` | the external probe: 5 V, SPI handle, chip select, first read before / after, reset strobe, preset, GDO0 self-test before / after, the internal chip's preset; `RPE` the probe starts |
-| `G01` `G02` | the GPS started / stopped |
-| `S00` `S01` `S10` `S11` `S12` + bytes | the free stack: main entry / after the allocation, radio entry / before / after the radio HAL init |
-| `OP+ <op>` / `OP- <op>` | a recorded operation (start, radio probe, siren, session log, exit) starts / ends |
-| `TRACE ON` / `TRACE OFF`, `SAFE 0`, `PREV CRASH`, `END` | the debug row, safe mode cleared, the previous run died, a clean end |
-
-**Verification & Debugging Loop**
-```bash
-set -o pipefail
-python3 -I - <<'EOF'
-import re
-from pathlib import Path
-src = {p.as_posix(): p.read_text() for p in Path('law_enforcement_sniffer').rglob('*.c')}
-codes = [c for t in src.values() for c in re.findall(r'VP_(?:STAGE|STACK)\("(\w+)"', t)] + ['B' + c for t in src.values() for c in re.findall(r'VP_BOOT\("(\w+)"', t)]
-table = Path('law_enforcement_sniffer/platform/vp_diag.h').read_text()
-print('PASS' if len(codes) == len(set(codes)) else 'FAIL', '%d stage codes, each used once' % len(codes))
-print('PASS' if all(c in table or c.startswith('B') or (re.fullmatch(r'RP\d', c) and 'RP0 .. RP9' in table) for c in codes) else 'FAIL', 'every code is in the table of platform/vp_diag.h')
-print('PASS' if not re.search(r'vp_diag_stage\("(BOOT|RADIO|MOTION|BUZZER)', ''.join(src.values())) else 'FAIL', 'no long stage text is compiled')
-EOF
-```
-
----
-
-### Q82. 2.0: finding the bytes when the image is over 74,000 B
-
-**Problem**
-`tests/verify_fap.py` refuses an image (`.text` + `.rodata` + `.data`) of 74,000 B or more: every byte is heap the app does not have.
-
-**Symptoms & Logs**
-`sections .text=… .rodata=… .data=0 bytes, image=74355` and `FAIL: the image the loader copies into RAM is 74355 B`.
-
-**Root Cause**
-Strings and tables count as much as code. The largest items are found on the ELF of the build, not guessed.
-
-**Code Solution**
-```bash
-E=$MOM/build/f7-firmware-C/.extapps/law_enforcement_sniffer_d.elf
-arm-none-eabi-nm --size-sort -S -t d "$E" | tail -40                     # the largest functions and tables
-cd $MOM/build/f7-firmware-C/.extapps/law_enforcement_sniffer
-find . -name "*.o" | xargs arm-none-eabi-size -t | sort -n | tail -20     # per object
-for o in $(find . -name "*.o"); do arm-none-eabi-objcopy -O binary --only-section='.rodata*str1*' $o /tmp/s.bin; \
-  tr '\0' '\n' < /tmp/s.bin | awk -v o=$o '{print length($0)"\t"o"\t"$0}'; done | sort -n | tail -30   # the longest literals
-```
-2.0 used it to find the 736 B pointer table of the texts (Q77) and the longest log lines.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] needs the build tree
-python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_2.3.0_api87.1.fap --expect-version 2.3.0 | grep -E "image|PASS: all"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-out=$(MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_*_api87.1.fap 2>&1) || { printf '%s\n' "$out" | grep FAIL; exit 1; }
-printf '%s\n' "$out" | grep -E "^sections|image the loader"
-```
-
----
-
-### Q83. 2.0: how the simulator models the internal chip's registers and the PLL
-
-**Problem**
-The VCO choice and the lock check of the internal chip go through SPI, which the 1.x simulator did not model for that chip.
-
-**Symptoms & Logs**
-Before 2.0: `furi_hal_spi_bus_handle_subghz` was an undefined symbol of the simulator; a scenario for a band change could only count the firmware's own calls, never a register write.
-
-**Root Cause**
-`tests/sim/sim_ext_radio.inc` knows a third bus handle, `furi_hal_spi_bus_handle_subghz`: the firmware initializes it (the app
-must not), only single register accesses are allowed (a burst, a strobe or a status read aborts the run: the firmware does those),
-writes only in IDLE and only to TEST0 / FSCAL2 (`other_writes` must stay 0). `sim_pll_locks()` is the PLL of both chips: the
-calibration's own choice locks everywhere the app tunes, the forced high core never below 387 MHz, a scenario can make one
-setting never lock (`pll_bad_core`) or fail the next calibrations (`pll_fail_next`); an RSSI read without a lock returns a strong
-false level and is counted (`rssi_reads_unlocked` must stay 0). TI's rule is written out a second time in the model
-(`sim_ti_high`), not taken from the app, so `tunes_off_rule` counts exactly the fallbacks.
-
-**Code Solution**
-`tests/sim/sim_ext_radio.inc` (the bus handle, the register model, `sim_pll_locks`), `tests/sim/sim_impl.c` (`sim_ti_high`), `tests/sim/scenarios_radio.inc` (the `vco_*` scenarios).
-
-**Verification & Debugging Loop**
-```bash
-grep -q "furi_hal_spi_bus_handle_subghz" tests/sim/sim_ext_radio.inc && grep -q "static bool sim_ti_high" tests/sim/sim_impl.c && echo PASS || echo FAIL
-# MOMENTUM_DIR=$MOM python3 -I tests/run_simulation.py asan   [manual: about 25 minutes]
-```
-
----
+## Build, tests and tools
 
 ### Q22. A function exists in the headers but the app cannot use it ("not exported")
-
 **Problem**
 A function that exists in the headers fails at link or load time because the firmware does not export it to apps.
 
@@ -5681,7 +3897,6 @@ the table at all (typo, or a symbol that does not exist in this SDK version).
 ---
 
 ### Q23. `-Werror` flags of fbt: double promotion, unused statics, 32-bit formats
-
 **Problem**
 fbt's `-Werror` flags reject float promotion, unused static functions and wrong 32-bit `printf` formats.
 
@@ -5731,7 +3946,6 @@ fix.
 ---
 
 ### Q24. The whole file fails with unrelated errors after a `*/` inside the header comment
-
 **Problem**
 A `*/` inside a block comment ends it early and the rest of the comment is parsed as C.
 
@@ -5794,7 +4008,6 @@ Same trap for any path or glob (`*/`, `**/`) written inside a block comment: use
 ---
 
 ### Q25. How to read a failed build, and how this release was built and checked
-
 **Problem**
 scons reports only that a target failed; how to find the cause, and how can anyone check that this release really builds?
 
@@ -5827,7 +4040,7 @@ shows it is not blind. Then, once an ARM compiler could be fetched, the real bui
 Momentum `d3f89df` (API 87.1) with arm-none-eabi-gcc 12.3.1 ran to the end, exit 0, no warning from this app: v0.6.1 gave a `.fap` of 23,796 B (release) and 32,700 B
 (`DEBUG=1 COMPACT=0`); v0.8.0 (34 modules, placeholder splash, siren) gave 32,324 B (release) and 37,392 B (`DEBUG=1 COMPACT=0`), v0.8.1 (the supplied splash and icon) gave 32,236 B (release) and 37,308 B, v0.8.2 (PMR window 6 ms) gave 32,244 B (release) and 37,316 B, 1.0.0 (76 source files) gave 93,352 B (release) and 109,580 B, and this release, 1.1.0 (86 source files: the two languages, the organ tone, the build stamp), gives 113,984 B (release) and 130,808 B (`DEBUG=1 COMPACT=0`) (up to 1.0 this sentence gave the size of the current build to v0.9.0, a slip of an older template),
 `APPCHK` ok (fbt also prints two warnings about the manifests of *other* apps, `Invalid appid '.cli_gui'` and `'.f0_mtp'`,
-which are noise, Q1; the growth is analyzed in Q32). The splash conversion needed a `heatshrink` tool on `PATH` (Q33). The printed compile line was `-std=gnu2x -Wall -Wextra -Werror
+which are noise, Q1; the growth is analyzed in Q32). The icon conversion needs a `heatshrink` tool on `PATH`. The printed compile line was `-std=gnu2x -Wall -Wextra -Werror
 -Wno-error=deprecated-declarations -Wredundant-decls -Wdouble-promotion -Wundef ... -Os`. fbt rejected GCC 13.3.1
 outright ("Toolchain version is not supported", it accepts 12.3.x and 13.2.x), so if you point `FBT_NOENV=1` at a
 newer system GCC expect that message, not a source error. The sandbox deviations (hand-fetched submodules, helper
@@ -5840,16 +4053,16 @@ device.
 ls -l build/f7-firmware-C/.extapps/law_enforcement_sniffer.fap
 # copy it to the Flipper (SD card): /ext/apps/Sub-GHz/law_enforcement_sniffer.fap, then start it and check, in this order:
 #  1. the splash picture with "v1.1.0." and the build stamp, and a progress bar, for at most 3 s (a key after 0.3 s skips it),
-#     then the radar screen with the title "VINE POLITIA PRO", in Romanian at the first start ("Mod: Hibrid")   (Q3, Q17, Q33, Q70, Q74)
+#     then the radar screen with the title "VINE POLITIA PRO", in Romanian at the first start ("Mod: Hibrid")   (Q3, Q17, Q74)
 #  2. keys react (OK long = settings, Back short = full recalibration since 2.3), Back long returns to the Apps menu with a double beep   (Q4, Q5, Q45)
 #  3. CLI `log` shows "v1.1.0.<stamp> start: N uplinks loaded", "Preferences: language ro, siren tone classic (defaults)", the
 #     "Siren: ..." line, the "Radio: ..." line (the antenna in use, Q50), the band caveat of 380-385 MHz (Q30) and the noise floors
 #  4. BACK short (full calibration, 1.0; 2.3): the frequency changes and a strong site adds "Discovery added N uplinks, config saved"
 #  5. restart: the app opens in HYBRID with the same UL count (1.0: every start is HYBRID); settings row RO/EN to the right:
-#     every screen is English, and stays English after the next restart                              (Q62, Q71)
+#     every screen is English, and stays English after the next restart                              (Q62)
 #  6. CLI `ps`: VineRadio, VineMotion and VineBuzzer keep at least 512 B of stack free     (TECHNICAL_GAPS 3.9)
 #  7. a terminal transmitting right next to the Flipper (peak -65 dBm or more) gives the siren (three whoops) and the log
-#     line "ALERT TETRA UL ..., peak -NN dBm, SIREN"; a weaker one gives LED + vibration only   (Q35 - Q37, Q46)
+#     line "ALERT TETRA UL ..., peak -NN dBm, SIREN"; a weaker one gives LED + vibration only   (Q35 - Q37)
 #  8. TECHNICAL_GAPS.md section 7 holds the full device checklist (alerts, PMR, stealth, sensor)
 ```
 
@@ -5862,7 +4075,6 @@ grep -q "^build_status=both builds ended with exit code 0" dist/BUILD_INFO.txt &
 ---
 
 ### Q26. Why the frequency guard exists, and which bands the HAL accepts
-
 **Problem**
 Tuning outside the CC1101 bands makes the firmware crash.
 
@@ -5901,7 +4113,6 @@ Host simulation: the fake HAL aborts the run if a frequency outside the three ba
 ---
 
 ### Q27. The host tools: what each one proves and what none of them can
-
 **Problem**
 "Compiles and passes tests" says nothing about what was proven; what does each host tool prove and what can none of them prove?
 
@@ -5967,7 +4178,6 @@ way (wrong chip state, out-of-band frequency, `furi_check` conditions of the rea
 ---
 
 ### Q28. The GitHub Actions route (when the Pi is not at hand)
-
 **Problem**
 A local fbt build needs the Pi (or another Linux machine with the Momentum tree); how can the `.fap` be produced without it?
 
@@ -5993,7 +4203,7 @@ UBSan, TSan and the splash overlay switched off; it checks out only `lib/u8g2` o
   could not be verified were deliberately not copied from earlier files.
 * TSan needs `vm.mmap_rnd_bits=28` on current runners; the workflow sets it (a documented workaround, unverified on your
   runner image).
-* Which Python module or tool the runner's fbt finds for the icon conversion is not known from here; the workflow therefore provides the command line tool (the converter falls back to it, Q33).
+* Which Python module or tool the runner's fbt finds for the icon conversion is not known from here; the workflow therefore provides the command line tool (the converter falls back to it).
 
 **Verification & Debugging Loop**
 ```bash
@@ -6021,7 +4231,6 @@ When the run fails, the job summary shows the first error lines of `build.log` a
 ---
 
 ### Q38. What the architecture check and the mutation controls prove, and how a check that cannot fail is found
-
 **Problem**
 A green checker proves nothing if it has never been seen failing. The split into layers (Q32) and the new siren rules (Q35 - Q37) are protected by scripts; each script has to be shown able to fail on the exact defect it guards against.
 
@@ -6080,7 +4289,6 @@ When a row escapes, either the tool is blind (fix the tool and keep the row) or 
 ---
 
 ### Q39. How fbt builds an app that has sub-folders, and why the folder holds compile inputs only
-
 **Problem**
 `./fbt fap_law_enforcement_sniffer` must compile the 43 `.c` files (86 files with their headers) of five sub-folders plus a generated icon header, and the project also carries documents, tests and tools that fbt must never see.
 
@@ -6138,8 +4346,9 @@ cd /root/Momentum-Firmware && ./fbt fap_law_enforcement_sniffer 2>&1 | grep -E "
 ```
 A stray file shows up as a `CC` or `LD` line for a name that is not yours; delete it from the app folder (it belongs in the repository root or in `tests/`).
 
-### Q50. Testing a chip that is not there: the module model, SIM_EXT, and negative controls for the radio HAL
+---
 
+### Q50. Testing a chip that is not there: the module model, SIM_EXT, and negative controls for the radio HAL
 **Problem**
 Nothing of the external-radio code may be tested on a real AIO board in this project, yet it has to be right the first time on a real one: a wrong byte on a real E07 module cannot be undone by a log. The test environment must therefore (1) behave like the chip and like the firmware's SPI layer, including their rules, (2) let every other scenario of the suite run on the module as well,
 and (3) prove that each safety rule of the HAL has a test that fails when the rule is removed.
@@ -6211,7 +4420,6 @@ To add a control for a new rule, append one row to `MUTATIONS` (the text to repl
 ---
 
 ### Q56. The stack check must start where the app starts (VP-AUD-002): the main thread's start-up chain, and the margin
-
 **Problem**
 `tests/check_stack_frames.py` measured the thread entry points (the radio, motion and buzzer workers, the draw callbacks of the GUI thread, the dispatcher callbacks) but **not** the chain that runs on the main thread of the app at start-up: `vine_app_main()` -> `vp_app_alloc()` -> `vp_app_run()` -> `vp_app_free()`. It is exactly the code that runs first, before any worker exists, and the BusFault is reported at start-up. A frame of every function can be small while the whole chain is not, and a checker that never starts at the real root proves nothing about it. A second gap: the tool printed only the used bytes of a chain, not what is left of the thread's stack for the firmware functions behind it.
 
@@ -6282,7 +4490,6 @@ When this fails on a real change, read the chain it prints, move the buffer to t
 ---
 
 ### Q57. Capturing the crash for real: SWD, the CLI log, the registers, and reading them
-
 **Problem**
 Everything that the app records about a BusFault (Q52, Q53) says **where** the run ended. It cannot say **why**: only the registers of the faulting core can. Until someone captures them, the cause of the BusFault (audit VP-AUD-001) is a hypothesis, and any change made for it is a guess. The remediation guide of 2026-11-11 says it plainly: do not guess the source of the crash.
 
@@ -6322,7 +4529,6 @@ python3 -I tests/decode_fault.py --cfsr 0x00008200 --hfsr 0x40000000 --bfar 0x40
 ---
 
 ### Q58. The documents must describe the snapshot: file inventory, digest, and "no artifact" as a valid state (VP-AUD-005)
-
 **Problem**
 The external audit of 0.9.0 found documents that did not agree with the source they shipped with: a scenario count that was a third of the real one, module tables that missed files, a source-tree digest that did not match `dist/SOURCES.sha256`, and a check that failed on a source-only archive only because the compiled `.fap` was missing. A reader cannot trust a document that disagrees with the files next to it, and a test that fails for a legitimate delivery gets ignored.
 
@@ -6386,71 +4592,12 @@ EOF
 
 ---
 
-
-### Q69. 1.1: an audit is checked against the code before it is applied (the audit of 2026-11-13)
-
-**Problem**
-The audit of 2026-11-13 ("AUDIT FORENSIC COMPLET & SPECIFICAȚIE DE REFACTORIZARE", seven tasks, written for 0.9.3) asked to apply seven fixes with C patches and to confirm that every test passes. Several patches describe code that is not in this project (`VpRadioState`, `vp_radio_measure_window()`, `e->last_seen_tick`, `vp_safemode_reset_from_ui(Storage*)`, `VpBandKind`), and several fixes describe behaviour the code already had.
-
-**Symptoms & Logs**
-Applied as written, the patches would not compile (functions and fields that do not exist), and some would change behaviour the owner relies on: `furi_hal_gpio_write(&gpio_ext_pc3, true)` on the PA4 wiring is the transmit setting of the E07's amplifier in the firmware's own driver; a trace kept in RAM loses its last lines in the crash it must describe; +5 dB moves every threshold and the siren level of the band without a measurement behind the number.
-
-**Root Cause**
-An audit of a binary and an archive sees names and strings, not always the current code or the firmware's sources. Each claim is a hypothesis until the code and the firmware say otherwise.
-
-**Code Solution**
-Every task was checked against the source of 1.0 and against Momentum `d3f89df`; what the code lacked was implemented (Q65 - Q68 and the texts of Q30), the rest is answered with the evidence in `AUDIT_REPORT.md` (section "Audit of 2026-11-13") and TECHNICAL_GAPS 6e. The facts behind the items that were not adopted are checked by the block below, so the answer cannot go stale silently: the uplink window, the discovery's second measurement, the capacity of the report, the speaker timeout, the random session id, MCSM0 in the preset, the frequency test, the sync after every trace line, the shake rule, the E07 amplifier pin of the firmware, and what is left of the audit's rule about the About section: `core/vp_text.c` is byte-identical to 1.0.0, and the Romanian page of `core/vp_about.c` keeps the texts of 1.0.0 (its name, contacts, biography, status and quotation, compared by value). `core/vp_about.c` and vp_view_about.c (1.x, removed in 2.0) themselves changed in 1.1 because the owner asked for the About page in two languages on 2026-11-17 (Q70); his explicit request comes after the audit's rule.
-
-**2.0 update.** several files this block reads changed or went away in 2.0 (the report, the buzzer thread, Shake to Mute). This entry is the record of the audit of 1.1.
-
-**Verification & Debugging Loop**
-```bash
-# [manual] 1.1 record: the report, the buzzer thread and Shake to Mute it reads were removed in 2.0; the block ran at 1.1.0
-python3 -I - <<'EOF'
-import hashlib, re
-from pathlib import Path
-src = {p.as_posix(): p.read_text(encoding='utf-8') for p in Path('law_enforcement_sniffer').rglob('*.[ch]')}
-cfg = src['law_enforcement_sniffer/core/vp_config.h']
-def ok(cond, what):
-    print('PASS' if cond else 'FAIL', what)
-ok(re.search(r'#define MONITOR_WINDOW_MS 60U', cfg) and 'case KindUplink:\n        return MONITOR_WINDOW_MS;' in src['law_enforcement_sniffer/core/vp_channels.c'], 'task 1: the uplink window is 60 ms (one TDMA frame of 56.67 ms and a margin)')
-ok(re.search(r'#define DISCOVER_CONFIRM\s+2U', cfg) and 'round < DISCOVER_CONFIRM' in src['law_enforcement_sniffer/workers/vp_calibration.c'], 'task 2: a discovery candidate is measured again before it is saved')
-ok('_Static_assert(REPORT_MAX_RECORDS == 416UL' in cfg, 'task 5: the report holds every channel of the three grids (416 records)')
-ok('furi_hal_speaker_acquire(SPEAKER_ACQUIRE_TIMEOUT_MS)' in src['law_enforcement_sniffer/workers/vp_buzzer.c'] and re.search(r'#define SPEAKER_ACQUIRE_TIMEOUT_MS 100U', cfg), 'task 7: the speaker is acquired with a 100 ms timeout')
-ok('vp_report_init(app->report, clock_valid ? &session_start : NULL, furi_hal_random_get());' in src['law_enforcement_sniffer/app/vp_app.c'], 'task 7: without a clock the session id is random')
-ok(re.search(r'#define SHAKE_STROKES\s+4\b', cfg) and re.search(r'#define SHAKE_PEAK_MG\s+700\b', cfg), 'task 7: a shake is four alternating strokes of 0.7 g (dynamic acceleration, any orientation)')
-ok('storage_file_sync(diag.trace_file)' in src['law_enforcement_sniffer/platform/vp_diag.c'], 'task 7: every trace line is synced to the card (a RAM buffer would lose the end of a crash)')
-preset = src['law_enforcement_sniffer/core/vp_cc1101.c']
-ok('0x18, 0x18,' in preset and 'VP_CC1101_STROBE_SCAL' in src['law_enforcement_sniffer/platform/vp_radio_hal.c'], 'task 3: MCSM0 = 0x18 (FS_AUTOCAL) and every tune ends with SCAL')
-ok('378000000UL' in preset and '481000000UL' in preset, 'task 3: the external chip accepts the firmware\'s 378-481 MHz band')
-ok(hashlib.sha256(Path('law_enforcement_sniffer/core/vp_text.c').read_bytes()).hexdigest() == 'beae4781a94a3d1fd9a5cde11b49b247e1f4e7dac2c4042daf064aa6de00ab3b', 'core/vp_text.c is byte-identical to 1.0.0')
-defs = {m.group(1): m.group(2) for m in re.finditer(r'^#define\s+(ABOUT_\w+)\s+(.*)$', Path('law_enforcement_sniffer/core/vp_about.h').read_text(encoding='utf-8').replace('\\\n', ' '), flags=re.M)}
-def value(name):
-    parts = re.findall(r'"((?:[^"\\]|\\.)*)"|(ABOUT_\w+)', re.sub(r'//.*$', '', defs[name]))
-    return ''.join(text if text or not ref else value(ref) for text, ref in parts)
-kept = ['ABOUT_AUTHOR_NAME', 'ABOUT_EMAIL', 'ABOUT_SITE', 'ABOUT_BRAND_NAME', 'ABOUT_BIO_HEADING', 'ABOUT_BIO', 'ABOUT_STATUS_HEADING', 'ABOUT_STATUS', 'ABOUT_QUOTE', 'ABOUT_QUOTE_SOURCE']
-ok(hashlib.sha256('\n'.join(value(n) for n in kept).encode()).hexdigest() == '4895597dc6e28b6e43156125826a5f1a901ee163eca0fe80aa05e8a65e849e0e', 'the Romanian About page keeps the texts of 1.0.0 (name, contacts, biography, status, quotation)')
-ok(value('ABOUT_CREDIT') == 'Creat de Ciocanul lui Călin' and value('ABOUT_CREDIT_EN') == 'By Ciocanul lui Călin', 'the two pages: "Creat de" in Romanian, "By" in English (the owner\'s request of 2026-11-17)')
-EOF
-M="${MOM:-/root/Momentum-Firmware}"; D="$M/applications/drivers/subghz/cc1101_ext/cc1101_ext.c"
-[ -f "$D" ] || { echo "SKIP (no Momentum checkout at $M)"; exit 0; }
-grep -q 'define SUBGHZ_DEVICE_CC1101_EXT_E07_AMP_GPIO &gpio_ext_pc3' "$D" && grep -q 'furi_hal_gpio_write(SUBGHZ_DEVICE_CC1101_EXT_E07_AMP_GPIO, 1);' "$D" && echo "PASS task 3: in the firmware PC3 is the E07 amplifier, written 1 only to transmit" || echo "FAIL the firmware's E07 pin changed"
-```
-
-```bash
-# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
-python3 -I tests/check_source_contracts.py | tail -n 1 | grep -q "^PASS: all source-contract checks" && echo "PASS the source contracts" || echo "FAIL the source contracts"
-```
-
----
-
-### Q74. 1.1: the build stamp: computed by the manifest, passed as one define, the same for every build of one release
-
+### Q74. The build stamp: computed by the manifest, passed as one define, the same for every build of one release
 **Problem**
 The owner's request of 2026-11-17 (15:09): after the version number a dot and the date of the build, year, month, day, hour and minute ("1.1.0.YYYYMMDDHHMM"). The version must stay one source of truth: `APP_VERSION` is the release that `CHANGELOG.yaml`, `fap_version` and the documents carry (Q58), and the Flipper's manifest holds a major and a minor number only.
 
 **Symptoms & Logs**
-The ways a stamp goes wrong: a stamp typed into a header goes stale at the next build; `__DATE__` / `__TIME__` give another format ("Nov 17 2026", "21:30:05"), change in every object file that uses them and make two builds of the same source differ, so the byte-identical rebuild of the release controls (Q25) could never pass; a stamp longer than the room on the splash overlaps the progress bar (the version text is drawn right-aligned in the strip y 54..63, Q33). In 1.1 a build started on 2026-11-17 at 21:30 shows `v1.1.0.202611172130` on the splash, and writes `v1.1.0.202611172130 start: ...` in the start log, `Vine Politia PRO 1.1.0.202611172130: run trace. ...` at the top of the run trace and `- **Versiunea aplicației:** 1.1.0.202611172130` in the report.
+The ways a stamp goes wrong: a stamp typed into a header goes stale at the next build; `__DATE__` / `__TIME__` give another format ("Nov 17 2026", "21:30:05"), change in every object file that uses them and make two builds of the same source differ, so the byte-identical rebuild of the release controls (Q25) could never pass; a stamp longer than the room on the splash overlaps the progress bar . In 1.1 a build started on 2026-11-17 at 21:30 shows `v1.1.0.202611172130` on the splash, and writes `v1.1.0.202611172130 start: ...` in the start log, `Vine Politia PRO 1.1.0.202611172130: run trace. ...` at the top of the run trace and `- **Versiunea aplicației:** 1.1.0.202611172130` in the report.
 
 **Root Cause**
 The moment of the build is known to the build, not to the source; it has to enter the compilation from outside, once per build, in a form that a release can fix.
@@ -6525,8 +4672,7 @@ EOF
 
 ---
 
-### Q75. 1.1: a placeholder in an older CHANGELOG record would be filled with the numbers of a newer tree
-
+### Q75. A placeholder in an older CHANGELOG record would be filled with the numbers of a newer tree
 **Problem**
 Every number, digest and checksum that the documents quote comes from a run log of the tree it describes (Q58): the documents are written with placeholders and `tests/fill_doc_tokens.py` fills them. `CHANGELOG.yaml` is different from the other documents: it keeps one record per release, and the records of older releases are history, delivered with their own numbers.
 
@@ -6565,5 +4711,115 @@ starts = [x.start() for x in re.finditer(r'^  - version: "', text, flags=re.M)]
 history = text[starts[1]:]
 print('PASS' if 'a7ca13636ef8f6d04a812d99f014caadf261891328bfacb55ad4f353110c29ff' in history and '93,352 B' in history and '2,131,259 logic checks' in history else 'FAIL', 'the record of 1.0.0 is the delivered one (its digest, its .fap, its numbers)')
 print('PASS' if not re.search(r'\{\{[A-Z0-9_]+\}\}', history) else 'FAIL', 'no placeholder below the newest record')
+EOF
+```
+
+---
+
+### Q82. Finding the bytes when the image is over 74,000 B
+**Problem**
+`tests/verify_fap.py` refuses an image (`.text` + `.rodata` + `.data`) of 74,000 B or more: every byte is heap the app does not have.
+
+**Symptoms & Logs**
+`sections .text=… .rodata=… .data=0 bytes, image=74355` and `FAIL: the image the loader copies into RAM is 74355 B`.
+
+**Root Cause**
+Strings and tables count as much as code. The largest items are found on the ELF of the build, not guessed.
+
+**Code Solution**
+```bash
+E=$MOM/build/f7-firmware-C/.extapps/law_enforcement_sniffer_d.elf
+arm-none-eabi-nm --size-sort -S -t d "$E" | tail -40                     # the largest functions and tables
+cd $MOM/build/f7-firmware-C/.extapps/law_enforcement_sniffer
+find . -name "*.o" | xargs arm-none-eabi-size -t | sort -n | tail -20     # per object
+for o in $(find . -name "*.o"); do arm-none-eabi-objcopy -O binary --only-section='.rodata*str1*' $o /tmp/s.bin; \
+  tr '\0' '\n' < /tmp/s.bin | awk -v o=$o '{print length($0)"\t"o"\t"$0}'; done | sort -n | tail -30   # the longest literals
+```
+2.0 used it to find the 736 B pointer table of the texts (Q77) and the longest log lines.
+
+**Verification & Debugging Loop**
+```bash
+# [manual] needs the build tree
+python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_2.3.0_api87.1.fap --expect-version 2.3.0 | grep -E "image|PASS: all"
+```
+
+```bash
+# 2.0: what this entry checks in the current tree (the block above is the record of its own version)
+out=$(MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" python3 -I tests/verify_fap.py dist/law_enforcement_sniffer_*_api87.1.fap 2>&1) || { printf '%s\n' "$out" | grep FAIL; exit 1; }
+printf '%s\n' "$out" | grep -E "^sections|image the loader"
+```
+
+---
+
+### Q83. How the simulator models the internal chip's registers and the PLL
+**Problem**
+The VCO choice and the lock check of the internal chip go through SPI, which the 1.x simulator did not model for that chip.
+
+**Symptoms & Logs**
+Before 2.0: `furi_hal_spi_bus_handle_subghz` was an undefined symbol of the simulator; a scenario for a band change could only count the firmware's own calls, never a register write.
+
+**Root Cause**
+`tests/sim/sim_ext_radio.inc` knows a third bus handle, `furi_hal_spi_bus_handle_subghz`: the firmware initializes it (the app
+must not), only single register accesses are allowed (a burst, a strobe or a status read aborts the run: the firmware does those),
+writes only in IDLE and only to TEST0 / FSCAL2 (`other_writes` must stay 0). `sim_pll_locks()` is the PLL of both chips: the
+calibration's own choice locks everywhere the app tunes, the forced high core never below 387 MHz, a scenario can make one
+setting never lock (`pll_bad_core`) or fail the next calibrations (`pll_fail_next`); an RSSI read without a lock returns a strong
+false level and is counted (`rssi_reads_unlocked` must stay 0). TI's rule is written out a second time in the model
+(`sim_ti_high`), not taken from the app, so `tunes_off_rule` counts exactly the fallbacks.
+
+**Code Solution**
+`tests/sim/sim_ext_radio.inc` (the bus handle, the register model, `sim_pll_locks`), `tests/sim/sim_impl.c` (`sim_ti_high`), `tests/sim/scenarios_radio.inc` (the `vco_*` scenarios).
+
+**Verification & Debugging Loop**
+```bash
+grep -q "furi_hal_spi_bus_handle_subghz" tests/sim/sim_ext_radio.inc && grep -q "static bool sim_ti_high" tests/sim/sim_impl.c && echo PASS || echo FAIL
+# MOMENTUM_DIR=$MOM python3 -I tests/run_simulation.py asan   [manual: about 25 minutes]
+```
+
+---
+
+### Q86. The stage codes of trace.txt, and how to read a trace of 2.0
+**Problem**
+The stage lines ("BOOT A: allocating VineApp", "RADIO P3: before the first SPI read (VERSION)" …) cost about 2 KB of the image,
+which lives in RAM. Request B asked for short codes, keeping the diagnostics and safe mode.
+
+**Symptoms & Logs**
+A trace of 2.0 (`trace.txt`, `last_trace.txt`, `crash_trace.txt`), one line per stage:
+`[412 ms, heap 97616 B] RP3`. The last line of a crashed run names the step that did not finish.
+
+**Root Cause**
+The text only has to be readable next to the code that writes it; the card needs a unique tag. A macro that takes both keeps the
+sentence in the source and compiles only the code.
+
+**Code Solution**
+```c
+// platform/vp_diag.h
+#define VP_BOOT(stage, text) vp_diag_stage("B" stage)
+#define VP_STAGE(code, text) vp_diag_stage(code)
+#define VP_STACK(code, text) vp_diag_log_stack(code)
+```
+| Code | Stage |
+|---|---|
+| `B00` `B01` `B99` `B100` `B101` | entry; before / after `vp_app_alloc`; the dispatcher returned; the app freed |
+| `BA` … `BV` | the steps of `vp_app_alloc` (A allocating, D diagnostics, F / G the lists, I / J notifications, K / L / M the views, O dispatcher, P / Q GUI record, R / S attach and the radar shown, T / U the radio thread, V the sound timer) |
+| `R00` `R01` `R02` | radio worker entry; the radio decided; the external CC1101 lost (the internal one measures) |
+| `RP0` … `RP9`, `RPE` | the external probe: 5 V, SPI handle, chip select, first read before / after, reset strobe, preset, GDO0 self-test before / after, the internal chip's preset; `RPE` the probe starts |
+| `G01` `G02` | the GPS started / stopped |
+| `S00` `S01` `S10` `S11` `S12` + bytes | the free stack: main entry / after the allocation, radio entry / before / after the radio HAL init |
+| `OP+ <op>` / `OP- <op>` | a recorded operation (start, radio probe, siren, session log, exit) starts / ends |
+| `TRACE ON` / `TRACE OFF`, `SAFE 0`, `PREV CRASH`, `END` | the debug row, safe mode cleared, the previous run died, a clean end |
+
+**Verification & Debugging Loop**
+```bash
+set -o pipefail
+python3 -I - <<'EOF'
+import re
+from pathlib import Path
+src = {p.as_posix(): p.read_text() for p in Path('law_enforcement_sniffer').rglob('*.c')}
+codes = [c for t in src.values() for c in re.findall(r'VP_(?:STAGE|STACK)\("(\w+)"', t)] + ['B' + c for t in src.values() for c in re.findall(r'VP_BOOT\("(\w+)"', t)]
+table = Path('law_enforcement_sniffer/platform/vp_diag.h').read_text()
+print('PASS' if len(codes) == len(set(codes)) else 'FAIL', '%d stage codes, each used once' % len(codes))
+print('PASS' if all(c in table or c.startswith('B') or (re.fullmatch(r'RP\d', c) and 'RP0 .. RP9' in table) for c in codes) else 'FAIL', 'every code is in the table of platform/vp_diag.h')
+print('PASS' if not re.search(r'vp_diag_stage\("(BOOT|RADIO|MOTION|BUZZER)', ''.join(src.values())) else 'FAIL', 'no long stage text is compiled')
 EOF
 ```
