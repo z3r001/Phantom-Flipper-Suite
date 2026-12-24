@@ -44,6 +44,8 @@ typedef enum {
     VpSoundAudition, // one cycle of the melody of the file the Custom File row shows (the audition slot), Custom On or Off
     VpSoundError, // two low beeps: the file the Custom File row shows is not a valid melody
     VpSoundRoger, // 2.3: the roger beep of a strong PMR446 transmission (1000 Hz, gap, 1500 Hz): built in, never replaced by the custom melody
+    VpSoundSettingsOpen, // the short beep of the settings opening
+    VpSoundSettingsClose, // the lower one of the settings closing, whichever way they are left
     VpSoundKindCount,
 } VpSoundKind;
 _Static_assert((unsigned)VpSoundKindCount <= 8U, "the pending requests are a bitmask of 8 bits");
@@ -90,14 +92,16 @@ struct VineApp;
 void vp_sound_init(struct VineApp* app);
 void vp_sound_deinit(struct VineApp* app);
 
-// Any thread. Silent (nothing starts) while the app stops, in stealth, while muted (siren / preview / audition), at volume Off (the
-// same three), or in safe mode after a crash while the speaker sounded. A key of the Custom File row (an audition, the error beep)
-// cuts the sound of the settings that plays (it fades out at once) and replaces whatever of the settings waited; a siren is never cut.
-// An audition without a melody in its slot plays nothing.
+// Any thread. Silent (nothing starts) while the app stops, in stealth (the app's or the Flipper's own), while muted or at volume Off
+// (all but the confirmation and the error beep), or in safe mode after a crash while the speaker sounded.
+// Who gives way to whom: the alerts of the radio (the siren, the roger beep) cut any sound of the settings and are never cut
+// themselves. The answer to a key (an audition, the error beep, the two beeps of the settings) cuts the sound of the key before it and
+// replaces whatever of the settings waited. The two beeps of the settings are dropped while an alert sounds or waits: played after it
+// they would answer a key nobody remembers. An audition without a melody in its slot plays nothing.
 void vp_sound_request(struct VineApp* app, VpSoundKind kind);
 
 // 2.3: the double beep of leaving the app, blocking (about EXIT_BEEP_MS), called once by the main thread after vp_sound_deinit.
-// `quiet` = stealth or muted at the exit. Silent at volume Off too.
+// `quiet` = stealth or muted at the exit. Silent at volume Off and in the Flipper's own Stealth Mode too.
 void vp_sound_exit_beep(bool quiet, SirenLevel level);
 
 // The main thread's tick.

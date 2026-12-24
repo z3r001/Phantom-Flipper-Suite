@@ -5,7 +5,9 @@
  * Keys and presses have their own enums so that this file needs no Furi header: platform/vp_input.c
  * converts a Furi InputEvent. These functions decide everything a key press does:
  *
- *   vp_radar_key()  radar screen: which action, and whether the key is "consumed". An unconsumed Back
+ *   vp_radar_key()  radar screen: UP / DOWN walk the modes (the way they walk a list), LEFT / RIGHT set how much of a
+ *                   signal counts as a detection (RIGHT = more sensitive), DOWN long = Stealth, RIGHT long = full
+ *                   recalibration. It gives the action and whether the key is "consumed". An unconsumed Back
  *                   (short OR long) is read by the ViewDispatcher as navigation and ends the app, so the
  *                   table is the one place where "Back short = full recalibration" (consumed) and "Back
  *                   long = leave" (not consumed) are told apart (swapped in 2.3).

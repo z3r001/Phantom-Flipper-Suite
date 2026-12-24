@@ -232,7 +232,7 @@ static void s_lang_radar_ro(void) {
     while(frame_has("CALIBRARE") && sim_now_ms() - t < 9000U) usleep(50000);
     CHECK(wait_mode(ModeHybrid, 1500), "the radar after the quick calibration");
     // the full calibration names the discovery
-    sim_hold(KUp, 3);
+    sim_hold(KHoldCalibrate, 3);
     CHECK(sim_wait_frame_text("CALIBRARE", 800) && sim_wait_frame_text("zgomot + descoperire", 800), "the full calibration in Romanian");
     dump_frame("calibrating_full_ro");
     t = sim_now_ms();
@@ -241,13 +241,13 @@ static void s_lang_radar_ro(void) {
     // the states of the status row
     sim_tap(KOk); CHECK(sim_wait_frame_text("MUT", 600), "MUT");
     sim_tap(KOk); CHECK(sim_wait_frame_text("ACTIV", 800), "ACTIV");
-    sim_hold(KRight, 3); CHECK(sim_wait_frame_text("DISCRET", 600), "DISCRET");
-    sim_hold(KRight, 0); CHECK(wait_gone("DISCRET", 800), "stealth off");
+    sim_hold(KHoldStealth, 3); CHECK(sim_wait_frame_text("DISCRET", 600), "DISCRET");
+    sim_hold(KHoldStealth, 0); CHECK(wait_gone("DISCRET", 800), "stealth off");
     CHECK(!frame_has("ACC:"), "2.0: no accelerometer field on the radar");
     // the manual threshold and the TETRA mode
     open_settings(); item_set(SettingsItemThreshold, 1); close_settings();
     CHECK(sim_wait_frame_text("Manual -80", 600), "the manual threshold on the radar: 'Manual -80'");
-    sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800) && !strcmp(mode_line(ModeMonitorUl), "TETRA"), "the TETRA mode on the Romanian radar");
+    sim_tap(KModeNext); CHECK(wait_mode(ModeMonitorUl, 800) && !strcmp(mode_line(ModeMonitorUl), "TETRA"), "the TETRA mode on the Romanian radar");
     // the banners: a TETRA voice uplink, a PMR channel
     sim_set_carrier(1, 381012500, -70, true, true);
     CHECK(sim_wait_frame_text("TETRA 381.01250", 8000), "the TETRA banner");

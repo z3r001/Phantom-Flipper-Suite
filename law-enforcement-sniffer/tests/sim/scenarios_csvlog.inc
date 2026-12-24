@@ -268,7 +268,7 @@ static void s_csvlog_session(void) {
     CHECK(log_entries() <= 0, "2.2: a session without an alert leaves no report (%d entries)", log_entries());
     CHECK(discover_now(40000), "the full calibration (BACK short) did not end");
     CHECK(wait_cfg_contains("382512500", 2000), "both uplinks must be discovered");
-    sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT -> MONITOR_UL");
+    sim_tap(KModeNext); CHECK(wait_mode(ModeMonitorUl, 800), "DOWN -> MONITOR_UL");
     sleep_ms(500); // the radio worker takes the new mode at its next pass: a handset that starts before that is alerted in Hybrid and ended by the change
     sim_set_carrier(2, 381012500, -70, false, true); // a handset on the saved uplink
     CHECK(wait_notifs(TETRA_FULL, 1, 4000), "the handset on 381.0125 MHz must raise an alert");

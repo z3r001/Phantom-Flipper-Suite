@@ -15,7 +15,7 @@ static void s_carrier_watchdog(void) {
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "the quick calibration must end in HYBRID");
     sleep_ms(1500);
-    sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT -> MONITOR_UL");
+    sim_tap(KModeNext); CHECK(wait_mode(ModeMonitorUl, 800), "DOWN -> MONITOR_UL");
     sleep_ms(500);
     CHECK(!sim_log_contains("WATCHDOG"), "nothing is muted while no carrier is there");
 

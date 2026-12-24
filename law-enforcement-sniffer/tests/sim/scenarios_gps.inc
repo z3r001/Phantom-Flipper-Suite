@@ -87,8 +87,8 @@ static void s_gps(void) {
     {   SimFrame f; sleep_ms(150); CHECK(sim_get_frame(&f) && frame_has_exact(&f, "7") && f.violations == 0, "the readout '7' by the switch"); dump_frame("gps_fix"); }
     close_settings();
     // a sentence a second, as a module sends them, while a handset raises an alert: its lines carry the position
-    sim_tap(KRight);
-    CHECK(wait_mode(ModeMonitorUl, 1500), "RIGHT -> TETRA");
+    sim_tap(KModeNext);
+    CHECK(wait_mode(ModeMonitorUl, 1500), "DOWN -> TETRA");
     char body[128];
     gps_send("GNGGA,201503.00,4426.12345,N,02606.54321,E,1,08,0.9,80.0,M,35.0,M,,"); // 8 satellites now, before the handset speaks
     sleep_ms(400);

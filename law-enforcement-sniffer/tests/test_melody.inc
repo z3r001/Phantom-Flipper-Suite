@@ -407,6 +407,40 @@ static void test_exit_beep(void) {
     CHECK(vp_exit_beep_frame(0U, SirenOff, &f) && f.volume_permille == 0U);
 }
 
+/* the beeps of the settings: one tone of 40 ms, higher when they open than when they close, quieter than anything the siren level plays */
+static void test_settings_beep(void) {
+    SirenFrame f;
+    CHECK(vp_settings_beep_frame(0U, true, SirenHigh, &f) && f.sound && f.freq_hz == SETTINGS_BEEP_OPEN_HZ && f.volume_permille == 700U);
+    CHECK(vp_settings_beep_frame(0U, false, SirenHigh, &f) && f.sound && f.freq_hz == SETTINGS_BEEP_CLOSE_HZ && f.volume_permille == 700U);
+    CHECK(vp_settings_beep_frame(39U, true, SirenMid, &f) && f.sound && f.freq_hz == SETTINGS_BEEP_OPEN_HZ && f.volume_permille == 490U);
+    CHECK(vp_settings_beep_frame(39U, false, SirenLow, &f) && f.sound && f.freq_hz == SETTINGS_BEEP_CLOSE_HZ && f.volume_permille == 315U);
+    CHECK(!vp_settings_beep_frame(40U, true, SirenHigh, &f) && !f.sound && f.volume_permille == 0U);
+    CHECK(!vp_settings_beep_frame(0xFFFFFFFFu, false, SirenHigh, &f) && !f.sound);
+    CHECK(SETTINGS_BEEP_OPEN_HZ != EXIT_BEEP_HZ && SETTINGS_BEEP_CLOSE_HZ != EXIT_BEEP_HZ); /* leaving the settings is not leaving the app */
+}
+
+/* every built-in beep, every millisecond, every level (and one that is not a level): a frame sounds exactly when it has a volume, and
+ * at volume Off nothing that follows the level ever starts the speaker */
+static void test_beep_frames(void) {
+    for(int lv = 0; lv <= (int)SirenLevelCount; lv++) {
+        const SirenLevel level = (SirenLevel)lv;
+        const uint32_t cap = vp_siren_level_permille(level);
+        for(uint32_t t = 0U; t <= 400U; t++) {
+            SirenFrame f[5];
+            memset(f, 0x5A, sizeof(f)); /* a frame is always written whole */
+            const bool more[5] = {vp_roger_beep_frame(t, level, &f[0]), vp_exit_beep_frame(t, level, &f[1]), vp_settings_beep_frame(t, true, level, &f[2]),
+                                  vp_settings_beep_frame(t, false, level, &f[3]), vp_error_beep_frame(t, &f[4])};
+            const uint32_t length[5] = {ROGER_MS, EXIT_BEEP_MS, SETTINGS_BEEP_MS, SETTINGS_BEEP_MS, ERROR_BEEP_MS};
+            for(size_t i = 0; i < 5U; i++) {
+                CHECK(more[i] == (t < length[i]));
+                CHECK(f[i].sound == (f[i].volume_permille > 0U) && f[i].sound == (f[i].freq_hz > 0U));
+                if(!more[i]) CHECK(!f[i].sound);
+                if(i < 4U) CHECK(f[i].volume_permille <= cap);
+            }
+        }
+    }
+}
+
 /* 2.3: the example written into an empty sounds/ is the asset assets/sounds/custom_melody.csv: a valid melody of 7 steps, repeated twice */
 static void test_melody_example_asset(void) {
     static char buf[MELODY_FILE_MAX + 1U];
@@ -420,6 +454,8 @@ static void test_melody(void) {
     test_melody_example_asset();
     test_roger_beep();
     test_exit_beep();
+    test_settings_beep();
+    test_beep_frames();
     test_melody_error_beep();
     test_melody_owner_file();
     test_melody_parse();

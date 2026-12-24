@@ -21,7 +21,7 @@ static bool rel_read(const char* rel, char* buf, size_t cap) {
 // Speaker starts at `hz` (a tone of the melody) among the events from `from` on.
 static int spk_starts_at(int from, uint32_t hz) {
     const int n = spk_events(); int c = 0;
-    for(int i = from; i < n; i++) if(sim_speaker_log[i].op == 0 && (uint32_t)sim_speaker_log[i].freq == hz) c++;
+    for(int i = from; i < n; i++) if(spk_log[i].op == 0 && (uint32_t)spk_log[i].freq == hz) c++;
     return c;
 }
 static bool wait_starts_at(int from, uint32_t hz, int count, int ms) {

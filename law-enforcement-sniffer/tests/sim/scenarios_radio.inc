@@ -313,9 +313,9 @@ static void s_ext_bus_stuck_mid_run(void) {
     sleep_ms(2000);
     CHECK(sim_count_notifications(TETRA_FULL) == alerts, "nothing can be measured while the bus is stuck");
     CHECK(sim_current_view() == VIEW_RADAR && frame_mode(ModeMonitorUl), "the radar must stay alive while the bus is stuck");
-    const uint32_t t = sim_now_ms(); sim_tap(KRight);
+    const uint32_t t = sim_now_ms(); sim_tap(KModeNext);
     CHECK(wait_mode(ModePmr, 1500), "the keys must still work while the bus is stuck (%u ms)", sim_now_ms() - t);
-    sim_tap(KLeft);
+    sim_tap(KModePrev);
     sleep_ms(300);
     sim_ext.so_stuck_high = false;
     CHECK(wait_notifs(TETRA_FULL, alerts + 1, 5000) || sim_wait_frame_text("Mode: ", 500), "the app must keep running when the bus returns");

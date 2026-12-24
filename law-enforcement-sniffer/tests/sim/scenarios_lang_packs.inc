@@ -64,7 +64,7 @@ static void s_lang_packs(void) {
 
 // ---- 2.0, the owner's two easter eggs: a short beep when Romanian is applied, a short vibration when the About accordion opens ----
 #define SINGLE_VIBRO "vibro_on,delay_100,vibro_off"
-static int beeps_at(int from, float hz) { int n = 0; for(int i = from; i < spk_events(); i++) if(sim_speaker_log[i].op == 0 && sim_speaker_log[i].freq == hz) n++; return n; }
+static int beeps_at(int from, float hz) { int n = 0; for(int i = from; i < spk_events(); i++) if(spk_log[i].op == 0 && spk_log[i].freq == hz) n++; return n; }
 static void s_easter_eggs(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
@@ -90,7 +90,7 @@ sim_list_select(sim_list_count() - 1);
     sleep_ms(300);
     {   int start = -1, stop = -1, acquire = -1, release = -1;
         for(int i = mark; i < spk_events(); i++) {
-            const int op = sim_speaker_log[i].op;
+            const int op = spk_log[i].op;
             if(op == 3 && acquire < 0) acquire = i;
             if(op == 0 && start < 0) start = i;
             if(op == 2 && start >= 0 && stop < 0) stop = i;
@@ -98,7 +98,7 @@ sim_list_select(sim_list_count() - 1);
         }
         CHECK(acquire >= 0 && start > acquire && stop > start && release > stop && beeps_at(mark, CONFIRM_BEEP_HZ) == 1, "Romana: acquire, one beep at 1000 Hz, stop, release");
         if(start >= 0 && stop > start) {
-            const uint32_t ms = sim_speaker_log[stop].t_ms - sim_speaker_log[start].t_ms;
+            const uint32_t ms = spk_log[stop].t_ms - spk_log[start].t_ms;
             CHECK(ms >= 50U && ms <= 100U, "the beep lasts %u ms (50 .. 80 asked)", ms);
         } }
     CHECK(!sim_speaker_held && !sim_speaker_running, "the speaker is free after the beep");
@@ -107,14 +107,14 @@ sim_list_select(sim_list_count() - 1);
     CHECK(beeps_at(mark, CONFIRM_BEEP_HZ) == 0, "no beep for English");
     close_settings();
     // stealth: silent
-    sim_hold(KRight, 3); CHECK(sim_wait_frame_text("STEALTH", 800), "stealth on");
+    sim_hold(KHoldStealth, 3); CHECK(sim_wait_frame_text("STEALTH", 800), "stealth on");
     open_settings();
     mark = spk_events();
     lang_apply(VpLanguageRo); g_lang = VpLanguageRo; sleep_ms(400);
     CHECK(beeps_at(mark, CONFIRM_BEEP_HZ) == 0, "no beep in stealth");
     lang_apply(VpLanguageEn); g_lang = VpLanguageEn;
     close_settings();
-    sim_hold(KRight, 0);
+    sim_hold(KHoldStealth, 0);
     app_quit("easter_eggs");
 }
 
@@ -132,8 +132,8 @@ static void s_lang_radar_packs(void) {
         CHECK(wait_any_mode(9000), "%s: start", what);
         sim_tap(KOk); CHECK(sim_wait_frame_text(vp_str(language, VpStrRadarMute), 800), "%s: %s", what, vp_str(language, VpStrRadarMute));
         sim_tap(KOk); CHECK(sim_wait_frame_text(vp_str(language, VpStrRadarLive), 800), "%s: %s", what, vp_str(language, VpStrRadarLive));
-        sim_hold(KRight, 3); CHECK(sim_wait_frame_text(vp_str(language, VpStrRadarStealth), 800), "%s: %s", what, vp_str(language, VpStrRadarStealth));
-        sim_hold(KRight, 0); sleep_ms(300);
+        sim_hold(KHoldStealth, 3); CHECK(sim_wait_frame_text(vp_str(language, VpStrRadarStealth), 800), "%s: %s", what, vp_str(language, VpStrRadarStealth));
+        sim_hold(KHoldStealth, 0); sleep_ms(300);
         open_settings(); item_set(SettingsItemThreshold, 1); close_settings();
         CHECK(sim_wait_frame_text(vp_str(language, VpStrRadarMan), 800), "%s: the manual threshold", what);
         open_settings(); item_set(SettingsItemThreshold, 0);

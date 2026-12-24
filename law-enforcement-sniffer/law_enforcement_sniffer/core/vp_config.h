@@ -195,6 +195,14 @@ _Static_assert(SIREN_COOLDOWN_MS >= (ALERT_SEQUENCE_MS + ALERT_PAUSE_MS), "The p
 #define EXIT_BEEP_FRAME_MS         10U // the blocking loop of platform/vp_sound.c steps by this: the 40 / 40 / 40 ms edges fall on frames
 _Static_assert((EXIT_BEEP_ON_MS % EXIT_BEEP_FRAME_MS) == 0U && (EXIT_BEEP_GAP_MS % EXIT_BEEP_FRAME_MS) == 0U, "exit beep edges on frames");
 #define ROGER_FRAME_MS             5U // the timer frame of this sound: the 55 / 25 / 85 ms edges fall on frames
+// The settings answer with one short beep when they open and a lower one when they close, so the ear knows the direction. The HAL cubes
+// the volume, so 70 % of the siren's level sounds about a third as loud: a touch on the shoulder, not an alert.
+#define SETTINGS_BEEP_OPEN_HZ      2000U
+#define SETTINGS_BEEP_CLOSE_HZ     1500U
+#define SETTINGS_BEEP_MS           40U
+#define SETTINGS_BEEP_VOLUME_PCT   70U // of the Siren Volume row
+_Static_assert(SETTINGS_BEEP_OPEN_HZ > SETTINGS_BEEP_CLOSE_HZ, "The settings open on the higher tone");
+_Static_assert(SETTINGS_BEEP_VOLUME_PCT >= 1U && SETTINGS_BEEP_VOLUME_PCT <= 100U, "Never louder than the siren");
 // 2.3: three short OK in a row (each within this time of the one before) switch Stealth. Between 350 and 400 ms by the specification.
 #define OK_TRIPLE_WINDOW_MS        400U
 _Static_assert((ROGER_LOW_MS % ROGER_FRAME_MS) == 0U && (ROGER_GAP_MS % ROGER_FRAME_MS) == 0U && (ROGER_HIGH_MS % ROGER_FRAME_MS) == 0U,

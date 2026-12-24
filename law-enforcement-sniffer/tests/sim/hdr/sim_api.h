@@ -311,6 +311,8 @@ typedef struct {
     uint8_t weekday;
 } DateTime;
 void furi_hal_rtc_get_datetime(DateTime* datetime);
+typedef enum { FuriHalRtcFlagStealthMode = (1 << 6) } FuriHalRtcFlag; // the only flag the app asks for
+bool furi_hal_rtc_is_flag_set(FuriHalRtcFlag flag);
 uint32_t furi_hal_random_get(void);
 
 // ---- sub-GHz ----

@@ -48,9 +48,9 @@ static void s_ok_triple_stealth(void) {
     CHECK(sim_wait_frame_text("MUTE", 800) && !frame_has("STEALTH"), "slow presses are mute toggles (3 toggles: on), never Stealth");
     sim_tap(KOk);
     CHECK(wait_gone("MUTE", 800), "mute off again");
-    // another key in the middle ends the row: OK, OK, LEFT (a mode change), OK is not a triple
+    // another key in the middle ends the row: OK, OK, LEFT (less sensitive), OK is not a triple
     sleep_ms(600);
-    sim_tap(KOk); sleep_ms(100); sim_tap(KOk); sleep_ms(100); sim_tap(KLeft); sleep_ms(100); sim_tap(KOk);
+    sim_tap(KOk); sleep_ms(100); sim_tap(KOk); sleep_ms(100); sim_tap(KLess); sleep_ms(100); sim_tap(KOk);
     sleep_ms(400);
     CHECK(!frame_has("STEALTH"), "a key in between ends the sequence");
     app_quit("ok_triple_stealth");
@@ -77,7 +77,7 @@ static void check_roger_sound(int nth, uint32_t volume_permille) {
     int starts = 0, stop_after_first = -1;
     uint32_t t_start[4] = {0}; float freq[4] = {0}, vol[4] = {0};
     for(int i = a; i <= r; i++) {
-        const SimSpeakerEvent* e = &sim_speaker_log[i];
+        const SimSpeakerEvent* e = &spk_log[i];
         if(e->op == 0 && starts < 4) { t_start[starts] = e->t_ms; freq[starts] = e->freq; vol[starts] = e->vol; starts++; }
         if(e->op == 2 && starts == 1 && stop_after_first < 0) stop_after_first = (int)(e->t_ms - t_start[0]);
     }
@@ -90,13 +90,13 @@ static void check_roger_sound(int nth, uint32_t volume_permille) {
     const int gap_end = (int)(t_start[1] - t_start[0]);
     CHECK(gap_end >= (int)(ROGER_LOW_MS + ROGER_GAP_MS) - 5 && gap_end <= (int)(ROGER_LOW_MS + ROGER_GAP_MS) + 15, "the second tone starts about %u ms after the first (%d)",
           ROGER_LOW_MS + ROGER_GAP_MS, gap_end);
-    CHECK(sim_speaker_log[r].t_ms - t_start[1] <= ROGER_HIGH_MS + 120U, "the speaker is given back within the tone and its fade-out (%u ms)", sim_speaker_log[r].t_ms - t_start[1]);
+    CHECK(spk_log[r].t_ms - t_start[1] <= ROGER_HIGH_MS + 120U, "the speaker is given back within the tone and its fade-out (%u ms)", spk_log[r].t_ms - t_start[1]);
 }
 
 static void roger_to_pmr_mode(void) {
     CHECK(wait_mode(ModeHybrid, 9000), "the start is in HYBRID");
-    sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT: MONITOR_UL");
-    sim_tap(KRight); CHECK(wait_mode(ModePmr, 800), "RIGHT: PMR");
+    sim_tap(KModeNext); CHECK(wait_mode(ModeMonitorUl, 800), "DOWN: MONITOR_UL");
+    sim_tap(KModeNext); CHECK(wait_mode(ModePmr, 800), "DOWN: PMR");
 }
 
 static void roger_alert_checks(const char* what) {
@@ -135,7 +135,7 @@ static void s_roger_custom(void) {
     CHECK(wait_mode(ModeHybrid, 9000), "the start is in HYBRID");
     roger_alert_checks("Custom On");
     bool melody_tone = false;
-    for(int i = 0; i < spk_events(); i++) if(sim_speaker_log[i].op == 0 && (uint32_t)sim_speaker_log[i].freq == 880U) melody_tone = true;
+    for(int i = 0; i < spk_events(); i++) if(spk_log[i].op == 0 && (uint32_t)spk_log[i].freq == 880U) melody_tone = true;
     CHECK(!melody_tone, "the custom melody must not replace the roger beep");
     app_quit("roger_custom");
 }
@@ -174,7 +174,7 @@ static void s_roger_off(void) { roger_quiet_run("volume Off", "VPS1\nlanguage=en
 // ---- the exit beep: Back long leaves the app with a double 1800 Hz beep (platform/vp_sound.c vp_sound_exit_beep) ----
 static int exit_beep_starts(float hz) {
     const int n = spk_events(); int c = 0;
-    for(int i = 0; i < n; i++) if(sim_speaker_log[i].op == 0 && sim_speaker_log[i].freq == hz) c++;
+    for(int i = 0; i < n; i++) if(spk_log[i].op == 0 && spk_log[i].freq == hz) c++;
     return c;
 }
 
@@ -188,8 +188,8 @@ static void s_exit_beep(void) {
     CHECK(exit_beep_starts((float)EXIT_BEEP_HZ) == 2 && spk_count(0) == 2, "two beeps of %u Hz at the exit (%d starts)", (unsigned)EXIT_BEEP_HZ, spk_count(0));
     int a = 0, r = 0;
     CHECK(spk_session(0, &a, &r), "one complete speaker session (acquire .. release)");
-    CHECK(sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms >= EXIT_BEEP_MS - 20U && sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms <= EXIT_BEEP_MS + 150U,
-          "the double beep lasts about %u ms (%u)", (unsigned)EXIT_BEEP_MS, (unsigned)(sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms));
+    CHECK(spk_log[r].t_ms - spk_log[a].t_ms >= EXIT_BEEP_MS - 20U && spk_log[r].t_ms - spk_log[a].t_ms <= EXIT_BEEP_MS + 150U,
+          "the double beep lasts about %u ms (%u)", (unsigned)EXIT_BEEP_MS, (unsigned)(spk_log[r].t_ms - spk_log[a].t_ms));
     CHECK(spk_count(2) == 2, "the speaker is stopped after each beep");
 }
 

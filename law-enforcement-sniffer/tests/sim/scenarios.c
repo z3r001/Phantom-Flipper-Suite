@@ -21,6 +21,9 @@
 
 // key / type codes (same numeric values as the stub enums)
 enum { KUp, KDown, KRight, KLeft, KOk, KBack };
+// The direction keys of the radar by what they do there (core/vp_keys.c). The scenarios press these; which key it is on the pad is
+// checked in one place, radar_keys.
+enum { KModePrev = KUp, KModeNext = KDown, KMore = KRight, KLess = KLeft, KHoldStealth = KDown, KHoldCalibrate = KRight };
 // view ids (ViewId in platform/vp_state.h)
 enum { VIEW_RADAR = 0, VIEW_SETTINGS = 1, VIEW_FREQ_EDIT = 2 }; // 2.0: the About screen and the splash are gone
 
@@ -98,7 +101,7 @@ static bool wait_mode(AppMode mode, int ms) {
     do { if(frame_mode(mode)) return true; usleep(5000); } while(sim_now_ms() - t < (uint32_t)ms);
     return frame_mode(mode);
 }
-// RIGHT (or LEFT) until the radar shows `mode`: the modes are a row (Hybrid > Tetra > PMR) and the key stops at its ends.
+// DOWN (or UP) until the radar shows `mode`: the modes are a list (Hybrid, Tetra, PMR) and the key stops at its ends.
 static void sleep_ms(int ms);
 static bool go_mode(AppMode mode, int ms) {
     const uint32_t t0 = sim_now_ms();
@@ -106,7 +109,7 @@ static bool go_mode(AppMode mode, int ms) {
         SimFrame f; int now = -1;
         if(sim_get_frame(&f)) for(int m = 0; m < (int)ModeCount; m++) if(frame_shows_mode(&f, (AppMode)m)) now = m; // -1: a banner or a calibration hides it
         if(now == (int)mode) return true;
-        if(now >= 0) { sim_tap(now < (int)mode ? KRight : KLeft); sleep_ms(160); }
+        if(now >= 0) { sim_tap(now < (int)mode ? KModeNext : KModePrev); sleep_ms(160); }
         else usleep(30000);
     }
     return wait_mode(mode, 100);
@@ -179,7 +182,7 @@ static void reset_world(const char* name) {
     snprintf(sim_sd_root, sizeof sim_sd_root, "%s/vp_sim_sd_%s", sd_base(), name);
     sim_radio_reset(); sim_clear_notifications(); sim_speaker_reset();
     sim_noise_dbm = -104.0; sim_rf_halfwidth_hz = 12500U; sim_fail_rename = sim_fail_write = sim_fail_mkdir = 0; sim_cut_in_rename = 0;
-    sim_rtc_valid = false; sim_sd_missing = 0; sim_sd_free = 4ULL << 30; sim_report_write_budget = -1; sim_report_write_delay_ms = 0; sim_fail_report_sync = 0; sim_fail_truncate = 0;
+    sim_rtc_valid = false; sim_rtc_stealth = false; sim_sd_missing = 0; sim_sd_free = 4ULL << 30; sim_report_write_budget = -1; sim_report_write_delay_ms = 0; sim_fail_report_sync = 0; sim_fail_truncate = 0;
     sim_fail_trace_write = sim_fail_trace_sync = 0; sim_trace_writes = sim_trace_syncs = sim_trace_unsynced = sim_trace_max_unsynced = 0;
     sim_rssi_reads = 0; sim_rssi_reads_outside_rx = 0; sim_log_text[0] = 0; sim_log_errors = 0; // per-scenario RSSI counters
     extern size_t sim_log_len; sim_log_len = 0;
@@ -481,7 +484,7 @@ static bool start_in_tetra(int timeout_ms) {
     while(!frame_mode(ModeHybrid) && !frame_mode(ModeMonitorUl) && (sim_now_ms() - t < (uint32_t)timeout_ms)) usleep(5000);
     if(frame_mode(ModeMonitorUl)) return true;
     if(!frame_mode(ModeHybrid)) return false;
-    sim_tap(KRight);
+    sim_tap(KModeNext);
     return wait_mode(ModeMonitorUl, 800);
 }
 // 1.0: the stations are discovered by the full calibration only (BACK short on the radar). Starts it and waits for its end.
@@ -540,9 +543,9 @@ static void s_fresh_start(void) {
     CHECK(frame_mode(ModeHybrid), "the start-up discovery must leave the radar in HYBRID");
     CHECK(sim_log_contains("Discovery added 2 uplinks, config saved"), "the start-up discovery must save the list");
 
-    // ---- RIGHT: HYBRID -> MONITOR_UL ----
-    sim_tap(KRight);
-    CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT did not switch to MONITOR_UL");
+    // ---- DOWN: HYBRID -> MONITOR_UL ----
+    sim_tap(KModeNext);
+    CHECK(wait_mode(ModeMonitorUl, 800), "DOWN did not switch to MONITOR_UL");
     sleep_ms(300); int mark = sim_tune_count; sleep_ms(1200);
     int ul_tunes = 0; bool only = true;
     for(int i = mark; i < sim_tune_count; i++) { uint32_t fr = sim_tunes[i].freq; if(fr != 381012500U && fr != 382512500U) only = false; ul_tunes++; }
@@ -578,27 +581,27 @@ static void s_fresh_start(void) {
     CHECK(alert_vibrations() == full_before, "vibro_on in a muted alert");
     sim_tap(KOk); CHECK(wait_gone("MUTE", 800), "MUTE not cleared");
 
-    // ---- stealth (RIGHT long) ----
+    // ---- stealth (DOWN long) ----
     sim_set_carrier(2, 381012500, -72, true, false); sleep_ms(1800);
-    sim_hold(KRight, 3);
+    sim_hold(KHoldStealth, 3);
     CHECK(sim_wait_frame_text("STEALTH", 600), "STEALTH not shown");
     CHECK(sim_count_notifications_exact("display_backlight_off") == 1, "backlight not switched off");
-    CHECK(wait_mode(ModeMonitorUl, 300), "RIGHT long must not change the mode");
+    CHECK(wait_mode(ModeMonitorUl, 300), "DOWN long must not change the mode");
     int before = sim_notification_count;
     sim_set_carrier(2, 381012500, -72, true, true); sleep_ms(2500);
     CHECK(sim_notification_count == before, "notification during stealth (%d new)", sim_notification_count - before);
     CHECK(sim_wait_frame_text("TETRA 381", 100) || true, "(banner may be visible, harmless)");
     sim_set_carrier(2, 381012500, -72, true, false); sleep_ms(1000);
-    sim_hold(KRight, 0);
+    sim_hold(KHoldStealth, 0);
     CHECK(wait_gone("STEALTH", 800), "STEALTH not cleared");
     CHECK(sim_count_notifications_exact("display_backlight_on") == 1, "backlight not restored");
 
-    // ---- keys without a function: DOWN long and LEFT long do nothing, and OK long no longer shows the old text ----
+    // ---- keys without a function: UP long and LEFT long do nothing, and OK long no longer shows the old text ----
     int views_before = sim_current_view();
-    sim_hold(KDown, 2); sim_hold(KLeft, 2); sleep_ms(300);
-    CHECK(sim_current_view() == views_before && sim_current_view() == 0, "DOWN long / LEFT long must do nothing");
-    CHECK(frame_mode(ModeMonitorUl), "DOWN long / LEFT long changed the mode");
-    CHECK((frame_uplinks() == 2), "DOWN long / LEFT long cleared the list");
+    sim_hold(KUp, 2); sim_hold(KLeft, 2); sleep_ms(300);
+    CHECK(sim_current_view() == views_before && sim_current_view() == 0, "UP long / LEFT long must do nothing");
+    CHECK(frame_mode(ModeMonitorUl), "UP long / LEFT long changed the mode");
+    CHECK((frame_uplinks() == 2), "UP long / LEFT long cleared the list");
     CHECK(!frame_has("BY CIOCANUL LUI KAL1N"), "the OK-long easter egg is gone, the text must not appear on the radar");
 
     CHECK(alert_notes() == 0 && alert_sound_offs() == 0 && sim_speaker_events == 0, "the buzzer was used by a signal below the siren threshold");
@@ -619,7 +622,7 @@ static void s_existing_list(void) {
     for(int i = 0; i < sim_tune_count; i++) if(sim_tunes[i].t_ms > app_started_ms + 3500 && on_dl_grid(sim_tunes[i].freq)) dl_scan = true;
     CHECK(!dl_scan, "downlink scanned in MONITOR_UL");
     char b[1024]; CHECK(read_cfg(b, sizeof b) && strstr(b, "not-a-number"), "a user-edited cfg must not be rewritten without a change");
-    sim_hold(KDown, 0); sim_hold(KLeft, 0); // no function: the saved file must stay as the user wrote it
+    sim_hold(KUp, 0); sim_hold(KLeft, 0); // no function: the saved file must stay as the user wrote it
     sleep_ms(300);
     CHECK(read_cfg(b, sizeof b) && strstr(b, "not-a-number"), "keys without a function rewrote the cfg");
     app_quit("existing_list");
@@ -668,8 +671,8 @@ static void s_pmr_hybrid(void) {
     dump_frame("alert_pmr");
     sleep_ms(1500);
 
-    sim_tap(KRight); CHECK(wait_mode(ModeMonitorUl, 800), "RIGHT on HYBRID -> MONITOR_UL (Tetra)");
-    sim_tap(KRight); CHECK(wait_mode(ModePmr, 800), "RIGHT on MONITOR_UL -> PMR");
+    sim_tap(KModeNext); CHECK(wait_mode(ModeMonitorUl, 800), "DOWN on HYBRID -> MONITOR_UL (Tetra)");
+    sim_tap(KModeNext); CHECK(wait_mode(ModePmr, 800), "DOWN on MONITOR_UL -> PMR");
     sleep_ms(300); mark = sim_tune_count; const int reads_mark = __atomic_load_n(&sim_rssi_reads, __ATOMIC_SEQ_CST); sleep_ms(1200);
     const int pmr_reads = __atomic_load_n(&sim_rssi_reads, __ATOMIC_SEQ_CST) - reads_mark;
     bool only_pmr = true; for(int i = mark; i < sim_tune_count; i++) if(!on_pmr_grid(sim_tunes[i].freq)) only_pmr = false;
@@ -685,17 +688,17 @@ static void s_pmr_hybrid(void) {
     CHECK(2 * pmr_reads >= 9 * pmr_visits, "a 6 ms PMR window must hold a sample per millisecond (%d samples in %d windows)", pmr_reads, pmr_visits);
     CHECK(sim_wait_frame_text("CH ", 300), "channel indicator missing");
     dump_frame("pmr");
-    // No wrap (1.0): RIGHT on the last mode stays there, LEFT walks back, LEFT on the first mode stays there.
-    sim_tap(KRight); sleep_ms(400); CHECK(frame_mode(ModePmr), "RIGHT on PMR (the last mode) must do nothing");
-    sim_tap(KLeft); CHECK(wait_mode(ModeMonitorUl, 800), "LEFT on PMR -> MONITOR_UL");
-    sim_tap(KLeft); CHECK(wait_mode(ModeHybrid, 800), "LEFT on MONITOR_UL -> HYBRID");
-    sim_tap(KLeft); sleep_ms(400); CHECK(frame_mode(ModeHybrid), "LEFT on HYBRID (the first mode) must do nothing");
-    for(int i = 0; i < 6; i++) sim_tap(KRight);
-    CHECK(wait_mode(ModePmr, 800), "six RIGHT presses must end on PMR");
-    sleep_ms(300); CHECK(frame_mode(ModePmr), "six RIGHT presses must stay on PMR, never back on HYBRID");
-    for(int i = 0; i < 6; i++) sim_tap(KLeft);
-    CHECK(wait_mode(ModeHybrid, 800), "six LEFT presses must end on HYBRID");
-    sleep_ms(300); CHECK(frame_mode(ModeHybrid), "six LEFT presses must stay on HYBRID, never on PMR");
+    // No wrap: DOWN on the last mode stays there, UP walks back, UP on the first mode stays there.
+    sim_tap(KModeNext); sleep_ms(400); CHECK(frame_mode(ModePmr), "DOWN on PMR (the last mode) must do nothing");
+    sim_tap(KModePrev); CHECK(wait_mode(ModeMonitorUl, 800), "UP on PMR -> MONITOR_UL");
+    sim_tap(KModePrev); CHECK(wait_mode(ModeHybrid, 800), "UP on MONITOR_UL -> HYBRID");
+    sim_tap(KModePrev); sleep_ms(400); CHECK(frame_mode(ModeHybrid), "UP on HYBRID (the first mode) must do nothing");
+    for(int i = 0; i < 6; i++) sim_tap(KModeNext);
+    CHECK(wait_mode(ModePmr, 800), "six DOWN presses must end on PMR");
+    sleep_ms(300); CHECK(frame_mode(ModePmr), "six DOWN presses must stay on PMR, never back on HYBRID");
+    for(int i = 0; i < 6; i++) sim_tap(KModePrev);
+    CHECK(wait_mode(ModeHybrid, 800), "six UP presses must end on HYBRID");
+    sleep_ms(300); CHECK(frame_mode(ModeHybrid), "six UP presses must stay on HYBRID, never on PMR");
     app_quit("pmr_hybrid");
 }
 
@@ -721,7 +724,7 @@ static void s_full_calibration(void) {
     CHECK(sim_current_view() == VIEW_RADAR, "BACK short left the radar view");
     dump_frame("calibrating_full");
     // everything below is ignored while the run is busy, a second BACK short included
-    sim_tap(KLeft); sim_tap(KRight); sim_hold(KOk, 0); sim_tap(KBack); sim_tap(KBack); sim_hold(KUp, 0); sim_tap(KUp);
+    sim_tap(KLeft); sim_tap(KRight); sim_hold(KOk, 0); sim_tap(KBack); sim_tap(KBack); sim_hold(KHoldCalibrate, 0); sim_tap(KUp); sim_tap(KDown);
     CalWatch w; watch_calibration(&w, 800, 60000);
     const uint32_t took = w.t_end - t_req;
     NOTE("full calibration + discovery took %u ms; %d samples; progress %d -> %d, largest jump %d, longest still %u ms", took, w.samples, w.first, w.last, w.max_jump, w.max_still_ms);
@@ -758,7 +761,7 @@ static void s_full_calibration(void) {
 }
 
 // The key map of the radar around the calibration (2.3, swapped): BACK short is the request and never navigation, BACK long
-// leaves the app (also while a calibration runs), UP long is the same request, and in the settings BACK only navigates.
+// leaves the app (also while a calibration runs), RIGHT long is the same request, and in the settings BACK only navigates.
 static void s_back_keys(void) {
     write_cfg("VPL3\n383012500\n");
     app_start();
@@ -770,14 +773,14 @@ static void s_back_keys(void) {
     open_settings(); sim_hold(KBack, 2);
     CHECK(wait_view(VIEW_RADAR, 800), "BACK long in the settings must navigate back to the radar");
     sleep_ms(500); CHECK(!frame_has("CALIBRATING") && sim_current_view() == VIEW_RADAR, "BACK long in the settings started a calibration");
-    // the other long keys of the radar keep their meaning: DOWN long and LEFT long do nothing
-    sim_hold(KDown, 2); sim_hold(KLeft, 2); sleep_ms(300);
-    CHECK(!frame_has("CALIBRATING") && frame_mode(ModeMonitorUl) && sim_current_view() == VIEW_RADAR, "DOWN long / LEFT long must do nothing");
-    // UP long is the same full calibration
+    // the long keys without a function: UP long and LEFT long do nothing
+    sim_hold(KUp, 2); sim_hold(KLeft, 2); sleep_ms(300);
+    CHECK(!frame_has("CALIBRATING") && frame_mode(ModeMonitorUl) && sim_current_view() == VIEW_RADAR, "UP long / LEFT long must do nothing");
+    // RIGHT long is the same full calibration
     sim_clear_notifications();
     const int dl0_before = sim_count_tunes_in(390012500U, 390012500U); // the start-up calibration measured it once
-    sim_hold(KUp, 3);
-    CHECK(sim_wait_frame_text("CALIBRATING", 800), "UP long did not start the calibration");
+    sim_hold(KHoldCalibrate, 3);
+    CHECK(sim_wait_frame_text("CALIBRATING", 800), "RIGHT long did not start the calibration");
     CHECK(sim_wait_frame_text("noise floor", 300), "the calibration screen is missing");
     // BACK short while it runs: swallowed (nothing is queued), the screen stays
     sim_tap(KBack); sim_tap(KBack); sleep_ms(400);
@@ -859,19 +862,19 @@ static void s_settings(void) {
     CHECK(sim_wait_frame_text("Manual -70", 600), "manual threshold not applied");
     CHECK(sim_wait_frame_text("MUTE", 600), "mute from the settings not applied");
     dump_frame("radar_manual");
-    // UP/DOWN adjust the MANUAL level while in manual mode: UP = more sensitive = lower dBm
-    sim_tap(KUp); sim_tap(KUp); CHECK(sim_wait_frame_text("Manual -72", 600), "UP in manual mode must lower the threshold");
-    sim_tap(KDown); CHECK(sim_wait_frame_text("Manual -71", 600), "DOWN in manual mode must raise the threshold");
-    for(int i = 0; i < 40; i++) sim_tap(KDown); CHECK(sim_wait_frame_text("Manual -60", 800), "manual threshold must stop at -60");
-    for(int i = 0; i < 40; i++) sim_tap(KUp); CHECK(sim_wait_frame_text("Manual -90", 1000), "manual threshold must stop at -90");
+    // LEFT / RIGHT adjust the MANUAL level while in manual mode: RIGHT = more sensitive = lower dBm
+    sim_tap(KMore); sim_tap(KMore); CHECK(sim_wait_frame_text("Manual -72", 600), "RIGHT in manual mode must lower the threshold");
+    sim_tap(KLess); CHECK(sim_wait_frame_text("Manual -71", 600), "LEFT in manual mode must raise the threshold");
+    for(int i = 0; i < 40; i++) sim_tap(KLess); CHECK(sim_wait_frame_text("Manual -60", 800), "manual threshold must stop at -60");
+    for(int i = 0; i < 40; i++) sim_tap(KMore); CHECK(sim_wait_frame_text("Manual -90", 1000), "manual threshold must stop at -90");
     // back to auto: sensitivity keys
     open_settings();
     CHECK(settings_wait(has_value, thr_row, 1, 800) && settings_wait(has_value, man_row, 0, 800), "the settings must show the radar's changes (idx %d / %d)", sim_list_value(thr_row), sim_list_value(man_row));
     sim_list_set(thr_row, 0);
     close_settings();
     CHECK(sim_wait_frame_text("Sens 14", 600), "auto sensitivity must still be 14");
-    for(int i = 0; i < 30; i++) sim_tap(KUp); CHECK(sim_wait_frame_text("Sens 17", 1000), "sensitivity must stop at 17");
-    for(int i = 0; i < 30; i++) sim_tap(KDown); CHECK(sim_wait_frame_text("Sens 0", 1000), "sensitivity must stop at 0");
+    for(int i = 0; i < 30; i++) sim_tap(KMore); CHECK(sim_wait_frame_text("Sens 17", 1000), "sensitivity must stop at 17");
+    for(int i = 0; i < 30; i++) sim_tap(KLess); CHECK(sim_wait_frame_text("Sens 0", 1000), "sensitivity must stop at 0");
 
     // action rows
     open_settings();
@@ -1124,8 +1127,34 @@ static void check_siren_lights(const char* names) {
 }
 
 // ---- the speaker log of the simulator (every HAL call of the app, in order) ----
-static int spk_events(void) { return __atomic_load_n(&sim_speaker_events, __ATOMIC_SEQ_CST); }
-static int spk_count(int op) { const int n = spk_events(); int c = 0; for(int i = 0; i < n; i++) if(sim_speaker_log[i].op == op) c++; return c; }
+// Every visit of the settings adds two sessions of its own: the beep of their opening and the one of their closing. The checks of the
+// siren, the melodies and the other beeps look past them: spk_log is the log without these sessions (a session shows up at its first
+// tone), the checks of the two beeps read the whole log (settings_beeps).
+static SimSpeakerEvent spk_log[SIM_SPEAKER_MAX];
+static bool settings_beep_session(int from, int to, uint32_t* hz) {
+    int starts = 0; float freq = 0.0f;
+    for(int i = from; i < to; i++) if(sim_speaker_log[i].op == 0) { starts++; freq = sim_speaker_log[i].freq; }
+    if(hz) *hz = (uint32_t)freq;
+    return starts == 1 && ((uint32_t)freq == SETTINGS_BEEP_OPEN_HZ || (uint32_t)freq == SETTINGS_BEEP_CLOSE_HZ);
+}
+static int spk_session_end(int from, int n) { int to = from + 1; while(to < n && sim_speaker_log[to].op != 3) to++; return to; }
+static int spk_raw_events(void) { return __atomic_load_n(&sim_speaker_events, __ATOMIC_SEQ_CST); }
+static int spk_events(void) {
+    const int n = spk_raw_events(); int kept = 0;
+    for(int i = 0; i < n;) {
+        const int end = spk_session_end(i, n);
+        const bool toneless = (end == n) && (end == i + 1); // taken, no tone yet: whose it is shows at the first one
+        if(!toneless && !settings_beep_session(i, end, NULL)) for(int k = i; k < end; k++) spk_log[kept++] = sim_speaker_log[k];
+        i = end;
+    }
+    return kept;
+}
+static int settings_beeps(uint32_t hz) {
+    const int n = spk_raw_events(); int count = 0; uint32_t f = 0;
+    for(int i = 0; i < n; i = spk_session_end(i, n)) if(settings_beep_session(i, spk_session_end(i, n), &f) && f == hz) count++;
+    return count;
+}
+static int spk_count(int op) { const int n = spk_events(); int c = 0; for(int i = 0; i < n; i++) if(spk_log[i].op == op) c++; return c; }
 static bool wait_spk(int op, int count, int ms) {
     uint32_t t = sim_now_ms();
     while(sim_now_ms() - t < (uint32_t)ms) { if(spk_count(op) >= count) return true; usleep(5000); }
@@ -1135,8 +1164,8 @@ static bool wait_spk(int op, int count, int ms) {
 static bool spk_session(int nth, int* first, int* last) {
     const int n = spk_events(); int seen = -1;
     for(int i = 0; i < n; i++) {
-        if(sim_speaker_log[i].op != 3 || ++seen != nth) continue;
-        for(int j = i + 1; j < n; j++) if(sim_speaker_log[j].op == 4) { *first = i; *last = j; return true; }
+        if(spk_log[i].op != 3 || ++seen != nth) continue;
+        for(int j = i + 1; j < n; j++) if(spk_log[j].op == 4) { *first = i; *last = j; return true; }
         return false;
     }
     return false;
@@ -1149,14 +1178,14 @@ static void check_siren_sound(int nth, int whoops, uint32_t level_permille) {
     int a = 0, r = 0;
     CHECK(spk_session(nth, &a, &r), "speaker session %d is not complete (acquire .. release)", nth);
     if(r <= a) return;
-    const uint32_t dur = sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms;
+    const uint32_t dur = spk_log[r].t_ms - spk_log[a].t_ms;
     const uint32_t nominal = (whoops == (int)SIREN_YELPS) ? (uint32_t)ALERT_SEQUENCE_MS : (uint32_t)SIREN_PREVIEW_MS;
     CHECK(dur + 60U >= nominal && dur <= nominal + 700U, "session %d lasted %u ms (nominal %u)", nth, dur, nominal);
     int whoop = -1, stops = 0, steps = 0;
     bool on = false, rising = true, in_range = true, quiet_between = true;
     float peak = 0.0f; uint32_t prev_hz = 0, first_hz[8] = {0}, last_hz[8] = {0}, begin_ms[8] = {0}, last_ms[8] = {0};
     for(int i = a + 1; i < r; i++) {
-        const SimSpeakerEvent* e = &sim_speaker_log[i];
+        const SimSpeakerEvent* e = &spk_log[i];
         if(e->op == 0) {
             if(!on) { on = true; whoop++; if(whoop < 8) { first_hz[whoop] = (uint32_t)e->freq; begin_ms[whoop] = e->t_ms; } prev_hz = 0; }
             if((uint32_t)e->freq < prev_hz) rising = false;
@@ -1260,8 +1289,8 @@ static void dump_siren_state(const char* what) {
     const int n = spk_events();
     NOTE("%s: siren lights at %u ms, now %u ms; %d speaker events, held %d, running %d; log: speaker busy %d, safe mode %d", what, lights_ms,
          sim_now_ms(), n, (int)sim_speaker_held, (int)sim_speaker_running, (int)sim_log_contains("Speaker busy: no sound"), (int)sim_log_contains("siren sound is off"));
-    for(int i = 0; i < n && i < 4; i++) NOTE("%s: speaker op %d at %u ms", what, sim_speaker_log[i].op, sim_speaker_log[i].t_ms);
-    if(n > 4) NOTE("%s: last speaker op %d at %u ms", what, sim_speaker_log[n - 1].op, sim_speaker_log[n - 1].t_ms);
+    for(int i = 0; i < n && i < 4; i++) NOTE("%s: speaker op %d at %u ms", what, spk_log[i].op, spk_log[i].t_ms);
+    if(n > 4) NOTE("%s: last speaker op %d at %u ms", what, spk_log[n - 1].op, spk_log[n - 1].t_ms);
 }
 
 static void s_siren_threshold(void) {
@@ -1296,14 +1325,14 @@ static void s_siren_mute_stealth(void) {
     CHECK(spk_events() == 0 && alert_vibrations() == 0, "speaker or vibration while muted");
     sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // 2.1: a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
     sim_tap(KOk); CHECK(wait_gone("MUTE", 800), "MUTE not cleared");
-    // stealth (RIGHT long): nothing at all
-    sim_hold(KRight, 3);
+    // stealth (DOWN long): nothing at all
+    sim_hold(KHoldStealth, 3);
     CHECK(sim_wait_frame_text("STEALTH", 600), "STEALTH not shown");
     const int before = sim_notification_count;
     sim_set_carrier(0, 381012500, -55, true, true); sleep_ms(2500);
     CHECK(sim_notification_count == before && spk_events() == 0, "notification or speaker use during stealth (%d new, %d speaker events)", sim_notification_count - before, spk_events());
     sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(3500); // 2.1: a new press needs a pause past the hang and the guard (TX_HANG_MS + TX_POST_GUARD_MS)
-    sim_hold(KRight, 0);
+    sim_hold(KHoldStealth, 0);
     CHECK(wait_gone("STEALTH", 800), "STEALTH not cleared");
     // a muted / stealth period does not use up the siren: the first audible extreme alert plays it at once
     sim_set_carrier(0, 381012500, -55, true, true);
@@ -1328,18 +1357,18 @@ static void s_siren_mute_mid(void) {
     CHECK(wait_spk(4, 1, 600), "the speaker was not released after MUTE");
     int a = 0, r = 0;
     CHECK(spk_session(0, &a, &r), "session");
-    CHECK(sim_speaker_log[r].t_ms - muted_at <= 250U, "the sound took %u ms to stop after MUTE", sim_speaker_log[r].t_ms - muted_at);
-    CHECK(sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms < 1000U, "the siren went on after MUTE (%u ms)", sim_speaker_log[r].t_ms - sim_speaker_log[a].t_ms);
-    CHECK(sim_speaker_log[r - 1].op == 2, "the last call before the release must be stop()");
+    CHECK(spk_log[r].t_ms - muted_at <= 250U, "the sound took %u ms to stop after MUTE", spk_log[r].t_ms - muted_at);
+    CHECK(spk_log[r].t_ms - spk_log[a].t_ms < 1000U, "the siren went on after MUTE (%u ms)", spk_log[r].t_ms - spk_log[a].t_ms);
+    CHECK(spk_log[r - 1].op == 2, "the last call before the release must be stop()");
     // the end is a fade: the last set_volume steps go down
     float later = 0.0f; bool fade = true; int steps_down = 0; // walking backwards in time: earlier steps are never quieter
-    for(int i = r - 1; i > a && sim_speaker_log[i].t_ms + 5U >= muted_at; i--) { // only what happened after the MUTE tap
-        if(sim_speaker_log[i].op != 1) continue;
-        if(sim_speaker_log[i].vol + 0.0001f < later) fade = false;
-        later = sim_speaker_log[i].vol; steps_down++;
+    for(int i = r - 1; i > a && spk_log[i].t_ms + 5U >= muted_at; i--) { // only what happened after the MUTE tap
+        if(spk_log[i].op != 1) continue;
+        if(spk_log[i].vol + 0.0001f < later) fade = false;
+        later = spk_log[i].vol; steps_down++;
     }
     CHECK(fade && steps_down >= 2, "no fade-out before the stop (%d steps)", steps_down);
-    for(int i = 0; i < spk_events(); i++) CHECK(!(sim_speaker_log[i].op == 0 && sim_speaker_log[i].t_ms > muted_at + 15U), "a sound was started %u ms after MUTE", sim_speaker_log[i].t_ms - muted_at);
+    for(int i = 0; i < spk_events(); i++) CHECK(!(spk_log[i].op == 0 && spk_log[i].t_ms > muted_at + 15U), "a sound was started %u ms after MUTE", spk_log[i].t_ms - muted_at);
     CHECK(!sim_speaker_held, "the speaker is still held");
     sim_set_carrier(0, 381012500, -55, true, false); sleep_ms(1500);
     sim_tap(KOk); CHECK(wait_gone("MUTE", 800), "MUTE not cleared");
@@ -1420,14 +1449,14 @@ static void s_sonar_policy(void) {
     CHECK(sim_count_notifications(SONAR_HAPTIC_EXACT) >= 3 && sim_count_notifications("note_") == 0 && sim_count_notifications(SONAR_FULL_EXACT) == 0, "mute: vibration only expected (%d haptic, %d notes)", sim_count_notifications(SONAR_HAPTIC_EXACT), sim_count_notifications("note_"));
     sim_tap(KOk); CHECK(wait_gone("MUTE", 800), "MUTE not cleared");
 
-    sim_hold(KRight, 3); CHECK(sim_wait_frame_text("STEALTH", 600), "STEALTH not shown");
+    sim_hold(KHoldStealth, 3); CHECK(sim_wait_frame_text("STEALTH", 600), "STEALTH not shown");
     sim_clear_notifications(); quick_from_settings("stealth");
     CHECK(sim_count_notifications("vibro_on") == 0 && sim_count_notifications("note_") == 0, "stealth: no sonar pulse of any kind expected (%d vibration, %d notes)", sim_count_notifications("vibro_on"), sim_count_notifications("note_"));
-    sim_hold(KRight, 0); CHECK(wait_gone("STEALTH", 800), "STEALTH not cleared");
+    sim_hold(KHoldStealth, 0); CHECK(wait_gone("STEALTH", 800), "STEALTH not cleared");
 
     sim_clear_notifications(); quick_from_settings("live again");
     CHECK(sim_count_notifications(SONAR_FULL_EXACT) >= 3 && sim_count_notifications(SONAR_HAPTIC_EXACT) == 0, "after STEALTH: beep + vibration pulses expected again");
-    CHECK(sim_speaker_events == 0, "the sonar must use the notification service, not the speaker");
+    CHECK(spk_events() == 0, "the sonar must use the notification service, not the speaker");
     app_quit("sonar_policy");
 }
 
@@ -1446,7 +1475,7 @@ static void s_siren_volume(void) {
     open_settings();
     const int row = row_of_item(SettingsItemSiren);
     CHECK(row >= 0 && sim_list_values(row) == 4 && sim_list_value(row) == 2 && !strcmp(sim_list_text(row), T(VpStrLevelMid)), "the siren row must offer 4 levels and start at Mid");
-    CHECK(spk_events() == 0, "opening the settings must not make a sound");
+    CHECK(spk_events() == 0, "opening the settings plays its own beep and nothing else");
     // 1.2: the keys move the row one level at a time and each level it passes is previewed (the owner hears the steps), so the
     // sessions of the speaker are counted from the path: Mid -> High (1), High -> Mid -> Low (2 more), Low -> Off (silent)
     level_walk(row, 3); // High
@@ -1502,6 +1531,7 @@ static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_gps_lock.inc" // 2.0: the GPS row locked, the silent module given up
 #include "scenarios_melody.inc" // the custom melody (.csv in sounds/)
 #include "scenarios_roger.inc" // 2.3: the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
+#include "scenarios_keys_beep.inc" // the direction keys of the radar, the beeps of the settings, who gives way to whom at the speaker
 
 typedef struct { const char* name; void (*fn)(void); } Scenario;
 static const Scenario scenarios[] = {
@@ -1515,6 +1545,8 @@ static const Scenario scenarios[] = {
     {"siren_mute_mid", s_siren_mute_mid}, {"siren_quit_mid", s_siren_quit_mid}, {"siren_busy", s_siren_busy},
     {"siren_volume", s_siren_volume}, {"sonar_startup", s_sonar_startup}, {"sonar_policy", s_sonar_policy},
     {"about_accordion", s_about_accordion},
+    {"radar_keys", s_radar_keys}, {"settings_beep", s_settings_beep}, {"settings_beep_quiet", s_settings_beep_quiet},
+    {"settings_beep_alert", s_settings_beep_alert}, {"siren_cuts_audition", s_siren_cuts_audition}, {"flipper_stealth", s_flipper_stealth},
     {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // 2.3: three short OK = Stealth
     {"roger_pmr", s_roger_pmr}, {"roger_hybrid", s_roger_hybrid}, {"roger_custom", s_roger_custom}, {"roger_below", s_roger_below},
     {"exit_beep", s_exit_beep}, {"exit_beep_muted", s_exit_beep_muted}, {"exit_beep_stealth", s_exit_beep_stealth}, {"exit_beep_off", s_exit_beep_off},

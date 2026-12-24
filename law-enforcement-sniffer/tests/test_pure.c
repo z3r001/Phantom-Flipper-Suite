@@ -60,17 +60,17 @@ static void test_keys(void) {
     /* OK: short = mute (also while busy), long = settings (not while busy) */
     K(VpKeyOk, VpPressShort, false, RadarActionMuteToggle, true);   K(VpKeyOk, VpPressShort, true, RadarActionMuteToggle, true);
     K(VpKeyOk, VpPressLong, false, RadarActionOpenSettings, true);  K(VpKeyOk, VpPressLong, true, RadarActionNone, true);
-    /* DOWN long and LEFT long do nothing */
-    K(VpKeyDown, VpPressLong, false, RadarActionNone, true);        K(VpKeyLeft, VpPressLong, false, RadarActionNone, true);
-    K(VpKeyDown, VpPressLong, true, RadarActionNone, true);         K(VpKeyLeft, VpPressLong, true, RadarActionNone, true);
-    /* arrows, short */
-    K(VpKeyUp, VpPressShort, false, RadarActionLevelUp, true);      K(VpKeyDown, VpPressShort, false, RadarActionLevelDown, true);
-    K(VpKeyLeft, VpPressShort, false, RadarActionModePrev, true);   K(VpKeyRight, VpPressShort, false, RadarActionModeNext, true);
+    /* UP long and LEFT long do nothing */
+    K(VpKeyUp, VpPressLong, false, RadarActionNone, true);          K(VpKeyLeft, VpPressLong, false, RadarActionNone, true);
+    K(VpKeyUp, VpPressLong, true, RadarActionNone, true);           K(VpKeyLeft, VpPressLong, true, RadarActionNone, true);
+    /* arrows, short: UP / DOWN walk the modes, LEFT / RIGHT the detection level */
+    K(VpKeyUp, VpPressShort, false, RadarActionModePrev, true);     K(VpKeyDown, VpPressShort, false, RadarActionModeNext, true);
+    K(VpKeyLeft, VpPressShort, false, RadarActionLevelDown, true);  K(VpKeyRight, VpPressShort, false, RadarActionLevelUp, true);
     K(VpKeyUp, VpPressShort, true, RadarActionNone, true);          K(VpKeyDown, VpPressShort, true, RadarActionNone, true);
     K(VpKeyLeft, VpPressShort, true, RadarActionNone, true);        K(VpKeyRight, VpPressShort, true, RadarActionNone, true);
-    /* UP long = full calibration (not while busy), RIGHT long = stealth (always) */
-    K(VpKeyUp, VpPressLong, false, RadarActionCalibrateFull, true); K(VpKeyUp, VpPressLong, true, RadarActionNone, true);
-    K(VpKeyRight, VpPressLong, false, RadarActionStealthToggle, true); K(VpKeyRight, VpPressLong, true, RadarActionStealthToggle, true);
+    /* RIGHT long = full calibration (not while busy), DOWN long = stealth (always) */
+    K(VpKeyRight, VpPressLong, false, RadarActionCalibrateFull, true); K(VpKeyRight, VpPressLong, true, RadarActionNone, true);
+    K(VpKeyDown, VpPressLong, false, RadarActionStealthToggle, true); K(VpKeyDown, VpPressLong, true, RadarActionStealthToggle, true);
     /* BACK: long = full recalibration, consumed (else the dispatcher would exit; also consumed, with no action, while busy);
        short = left to the dispatcher (exit), busy or not */
     /* 2.3: Back short = full recalibration (consumed, not while busy); Back long = leave the app (not consumed, also while busy) */

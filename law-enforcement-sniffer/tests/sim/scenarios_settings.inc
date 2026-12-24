@@ -125,7 +125,7 @@ static void s_radar_telemetry(void) {
     dump_frame("telemetry_cold");
     // a downlink carrier confirmed by the discovery of a full calibration: DL 1
     sim_set_carrier(3, 391012500, -70, false, true);
-    sim_tap(KLeft); sim_tap(KLeft); CHECK(wait_mode(ModeHybrid, 800), "Hybrid");
+    sim_tap(KModePrev); sim_tap(KModePrev); CHECK(wait_mode(ModeHybrid, 800), "Hybrid");
     CHECK(discover_now(40000), "the full calibration");
     CHECK(wait_pill(0, 42, "1", 1500), "TDL counts the downlink the discovery confirmed");
     sim_set_carrier(3, 391012500, -70, false, false);
@@ -366,8 +366,10 @@ static void s_reset_settings(void) {
     sim_list_select(row_of_item(SettingsItemResetSettings));
     mon_run = false; pthread_join(mon_th, NULL);
     const uint32_t t = sim_now_ms();
+    const int closes = settings_beeps(SETTINGS_BEEP_CLOSE_HZ);
     sim_tap(KOk);
     app_finish("reset_settings", t, 3000U);
+    CHECK(settings_beeps(SETTINGS_BEEP_CLOSE_HZ) == closes, "the teardown of the app removes the settings screen: that is no closing of it, no beep");
     CHECK(!file_exists(PREFS_REL) && !file_exists(PREFS_TMP_REL), "settings.cfg (and its .tmp) deleted once the app ended");
     CHECK(sim_enqueued_launches == launches + 1 && !strcmp(sim_enqueued_launch, sim_launch_path), "the loader starts the app again from its own path ('%s')", sim_enqueued_launch);
     CHECK(file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the uplink list stays");
@@ -491,8 +493,8 @@ static void s_settings_persist(void) {
     close_settings();
     CHECK(wait_mode(ModePmr, 6000), "the radar in PMR");
     // a mode chosen on the radar is kept too
-    sim_tap(KLeft);
-    CHECK(wait_mode(ModeMonitorUl, 1500), "LEFT: TETRA");
+    sim_tap(KModePrev);
+    CHECK(wait_mode(ModeMonitorUl, 1500), "UP: TETRA");
     CHECK(wait_file_contains(PREFS_REL, "mode=tetra\n", 3000), "the radar's choice is kept");
     app_quit("settings_persist (changed)");
     // the next start: everything is back

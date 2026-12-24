@@ -7,8 +7,6 @@
 #include "platform/vp_diag.h"
 #include "platform/vp_state.h"
 
-// The confirmation beep is a single frame: its timer only has to notice the end. The error beep changes every 10 ms at most.
-#define BEEP_FRAME_MS 10U
 // The exit waits at most this long for a playing sound to fade out: its release plus a second for the timer service. The speaker is
 // acquired and released by the timer service's thread (the mutex has an owner), so the exit must not release it from the main thread:
 // it waits for the sound's own end. A timer service blocked for longer than this leaves the speaker held until the Flipper restarts
@@ -24,9 +22,38 @@ static void sound_set_flag(bool* flag) {
     __atomic_store_n(flag, true, __ATOMIC_RELEASE);
 }
 
-// The alerts obey mute and the Siren Volume (the siren, its preview, the audition of a melody, the roger beep); the beeps only stealth.
+// The beeps of the settings opening and closing.
+static bool sound_is_settings_beep(VpSoundKind kind) {
+    return (kind == VpSoundSettingsOpen) || (kind == VpSoundSettingsClose);
+}
+
+// These obey mute and the Siren Volume (the siren, its preview, the audition of a melody, the roger beep, the beeps of the settings);
+// the confirmation and the error beep only stealth.
 static bool sound_is_alert(VpSoundKind kind) {
-    return (kind == VpSoundSiren) || (kind == VpSoundPreview) || (kind == VpSoundAudition) || (kind == VpSoundRoger);
+    return (kind == VpSoundSiren) || (kind == VpSoundPreview) || (kind == VpSoundAudition) || (kind == VpSoundRoger) ||
+           sound_is_settings_beep(kind);
+}
+
+// What the radio raised: no key cuts it, delays it or drops it.
+static bool sound_is_from_radio(VpSoundKind kind) {
+    return (kind == VpSoundSiren) || (kind == VpSoundRoger);
+}
+
+// The answer to a key: only the newest one is worth hearing.
+static bool sound_answers_key(VpSoundKind kind) {
+    return (kind == VpSoundAudition) || (kind == VpSoundError) || sound_is_settings_beep(kind);
+}
+
+// A recorded operation (lastrun.txt): a crash while it sounds switches the sound off for the next runs. The beeps that come with every
+// visit of the settings are not worth two writes to the card each.
+static bool sound_is_recorded(VpSoundKind kind) {
+    return (kind != VpSoundConfirm) && !sound_is_settings_beep(kind);
+}
+
+// The Flipper's own Stealth Mode (the lock menu of the desktop). The notification service obeys it by itself; the speaker is taken
+// straight from the HAL here, which plays whatever it is given.
+static bool sound_flipper_stealth(void) {
+    return furi_hal_rtc_is_flag_set(FuriHalRtcFlagStealthMode);
 }
 
 // Milliseconds since `since`, in 32 bits (the image carries no 64-bit division; the same truncation as 1.x).
@@ -84,6 +111,7 @@ static void sound_stop_now(VpSound* sound) {
 static bool sound_frame(VpSound* sound, uint32_t t_ms, SirenFrame* frame) {
     if(sound->kind == VpSoundError) return vp_error_beep_frame(t_ms, frame);
     if(sound->kind == VpSoundRoger) return vp_roger_beep_frame(t_ms, sound->level, frame);
+    if(sound_is_settings_beep(sound->kind)) return vp_settings_beep_frame(t_ms, sound->kind == VpSoundSettingsOpen, sound->level, frame);
     const bool preview = (sound->kind != VpSoundSiren);
     if(sound->session_melody != NULL) return vp_melody_frame(sound->session_melody, t_ms, sound->level, preview, frame);
     return preview ? vp_siren_preview_frame(t_ms, sound->level, frame) : vp_siren_frame(t_ms, sound->level, frame);
@@ -165,8 +193,7 @@ static void sound_start_timer(VpSound* sound) {
     __atomic_store_n(&sound->cut, false, __ATOMIC_RELEASE);
     __atomic_store_n(&sound->done, false, __ATOMIC_RELEASE);
     sound->active = true;
-    const uint32_t frame_ms = (sound->kind == VpSoundRoger) ? ROGER_FRAME_MS :
-                              ((sound->kind == VpSoundConfirm) || (sound->kind == VpSoundError)) ? BEEP_FRAME_MS : SIREN_FRAME_MS;
+    const uint32_t frame_ms = (sound->kind == VpSoundRoger) ? ROGER_FRAME_MS : SIREN_FRAME_MS;
     furi_check(furi_timer_start(sound->timer, furi_ms_to_ticks(frame_ms)) == FuriStatusOk);
 }
 
@@ -180,6 +207,7 @@ static bool sound_start(VineApp* app, VpSound* sound, VpSoundKind kind) {
     const bool custom = app->prefs.custom_sound;
     furi_mutex_release(app->state_lock);
     if(silent) return false;
+    if(sound_flipper_stealth()) return false;
     const VpMelody* melody = NULL;
     if(kind == VpSoundAudition) {
         melody = sound->melody[VpMelodySlotAudition];
@@ -188,10 +216,10 @@ static bool sound_start(VineApp* app, VpSound* sound, VpSoundKind kind) {
         melody = sound->melody[VpMelodySlotActive]; // no valid melody: the built-in siren
     }
     if(vp_diag_quarantined(VpOpSiren) && (kind != VpSoundConfirm)) {
-        if(alerts) FURI_LOG_W(TAG, "SOUND: the siren sound is off (safe mode after a crash)");
+        if(alerts && sound_is_recorded(kind)) FURI_LOG_W(TAG, "SOUND: the siren sound is off (safe mode after a crash)");
         return false;
     }
-    if(kind != VpSoundConfirm) vp_diag_enter(VpOpSiren);
+    if(sound_is_recorded(kind)) vp_diag_enter(VpOpSiren);
     sound->kind = kind;
     sound->session_melody = melody;
     sound->level = level;
@@ -207,7 +235,7 @@ static void sound_reap(VpSound* sound) {
     furi_timer_stop(sound->timer);
     furi_timer_flush();
     if(sound->busy) FURI_LOG_W(TAG, "Speaker busy: no sound (LED+vibration as usual)");
-    if(sound->kind != VpSoundConfirm) vp_diag_leave(VpOpSiren);
+    if(sound_is_recorded(sound->kind)) vp_diag_leave(VpOpSiren);
     sound->active = false;
     sound->session_melody = NULL;
     for(uint32_t slot = 0U; slot < (uint32_t)VpMelodySlotCount; slot++) {
@@ -219,13 +247,15 @@ static void sound_reap(VpSound* sound) {
     }
 }
 
-// Under sound->lock, no session active: the request that waited, by importance (the siren first, a siren replaces a preview that
-// waited, as in 1.x; then the preview, the audition, the error beep, the confirmation).
+// Under sound->lock, no session active: the request that waited, by importance (the alerts of the radio first; a siren replaces a
+// preview that waited, which would be the same sound again).
 static void sound_start_pending(VineApp* app, VpSound* sound) {
-    static const VpSoundKind order[] = {VpSoundSiren, VpSoundRoger, VpSoundPreview, VpSoundAudition, VpSoundError, VpSoundConfirm};
+    static const uint8_t order[] = {
+        VpSoundSiren, VpSoundRoger, VpSoundPreview, VpSoundAudition, VpSoundError, VpSoundConfirm, VpSoundSettingsOpen, VpSoundSettingsClose};
+    _Static_assert(sizeof(order) == (size_t)VpSoundKindCount, "every kind has its place in the order");
     if((sound->pending & (1U << VpSoundSiren)) != 0U) sound->pending &= (uint8_t)~(1U << VpSoundPreview);
-    for(size_t i = 0; i < (sizeof(order) / sizeof(order[0])); i++) {
-        const VpSoundKind kind = order[i];
+    for(size_t i = 0; i < sizeof(order); i++) {
+        const VpSoundKind kind = (VpSoundKind)order[i];
         if((sound->pending & (1U << kind)) == 0U) continue;
         sound->pending &= (uint8_t)~(1U << kind);
         if(sound_start(app, sound, kind)) return;
@@ -271,18 +301,22 @@ void vp_sound_set_melody(VineApp* app, VpMelodySlot slot, VpMelody* melody) {
 
 void vp_sound_request(VineApp* app, VpSoundKind kind) {
     if((unsigned)kind >= (unsigned)VpSoundKindCount) return;
+    const uint8_t from_radio = (uint8_t)((1U << VpSoundSiren) | (1U << VpSoundRoger));
     VpSound* sound = &app->sound;
     furi_mutex_acquire(sound->lock, FuriWaitForever);
-    if(sound->active) {
-        // a key of the Custom File row (an audition, the error beep) cuts the sound of the settings before it and is the only one of
-        // them that waits: browsing never queues up melodies. A siren is never cut; everything else waits as in 1.x.
-        const bool browse = (kind == VpSoundAudition) || (kind == VpSoundError);
-        if(browse && (sound->kind != VpSoundSiren)) __atomic_store_n(&sound->cut, true, __ATOMIC_RELEASE);
-        if(browse) sound->pending &= (uint8_t)(1U << VpSoundSiren);
-        sound->pending |= (uint8_t)(1U << kind);
-    } else {
-        (void)sound_start(app, sound, kind);
+    if(sound->active && sound_flag(&sound->done)) sound_reap(sound); // its last frame has played, only the tick has not come by yet
+    const bool radio_sounds = sound->active && sound_is_from_radio(sound->kind);
+    if(sound_is_settings_beep(kind) && (radio_sounds || ((sound->pending & from_radio) != 0U))) {
+        furi_mutex_release(sound->lock);
+        return;
     }
+    if(sound->active) {
+        const bool gives_way = !radio_sounds && (sound_is_from_radio(kind) || sound_answers_key(kind));
+        if(gives_way) __atomic_store_n(&sound->cut, true, __ATOMIC_RELEASE);
+        if(sound_answers_key(kind)) sound->pending &= from_radio; // browsing never queues up melodies
+    }
+    sound->pending |= (uint8_t)(1U << kind);
+    if(!sound->active) sound_start_pending(app, sound);
     furi_mutex_release(sound->lock);
 }
 
@@ -325,7 +359,7 @@ void vp_sound_deinit(VineApp* app) {
 // speaker): blocks for EXIT_BEEP_MS, frame by frame from the same pure function the tests run. Nothing in stealth, while muted,
 // at volume Off, in safe mode after a crash while the speaker sounded, or when the speaker is held by another app.
 void vp_sound_exit_beep(bool quiet, SirenLevel level) {
-    if(quiet || (vp_siren_level_permille(level) == 0U) || vp_diag_quarantined(VpOpSiren)) return;
+    if(quiet || (vp_siren_level_permille(level) == 0U) || sound_flipper_stealth() || vp_diag_quarantined(VpOpSiren)) return;
     if(!furi_hal_speaker_acquire(0U)) return;
     SirenFrame frame;
     bool playing = false;

@@ -19,16 +19,16 @@ RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy) {
     if(press == VpPressShort) {
         switch(key) {
         case VpKeyUp:
-            if(!busy) result.action = RadarActionLevelUp;
-            break;
-        case VpKeyDown:
-            if(!busy) result.action = RadarActionLevelDown;
-            break;
-        case VpKeyLeft:
             if(!busy) result.action = RadarActionModePrev;
             break;
-        case VpKeyRight:
+        case VpKeyDown:
             if(!busy) result.action = RadarActionModeNext;
+            break;
+        case VpKeyLeft:
+            if(!busy) result.action = RadarActionLevelDown;
+            break;
+        case VpKeyRight:
+            if(!busy) result.action = RadarActionLevelUp;
             break;
         case VpKeyOk:
             result.action = RadarActionMuteToggle;
@@ -38,16 +38,16 @@ RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy) {
         }
     } else if(press == VpPressLong) {
         switch(key) {
-        case VpKeyUp:
+        case VpKeyRight:
             if(!busy) result.action = RadarActionCalibrateFull;
             break;
-        case VpKeyRight:
+        case VpKeyDown:
             result.action = RadarActionStealthToggle;
             break;
         case VpKeyOk:
             if(!busy) result.action = RadarActionOpenSettings;
             break;
-        default: // DOWN long and LEFT long do nothing
+        default: // UP long and LEFT long do nothing
             break;
         }
     }

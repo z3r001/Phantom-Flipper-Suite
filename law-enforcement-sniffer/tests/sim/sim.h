@@ -63,6 +63,7 @@ extern int sim_fail_rename, sim_fail_write, sim_fail_mkdir;
 extern bool sim_rtc_valid; /* false: the RTC reads 2000-01-01 00:00:00, the value of a clock that was never set */
 extern uint16_t sim_rtc_year;
 extern uint8_t sim_rtc_month, sim_rtc_day, sim_rtc_hour, sim_rtc_minute, sim_rtc_second;
+extern volatile bool sim_rtc_stealth; /* the Flipper's own Stealth Mode is on */
 extern int sim_sd_missing; /* storage_sd_status() reports no card */
 extern uint64_t sim_sd_free; /* bytes storage_common_fs_info() reports as free */
 extern long sim_report_write_budget; /* bytes a write to reports/ may still take before it fails short; -1 = unlimited */
@@ -70,6 +71,7 @@ extern int sim_report_write_delay_ms; /* a slow card: each write to reports/ tak
 extern int sim_fail_report_sync;
 extern int sim_fail_trace_write, sim_fail_trace_sync; /* only the run trace (trace.txt) fails: a write / a sync is refused */
 extern volatile int sim_trace_writes, sim_trace_syncs, sim_trace_unsynced, sim_trace_max_unsynced; /* lines of trace.txt written / synced; the most lines ever written and not yet synced */
+extern volatile int sim_crumb_writes; /* how often lastrun.txt was opened for writing */
 extern int sim_fail_truncate; /* the card refuses to cut a file */
 extern int sim_cut_in_rename; /* rename: delete the destination, then fail (power cut / card lost in between) */
 

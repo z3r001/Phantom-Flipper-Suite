@@ -357,6 +357,8 @@ static uint32_t settings_previous_callback(void* context) {
 // Main thread: the screen is left (the radar, the frequency editor): an open accordion is closed and its heap returned.
 static void settings_exit_callback(void* context) {
     VineApp* app = context;
+    // first of all, so the beep does not wait for the card. The teardown of the app removes this view too, when the sound is already gone.
+    if(vp_state_is_running(app)) vp_sound_request(app, VpSoundSettingsClose);
     app->language_picking = false; // 2.0: a language picked and not applied is forgotten with the screen
     vp_melody_store_browse_end(app); // so is a melody shown and not applied
     settings_accordion_close(app);
@@ -384,6 +386,7 @@ void vp_settings_free(VineApp* app) {
 }
 
 void vp_settings_open(VineApp* app) {
+    vp_sound_request(app, VpSoundSettingsOpen);
     settings_refresh(app, true);
     view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdSettings);
 }

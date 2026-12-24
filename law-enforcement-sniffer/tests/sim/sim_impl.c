@@ -703,6 +703,7 @@ int sim_report_write_delay_ms = 0; // a slow card: every write of the report tak
 int sim_fail_report_sync = 0;
 int sim_fail_trace_write = 0, sim_fail_trace_sync = 0; // the run trace (trace.txt) alone fails: a write / a sync is refused
 volatile int sim_trace_writes = 0, sim_trace_syncs = 0, sim_trace_unsynced = 0, sim_trace_max_unsynced = 0; // lines written / synced; the most lines that were ever written and not yet synced
+volatile int sim_crumb_writes = 0; // how often the breadcrumb (lastrun.txt) was opened for writing
 struct File { int fd; bool open; bool report; bool trace; FS_Error error; DIR* dir; char dir_path[512]; };
 
 static void map_path(const char* path, char* out, size_t cap) {
@@ -734,6 +735,7 @@ bool storage_file_open(File* f, const char* path, FS_AccessMode am, FS_OpenMode 
     f->open = (f->fd >= 0);
     f->report = (strstr(path, "/reports/") != NULL);
     f->trace = f->open && (am == FSAM_WRITE) && (strcmp(path, "/ext/apps_data/law_enforcement_sniffer/trace.txt") == 0);
+    if(f->open && (am == FSAM_WRITE) && (strcmp(path, "/ext/apps_data/law_enforcement_sniffer/lastrun.txt") == 0)) sim_crumb_writes++;
     return f->open;
 }
 bool storage_file_is_open(File* f) { return f != NULL && f->open; }
@@ -792,6 +794,8 @@ void furi_hal_rtc_get_datetime(DateTime* d) {
     if(sim_rtc_valid) { d->year = sim_rtc_year; d->month = sim_rtc_month; d->day = sim_rtc_day; d->hour = sim_rtc_hour; d->minute = sim_rtc_minute; d->second = sim_rtc_second; d->weekday = 1; }
     else { d->year = 2000; d->month = 1; d->day = 1; d->weekday = 6; }
 }
+volatile bool sim_rtc_stealth = false;
+bool furi_hal_rtc_is_flag_set(FuriHalRtcFlag flag) { return (flag == FuriHalRtcFlagStealthMode) && sim_rtc_stealth; }
 uint32_t furi_hal_random_get(void) { static uint32_t x = 0x1234ABCDu; x = x * 1664525u + 1013904223u; return x; }
 bool storage_simply_mkdir(Storage* s, const char* path) {
     if(s != g_storage) SIM_FAIL("bad storage");

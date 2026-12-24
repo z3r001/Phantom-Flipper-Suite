@@ -98,7 +98,9 @@ static void s_diag_crash_siren(void) {
     CHECK(sim_wait_frame_text("TETRA 381.01250", 3000), "the alert must still be raised and shown");
     sleep_ms(1200);
     CHECK(sim_log_contains("SOUND: the siren sound is off (safe mode after a crash)"), "the sound must say why it is silent");
-    CHECK(spk_count(3) == 0 && !sim_speaker_held && !sim_speaker_running, "the speaker must never be taken in safe mode (%d acquires)", spk_count(3));
+    open_settings(); sleep_ms(200); close_settings(); sleep_ms(200);
+    CHECK(sim_log_count("SOUND: the siren sound is off (safe mode after a crash)") == 1, "one line per silent alert, none for the beeps of the settings");
+    CHECK(spk_raw_events() == 0 && !sim_speaker_held && !sim_speaker_running, "the speaker must never be taken in safe mode, not even for a beep (%d events)", spk_raw_events());
     CHECK(sim_count_notifications(TETRA_FULL) + sim_count_notifications(SIREN_LIGHTS) >= 1, "the lights / vibration of the alert must still run");
     CHECK(wait_diag("VP1 a=00 q=08 l=08 c=1", 3000), "the crash must be recorded, nothing in flight");
     sim_set_carrier(0, 381012500, -60, true, false);

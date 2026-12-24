@@ -49,3 +49,6 @@ bool vp_roger_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);
 // 2.3: the exit beep (Back long leaves the app): EXIT_BEEP_HZ for EXIT_BEEP_ON_MS, EXIT_BEEP_GAP_MS of silence, again, in the
 // volume of `level`. False once `t_ms` is past EXIT_BEEP_MS.
 bool vp_exit_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out);
+// The beep of the settings: SETTINGS_BEEP_OPEN_HZ when they open, SETTINGS_BEEP_CLOSE_HZ when they close, at SETTINGS_BEEP_VOLUME_PCT
+// of `level`. False once `t_ms` is past SETTINGS_BEEP_MS.
+bool vp_settings_beep_frame(uint32_t t_ms, bool open, SirenLevel level, SirenFrame* out);

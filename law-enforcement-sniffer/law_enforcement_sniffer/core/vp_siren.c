@@ -38,11 +38,23 @@ uint32_t vp_siren_glide_hz(uint32_t pos_ms) {
     return ((SIREN_FREQ_LOW_HZ * q16) + 32768U) >> 16;
 }
 
+static void silent_frame(SirenFrame* out) {
+    out->sound = false;
+    out->freq_hz = 0U;
+    out->volume_permille = 0U;
+}
+
+// A steady tone. Volume 0 is silence: the speaker is never started just to say nothing.
+static void tone_frame(uint32_t freq_hz, uint32_t volume_permille, SirenFrame* out) {
+    if(volume_permille == 0U) return;
+    out->sound = true;
+    out->freq_hz = freq_hz;
+    out->volume_permille = volume_permille;
+}
+
 // One whoop at `within` ms after its start: the glide, the fades, the pause.
 static void whoop_frame(uint32_t within, uint32_t level_permille, SirenFrame* out) {
-    out->sound = false;
-    out->freq_hz = 0;
-    out->volume_permille = 0;
+    silent_frame(out);
     if((within >= SIREN_SWEEP_MS) || (level_permille == 0U)) return;
 
     uint32_t envelope = 1000U;
@@ -62,7 +74,7 @@ static void whoop_frame(uint32_t within, uint32_t level_permille, SirenFrame* ou
 
 bool vp_siren_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
     if(t_ms >= ALERT_SEQUENCE_MS) {
-        whoop_frame(SIREN_SWEEP_MS, 0U, out);
+        silent_frame(out);
         return false;
     }
     whoop_frame(t_ms % SIREN_YELP_MS, vp_siren_level_permille(level), out);
@@ -71,7 +83,7 @@ bool vp_siren_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
 
 bool vp_siren_preview_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
     if(t_ms >= SIREN_PREVIEW_MS) {
-        whoop_frame(SIREN_SWEEP_MS, 0U, out);
+        silent_frame(out);
         return false;
     }
     whoop_frame(t_ms, vp_siren_level_permille(level), out);
@@ -79,36 +91,30 @@ bool vp_siren_preview_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
 }
 
 bool vp_roger_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
-    whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
+    silent_frame(out);
     if(t_ms >= ROGER_MS) return false;
     const bool low = (t_ms < ROGER_LOW_MS);
-    if(low || (t_ms >= (ROGER_LOW_MS + ROGER_GAP_MS))) {
-        out->sound = true;
-        out->freq_hz = low ? ROGER_LOW_HZ : ROGER_HIGH_HZ;
-        out->volume_permille = vp_siren_level_permille(level);
-    }
+    if(low || (t_ms >= (ROGER_LOW_MS + ROGER_GAP_MS))) tone_frame(low ? ROGER_LOW_HZ : ROGER_HIGH_HZ, vp_siren_level_permille(level), out);
     return true;
 }
 
 bool vp_exit_beep_frame(uint32_t t_ms, SirenLevel level, SirenFrame* out) {
-    whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
+    silent_frame(out);
     if(t_ms >= EXIT_BEEP_MS) return false;
-    if((t_ms < EXIT_BEEP_ON_MS) || (t_ms >= (EXIT_BEEP_ON_MS + EXIT_BEEP_GAP_MS))) {
-        out->sound = true;
-        out->freq_hz = EXIT_BEEP_HZ;
-        out->volume_permille = vp_siren_level_permille(level);
-    }
+    if((t_ms < EXIT_BEEP_ON_MS) || (t_ms >= (EXIT_BEEP_ON_MS + EXIT_BEEP_GAP_MS))) tone_frame(EXIT_BEEP_HZ, vp_siren_level_permille(level), out);
+    return true;
+}
+
+bool vp_settings_beep_frame(uint32_t t_ms, bool open, SirenLevel level, SirenFrame* out) {
+    silent_frame(out);
+    if(t_ms >= SETTINGS_BEEP_MS) return false;
+    tone_frame(open ? SETTINGS_BEEP_OPEN_HZ : SETTINGS_BEEP_CLOSE_HZ, (vp_siren_level_permille(level) * SETTINGS_BEEP_VOLUME_PCT) / 100U, out);
     return true;
 }
 
 bool vp_error_beep_frame(uint32_t t_ms, SirenFrame* out) {
-    whoop_frame(SIREN_SWEEP_MS, 0U, out); // silent
+    silent_frame(out);
     if(t_ms >= ERROR_BEEP_MS) return false;
-    const bool on = (t_ms < ERROR_BEEP_ON_MS) || (t_ms >= (ERROR_BEEP_ON_MS + ERROR_BEEP_GAP_MS));
-    if(on) {
-        out->sound = true;
-        out->freq_hz = ERROR_BEEP_HZ;
-        out->volume_permille = ERROR_BEEP_PERMILLE;
-    }
+    if((t_ms < ERROR_BEEP_ON_MS) || (t_ms >= (ERROR_BEEP_ON_MS + ERROR_BEEP_GAP_MS))) tone_frame(ERROR_BEEP_HZ, ERROR_BEEP_PERMILLE, out);
     return true;
 }
