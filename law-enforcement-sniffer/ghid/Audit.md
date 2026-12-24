@@ -2,8 +2,9 @@
 
 Law Enforcement Sniffer („Vine Poliția PRO”) · decembrie 2026 · Călin Cătălin Alexandru
 
-Tot codul aplicației a fost citit de două ori cap-coadă, apoi rulat pe un Flipper simulat. Pentru fiecare problemă găsită s-a scris întâi un test care o
-arată pe codul vechi, apoi reparația, apoi o „stricăciune” pusă intenționat la loc, ca să se vadă că testul chiar o prinde.
+Tot codul aplicației a fost citit cap-coadă, iar radioul, sunetul, pornirea și oprirea încă o dată la sfârșit. Apoi totul a fost rulat pe un Flipper simulat.
+Pentru fiecare problemă găsită s-a scris întâi un test care o arată pe codul vechi, apoi reparația, apoi o „stricăciune” pusă intenționat la loc, ca să se
+vadă că testul chiar o prinde.
 
 Ce înseamnă literele din tabele: **P1** grav, **P2** se simte în folosire, **P3** mărunt. **Demonstrat** = codul vechi pică testul. **Calculat** = rezultatul
 iese dintr-un calcul pe lista reală de canale, nu dintr-o măsurătoare.
@@ -62,6 +63,8 @@ singur canal, nu câștigă și nu pierde nimic.
 - F10: numere de versiune presărate prin comentarii. Scoase; istoria stă în `CHANGELOG.md`.
 - F16: o dependență din manifest pe care nu o mai folosea nimeni. Scoasă.
 - F17: un sunet terminat, dar încă nestrâns, întârzia următorul cu până la 100 ms. Se strânge pe loc.
+- Manualele PDF și paginile de pe site descriau altceva decât face aplicația: că Sus / Jos derulează o listă (nu există), că Back ținut în Setări închide aplicația.
+  Rescrise după cod, cu ecranele reale. Scriptul care le scoate se oprește dacă un rând din Setări se mută sau își schimbă numele.
 
 ## 3. Ce s-a adăugat la cerere
 

@@ -13,7 +13,7 @@ Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 - Stealth Mode of the Flipper itself also silences the speaker of the app. (VP-274)
 - The start is shorter. The quick calibration measures 56 channels instead of 86, and the radio no longer waits until the melodies have been read. (VP-275)
 - Less work for nothing: no look-ups of folders that exist, one pass over a folder for each key instead of two, no refresh of the screen that is not shown, and a GPS that wakes the app 30 times a second instead of 960. (VP-276)
-- A guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md). README, the known issues and the knowledge base were written anew. (VP-277)
+- The two PDF manuals were redone from the code, with the new keys and real screens; the old ones described keys the app never had. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the known issues and the knowledge base were written anew. (VP-277)
 
 ### Fixed
 
