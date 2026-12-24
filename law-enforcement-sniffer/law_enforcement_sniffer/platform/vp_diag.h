@@ -3,7 +3,7 @@
  *
  * Layer: 1 (platform)
  * WHY. A BusFault reboots the Flipper and leaves nothing behind that the app can read (no registers, no log of the dead run).
- * Two cheap tools make the next run informative:
+ * Three cheap tools make the next run informative:
  *   1. Staged log lines ("BOOT A: ...", "RADIO 01: ...", "STACK ...: free watermark=N B") go to the serial / CLI log in order,
  *      so the last line that appeared before a reboot names the stage that died, and the watermark numbers show how close a
  *      thread is to its stack limit.
@@ -11,7 +11,6 @@
  *      An operation is entered before it starts and left when it is over. When the next run finds an operation still entered,
  *      the previous run died inside it: the count and the operation are kept, and the feature behind a hardware or storage
  *      operation stays switched off ("safe mode") until the owner clears it (Settings, Safe Mode) or deletes the file.
- *
  *   3. The run trace /ext/apps_data/law_enforcement_sniffer/trace.txt repeats every staged line (and every operation that starts or
  *      ends) as one line that is written AND flushed to the card before the code goes on. The serial log is of no use to
  *      someone without a cable and a PC; the trace is read from the card. A run that ends cleanly renames it to
