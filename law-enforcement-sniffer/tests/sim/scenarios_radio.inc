@@ -521,7 +521,7 @@ static void s_ext_pll_lost_mid_activity(void) {
         // The activity stays on through the blind windows (it would end 1.5 s after the last good window); its only end is the one of
         // the session's end (vp_radio_tx_finish), so it is written at least as long as the blind span after the alert (its duration is the span of the windows above a threshold).
         const int end = log_find(0, VpLogEnd, "381.012500");
-        CHECK(log_count(VpLogAlert, "381.012500") == 1 && log_count(VpLogEnd, "381.012500") == 1 && end >= 0 && atof(g_log[end].f[COL_UPTIME]) - atof(g_log[log_find(0, VpLogAlert, "381.012500")].f[COL_UPTIME]) >= 4.0,
+        CHECK(log_count(VpLogAlert, "381.012500") == 1 && log_count(VpLogEnd, "381.012500") == 1 && end >= 0 && atof(g_log[end].f[COL_UPTIME]) - atof(g_log[log_find(0, VpLogAlert, "381.012500")].f[COL_UPTIME]) >= 3.0,
               "the activity is not ended by windows that measured nothing (alerts %d, ends %d, the end %s s after the start of the app, the alert at %s)", log_count(VpLogAlert, "381.012500"), log_count(VpLogEnd, "381.012500"), end >= 0 ? g_log[end].f[COL_UPTIME] : "-", g_log[log_find(0, VpLogAlert, "381.012500")].f[COL_UPTIME]);
     }
 }

@@ -24,6 +24,11 @@ VpTxLane vp_tx_lane(ChannelKind kind, uint32_t freq_hz) {
     }
 }
 
+bool vp_tx_lane_scanned(VpTxLane lane, AppMode mode) {
+    if(mode == ModeHybrid) return lane < VpTxLaneCount;
+    return lane == ((mode == ModePmr) ? VpTxLanePmr : VpTxLaneTetra);
+}
+
 static VpTxSession* tx_session_of(VpTxTrack* track, const ChannelPick* pick) {
     const VpTxLane lane = vp_tx_lane(pick->kind, pick->freq);
     return (lane < VpTxLaneCount) ? &track->lane[lane] : NULL;

@@ -68,6 +68,9 @@ void vp_tx_reset(VpTxTrack* track);
 // The band of a channel; VpTxLaneCount for a downlink or a kind out of range.
 VpTxLane vp_tx_lane(ChannelKind kind, uint32_t freq_hz);
 
+// Does `mode` scan the band `lane`? HYBRID scans both.
+bool vp_tx_lane_scanned(VpTxLane lane, AppMode mode);
+
 // One window of `pick`, measured at `now`.
 VpTxVerdict vp_tx_window(VpTxTrack* track, const ChannelPick* pick, const VpTxWindow* window, uint32_t now, const VpTxSpans* spans);
 
@@ -82,7 +85,7 @@ bool vp_tx_expire(VpTxTrack* track, VpTxLane lane, uint32_t now, const VpTxSpans
 // once, a copy in `ended`): a muted carrier is no activity.
 bool vp_tx_end_channel(VpTxTrack* track, const ChannelPick* pick, uint32_t now, VpTxSession* ended);
 
-// The scan stops following the band (the mode changed, the lists were reset, the radio worker ends): the transmission of `lane` ends
+// The scan stops following the band (the new mode does not scan it, the lists were reset, the radio worker ends): the transmission of `lane` ends
 // now (true once, a copy in `ended`).
 bool vp_tx_finish(VpTxTrack* track, VpTxLane lane, uint32_t now, VpTxSession* ended);
 

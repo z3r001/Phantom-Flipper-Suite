@@ -696,6 +696,7 @@ void sim_clear_notifications(void) { pthread_mutex_lock(&notif_lock); sim_notifi
 // ============================================================================
 char sim_sd_root[256] = "/tmp/vp_sim_sd";
 int sim_fail_rename = 0, sim_fail_write = 0, sim_fail_mkdir = 0, sim_cut_in_rename = 0;
+volatile int sim_fail_remove = 0;
 bool sim_rtc_valid = false;
 uint16_t sim_rtc_year = 2026;
 uint8_t sim_rtc_month = 11, sim_rtc_day = 5, sim_rtc_hour = 10, sim_rtc_minute = 49, sim_rtc_second = 0;
@@ -821,6 +822,7 @@ bool storage_simply_mkdir(Storage* s, const char* path) {
 }
 bool storage_simply_remove(Storage* s, const char* path) {
     if(s != g_storage) SIM_FAIL("bad storage");
+    if(sim_fail_remove) return false;
     char p[512]; map_path(path, p, sizeof p);
     int r = unlink(p);
     return r == 0 || errno == ENOENT;

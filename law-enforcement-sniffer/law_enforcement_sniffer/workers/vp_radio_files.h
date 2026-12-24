@@ -10,6 +10,6 @@
 
 #include "platform/vp_state.h"
 
-// Deletes uplink.cfg (Clear Uplink List). The list, the uplink detectors and the scheduler are cleared only when the file is
-// really gone, so the screen never claims an empty list that the next start would bring back.
-void vp_radio_files_reset_uplinks(VineApp* app);
+// Deletes uplink.cfg (Clear Uplink List). The list, the detectors of the channels and the scheduler are cleared only when the file is
+// really gone, so the screen never claims an empty list that the next start would bring back. False: the card refused, everything stays.
+bool vp_radio_files_reset_uplinks(VineApp* app);

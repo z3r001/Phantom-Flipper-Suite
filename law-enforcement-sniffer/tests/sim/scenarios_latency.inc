@@ -144,3 +144,62 @@ static void s_clear_reports_live(void) {
     unsigned activities = 0, ended = 0, lost = 9;
     CHECK(log_totals(g_log[g_log_rows - 1].f[COL_DETAIL], &activities, &ended, &lost) && activities == 1U && ended == 1U && lost == 0U, "its totals ('%s')", g_log[g_log_rows - 1].f[COL_DETAIL]);
 }
+
+// Another mode in the middle of a transmission. A band that both modes scan goes on as if nothing had happened: one alert, one end, and
+// a duration that covers the whole transmission. A band the new mode leaves is closed: its transmission ends there, and one that is on
+// the air when the owner comes back is news. A channel that still thought itself active would pass it over in silence.
+static void s_mode_change_keeps_activity(void) {
+    set_rtc(2026, 12, 24, 10, 0, 0);
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(wait_mode(ModeHybrid, 9000), "the start is in HYBRID");
+    sim_set_carrier(0, 381012500, -75, false, true);
+    CHECK(wait_notifs(TETRA_FULL_EXACT, 1, 4000), "the alert, in HYBRID");
+    sim_tap(KModeNext); // TETRA, the handset still on the air (the banner covers the line of the mode: the report counts the changes)
+    sleep_ms(3000);
+    sim_set_carrier(0, 381012500, -75, false, false);
+    sleep_ms((int)TX_HANG_MS + 2000);
+    CHECK(sim_count_notifications(TETRA_FULL_EXACT) == 1, "one transmission, one alert (%d)", sim_count_notifications(TETRA_FULL_EXACT));
+
+    sim_set_carrier(0, 381012500, -75, false, true);
+    CHECK(wait_notifs(TETRA_FULL_EXACT, 2, 4000), "a second transmission");
+    sim_tap(KModeNext); // PMR: the TETRA uplinks are not scanned here
+    sleep_ms((int)ALERT_COOLDOWN_MS + 1500);
+    sim_tap(KModePrev); // back in TETRA, a handset on the air
+    CHECK(wait_notifs(TETRA_FULL_EXACT, 3, 3000), "what is on the air when the owner comes back is announced");
+    sim_set_carrier(0, 381012500, -75, false, false);
+    sleep_ms((int)TX_HANG_MS + 1000);
+    app_quit("mode_change_keeps_activity");
+    if(!log_load("mode_change_keeps_activity", "2026-12-24_10-00-00.csv", "2026-12-24")) return;
+    CHECK(log_count(VpLogAlert, "381.012500") == 3 && log_count(VpLogEnd, "381.012500") == 3, "three alerts and three ends (%d and %d)",
+          log_count(VpLogAlert, "381.012500"), log_count(VpLogEnd, "381.012500"));
+    CHECK(log_count(VpLogModeChange, NULL) == 3, "HYBRID, TETRA, PMR, TETRA: three changes (%d)", log_count(VpLogModeChange, NULL));
+    const int end = log_find(0, VpLogEnd, "381.012500");
+    CHECK(end >= 0 && atof(g_log[end].f[COL_DURATION]) >= 2.5, "the first one lasted over 3 s, whatever the mode did meanwhile (%s s in the report)", (end >= 0) ? g_log[end].f[COL_DURATION] : "no line");
+}
+
+// Clear Uplink List on a card that refuses the deletion: the list stays, so what is being followed stays too. The transmission on the air
+// keeps its one alert and gets its end when it ends, not when the key was pressed.
+static void s_clear_uplinks_refused(void) {
+    set_rtc(2026, 12, 24, 10, 0, 0);
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(start_in_tetra(7000), "start");
+    sim_set_carrier(0, 381012500, -75, false, true);
+    CHECK(wait_notifs(TETRA_FULL_EXACT, 1, 4000), "the alert");
+    sim_fail_remove = 1;
+    open_settings();
+    item_enter(SettingsItemClearList);
+    CHECK(wait_log("Could not delete uplink.cfg, the list is kept", 3000), "the refusal is in the log");
+    sim_fail_remove = 0;
+    sim_log_errors = 0; // the refusal is the expected error line
+    sleep_ms(2000);
+    sim_set_carrier(0, 381012500, -75, false, false);
+    sleep_ms((int)TX_HANG_MS + 1500);
+    CHECK(file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the list is still on the card");
+    app_quit("clear_uplinks_refused");
+    if(!log_load("clear_uplinks_refused", "2026-12-24_10-00-00.csv", "2026-12-24")) return;
+    const int end = log_find(0, VpLogEnd, "381.012500");
+    CHECK(log_count(VpLogAlert, "381.012500") == 1 && log_count(VpLogEnd, "381.012500") == 1, "one alert, one end (%d and %d)", log_count(VpLogAlert, "381.012500"), log_count(VpLogEnd, "381.012500"));
+    CHECK(end >= 0 && atof(g_log[end].f[COL_DURATION]) >= 2.0, "the end is the end of the transmission (%s s in the report)", (end >= 0) ? g_log[end].f[COL_DURATION] : "no line");
+}

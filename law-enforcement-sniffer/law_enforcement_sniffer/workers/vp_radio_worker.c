@@ -277,16 +277,17 @@ int32_t vp_radio_worker(void* context) {
             break;
         }
         vp_radio_tx_expire(app); // the transmissions that ended get their "Activity ended" line
-        if(snap.mode != scanned_mode) { // other channels are scanned from now on: what was learnt about the old ones is of no use
+        if(snap.mode != scanned_mode) { // other channels are scanned from now on: what the watchdog learnt about the old ones is of no use
             scanned_mode = snap.mode;
             vp_watchdog_reset(&app->watchdog);
-            vp_radio_tx_finish(app); // a transmission on a channel no longer scanned could never be seen to end: it ends here
+            vp_radio_tx_mode(app, snap.mode);
         }
 
         if(snap.reset) {
-            vp_radio_files_reset_uplinks(app);
-            vp_watchdog_reset(&app->watchdog); // the lists and the detection of the channels start over, so does the watchdog
-            vp_radio_tx_finish(app);
+            if(vp_radio_files_reset_uplinks(app)) {
+                vp_watchdog_reset(&app->watchdog); // the lists and the detection of the channels start over, so does the watchdog
+                vp_radio_tx_finish(app);
+            }
             // The snapshot consumed a calibration request made in the same pass: put it back, it still runs.
             if(snap.calibrate != CalibrateNone) worker_requeue_calibration(app, snap.calibrate);
             continue;

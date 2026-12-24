@@ -181,7 +181,7 @@ static void reset_world(const char* name) {
     if(system(cmd) != 0) { printf("cannot prepare sd\n"); exit(2); }
     snprintf(sim_sd_root, sizeof sim_sd_root, "%s/vp_sim_sd_%s", sd_base(), name);
     sim_radio_reset(); sim_clear_notifications(); sim_speaker_reset();
-    sim_noise_dbm = -104.0; sim_rf_halfwidth_hz = 12500U; sim_fail_rename = sim_fail_write = sim_fail_mkdir = 0; sim_cut_in_rename = 0;
+    sim_noise_dbm = -104.0; sim_rf_halfwidth_hz = 12500U; sim_fail_rename = sim_fail_write = sim_fail_mkdir = 0; sim_fail_remove = 0; sim_cut_in_rename = 0;
     sim_rtc_valid = false; sim_rtc_stealth = false; sim_sd_missing = 0; sim_sd_free = 4ULL << 30; sim_report_write_budget = -1; sim_report_write_delay_ms = 0; sim_fail_report_sync = 0; sim_fail_truncate = 0;
     sim_fail_trace_write = sim_fail_trace_sync = 0; sim_trace_writes = sim_trace_syncs = sim_trace_unsynced = sim_trace_max_unsynced = 0;
     sim_rssi_reads = 0; sim_rssi_reads_outside_rx = 0; sim_log_text[0] = 0; sim_log_errors = 0; // per-scenario RSSI counters
@@ -1551,7 +1551,7 @@ static const Scenario scenarios[] = {
     {"radar_keys", s_radar_keys}, {"settings_beep", s_settings_beep}, {"settings_beep_quiet", s_settings_beep_quiet},
     {"settings_beep_alert", s_settings_beep_alert}, {"siren_cuts_audition", s_siren_cuts_audition}, {"flipper_stealth", s_flipper_stealth},
     {"closed_from_outside", s_closed_from_outside},
-    {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart},
+    {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart}, {"mode_change_keeps_activity", s_mode_change_keeps_activity}, {"clear_uplinks_refused", s_clear_uplinks_refused},
     {"no_lock_leaves_time", s_no_lock_leaves_time}, {"clear_reports_live", s_clear_reports_live},
     {"card_lookups", s_card_lookups}, {"melody_one_pass", s_melody_one_pass}, {"only_the_shown_screen", s_only_the_shown_screen},
     {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // three short OK = Stealth

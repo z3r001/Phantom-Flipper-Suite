@@ -13,10 +13,10 @@
 
 // Deletes uplink.cfg. RAM is cleared only if the file is really gone, so the screen
 // never claims "empty" while the old list would come back on the next start.
-void vp_radio_files_reset_uplinks(VineApp* app) {
+bool vp_radio_files_reset_uplinks(VineApp* app) {
     if(!vp_storage_remove_config()) {
-        FURI_LOG_E(TAG, "Could not delete uplink.cfg");
-        return;
+        FURI_LOG_E(TAG, "Could not delete uplink.cfg, the list is kept");
+        return false;
     }
 
     furi_mutex_acquire(app->freq_list_lock, FuriWaitForever);
@@ -30,4 +30,5 @@ void vp_radio_files_reset_uplinks(VineApp* app) {
     // The mode stays what it is. MONITOR_UL has nothing to measure until the full calibration discovers the stations
     // again: BACK short, or the next start (it finds no list); HYBRID and PMR go on with PMR.
     FURI_LOG_I(TAG, "Uplink list deleted");
+    return true;
 }

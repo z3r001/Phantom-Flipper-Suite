@@ -166,12 +166,24 @@ void vp_radio_tx_unlog(VineApp* app) {
     for(uint32_t lane = 0U; lane < (uint32_t)VpTxLaneCount; lane++) app->tx.lane[lane].logged = false;
 }
 
-void vp_radio_tx_finish(VineApp* app) {
-    const uint32_t now = furi_get_tick();
-    for(uint32_t lane = 0U; lane < (uint32_t)VpTxLaneCount; lane++) {
-        VpTxSession ended;
-        if(vp_tx_finish(&app->tx, (VpTxLane)lane, now, &ended)) vp_radio_log_ended(&app->session_log, &ended);
+static void tx_finish_lane(VineApp* app, VpTxLane lane) {
+    VpTxSession ended;
+    if(vp_tx_finish(&app->tx, lane, furi_get_tick(), &ended)) vp_radio_log_ended(&app->session_log, &ended);
+}
+
+void vp_radio_tx_mode(VineApp* app, AppMode mode) {
+    if(!vp_tx_lane_scanned(VpTxLaneTetra, mode)) {
+        tx_finish_lane(app, VpTxLaneTetra);
+        vp_detect_unlatch(app->uplink_detect, MAX_FREQUENCIES);
     }
+    if(!vp_tx_lane_scanned(VpTxLanePmr, mode)) {
+        tx_finish_lane(app, VpTxLanePmr);
+        vp_detect_unlatch(app->pmr_detect, PMR_CHANNEL_COUNT);
+    }
+}
+
+void vp_radio_tx_finish(VineApp* app) {
+    for(uint32_t lane = 0U; lane < (uint32_t)VpTxLaneCount; lane++) tx_finish_lane(app, (VpTxLane)lane);
     vp_tx_reset(&app->tx);
 }
 

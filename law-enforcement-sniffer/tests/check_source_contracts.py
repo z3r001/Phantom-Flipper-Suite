@@ -414,7 +414,7 @@ def main() -> int:
         "leaves either the old or the new complete file" not in ALL and "NOT atomic" in FILES["platform/vp_storage.c"],
         "no comment promises an atomic rename",
     )
-    reset_fn = function_body("workers/vp_radio_files.c", "void vp_radio_files_reset_uplinks(VineApp* app)")
+    reset_fn = function_body("workers/vp_radio_files.c", "bool vp_radio_files_reset_uplinks(VineApp* app)")
     require(
         "if(!vp_storage_remove_config())" in reset_fn
         and "storage_simply_remove(storage, CONFIG_FULL_PATH)" in function_body("platform/vp_storage.c", "bool vp_storage_remove_config(void)")

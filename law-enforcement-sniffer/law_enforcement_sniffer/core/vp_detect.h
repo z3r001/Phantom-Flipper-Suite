@@ -72,6 +72,8 @@ DetectEvent vp_detect_update(
     uint32_t now,
     uint32_t realert_ticks);
 bool vp_detect_wants_dwell(const DetectState* state, bool above, uint8_t need);
+// The scan leaves these channels: the next transmission on one of them is a new one. Their resting levels are kept.
+void vp_detect_unlatch(DetectState* states, uint32_t count);
 
 // The peak of a calibration window that measured nothing (the external synthesizer did not lock): below every RSSI
 // (RSSI_MIN_DBM), it keeps its place in the array of a pass, never passes a threshold and never counts for a floor.

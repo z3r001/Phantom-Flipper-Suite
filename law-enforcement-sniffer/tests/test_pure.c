@@ -435,6 +435,10 @@ static void test_txtrack(void) {
     VpTxSession e;
     for(int l = 0; l < (int)VpTxLaneCount; l++) CHECK(vp_tx_session(&t, (VpTxLane)l) == NULL && !tx_exp(&t, (VpTxLane)l, 99999U, &e));
     CHECK(vp_tx_lane(KindDownlink, 391012500UL) == VpTxLaneCount && vp_tx_lane(KindPmr, 446006250UL) == VpTxLanePmr);
+    /* the bands of a mode: HYBRID scans both, the others one; a lane that does not exist is scanned by none */
+    CHECK(vp_tx_lane_scanned(VpTxLaneTetra, ModeHybrid) && vp_tx_lane_scanned(VpTxLanePmr, ModeHybrid) && !vp_tx_lane_scanned(VpTxLaneCount, ModeHybrid));
+    CHECK(vp_tx_lane_scanned(VpTxLaneTetra, ModeMonitorUl) && !vp_tx_lane_scanned(VpTxLanePmr, ModeMonitorUl) && !vp_tx_lane_scanned(VpTxLaneCount, ModeMonitorUl));
+    CHECK(!vp_tx_lane_scanned(VpTxLaneTetra, ModePmr) && vp_tx_lane_scanned(VpTxLanePmr, ModePmr) && !vp_tx_lane_scanned(VpTxLaneCount, ModePmr));
     CHECK(vp_tx_lane((ChannelKind)77, 1U) == VpTxLaneCount && vp_tx_session(&t, VpTxLaneCount) == NULL && !tx_exp(&t, VpTxLaneCount, 1U, &e));
     /* windows above a threshold without a confirmation start nothing */
     CHECK(tx_win(&t, KindUplink, 381387500UL, true, false, false, -80, 100U) == VpTxNone && vp_tx_session(&t, VpTxLaneTetra) == NULL);
@@ -876,6 +880,15 @@ int main(void) {
     CHECK(vp_detect_update(&d, true, false, 3, 6001, 5000) == DetectNone);
     CHECK(vp_detect_update(&d, true, false, 3, 6002, 5000) == DetectAlert);
     CHECK(vp_detect_update(&d, true, false, 3, 6003, 5000) == DetectNone);
+    {   /* the scan leaves the channel: what it hears when it comes back is a first confirmation, the resting level is kept */
+        DetectState left[3]; memset(left, 0, sizeof left);
+        left[0] = d; left[0].baseline_set = true; left[0].baseline_dbm = -90; left[0].steady_dbm = -90; left[1].confirm = 2U; left[2] = left[0];
+        vp_detect_unlatch(left, 2U);
+        CHECK(!left[0].active && left[0].confirm == 0U && left[0].baseline_set && left[0].baseline_dbm == -90 && left[0].steady_dbm == -90);
+        CHECK(left[1].confirm == 0U && left[2].active); /* exactly `count` of them */
+        CHECK(vp_detect_update(&left[0], true, false, 3, 6004, 5000) == DetectNone && vp_detect_update(&left[0], true, false, 3, 6005, 5000) == DetectNone);
+        CHECK(vp_detect_update(&left[0], true, false, 3, 6006, 5000) == DetectAlert && left[0].active);
+    }
     /* hysteresis band keeps the latch */
     CHECK(vp_detect_update(&d, false, false, 3, 6100, 5000) == DetectNone && d.active);
     CHECK(vp_detect_update(&d, true, false, 3, 6200, 5000) == DetectNone);       /* still latched, no new alert */

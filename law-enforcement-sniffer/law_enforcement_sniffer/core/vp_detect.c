@@ -129,6 +129,13 @@ bool vp_detect_wants_dwell(const DetectState* state, bool above, uint8_t need) {
     return above && !state->active && (state->confirm < need);
 }
 
+void vp_detect_unlatch(DetectState* states, uint32_t count) {
+    for(uint32_t i = 0U; i < count; i++) {
+        states[i].confirm = 0U;
+        states[i].active = false;
+    }
+}
+
 // ---- calibration ----
 
 // Median of `count` dBm values (count <= MAX_FREQUENCIES). 0 samples -> default floor.

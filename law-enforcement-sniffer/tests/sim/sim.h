@@ -61,6 +61,7 @@ extern int sim_rssi_reads, sim_rssi_reads_outside_rx;
 extern _Atomic unsigned long sim_mutex_acquires; /* every furi_mutex_acquire() so far */
 extern char sim_sd_root[256];
 extern int sim_fail_rename, sim_fail_write, sim_fail_mkdir;
+extern volatile int sim_fail_remove; /* the card refuses every deletion */
 extern bool sim_rtc_valid; /* false: the RTC reads 2000-01-01 00:00:00, the value of a clock that was never set */
 extern uint16_t sim_rtc_year;
 extern uint8_t sim_rtc_month, sim_rtc_day, sim_rtc_hour, sim_rtc_minute, sim_rtc_second;

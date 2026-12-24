@@ -25,8 +25,13 @@ void vp_radio_tx_expire(VineApp* app);
 // Clear Reports deleted the "Alert" lines of the transmissions that are still on: they get no "Activity ended" line in the new report.
 void vp_radio_tx_unlog(VineApp* app);
 
-// The scan stops following the transmissions (a mode change, a reset, the end of the worker): each live one gets its "Activity ended" line,
-// then the tracker starts over.
+// Another mode scans other bands. A band it leaves is closed: its transmission could never be seen to end, so it ends here, and its
+// channels forget that they were active, or one that is on the air when the scan comes back would pass for the old one and raise no
+// alert. What goes on in a band that `mode` scans too is not touched.
+void vp_radio_tx_mode(VineApp* app, AppMode mode);
+
+// The scan stops following the transmissions (a reset, the end of the worker): each live one gets its "Activity ended" line, then the
+// tracker starts over.
 void vp_radio_tx_finish(VineApp* app);
 
 // The watchdog muted `pick`: the transmission it carried ends now (true, a copy in `ended` for the duration of the "Carrier muted"
