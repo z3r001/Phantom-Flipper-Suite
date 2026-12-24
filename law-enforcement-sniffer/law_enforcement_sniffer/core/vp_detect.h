@@ -83,6 +83,9 @@ void vp_detect_unlatch(DetectState* states, uint32_t count);
 int32_t vp_median_dbm(const int8_t* values, uint32_t count);
 // How many of the `count` peaks were measured (are not VP_PEAK_UNTUNED).
 uint32_t vp_peaks_measured(const int8_t* peaks, uint32_t count);
+// Puts the strongest of every `group` neighbours in their place (CAL_FULL_UL_GROUP) and returns how many values are left. The last group
+// may be shorter; a group in which nothing was measured stays VP_PEAK_UNTUNED.
+uint32_t vp_peaks_group(int8_t* peaks, uint32_t count, uint32_t group);
 int8_t vp_noise_floor_from_peaks(const int8_t* peaks, uint32_t count);
 // How many channels a calibration pass visits when it takes every `stride`-th one.
 uint32_t vp_calibration_samples(uint32_t channels, uint32_t stride);

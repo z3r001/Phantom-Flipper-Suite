@@ -441,7 +441,7 @@ def main() -> int:
             and not (APP / "ui/vp_settings_reset.c").exists(),
             "2.2: once the restart is asked for, nothing writes settings.cfg again (the sync and the save stop); the soft reset of 2.1 is gone")
     # every setting is persistent: the worker mirrors the live fields into prefs once per pass, before it takes the save request; Reset
-    # takes the mirrors to the defaults first, so that no write follows it; the automatic full scan asks for exactly the calibration of BACK long
+    # takes the mirrors to the defaults first, so that no write follows it; the automatic full scan asks for exactly the calibration of BACK short
     snap_sync = function_body("workers/vp_radio_worker.c", "static void worker_snapshot(")
     require(snap_sync.index("vp_state_sync_prefs_locked(app)") < snap_sync.index("snap->save_prefs = app->prefs_save_request"),
             "2.1: the radio worker mirrors the live settings into prefs before it takes the save request (every setting is kept)")
@@ -459,7 +459,7 @@ def main() -> int:
     worker = code(FILES["workers/vp_radio_worker.c"])
     require(all(n in due_fn for n in ("period_ms", "VpTxLaneTetra", "VpTxLanePmr", "app->alert_active", "app->calibrating", "app->calibrate_request")) and
             "worker_requeue_calibration(app, CalibrateFull)" in worker and "vp_auto_scan_period_ms(snap.prefs.auto_scan)" in worker,
-            "2.1: Auto Scan waits for a quiet radio (no transmission, no alert, no calibration) and asks for the full calibration of BACK long")
+            "2.1: Auto Scan waits for a quiet radio (no transmission, no alert, no calibration) and asks for the full calibration of BACK short")
     cal_at = worker.find("vp_auto_cal_period_ms(snap.prefs.auto_calibration)")
     require(cal_at >= 0 and "worker_requeue_calibration(app, CalibrateQuick);" in worker[cal_at:cal_at + 300]
             and worker.index("vp_auto_scan_period_ms(snap.prefs.auto_scan)") < worker.index("vp_auto_cal_period_ms(snap.prefs.auto_calibration)"),
@@ -627,7 +627,7 @@ def main() -> int:
     radar_c = FILES["ui/vp_view_radar.c"]
     require("vp_ok_taps_step(&app->ok_taps" in radar_c and "furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS)" in radar_c and "app->muted = restore_muted;" in radar_c
             and "RadarActionStealthToggle" in function_body("ui/vp_view_radar.c", "static bool radar_input_callback(") and "vp_storage_save_prefs" not in radar_c,
-            "2.3: three short OK switch Stealth through the same action as RIGHT long; the mute goes back to what it was; the card is written by the radio worker, never by the key handler")
+            "2.3: three short OK switch Stealth through the same action as DOWN long; the mute goes back to what it was; the card is written by the radio worker, never by the key handler")
     require("vp_siren_due(" in raise_fn and "vp_signal_is_extreme(peak_dbm)" in raise_fn and "furi_ms_to_ticks(SIREN_COOLDOWN_MS)" in raise_fn,
             "the siren decision is the pure rule; the pause after it is SIREN_COOLDOWN_MS (2.1: one classic sound, one length)")
     require(raise_fn.index("ALERT_COOLDOWN_MS") < raise_fn.index("vp_siren_due("), "the siren is subject to the notification cooldown too (never queued behind another sequence)")
@@ -658,7 +658,7 @@ def main() -> int:
     require("RadarActionOpenSettings" in radar_in and "vp_settings_open(app)" in radar_in and radar_in.index("furi_mutex_release(app->state_lock);") < radar_in.index("vp_settings_open(app)"),
             "the settings are opened after the state lock is released")
     require("case RadarActionCalibrateFull:\n        app->calibrate_request = CalibrateFull;" in radar_in,
-            "Back short / Up long ask for the full calibration through the existing request (the radio worker runs it)")
+            "Back short / Right long ask for the full calibration through the existing request (the radio worker runs it)")
     require("RadarActionResetList" not in ALL and "vp_radio_files_reset_uplinks(app)" in FILES["workers/vp_radio_worker.c"],
             "Back short no longer clears the list; clearing stays a settings action")
     # the settings screen decodes its keys through the pure table too, and Back is never its own
@@ -681,6 +681,11 @@ def main() -> int:
             "the full calibration measures every channel of the downlink and the uplink grid (stride 1)")
     require("_Static_assert(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U" in FILES["core/vp_config.h"],
             "the full coverage is also a compile-time assertion")
+    run_fn = function_body("workers/vp_calibration.c", "void vp_calibration_run(")
+    require("full ? CAL_FULL_UL_GROUP : 1U" in run_fn and "MONITOR_WINDOW_MS / uplink_group, peaks, &count)" in run_fn
+            and run_fn.index("MONITOR_WINDOW_MS / uplink_group") < run_fn.index("count = vp_peaks_group(peaks, count, uplink_group);")
+            < run_fn.index("floors[KindUplink] = vp_noise_floor_from_peaks(peaks, count)"),
+            "the full run looks at each uplink for a part of a window and groups the peaks before the floor is taken from them")
     require(define("SONAR_START_INTERVAL_MS") == 900 and define("SONAR_END_INTERVAL_MS") == 160 and define("SONAR_PULSE_MS") == 50,
             "sonar: 900 ms at the start, 160 ms at the end, 50 ms pulse")
     sonar_full = alert_c[alert_c.index("sequence_sonar_full = {"):]

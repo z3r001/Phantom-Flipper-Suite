@@ -79,9 +79,11 @@ _Static_assert(
 #define MIN_HITS                 2U // samples above threshold needed inside one window
 
 // ---- Dwell per channel ----
-// A TETRA TDMA frame is 4 slots x 14.167 ms = 56.67 ms, so a single-slot uplink burst
-// repeats every 56.67 ms: the uplink window must be longer than that. A downlink main
-// carrier and an analog PMR carrier are continuous, so a short window is enough.
+// Uplink: a TETRA handset sends in one slot of four, 12.83 ms of every 56.67 ms, so TETRA_SILENCE_MS pass between two bursts. A window
+// longer than that always holds a part of one; it need not hold a whole frame, and every millisecond spared is spent on the next
+// channel. RSSI_LAG_MS is lost twice, when the window begins and when the burst does, and MIN_HITS samples must remain: 52 ms is the
+// shortest window that never misses (tests/test_tdma.inc tries every phase).
+// A downlink main carrier and an analog PMR carrier are continuous, so a short window is enough.
 // PMR: 6 ms = 6 samples at SAMPLE_DELAY_MS; MIN_HITS (2) leaves room for the first sample or two
 // to be stale after RX_SETTLE_MS. The short window also makes a DMR Tier I (TDMA) carrier
 // confirmable: it has a 60 ms frame with one burst of about 27.5 ms, and DETECT_CONFIRM
@@ -89,10 +91,15 @@ _Static_assert(
 // whereas 3 x 19 ms (16 ms windows) cannot (KB Q40). The PMR tour is 16 x (window + hop overhead).
 #define SCAN_WINDOW_MS    16U
 #define PMR_WINDOW_MS     6U
-#define MONITOR_WINDOW_MS 60U
+#define MONITOR_WINDOW_MS 52U
+#define TETRA_SILENCE_MS  44U // 56.67 - 12.83 ms, rounded up
+#define RSSI_LAG_MS       3U // how late the level follows a change: 1.3 to 2.1 ms in a 58 kHz filter (TI DN505), and a sample to spare
 #define SAMPLE_DELAY_MS   1U
 #define RX_SETTLE_MS      1U
 #define IDLE_POLL_MS      100U
+_Static_assert(
+    MONITOR_WINDOW_MS >= TETRA_SILENCE_MS + (2U * RSSI_LAG_MS) + (MIN_HITS * SAMPLE_DELAY_MS),
+    "The burst of a handset must not fit between two looks: a window outlasts the silence, the lag at both ends and MIN_HITS samples");
 _Static_assert(
     PMR_WINDOW_MS >= (2U * MIN_HITS * SAMPLE_DELAY_MS),
     "PMR window must hold at least 2 x MIN_HITS samples");
@@ -111,6 +118,11 @@ _Static_assert(
 #define CAL_FULL_DL_STRIDE  1U // on demand: all 200 downlink channels + discovery
 #define CAL_FULL_UL_STRIDE  1U // on demand: all 200 uplink grid channels (noise floor only, not traffic detection)
 _Static_assert(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U, "A full calibration covers every channel of the downlink and uplink grids");
+// The floor is the median of window peaks, and the peak of noise depends on how many samples lie behind it, not on which channel they come
+// from. So the full run listens a quarter of a window on each uplink and takes four neighbours together as one window: every channel is
+// measured, the floor means the same as in the scan, and the radar is blind for 7 seconds instead of 16.
+#define CAL_FULL_UL_GROUP 4U
+_Static_assert((MONITOR_WINDOW_MS % CAL_FULL_UL_GROUP) == 0U, "A group of short windows must hold as many samples as one window of the scan");
 // Progress bar: one unit = one channel measurement. The discovery phase of a full run re-measures the carriers the
 // downlink pass found, a number that is only known at that point, so it gets a fixed share of the bar that its
 // own progress fills (see core/vp_feedback.c). A quick run has no discovery phase.

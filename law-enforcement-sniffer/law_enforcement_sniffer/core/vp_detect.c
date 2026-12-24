@@ -82,7 +82,6 @@ bool vp_window_above(int32_t peak_dbm, uint32_t hits, int32_t high_dbm) {
     return (hits >= MIN_HITS) && (peak_dbm > high_dbm);
 }
 
-
 // Per-channel hysteresis + confirmation state machine.
 //  - above the high threshold  : confirm counter +1; at `need` the channel latches
 //                                active and one DetectAlert is returned (again every
@@ -162,6 +161,19 @@ uint32_t vp_peaks_measured(const int8_t* peaks, uint32_t count) {
         if(peaks[i] != VP_PEAK_UNTUNED) measured++;
     }
     return measured;
+}
+
+uint32_t vp_peaks_group(int8_t* peaks, uint32_t count, uint32_t group) {
+    if(group < 2U) return count;
+    uint32_t groups = 0;
+    for(uint32_t i = 0; i < count; i++) {
+        if((i % group) == 0U) {
+            peaks[groups++] = peaks[i];
+        } else if(peaks[i] > peaks[groups - 1U]) { // VP_PEAK_UNTUNED is below every level: it never wins over a measured one
+            peaks[groups - 1U] = peaks[i];
+        }
+    }
+    return groups;
 }
 
 int8_t vp_noise_floor_from_peaks(const int8_t* peaks, uint32_t count) {

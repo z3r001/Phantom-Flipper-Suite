@@ -52,6 +52,7 @@ static uint32_t rnd(void) { rng_state = rng_state * 1664525u + 1013904223u; retu
 #include "test_melody.inc" /* the custom melody: the .csv grammar and limits, the frame of a moment, settings.cfg, the rows */
 #include "test_fmf.inc" /* the Flipper Music Format: the notes, the header, the limits, the names */
 #include "test_watchdog.inc" /* the continuous carrier watchdog: mute after 12 s, release after 3 s, the table, the wrap */
+#include "test_tdma.inc" /* how long the scan listens on an uplink, and the short looks of the full calibration */
 
 /* ---- the button map (core/vp_keys.c): every key x every press x busy, against the specification ---- */
 static void test_keys(void) {
@@ -385,7 +386,7 @@ static void test_no_data_band(void) {
     DetectProfile a = vp_detect_profile(KindUplink, 384012500UL), v = vp_detect_profile(KindUplink, 381012500UL);
     DetectProfile dl = vp_detect_profile(KindDownlink, 394012500UL), pm = vp_detect_profile(KindPmr, 446006250UL);
     CHECK(a.window_ms == v.window_ms && a.need == v.need && a.min_hits == v.min_hits);
-    CHECK(v.window_ms == 60U && v.need == 3U && v.min_hits == 2U);
+    CHECK(v.window_ms == 52U && v.need == 3U && v.min_hits == 2U);
     CHECK(dl.window_ms == 16U && dl.need == 2U && dl.min_hits == 2U);
     CHECK(pm.window_ms == 6U && pm.need == 3U && pm.min_hits == 2U);
     CHECK(vp_profile_window_above(&v, -70, 2, -80) && !vp_profile_window_above(&v, -70, 1, -80) && !vp_profile_window_above(&v, -80, 40, -80));
@@ -738,6 +739,8 @@ int main(void) {
     test_lang();
     test_custom();
     test_watchdog();
+    test_tdma();
+    test_peaks_group();
     test_melody();
     test_fmf();
     /* ---- grid ---- */
@@ -778,21 +781,20 @@ int main(void) {
     /* ---- modes: HYBRID, MONITOR_UL ("Tetra"), PMR, in this order, no wrap; every start in HYBRID (the Custom mode is gone) ---- */
     CHECK(ModeHybrid == 0 && ModeMonitorUl == 1 && ModePmr == 2 && ModeCount == 3 && MODE_AT_START == ModeHybrid);
     CHECK(vp_mode_next(ModeHybrid) == ModeMonitorUl && vp_mode_next(ModeMonitorUl) == ModePmr);
-    CHECK(vp_mode_next(ModePmr) == ModePmr && vp_mode_prev(ModeHybrid) == ModeHybrid); /* RIGHT on the last / LEFT on the first mode do nothing */
+    CHECK(vp_mode_next(ModePmr) == ModePmr && vp_mode_prev(ModeHybrid) == ModeHybrid); /* DOWN on the last / UP on the first mode do nothing */
     CHECK(vp_mode_prev(ModePmr) == ModeMonitorUl && vp_mode_prev(ModeMonitorUl) == ModeHybrid);
     {   AppMode m = ModeHybrid;
         for(int i = 0; i < 10; i++) m = vp_mode_next(m);
-        CHECK(m == ModePmr);                          /* many RIGHT presses end at the last mode, never back at the start */
+        CHECK(m == ModePmr);                          /* many DOWN presses end at the last mode, never back at the start */
         for(int i = 0; i < 10; i++) m = vp_mode_prev(m);
-        CHECK(m == ModeHybrid); }                     /* many LEFT presses end at HYBRID */
+        CHECK(m == ModeHybrid); }                     /* many UP presses end at HYBRID */
     CHECK(vp_mode_next((AppMode)99) == MODE_AT_START && vp_mode_prev((AppMode)99) == MODE_AT_START && vp_mode_next(ModeCount) == MODE_AT_START); /* not a mode */
     CHECK(vp_mode_prev(vp_mode_next(ModeMonitorUl)) == ModeMonitorUl && vp_mode_next(vp_mode_prev(ModeMonitorUl)) == ModeMonitorUl);
     for(int i = 0; i < ModeCount; i++) CHECK(strcmp(vp_mode_name((AppMode)i), "?") != 0);
     CHECK(!strcmp(vp_mode_name(ModeHybrid), "HYBRID") && !strcmp(vp_mode_name(ModeMonitorUl), "MONITOR_UL") && !strcmp(vp_mode_name(ModePmr), "PMR"));
     CHECK(strcmp(vp_mode_name((AppMode)99), "?") == 0);
-    /* the settings row "Mode": MON_UL fits the narrow value column, the others as on the radar */
     /* the screens name the modes in core/vp_lang.c (test_lang.inc); vp_mode_name is the fixed English name of the logs */
-    CHECK(vp_window_ms_for_kind(KindUplink) == 60U && vp_window_ms_for_kind(KindPmr) == 6U && vp_window_ms_for_kind(KindDownlink) == 16U);
+    CHECK(vp_window_ms_for_kind(KindUplink) == 52U && vp_window_ms_for_kind(KindPmr) == 6U && vp_window_ms_for_kind(KindDownlink) == 16U);
 
     /* ---- scheduler ---- */
     FrequencyList E; vp_frequency_list_clear(&E);

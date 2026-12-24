@@ -209,7 +209,7 @@ static void test_custom_settings_effects(void) {
     e = vp_settings_effect(&v, SettingsItemLanguage, SettingsActionLeft); CHECK(e.kind == SettingsEffectLanguagePick && vp_language_at(e.index) == VpLanguageFi);
     v.language = VpLanguageEn; v.language_pick = VpLanguageEn;
     e = vp_settings_effect(&v, SettingsItemThreshold, SettingsActionOk); CHECK(e.kind == SettingsEffectSet && e.index == 1U);
-    /* Auto Scan: a row of four values (Off, 20, 45, 90 m): LEFT / RIGHT step through them without a wrap, OK does nothing */
+    /* Auto Scan: a row of four values (Off, 30, 60, 90 min): LEFT / RIGHT step through them without a wrap, OK does nothing */
     v.auto_scan = AutoScanOff;
     e = vp_settings_effect(&v, SettingsItemAutoScan, SettingsActionRight); CHECK(e.kind == SettingsEffectSet && e.index == 1U);
     e = vp_settings_effect(&v, SettingsItemAutoScan, SettingsActionLeft); CHECK(e.kind == SettingsEffectNone);

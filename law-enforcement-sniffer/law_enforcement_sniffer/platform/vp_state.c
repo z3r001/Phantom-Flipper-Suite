@@ -38,7 +38,7 @@ void vp_state_request_reports_clear(VineApp* app) {
     furi_mutex_release(app->state_lock);
 }
 
-// One event of the radar's telemetry (state_lock held by the caller): counted in its band, and the new last hit.
+// The new last hit of the radar; `count` also counts it in its band (a transmission that goes on is not counted again).
 void vp_state_record_hit(VineApp* app, ChannelKind kind, uint32_t freq_hz, int32_t rssi_dbm, bool count) {
     const uint32_t now = furi_get_tick();
     const VpHitBand band = vp_hit_band(kind, freq_hz);

@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -690,24 +691,39 @@ MUTATIONS = [
      "bool vp_diag_safe_mode(void) {\n    return __atomic_load_n(&diag.quarantine, __ATOMIC_ACQUIRE) != 0U;",
      "bool vp_diag_safe_mode(void) {\n    furi_mutex_acquire(diag.lock, FuriWaitForever);\n    furi_mutex_release(diag.lock);\n    return __atomic_load_n(&diag.quarantine, __ATOMIC_ACQUIRE) != 0U;",
      "a question asked ten times a second waits for the card"),
+    ("scan-window-misses-bursts", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define MONITOR_WINDOW_MS 52U", "#define MONITOR_WINDOW_MS 48U",
+     "one start in twenty the burst of a handset falls between two samples"),
+    ("silence-too-short", "logic", "law_enforcement_sniffer/core/vp_config.h", "#define TETRA_SILENCE_MS  44U", "#define TETRA_SILENCE_MS  30U",
+     "the check of the window at compile time would accept one that misses bursts"),
+    ("full-calibration-whole-windows", ("sim", "full_calibration"), "law_enforcement_sniffer/workers/vp_calibration.c",
+     "const uint32_t uplink_group = full ? CAL_FULL_UL_GROUP : 1U;", "const uint32_t uplink_group = 1U;", "a full calibration blinds the radar for 16 seconds"),
+    ("short-peaks-not-grouped", "logic", "law_enforcement_sniffer/core/vp_detect.c", "    if(group < 2U) return count;", "    if(group < 200U) return count;",
+     "the floor of a full calibration is too low: the threshold sinks into the noise"),
+    ("peaks-taken-as-measured", "logic", "law_enforcement_sniffer/core/vp_detect.c", "        } else if(peaks[i] > peaks[groups - 1U]) {", "        } else if(peaks[i] < peaks[groups - 1U]) {",
+     "the weakest look of a group stands for it, a channel that was not measured included"),
+    ("grouping-forgotten", "contracts", "law_enforcement_sniffer/workers/vp_calibration.c", "        count = vp_peaks_group(peaks, count, uplink_group);\n", "",
+     "the short looks of the full calibration are taken for whole windows"),
     ("gps-wakes-for-each-byte", ("sim", "gps"), "law_enforcement_sniffer/core/vp_config.h", "#define GPS_RX_TRIGGER       32U", "#define GPS_RX_TRIGGER       1U",
      "the GPS thread wakes 960 times a second"),
 ]
 
 
-# a defect that deadlocks the app (a lock never released) hangs the simulation: after this long the whole process group is
-# killed and the run counts as failed (the defect was seen). The longest scenario with its build takes about 6 minutes.
+# A defect that deadlocks the app (a lock never released) hangs the simulation: the whole process group is killed then and the run
+# counts as failed (the defect was seen). The unmodified project shows how long a step takes; one with a defect may take HANG_FACTOR
+# times as long and HANG_SPARE_S on top (a defect in a header compiles everything again) before it is called a hang.
 RUN_TIMEOUT_S = 1200
+HANG_FACTOR = 3
+HANG_SPARE_S = 180
 
 
-def run(command: list[str], cwd: Path, env: dict[str, str]) -> int:
+def run(command: list[str], cwd: Path, env: dict[str, str], limit_s: float = RUN_TIMEOUT_S) -> int:
     proc = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
-        return proc.wait(timeout=RUN_TIMEOUT_S)
+        return proc.wait(timeout=limit_s)
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()
-        print(f"  (timed out after {RUN_TIMEOUT_S} s: a hang)")
+        print(f"  (timed out after {limit_s:.0f} s: a hang)")
         return 124
 
 
@@ -740,6 +756,7 @@ def main() -> int:
         env["MOMENTUM_DIR"] = "/root/Momentum-Firmware"
     caught = escaped = baseline_bad = skipped = 0
     baselines: dict[object, bool] = {}
+    limits: dict[object, float] = {}
     only = tuple(name for name in env.get("MUT_ONLY", "").split(",") if name)
     with tempfile.TemporaryDirectory(prefix="vine-mut-") as tmp:
         for ident, tool, rel, old, new, what in MUTATIONS:
@@ -758,7 +775,9 @@ def main() -> int:
             command, run_env = command_for(tool, work, env)
             key = tool if not isinstance(tool, tuple) else tool[1]
             if key not in baselines:
+                started = time.monotonic()
                 baselines[key] = run(command, work, run_env) == 0
+                limits[key] = min(RUN_TIMEOUT_S, HANG_FACTOR * (time.monotonic() - started) + HANG_SPARE_S)
             if not baselines[key]:
                 print(f"FAIL: {ident}: the unmodified project does not pass {tool} (baseline), control is void")
                 baseline_bad += 1
@@ -772,7 +791,7 @@ def main() -> int:
                 shutil.rmtree(work)
                 continue
             target.write_text(text.replace(old, new), encoding="utf-8")
-            code = run(command, work, run_env)
+            code = run(command, work, run_env, limits[key])
             label = tool if isinstance(tool, str) else "simulation " + tool[1]
             if code != 0:
                 print(f"PASS: {ident}: {what} -> {label} fails as it must (exit {code})")

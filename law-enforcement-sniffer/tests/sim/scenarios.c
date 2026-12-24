@@ -57,7 +57,7 @@ static void remove_rel(const char* rel) { char p[400]; sdpath(p, sizeof p, rel);
 // ---- the language of the simulated world ----
 // Every scenario starts in an English world: reset_world() writes settings.cfg with language=en, because the scenarios check
 // the English texts of the screens. A scenario about the languages chooses another world with world_language(), or the very
-// first start of the app (no settings.cfg: Romanian, the shipped default) with world_first_start(). The scenarios that check
+// first start of the app (no settings.cfg: English, the shipped default) with world_first_start(). The scenarios that check
 // texts in both languages take them from the tables below (T, RT), so the same body runs in either world.
 static VpLanguage g_lang = VpLanguageEn;
 static char g_scenario[64] = "";
@@ -131,8 +131,8 @@ static int frame_uplink_total(const SimFrame* f) {
 static int frame_uplinks(void) { SimFrame f; return sim_get_frame(&f) ? frame_uplink_total(&f) : -1; }
 // Waits until the radar shows an uplink of a list of `n` (n > 0). n == 0: the radar says there is no uplink (MONITOR_UL), or no
 // uplink is shown for a whole second (HYBRID measures PMR alone then).
-// In HYBRID the channel row names the uplink only between the end of its 60 ms window and the end of the next PMR window
-// (about 10 ms of every 70 ms), and the radar is copied every 100 ms: one frame in eight shows it, so a second can pass without
+// In HYBRID the channel row names the uplink only between the end of its window and the end of the next PMR window
+// (about 10 ms of every 65 ms), and the radar is copied every 100 ms: one frame in seven shows it, so a second can pass without
 // one (measured: 1 s missed it in 13 % to 17 % of the tries, ASan and TSan alike). An uplink count is therefore waited for at least
 // 6 s (a miss then has a probability under 0.1 %); the count itself is still checked exactly.
 static bool wait_uplinks(int n, int ms) {
@@ -525,7 +525,7 @@ static void s_fresh_start(void) {
     }
     CHECK(grew && last_pct > 90, "progress did not advance (last %d)", last_pct);
     uint32_t cal_ms = sim_now_ms() - app_started_ms; NOTE("start-up calibration with discovery took ~%u ms", cal_ms);
-    CHECK(cal_ms > 8000 && cal_ms < 40000, "unexpected calibration time %u (the full run takes about 16 s)", cal_ms);
+    CHECK(cal_ms > 4000 && cal_ms < 9500, "unexpected calibration time %u (the full run takes about 7 s)", cal_ms);
     CHECK(sim_log_contains("Calibration (full) started") && !sim_log_contains("Calibration (quick) started"), "the start without a list must run the full calibration, never the quick one");
     CHECK(wait_mode(ModeHybrid, 1500), "every start must be in HYBRID (1.0)");
 
@@ -728,6 +728,7 @@ static void s_full_calibration(void) {
     CalWatch w; watch_calibration(&w, 800, 60000);
     const uint32_t took = w.t_end - t_req;
     NOTE("full calibration + discovery took %u ms; %d samples; progress %d -> %d, largest jump %d, longest still %u ms", took, w.samples, w.first, w.last, w.max_jump, w.max_still_ms);
+    CHECK(took <= 9500U, "nothing is watched while it runs: %u ms are too long", took);
     CHECK(w.samples > 100, "the progress screen was sampled only %d times", w.samples);
     CHECK(w.monotone, "the progress went backwards");
     CHECK(w.first <= 5 && w.last >= 95, "the progress must start near 0 and end near 100 (%d -> %d)", w.first, w.last);
@@ -903,7 +904,7 @@ static void s_settings(void) {
     CHECK(sim_count_notifications_exact("display_backlight_on") == on_before + 1, "backlight not restored when quitting in stealth");
 }
 
-// No list: the start-up calibration is the full one (about 16 s). BACK long inside it leaves at once.
+// No list: the start-up calibration is the full one (about 7 s). BACK long inside it leaves at once.
 static void s_quit_in_calibration(void) {
     app_start();
     CHECK(sim_wait_frame_text("CALIBRATING", 1000), "calibrating");

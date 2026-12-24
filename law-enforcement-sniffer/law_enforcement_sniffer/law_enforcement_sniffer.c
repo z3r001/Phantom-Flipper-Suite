@@ -9,7 +9,7 @@
  *   Three modes, in this order on the screen (UP / DOWN, no wrap; the screens call them Hybrid, TETRA, PMR):
  *   HYBRID     alternates one saved uplink with one PMR446 channel. The mode of the first start; later the radar starts in the
  *              mode it was left in.
- *   MONITOR_UL ("TETRA") visits the saved uplinks (60 ms window = more than one TETRA frame) and alerts on activity.
+ *   MONITOR_UL ("TETRA") visits the saved uplinks (a 52 ms window always holds a part of a handset's burst) and alerts on activity.
  *   PMR        visits the 16 PMR446 channels (446.00625 + n * 12.5 kHz).
  *   The visiting order keeps neighbours apart (core/vp_channels.h): a handset is heard on the channels beside its own too.
  *   Discovery: the full calibration (BACK short, RIGHT long, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 ..

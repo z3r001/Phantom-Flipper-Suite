@@ -18,10 +18,11 @@
 
 // Calibration: the noise floor of each band = the median of the window peaks of many channels. The quick run
 // (start-up) samples every CAL_QUICK_*_STRIDE-th channel; the full run measures all 200 downlink channels, all 200
-// uplink channels and all 16 PMR channels. The uplink and PMR passes only estimate the noise floor: a peak in them
-// is never counted as traffic. The full run also discovers carriers: every downlink channel above the threshold
-// derived from the fresh floor is measured again and the confirmed ones are added to the uplink list. The list
-// is never cleared by a calibration, only extended (the "Clear uplink list" row is the way to empty it).
+// uplink channels (a short look at each, four neighbours together: CAL_FULL_UL_GROUP) and all 16 PMR channels. The
+// uplink and PMR passes only estimate the noise floor: a peak in them is never counted as traffic. The full run also
+// discovers carriers: every downlink channel above the threshold derived from the fresh floor is measured again and the
+// confirmed ones are added to the uplink list. The list is never cleared by a calibration, only extended (the "Clear
+// uplink list" row is the way to empty it).
 //
 // The radio worker thread runs all of this: it owns the CC1101, the percent below is written under state_lock,
 // and the sonar pulses are queued between two measurements instead of sleeping, so the sampling cadence stays
@@ -70,13 +71,14 @@ static void calibration_publish_channel(VineApp* app, ChannelKind kind, uint32_t
     furi_mutex_release(app->state_lock);
 }
 
-// Measures every `stride`-th channel of `kind` (peak only) and stores the peaks.
+// Measures every `stride`-th channel of `kind` for `window_ms` (peak only) and stores the peaks.
 // Returns false when the app was asked to quit in the middle.
 static bool calibration_collect_peaks(
     CalibrationRun* run,
     CalPhase phase,
     ChannelKind kind,
     uint32_t stride,
+    uint32_t window_ms,
     int8_t* peaks,
     uint32_t* count) {
     const uint32_t channels = vp_channel_count(kind);
@@ -88,7 +90,7 @@ static bool calibration_collect_peaks(
         if(!vp_state_is_running(run->app)) return false;
 
         const uint32_t freq = vp_channel_frequency(kind, index);
-        const WindowResult window = vp_radio_measure(run->app, freq, vp_window_ms_for_kind(kind), RSSI_MAX_DBM);
+        const WindowResult window = vp_radio_measure(run->app, freq, window_ms, RSSI_MAX_DBM);
         // scanned, not judged: a calibration window feeds the noise floor only; one without a PLL lock keeps its place, empty
         peaks[*count] = window.tuned ? (int8_t)vp_clamp_i32(window.peak_dbm, RSSI_MIN_DBM, RSSI_MAX_DBM) : VP_PEAK_UNTUNED;
         (*count)++;
@@ -170,7 +172,7 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
 
     do {
         // A band whose windows were all given up (no PLL lock: core/vp_cc1101.h) keeps the floor in force
-        if(!calibration_collect_peaks(&run, CalPhaseDownlink, KindDownlink, full ? CAL_FULL_DL_STRIDE : CAL_QUICK_DL_STRIDE, peaks, &count)) break;
+        if(!calibration_collect_peaks(&run, CalPhaseDownlink, KindDownlink, full ? CAL_FULL_DL_STRIDE : CAL_QUICK_DL_STRIDE, SCAN_WINDOW_MS, peaks, &count)) break;
         if(vp_peaks_measured(peaks, count) > 0U) floors[KindDownlink] = vp_noise_floor_from_peaks(peaks, count);
         if(full) {
             if(!calibration_discover(&run, params, floors[KindDownlink], peaks, count, &added)) break;
@@ -179,10 +181,12 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
         // Short for the image size; reception at 381 MHz is confirmed on the author's Flipper
         FURI_LOG_W(
             TAG, "UL pass: below CC1101 spec (387 MHz)");
-        if(!calibration_collect_peaks(&run, CalPhaseUplink, KindUplink, full ? CAL_FULL_UL_STRIDE : CAL_QUICK_UL_STRIDE, peaks, &count)) break;
+        const uint32_t uplink_group = full ? CAL_FULL_UL_GROUP : 1U;
+        if(!calibration_collect_peaks(&run, CalPhaseUplink, KindUplink, full ? CAL_FULL_UL_STRIDE : CAL_QUICK_UL_STRIDE, MONITOR_WINDOW_MS / uplink_group, peaks, &count)) break;
+        count = vp_peaks_group(peaks, count, uplink_group);
         if(vp_peaks_measured(peaks, count) > 0U) floors[KindUplink] = vp_noise_floor_from_peaks(peaks, count);
 
-        if(!calibration_collect_peaks(&run, CalPhasePmr, KindPmr, 1U, peaks, &count)) break;
+        if(!calibration_collect_peaks(&run, CalPhasePmr, KindPmr, 1U, PMR_WINDOW_MS, peaks, &count)) break;
         if(vp_peaks_measured(peaks, count) > 0U) floors[KindPmr] = vp_noise_floor_from_peaks(peaks, count);
 
         completed = true;
