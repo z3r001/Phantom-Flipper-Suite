@@ -1306,7 +1306,7 @@ python3 -I tests/check_source_contracts.py | grep -c "the custom melody: heap as
 example, LEFT / RIGHT, settings.cfg, the preview, the alert, mute, Custom Off, a broken file, a removed file and Reset Settings run in
 the simulator (`melody_example_fallback`, `melody_custom`, `melody_missing`, also the release step `custom_sound`): the audition, the
 error beep on a bad file, OK on a bad file, leaving the row, OK and the confirmation, browsing with Custom Off. The owner's file
-`docs_2_1/melodii_politie/sound_of_da_police.csv` is a host test (29 steps, 2 x 2580 ms + 260 ms). HARDWARE
+`ghid/melodii_politie/sound_of_da_police.csv` is a host test (29 steps, 2 x 2580 ms + 260 ms). HARDWARE
 REQUIRED: the sound itself on the piezo (above about 2.5 kHz the HAL clips loud levels, as it does for the built-in siren).
 
 ---
@@ -1413,7 +1413,7 @@ static uint32_t frames_rounded(uint32_t ms) { return ((ms + (SIREN_FRAME_MS / 2U
 **Verification & Debugging Loop**
 ```bash
 python3 tests/check_melody_files.py     # PASS: all 441 melody files are accepted by the app's parser (422 of the pack)
-MOMENTUM_DIR=$MOM SIM_PACK_DIR=$PWD/docs_2_1/Police_Sound_Pack_Complet SIM_SCENARIO=melody_pack,melody_custom python3 tests/run_simulation.py asan
+MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_pack,melody_custom python3 tests/run_simulation.py asan
 python3 tests/run_logic_tests.py         # the new parser cases of tests/test_melody.inc
 ```
 **Honest scope**: the sound of the pack on the Flipper's piezo was not heard (HARDWARE REQUIRED); 15 files get fewer repeats than
@@ -1457,7 +1457,7 @@ VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, 
 ```bash
 # [manual]
 python3 tests/run_logic_tests.py        # tests/test_fmf.inc: A4 = 440 Hz, C6 = 1047 Hz, 4A.. = 1130 ms, cut cases, partial reads, refusals
-python3 tests/check_melody_files.py     # the .fmf of docs_2_1/fmf_exemple/ with the parser the app uses
+python3 tests/check_melody_files.py     # every shipped melody, .csv and .fmf, with the parser the app uses
 MOMENTUM_DIR=$MOM SIM_SCENARIO=melody_fmf python3 tests/run_simulation.py asan
 python3 tests/verify_fap.py <fap>       # image size against the 74,000 B limit (a WARN under 2,000 B of headroom)
 MUT_ONLY=fmf- python3 tests/run_mutation_controls.py fast   # 4 rows: dot x2, no silence between equal notes, name not valid, long song refused

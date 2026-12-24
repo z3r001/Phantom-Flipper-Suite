@@ -4,7 +4,7 @@
 Every log starts with `TREE <source tree digest>` (the SHA-256 of dist/SOURCES.sha256) and ends with `EXIT <code>`; tests/fill_doc_tokens.py
 takes every number of the documents from these logs and refuses a log whose digest is not the one of the tree in front of it, so a number
 can never come from an older version of the sources. The steps run strictly one at a time: the simulation runs in real time and a
-compile in parallel makes it flaky (TECHNICAL_GAPS.md 8.1).
+compile in parallel makes it flaky.
 
 Order of a release (the documents quote the logs, and the Knowledge Base blocks check the finished documents):
     freeze_sources.py -> run_release_checks.py --skip kb -> build the .fap (dist/BUILD_INFO.txt) -> fill_doc_tokens.py ->

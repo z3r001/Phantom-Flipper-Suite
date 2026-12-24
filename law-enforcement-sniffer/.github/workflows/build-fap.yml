@@ -1,6 +1,6 @@
 # Builds law_enforcement_sniffer.fap with Momentum's fbt toolchain on GitHub, after the host checks.
 #
-# The repository root is the folder you received: it holds law_enforcement_sniffer/ (the ONLY folder that is copied into Momentum:
+# The repository root is the folder of the project: it holds law_enforcement_sniffer/ (the ONLY folder that is copied into Momentum:
 # application.fam, icon.png, images/, assets/, law_enforcement_sniffer.c and the module folders core/ platform/ workers/ ui/ app/),
 # tests/, dist/ and the documents.
 #
@@ -11,8 +11,9 @@
 #   simulate  the whole app on the host under AddressSanitizer + UBSan and under ThreadSanitizer (tests/run_simulation.py)
 #   controls  the negative controls (tests/run_mutation_controls.py): deliberate defects that the checkers must catch
 #
-# Not verified from the authoring side: this workflow has never run on GitHub (the sandbox has no link to the account). The same
-# commands were run by hand in the sandbox (README.md, section 7).
+# GitHub looks for workflows only in the root of a repository. Inside Phantom-Flipper-Suite this folder is one level down, so the file
+# does nothing there and has never run on GitHub: put the project in a repository of its own to use it. The same commands were run by hand
+# for the release (README.md, "How it was checked").
 
 name: Build FAP
 

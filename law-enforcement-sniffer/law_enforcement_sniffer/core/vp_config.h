@@ -116,8 +116,8 @@ _Static_assert(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U, "A full cal
 // own progress fills (see core/vp_feedback.c). A quick run has no discovery phase.
 #define CAL_DISCOVERY_UNITS 20U
 // Calibration sonar: one beep + one vibration pulse every vp_sonar_interval_ms(progress): SONAR_START_INTERVAL_MS
-// at 0 %, shrinking linearly to SONAR_END_INTERVAL_MS at 100 %. Design values, not yet listened to / felt on a
-// real Flipper (TECHNICAL_GAPS 3.9). The pulse is played by the notification service (queued, never blocking).
+// at 0 %, shrinking linearly to SONAR_END_INTERVAL_MS at 100 %. Design values: nobody has listened to them on
+// a real Flipper yet. The pulse is played by the notification service (queued, never blocking).
 #define SONAR_START_INTERVAL_MS 900U
 #define SONAR_END_INTERVAL_MS   160U
 #define SONAR_PULSE_MS          50U
@@ -153,7 +153,7 @@ _Static_assert(SIREN_COOLDOWN_MS >= (ALERT_SEQUENCE_MS + ALERT_PAUSE_MS), "The p
 // volume is updated every SIREN_FRAME_MS: SIREN_ATTACK_MS fade-in and SIREN_RELEASE_MS fade-out take the
 // clicks out. The volume steps are the user's choice (settings row "Siren volume"); the HAL applies
 // volume^3 to the PWM pulse width, so the steps are spread to be clearly different.
-// None of this could be listened to on a real speaker while it was written: TECHNICAL_GAPS 3.1.
+// The numbers were chosen on paper and checked in the simulator, not on the piezo itself.
 #define SIREN_YELPS                3U
 #define SIREN_YELP_MS              400U
 #define SIREN_SWEEP_MS             300U

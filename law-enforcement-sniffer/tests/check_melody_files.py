@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Every .csv melody shipped in docs_2_1/ (the example, the owner's file, melodii_politie/) is checked by the app's own parser
-(core/vp_melody.c, compiled for the host with -Wall -Wextra -Werror) and its name by vp_melody_name_ok(): what passes here is what the
-Custom File row accepts on the Flipper. No Flipper SDK needed.
-2.2: the Police Sound Pack (docs_2_1/Police_Sound_Pack_Complet/, 422 files in folders) is checked with the path it has once copied
-into sounds/ (vp_melody_path_ok: folders at most three deep, names of at most 31 characters).
+"""Every melody that is shipped (the example in the app's assets, ghid/melodii_politie/, ghid/fmf_exemple/, the 422 files of
+ghid/Police_Sound_Pack_Complet/) is read by the app's own parser, compiled for the host with -Wall -Wextra -Werror, and its name is
+checked as custom_file is: what passes here is what the Custom File row accepts on the Flipper. No Flipper SDK needed.
+The pack is checked with the path it has once copied into sounds/ (folders at most three deep, names of at most 31 characters).
 Usage (repository root):  python3 tests/check_melody_files.py
 """
 from __future__ import annotations
@@ -15,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "law_enforcement_sniffer"
-DOCS = ROOT / "docs_2_1"
+GUIDE = ROOT / "ghid"
+EXAMPLES = APP / "assets" / "sounds"
 
 PROGRAM = r"""
 #include <stdio.h>
@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
         VpMelody m;
         const char* base = argv[i + 1];
         const VpMelodyParse r = vp_melody_name_is_fmf(base, strlen(base)) ? vp_melody_parse_fmf(buf, n, false, &m) : vp_melody_parse(buf, n, &m);
-        /* 2.2: argv[i + 1] is the path the file has under sounds/ (a name, or "pack/folder/name.csv"): checked as custom_file is */
+        /* argv[i + 1] is the path the file has under sounds/ (a name, or "pack/folder/name.csv") */
         const char* name = argv[i + 1];
         const int name_ok = vp_melody_path_ok(name, strlen(name));
         i++;
@@ -51,9 +51,9 @@ int main(int argc, char** argv) {
 
 
 def main() -> int:
-    files = sorted(str(p) for ext in ("*.csv", "*.fmf") for p in DOCS.rglob(ext))
+    files = sorted(p for folder in (EXAMPLES, GUIDE) for ext in ("*.csv", "*.fmf") for p in folder.rglob(ext))
     if not files:
-        print("FAIL: no .csv / .fmf melody in docs_2_1/")
+        print("FAIL: no melody in ghid/ and in the assets of the app")
         return 1
     with tempfile.TemporaryDirectory(prefix="vp-melody-") as tmp:
         src = Path(tmp) / "check.c"
@@ -64,9 +64,8 @@ def main() -> int:
         subprocess.run(cmd, check=True)
         args = []
         for f in files:
-            rel = Path(f).relative_to(DOCS)
-            pack = rel.parts[0] == "Police_Sound_Pack_Complet"
-            args += [f, rel.as_posix() if pack else rel.name]  # the pack keeps its folders under sounds/, the others are copied alone
+            pack = GUIDE / "Police_Sound_Pack_Complet" in f.parents
+            args += [str(f), f.relative_to(GUIDE).as_posix() if pack else f.name]  # the pack keeps its folders under sounds/, the others are copied alone
         run = subprocess.run([str(exe), *args], text=True, capture_output=True, check=False)
         print(run.stdout, end="")
         print(("PASS: all %d melody files are accepted by the app's parser" % len(files)) if run.returncode == 0 else "FAIL: a melody file is refused")

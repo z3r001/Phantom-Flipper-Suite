@@ -388,12 +388,12 @@ static void s_melody_long_paths(void) {
     app_quit("melody_long_paths");
 }
 
-// The owner's Police Sound Pack (docs_2_1/Police_Sound_Pack_Complet: 422 files in 15 folders, two levels under the pack) copied
+// The owner's Police Sound Pack (ghid/Police_Sound_Pack_Complet: 422 files in 15 folders, two levels under the pack) copied
 // whole into sounds/: browsed folder by folder, a Morse phrase of 89 steps three folders deep is valid, chosen, kept and played.
 static void s_melody_pack(void) {
     char cmd[1400], dst[400];
     sdpath(dst, sizeof dst, MELODY_DIR_REL);
-    const char* pack = getenv("SIM_PACK_DIR"); // the folder docs_2_1/Police_Sound_Pack_Complet (tests/run_simulation.py sets it)
+    const char* pack = getenv("SIM_PACK_DIR"); // the folder ghid/Police_Sound_Pack_Complet (tests/run_simulation.py sets it)
     CHECK(pack != NULL && pack[0] != '\0', "SIM_PACK_DIR names the pack folder (a missing pack is a failure, not a skip)");
     if(!pack || !pack[0]) return;
     snprintf(cmd, sizeof cmd, "mkdir -p '%s' && cp -r '%s' '%s/'", dst, pack, dst);

@@ -321,7 +321,7 @@ static void test_melody_rows(void) {
     CHECK(strcmp(vp_settings_value_text(&v, SettingsItemCustomFile, text, sizeof(text)), "99/99+") == 0);
 }
 
-/* the owner's own file (docs_2_1/melodii_politie/sound_of_da_police.csv), byte for byte: valid, 29 steps, 2 x 2580 ms + 260 ms */
+/* the owner's own file (ghid/melodii_politie/sound_of_da_police.csv), byte for byte: valid, 29 steps, 2 x 2580 ms + 260 ms */
 static const char melody_owner_file[] =
     "# repeat_count=2\n"
     "# pause_between_cycles_ms=260\n"

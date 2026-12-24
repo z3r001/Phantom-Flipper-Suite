@@ -661,7 +661,7 @@ static void s_pmr_hybrid(void) {
     sim_set_carrier(3, 446056250, -65, false, true); // PMR channel 5
     CHECK(wait_notifs("green_255", 1, 4000), "no PMR alert in HYBRID");
     // The model's filter (12.5 kHz half width = the PMR spacing) also hears channel 5 on channels 4 and 6, which alert a few ms
-    // later and take the banner (TECHNICAL_GAPS: the banner names the channel that alerted last): any of the three is right.
+    // later and take the banner (it names the channel that alerted last): any of the three is right.
     {   const uint32_t t_b = sim_now_ms(); bool banner = false;
         while(!banner && sim_now_ms() - t_b < 600U) { banner = frame_has("PMR 446.04375") || frame_has("PMR 446.05625") || frame_has("PMR 446.06875"); if(!banner) usleep(5000); }
         CHECK(banner, "PMR banner missing (channel 5, or a neighbour its carrier leaks into)"); }

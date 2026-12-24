@@ -3,7 +3,7 @@
 *.elf
 *.map
 law-enforcement-sniffer/dist/debug/
-# Local run logs of the verification suite (kept: SUMMARY.txt and CUSTOM_MELODY_VERIFICATION.txt)
+# Local run logs of the verification suite (kept: SUMMARY.txt)
 law-enforcement-sniffer/dist/verification/*.log
 # Local working files
 *_sursa_consolidata.txt

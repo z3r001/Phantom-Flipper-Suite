@@ -1,5 +1,5 @@
-FMF melodies (Flipper Music Format) for Law Enforcement Sniffer 2.2
-===================================================================
+FMF melodies (Flipper Music Format) for Law Enforcement Sniffer
+===============================================================
 Copy a .fmf into sounds/ on the SD card (apps_data/law_enforcement_sniffer/sounds/) exactly as a .csv: Settings -> Custom File
 lists both kinds, LEFT / RIGHT play the shown file, OK makes it the siren's melody. A file that is not valid IS listed too: it gives
 two low beeps when shown and OK does not keep it (the log says why).

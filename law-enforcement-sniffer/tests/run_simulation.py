@@ -124,7 +124,7 @@ def simulate(kind: str, compiler: str, u8g2_dir: Path, u8_objects: list[Path], w
     names = [name for name in only.replace(",", " ").split() if name]
     # the scenario melody_pack copies the owner's Police Sound Pack (a part of the project) into sounds/: the default is the project's own folder
     env = dict(os.environ)
-    env.setdefault("SIM_PACK_DIR", str(ROOT / "docs_2_1" / "Police_Sound_Pack_Complet"))
+    env.setdefault("SIM_PACK_DIR", str(ROOT / "ghid" / "Police_Sound_Pack_Complet"))
     result = subprocess.run([str(exe), *names], cwd=work, check=False, env=env)
     print(f"== {kind}: exit code {result.returncode} ==", flush=True)
     keep = os.environ.get("SIM_FRAMES_DIR")

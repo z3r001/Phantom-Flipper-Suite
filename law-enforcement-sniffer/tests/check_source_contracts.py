@@ -371,7 +371,7 @@ def main() -> int:
     require(define("MANUAL_THRESHOLD_MIN") == -90 and define("MANUAL_THRESHOLD_MAX") == -60,
             "manual threshold range is -90..-60 dBm")
 
-    # ---- persistence (the rename is not atomic, see TECHNICAL_GAPS.md 3.7) ----
+    # ---- persistence (the rename is not atomic) ----
     load_fn = function_body("platform/vp_storage.c", "bool vp_storage_load_config")
     require(
         "storage_common_exists(storage, CONFIG_TEMP_PATH)" in load_fn
