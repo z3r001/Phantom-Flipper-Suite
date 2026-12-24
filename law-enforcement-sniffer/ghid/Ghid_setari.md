@@ -83,7 +83,7 @@ semnale slabe, dar și mai multe alarme false; +20 dB anunță aproape numai ce 
 **5. Antenă** (doar de citit). Ce radio măsoară: *Internă*, cel din Flipper, sau *Externă*, un modul CC1101 pus pe pini. Aplicația îl găsește
 singură la pornire. Dacă modulul se desprinde, trece pe radioul intern și face o calibrare rapidă.
 
-**6. Scan auto** (Oprit / 30 / 60 / 90 minute, implicit Oprit). Repetă singură calibrarea completă. Durează vreo 16 secunde, timp în care
+**6. Scan auto** (Oprit / 30 / 60 / 90 minute, implicit Oprit). Repetă singură calibrarea completă. Durează vreo 7 secunde, timp în care
 radarul nu urmărește nimic. Nu pornește peste o transmisie sau peste o alertă: așteaptă prima clipă de liniște.
 
 **7. Calibrare auto** (Oprit / 5 / 20 / 40 / 60 / 120 / 180 minute, implicit Oprit). Repetă singură calibrarea rapidă, cam două secunde. Bună

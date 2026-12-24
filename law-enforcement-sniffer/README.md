@@ -21,7 +21,7 @@ What changed: [`CHANGELOG.md`](CHANGELOG.md). How this version was audited, in R
 1. Copy `law_enforcement_sniffer.fap` to `/ext/apps/Sub-GHz/` on the SD card.
 2. Start **Apps → Sub-GHz → Law Enforcement Sniffer**.
 3. Let the first start finish. It measures the noise floor of every band and looks for base stations; the uplink of each station it
-   confirms goes into the list the radar watches. That takes about 16 seconds plus the confirmations, and later starts are much shorter.
+   confirms goes into the list the radar watches. That takes about 7 seconds, and later starts about two.
 
 The internal radio is enough. With an external CC1101 module on the GPIO header (Ebyte E07, AIO board) the app finds it by itself and
 uses it instead.
@@ -162,8 +162,8 @@ A file includes its own layer and the ones below, never one above; no `.c` file 
 Sounds have no thread: a timer of the firmware computes each frame. `state_lock` guards what the screens show, `freq_list_lock` the uplink
 list; they are never held together, and no lock is held while the card works, except the small one of the crash record.
 
-**Radio.** A 58 kHz filter, the narrowest the CC1101 has; 60 ms on a TETRA uplink, which is longer than one TETRA frame, so the burst of a
-handset (one slot in four) cannot hide; 6 ms on a PMR channel. After every tune the app checks that the synthesizer locked, tries the
+**Radio.** A 58 kHz filter, the narrowest the CC1101 has; 52 ms on a TETRA uplink, which outlasts the silence between two bursts of a
+handset (it sends in one slot of four), so no burst can hide; 6 ms on a PMR channel. After every tune the app checks that the synthesizer locked, tries the
 other oscillator core if it did not, and skips the channel rather than report the level of another frequency.
 
 **Order of the scan.** The filter also hears a strong handset on the channels beside its own. Visited one after the other, those channels

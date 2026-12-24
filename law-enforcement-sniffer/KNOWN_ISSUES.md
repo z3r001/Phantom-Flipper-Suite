@@ -33,7 +33,8 @@ and `TX_CENTER_DB` in `core/vp_config.h`.
 
 The order in which channels are visited (new in 2.4.0) helps with strong handsets, the ones that are also heard on the channels beside their own. The gain, a
 press of one second caught always instead of 44 % of the time in TETRA mode, is a calculation for a list with 31 of 34 channels side by side. A weak handset
-gains nothing and loses nothing.
+gains only from the shorter look at each channel: 45 % instead of 38 %. That look, 52 ms instead of 60, is worked out from the TETRA frame and
+the CC1101's settling time; if short presses are missed on your chip, `MONITOR_WINDOW_MS` in `core/vp_config.h` is the number to raise.
 
 ## Sound, light and keys
 
@@ -55,11 +56,11 @@ the Flipper restarts. This has not been seen.
 Two presses may be at most 0.4 s apart. The mute flickers during the first two and ends up as it was.
 
 ### KI-18: Back
-Held, it takes about half a second before the app leaves. A short press starts a full calibration, about 16 s in which nothing is watched; to stop one, hold Back.
+Held, it takes about half a second before the app leaves. A short press starts a full calibration, about 7 s in which nothing is watched; to stop one, hold Back.
 
 ### KI-19: new in 2.4.0 and not yet heard or felt on a Flipper
-The two beeps of the settings, the turned direction keys and the order of the scan were checked in the simulator and by calculation. The keys changed their meaning
-in this version: Up / Down walk through the modes, Left / Right set the sensitivity.
+The two beeps of the settings, the turned direction keys, the order of the scan, the shorter look at each uplink and the shorter full calibration were checked in
+the simulator and by calculation. The keys changed their meaning in this version: Up / Down walk through the modes, Left / Right set the sensitivity.
 
 ## GPS
 
@@ -77,7 +78,7 @@ Romanian and English are built in, twelve more are files the firmware unpacks to
 beyond ASCII, so diacritics are dropped on the screen (not in the reports).
 
 ### KI-13: calibrations that start by themselves
-While one runs, the radar watches nothing: about 16 s for the full one, 2 s for the quick one. They wait for a quiet moment. The clock was moved
+While one runs, the radar watches nothing: about 7 s for the full one, 2 s for the quick one. They wait for a quiet moment. The clock was moved
 forward in the simulator; nobody has waited 30, 60 or 90 minutes on a Flipper. A choice made during a calibration is written when it ends.
 
 ### KI-15: folders, reports, reset

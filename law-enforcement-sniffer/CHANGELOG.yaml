@@ -13,11 +13,16 @@ versions:
         description: >-
           A short press of a handset is caught more often. The app no longer visits neighbouring channels one after the other
           but far apart, so a strong handset, which is also heard on the channels beside its own, gets several chances in one
-          tour. For a list with 31 of 34 channels side by side, a press of one second is caught always instead of 44 % of the
-          time in TETRA mode and 94 % instead of 38 % in Hybrid (calculated).
+          tour. It also looks at each uplink for 52 ms instead of 60, the shortest look that cannot miss a handset, so a tour is
+          an eighth shorter. For a list with 31 of 34 channels side by side, a press of one second of a strong handset is caught
+          always instead of 44 % of the time in TETRA mode and 40 % in Hybrid; a weak one in 45 % instead of 38 % (calculated).
+      - id: VP-284
+        description: >-
+          A full calibration takes 7 seconds instead of 16, and so does the first start. Every channel is still measured, with a
+          shorter look at each uplink. The radar sees nothing while it runs, so this matters most with Auto Scan.
       - id: VP-272
         description: >-
-          The alert comes sooner: 285 ms after the handset keys up instead of 463, in the simulator with one channel to watch.
+          The alert comes sooner: 271 ms after the handset keys up instead of 463, in the simulator with one channel to watch.
           The line in the report is written after the alert, so a slow card no longer holds it up.
       - id: VP-273
         description: >-

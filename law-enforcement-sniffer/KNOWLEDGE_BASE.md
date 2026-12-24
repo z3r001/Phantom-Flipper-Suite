@@ -52,19 +52,23 @@ Short transmissions of a TETRA handset are missed or reported late.
 Alerts come only on long transmissions, although the handset is close.
 
 **Root Cause**
-A handset sends in one time slot out of four: 13.6 ms out of every 56.67 ms. A window of 16 ms falls into the silence more often than not. For a
-random start, the share of windows that miss the burst is 55 % at 16 ms, 30 % at 30 ms, 4 % at 45 ms and zero at 60 ms.
+A handset sends in one time slot out of four: 12.83 ms out of every 56.67 ms, so 43.84 ms of silence follow each burst. A window of 16 ms falls into
+the silence more often than not. For a random start and a level that needs 2 ms to follow, the share of windows with fewer than the two samples an
+alert needs is 61 % at 16 ms, 37 % at 30 ms, 10 % at 45 ms and zero from 50 ms on.
 
 **Code Solution**
 ```c
-#define MONITOR_WINDOW_MS 60U // longer than one TETRA frame: the burst cannot hide
+#define MONITOR_WINDOW_MS 52U // outlasts the silence between two bursts, the lag at both ends and two samples
 ```
-The window is measured in kernel ticks, not in samples: `furi_delay_ms(n)` may last a tick more or less, so "30 samples of 2 ms" is anything
-between 30 and 60 ms. The price is time: about 63 ms per uplink and tour. What the order of the visits makes of it is in Q102.
+Until 2.3.0 the window was 60 ms, a whole frame and a little more. That is not needed: a window that outlasts the silence always holds a part of a
+burst. 52 ms still leave two samples when the level needs 2.5 ms to follow, more than TI's 1.3 to 2.1 ms. The price is time, about 55 ms per uplink
+and tour. The window is measured in kernel ticks, not in samples: `furi_delay_ms(n)` may last a tick more or less, so "30 samples of 2 ms" is
+anything between 30 and 60 ms. What the order of the visits makes of it is in Q102.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'CHECK(MONITOR_WINDOW_MS > TETRA_FRAME_MS); const DetectProfile p = vp_detect_profile(KindUplink, 381012500UL); CHECK(p.window_ms == MONITOR_WINDOW_MS && p.need == DETECT_CONFIRM);' && echo "PASS: an uplink window covers a whole TETRA frame"
+python3 -I tests/probe_pure.py 'CHECK(MONITOR_WINDOW_MS >= TETRA_SILENCE_MS + 2U * RSSI_LAG_MS + MIN_HITS); const DetectProfile p = vp_detect_profile(KindUplink, 381012500UL); CHECK(p.window_ms == MONITOR_WINDOW_MS && p.need == DETECT_CONFIRM);' && echo "PASS: no burst fits between two looks"
+grep -q "tdma_fewest_hits(MONITOR_WINDOW_MS, 2500U) >= MIN_HITS" tests/test_tdma.inc && echo "PASS: every phase of the frame is tried by the logic tests"
 grep -q "while(!vp_ticks_elapsed(furi_get_tick(), started, window_ticks))" law_enforcement_sniffer/platform/vp_radio.c && echo "PASS the window ends by the clock" || echo "FAIL the end of the window"
 ```
 
@@ -262,7 +266,10 @@ While it runs, the Flipper is often in a pocket: its progress should be heard an
    measures again every downlink channel above the threshold of the fresh floor and adds the confirmed ones to the saved list.
 3. *The sonar must not slow the sampling.* `calibration_sonar_poll()` runs between two measurements and queues a notification
    (`SONAR_PULSE_MS` = 50 ms); it never sleeps in the worker and never uses `notification_message_block()` (a source contract forbids it).
-4. *Time.* By calculation about 1.7 s for a quick run and 16 s for a full one, plus the confirmations: the 200 uplink windows of 60 ms dominate.
+4. *Time.* The radar is blind meanwhile. A full run took 16 s until 2.3.0, and 12.5 s of them were 200 whole windows on the uplinks, although that
+   pass only feeds a median. The peak of noise depends on how many samples lie behind it, not on which channel they come from: now each uplink
+   gets a quarter of a window (13 ms) and four neighbours count as one (`CAL_FULL_UL_GROUP`, `vp_peaks_group()`). Every channel is still measured, the
+   floor is the same within 1 dB (`tests/test_tdma.inc`), and the run takes 7.0 s in the simulator, a quick one about 1.6 s.
 
 **Code Solution**
 ```c
@@ -412,7 +419,7 @@ python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint
 On a new card there is nothing to watch, and nobody told the owner to press a key.
 
 **Symptoms & Logs**
-`v2.4.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 16 s and
+`v2.4.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s and
 `Discovery added N uplinks, config saved`. With a list: `quick calibration`.
 
 **Root Cause**
@@ -546,7 +553,7 @@ a dwell of 18 ms sees one TETRA burst in three (Q12); and the firmware calibrate
 
 **Code Solution**
 The registers went into the preset of both chips, 23 pairs, each explained in `core/vp_cc1101.c`: `MDMCFG4` 0xF5, `AGCCTRL2/1/0` 0x03 / 0x40 / 0x91,
-`TEST2/1` 0x81 / 0x35, `FIFOTHR` 0x47, `FSCAL3` 0xE9, `MCSM0` 0x08. The window stayed 60 ms and the wait 1 ms, without a cache.
+`TEST2/1` 0x81 / 0x35, `FIFOTHR` 0x47, `FSCAL3` 0xE9, `MCSM0` 0x08. The window stayed 60 ms (52 ms since 2.4.0, Q12) and the wait 1 ms, without a cache.
 
 **Verification & Debugging Loop**
 ```bash
@@ -604,9 +611,10 @@ are one look.
 #define UPLINK_PASSES 3U
 #define PMR_STRIDE    5U
 ```
-Every channel still gets one window per tour, so a tour takes as long as before. By calculation, for that list and a handset heard on the channels
-beside its own, a press of 1 s is caught always instead of 44 % of the time in TETRA mode and 94 % instead of 38 % in HYBRID; the longest time without
-a look falls from 2.00 to 0.81 s and from 2.27 to 0.92 s. A weak handset, heard on one channel only, gains nothing and loses nothing.
+Every channel still gets one window per tour, and with the shorter window (Q12) a tour takes 1.85 s instead of 2.12 s. By calculation, for that list and
+a handset heard on the channels beside its own, a press of 1 s is caught always instead of 44 % of the time in TETRA mode and 40 % in HYBRID; the
+longest time without a look falls from 2.00 to 0.71 s and from 2.27 to 0.82 s. A weak handset, heard on one channel only, gains from the shorter
+window alone: a press of 1 s is caught in 45 % of the cases instead of 38 %, one of 2 s in 99 % instead of 85 % (TETRA mode).
 
 **Verification & Debugging Loop**
 ```bash
@@ -636,8 +644,8 @@ if(w.tuned && ((4U * w.samples) < (3U * full)) && !vp_window_above(w.peak_dbm, w
 tx_alert(app, &center, peak, furi_get_tick());
 const bool logged = vp_radio_log_alert(&app->session_log, &center, true, peak, high);
 ```
-Measured in the simulator after the change: 285 ms, and 296 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
-siren either: it is cut, and the siren follows within about 0.15 s.
+Measured in the simulator now, the slowest of five presses: 271 ms, and 241 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
+siren either: it is cut, and the siren follows about 0.10 s after the lights.
 
 **Verification & Debugging Loop**
 ```bash

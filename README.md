@@ -56,7 +56,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 1. Download [`law_enforcement_sniffer.fap`](https://github.com/z3r001/Phantom-Flipper-Suite/releases/download/v2.4.0/law_enforcement_sniffer.fap) from the [v2.4.0 release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/tag/v2.4.0) (SHA-256 in the release notes).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC). It replaces the version you have; your settings stay.
-3. Start **Apps → Sub-GHz → Law Enforcement Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 16 s plus the discovery).
+3. Start **Apps → Sub-GHz → Law Enforcement Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 7 s).
 
 Build from source: [`law-enforcement-sniffer/README.md`](law-enforcement-sniffer/README.md#build).
 

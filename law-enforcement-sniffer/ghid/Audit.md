@@ -41,10 +41,12 @@ Limite asumate de la început: totul rulează pe un calculator. Radioul, cardul,
 
 | Nr. | Grad | Unde | Înainte | După | Dovada |
 |---|---|---|---|---|---|
+| F23 | P2 | `workers/vp_calibration.c` | calibrarea completă: 16,4 s în care radarul nu vede nimic | 7,0 s, cu toate canalele măsurate | simulator, `full_calibration` |
 | F4 | P2 | `core/vp_channels.c` | canalele vecine ascultate unul după altul, apoi 2 secunde de liniște | vecinii ascultați la distanță unul de altul | calculat |
-| F3 | P2 | `workers/vp_radio_tx.c` | 463 ms de la apăsare la alertă | 285 ms | simulator, `alert_latency` |
-| F15 | P2 | `workers/vp_radio_tx.c` | rândul din raport se scria înaintea alertei: peste 4 s pe un card lent | alerta întâi: 296 ms | simulator, `alert_before_card` |
-| F19 | P2 | `platform/vp_sound.c` | sirena aștepta până la 10 s melodia ascultată în Setări | o întrerupe, sună în circa 0,15 s | simulator, `siren_cuts_audition` |
+| F24 | P3 | `core/vp_config.h` | 60 ms pe fiecare uplink | 52 ms, cât îi trebuie ca să nu scape nicio stație; turul listei scade cu o optime | calculat, `test_tdma.inc` |
+| F3 | P2 | `workers/vp_radio_tx.c` | 463 ms de la apăsare la alertă | 271 ms | simulator, `alert_latency` |
+| F15 | P2 | `workers/vp_radio_tx.c` | rândul din raport se scria înaintea alertei: peste 4 s pe un card lent | alerta întâi: 241 ms | simulator, `alert_before_card` |
+| F19 | P2 | `platform/vp_sound.c` | sirena aștepta până la 10 s melodia ascultată în Setări | o întrerupe, sună la 0,10 s după lumini | simulator, `siren_cuts_audition` |
 | F13 | P3 | `core/vp_config.h` | calibrarea de la pornire: 86 de ferestre | 56 | numărat |
 | F1 | P3 | `ui/` | ambele ecrane se împrospătau de 10 ori pe secundă, 150 de blocări/s | doar cel arătat, 89/s | simulator, `only_the_shown_screen` |
 | F5 | P3 | `platform/vp_diag.c` | întrebări puse la fiecare pas așteptau după card | nu mai așteaptă | control |
@@ -53,9 +55,13 @@ Limite asumate de la început: totul rulează pe un calculator. Radioul, cardul,
 | F8 | P3 | `app/vp_app.c` | radioul pornea după citirea melodiilor | pornește primul | cod |
 | F14 | P3 | `workers/vp_gps.c` | GPS-ul trezea firul la fiecare octet, de 960 de ori pe secundă | de vreo 30 de ori | simulator, `gps` |
 
-F4 pe larg: pentru o listă cu 31 din 34 de canale lipite unul de altul, o apăsare de o secundă a unei stații puternice era prinsă în 44 % din cazuri în TETRA și 38 %
-în Hibrid. Acum în 100 % și 94 %. Cel mai lung timp fără nicio privire scade de la 2,00 la 0,81 secunde, respectiv de la 2,27 la 0,92. O stație slabă, auzită pe un
-singur canal, nu câștigă și nu pierde nimic.
+F4 și F24 pe larg: pentru o listă cu 31 din 34 de canale lipite unul de altul, o apăsare de o secundă a unei stații puternice era prinsă în 44 % din cazuri în TETRA
+și 40 % în Hibrid. Acum, de fiecare dată. Cel mai lung timp fără nicio privire scade de la 2,00 la 0,71 secunde, respectiv de la 2,27 la 0,82. O stație slabă, auzită pe un
+singur canal, câștigă doar din privirea mai scurtă: 45 % în loc de 38 % la o apăsare de o secundă, 99 % în loc de 85 % la două secunde.
+
+F23 pe larg: din cele 16 secunde, 12,5 se duceau pe cele 200 de uplinkuri, câte o fereastră întreagă pe fiecare, deși de acolo iese doar o mediană. Vârful zgomotului
+depinde de câte măsurători are în spate, nu de canalul de pe care vin: acum fiecare canal primește un sfert de fereastră, iar patru vecini fac una. Zgomotul de fond
+iese la fel, cu cel mult 1 dB diferență.
 
 ### Texte și curățenie
 
@@ -77,6 +83,8 @@ singur canal, nu câștigă și nu pierde nimic.
 | Schimbare | Riscul | Verificarea |
 |---|---|---|
 | ordinea de scanare | un canal uitat sau vizitat de două ori | test pe liste de 0 … 200 de canale: fiecare o dată pe tur |
+| privirea mai scurtă | rafala unei stații cade între două măsurători | încercată fiecare poziție din cadrul TETRA, cu un radio mai leneș decât spune producătorul |
+| calibrarea scurtată | prag prea jos, alarme false | același zgomot măsurat în ambele feluri, de 40 de ori: cel mult 1 dB diferență |
 | centrarea fără dublă măsurare | centru greșit la o rafală pierdută | a doua privire rămâne când lipsește un sfert din măsurători; `pmr_splatter_centre`, `ptt_one_alert` |
 | pauze separate pe benzi | sirena și bipul se încalecă | difuzorul are un singur stăpân; `bands_apart`, `siren_busy` |
 | foldere create doar la nevoie | prima scriere pe un card gol eșuează | `fresh_start`, `storage_failures` |
@@ -103,7 +111,7 @@ Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sur
 ## 6. Ce rămâne
 
 - De ascultat și de simțit pe aparat: cele două bipuri, butoanele, bipul de walkie-talkie, o melodie proprie.
-- De măsurat cu o stație reală: cât se întinde semnalul pe canalele vecine. De asta depinde câștigul de la F4 și o singură alertă la o apăsare.
+- De măsurat cu o stație reală: cât se întinde semnalul pe canalele vecine. De asta depind câștigul de la F4 și F24 și o singură alertă la o apăsare.
 - Banda 380–385 MHz e sub limita garantată a cipului. Pe Flipperul autorului se recepționează, pe altul nu se știe.
 
 Lista completă a limitelor e în `KNOWN_ISSUES.md`.
