@@ -11,7 +11,7 @@
 extern const char VP_TAG[];
 #define TAG VP_TAG
 
-#define APP_VERSION "2.3.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
+#define APP_VERSION "2.4.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
 // The name of the app: Law Enforcement Sniffer everywhere (the launcher shows it too, application.fam), "Vine Poliția PRO" on the
 // Romanian screens (core/vp_lang.c).
 #define APP_NAME          "Law Enforcement Sniffer"

@@ -87,6 +87,18 @@ static void s_gps(void) {
         do { CHECK(settings_model(&m), "the settings model"); if(m.values.gps_satellites == 7U) break; sleep_ms(20); } while(sim_now_ms() - t < 600U);
         CHECK(m.values.gps_satellites == 7U, "7 satellites (%u)", (unsigned)m.values.gps_satellites); }
     {   SimFrame f; sleep_ms(150); CHECK(sim_get_frame(&f) && frame_has_exact(&f, "7") && f.violations == 0, "the readout '7' by the switch"); dump_frame("gps_fix"); }
+    // at 9600 bps a byte comes every millisecond: the thread wakes for portions of them, not for each one
+    {   char slow[160]; int sent = 0;
+        const char* body = "GPGSV,3,1,11,03,03,111,00,04,15,270,00,06,01,010,00,13,06,292,00";
+        uint8_t sum = 0; for(const char* c = body; *c; c++) sum ^= (uint8_t)*c;
+        const int length = snprintf(slow, sizeof slow, "$%s*%02X\r\n", body, sum);
+        const int before = __atomic_load_n(&sim_stream_reads, __ATOMIC_RELAXED);
+        const uint32_t t = sim_now_ms();
+        for(int line = 0; line < 6; line++) for(int i = 0; i < length; i++) { sim_serial_feed(&slow[i], 1U); sent++; usleep(1000); }
+        const int woken = __atomic_load_n(&sim_stream_reads, __ATOMIC_RELAXED) - before;
+        const uint32_t took = sim_now_ms() - t;
+        NOTE("%d bytes in %u ms, the GPS thread woke %d times", sent, took, woken);
+        CHECK(woken <= (sent / 32) + (int)(took / 100U) + 4, "the GPS thread woke %d times for %d bytes in %u ms", woken, sent, took); }
     close_settings();
     // a sentence a second, as a module sends them, while a handset raises an alert: its lines carry the position
     sim_tap(KModeNext);

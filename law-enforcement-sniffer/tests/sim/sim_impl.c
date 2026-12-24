@@ -599,7 +599,9 @@ size_t furi_stream_buffer_send(FuriStreamBuffer* b, const void* data, size_t len
     pthread_mutex_unlock(&b->mx);
     return n;
 }
+int sim_stream_reads = 0;
 size_t furi_stream_buffer_receive(FuriStreamBuffer* b, void* data, size_t length, uint32_t timeout) {
+    __atomic_fetch_add(&sim_stream_reads, 1, __ATOMIC_RELAXED);
     struct timespec dl; clock_gettime(CLOCK_REALTIME, &dl);
     dl.tv_sec += timeout / 1000U; dl.tv_nsec += (long)(timeout % 1000U) * 1000000L; if(dl.tv_nsec >= 1000000000L) { dl.tv_sec++; dl.tv_nsec -= 1000000000L; }
     pthread_mutex_lock(&b->mx);

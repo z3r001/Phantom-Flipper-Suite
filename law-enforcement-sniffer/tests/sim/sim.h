@@ -37,6 +37,7 @@ extern int sim_enqueued_launches; /* how many times it asked */
 extern volatile bool sim_serial_held_by_other; /* another program holds the USART: acquire gives NULL */
 extern uint32_t sim_serial_baud;
 extern int sim_serial_acquires, sim_serial_releases, sim_expansion_disabled;
+extern int sim_stream_reads; // times a thread came back from furi_stream_buffer_receive(): each one is a wake-up of the reader
 int sim_serial_feed(const char* bytes, size_t length); /* the module sends: each byte one receive interrupt */
 bool sim_serial_is_free(void);
 extern char sim_log_text[65536];

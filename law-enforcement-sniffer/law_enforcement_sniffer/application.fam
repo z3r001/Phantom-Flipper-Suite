@@ -1,6 +1,6 @@
-# The build stamp of the version (1.1): the year, month, day, hour and minute of this build (YYYYMMDDHHMM, the local time of the
-# machine that builds), appended to the version as "2.3.0.YYYYMMDDHHMM" (core/vp_config.h, APP_VERSION_FULL). VP_BUILD_STAMP in the
-# environment fixes it: two builds with the same stamp give the same bytes.
+# The build stamp of the version: the year, month, day, hour and minute of this build (YYYYMMDDHHMM, the local time of the machine that
+# builds), appended to the version as "2.4.0.YYYYMMDDHHMM" (core/vp_config.h, APP_VERSION_FULL). VP_BUILD_STAMP in the environment
+# fixes it: two builds with the same stamp give the same bytes.
 import os as _vp_os
 import re as _vp_re
 import time as _vp_time
@@ -11,10 +11,8 @@ if not _vp_re.fullmatch(r"20[0-9]{10}", _vp_stamp):
 
 App(
     appid="law_enforcement_sniffer",
-    # 2.0: Law Enforcement Sniffer (the project was "Vine Poliția PRO" until 1.2; the Romanian screens keep that name). The
-    # launcher shows the name: fbt encodes it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py: "32s"),
-    # 31 ASCII characters at most (core/vp_config.h, APP_SHORT_NAME). The data folder of 1.x (/ext/apps_data/vine_politia) is
-    # taken over by the first start (platform/vp_storage.c). The on-screen title per language is core/vp_lang.c (VpStrAppName).
+    # The launcher shows this name: fbt encodes it as ASCII into 32 bytes with the NUL (scripts/fbt/elfmanifest.py: "32s"), so 31
+    # ASCII characters at most.
     name="Law Enforcement Sniffer",
     apptype=FlipperAppType.EXTERNAL,
     entry_point="law_enforcement_sniffer_app",
@@ -26,10 +24,11 @@ App(
     fap_description="Law Enforcement Sniffer: TETRA 380-395 MHz and PMR446 RF presence monitor (RSSI only, no decoding).",
     fap_author="Călin Cătălin Alexandru",
     fap_weburl="https://github.com/z3r001/Phantom-Flipper-Suite",
-    fap_version="2.3.0",
+    fap_version="2.4.0",
     fap_icon="icon.png",
     fap_icon_assets="images",
-    # 2.3: the default source mask "*.c*" would take assets/sounds/custom_melody.csv for a source: C files only, never from assets/
+    # The default source mask "*.c*" would take assets/sounds/custom_melody.csv for a source: C files only, never from assets/
     sources=["*.c", "!assets"],
-    fap_file_assets="assets",  # 2.0: assets/lang/<token>.lng, the twelve language packs (core/vp_lang_pack.h), unpacked by the firmware
+    # unpacked by the firmware: the twelve language packs (core/vp_lang_pack.h), the note of the reports, the example melody
+    fap_file_assets="assets",
 )
