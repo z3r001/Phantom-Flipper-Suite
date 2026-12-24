@@ -1,9 +1,7 @@
-version=2.3.0
-build_stamp=202612021639
-version_full=2.3.0.202612021639
-release_size=172188
-release_sha256=30d6c3dcd11e97efa5b097799c4a9f71b900c670457f49832357ca781f565db9
-debug_size=172188
-debug_sha256=7fe1d3e9630e865e411d8a3db1ba196286a5b0a0a522712860992b303b14733c
-build_status=both builds ended with exit code 0 (release and debug), no warning from this app, fbt's SDKCHK and APPCHK passed
-build_controls=an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2), checked on the 2.3 tree
+version=2.4.0
+build_stamp=202612241844
+version_full=2.4.0.202612241844
+release_size=173500
+release_sha256=7fd5fbee8017141fb467b5d4f128588a5c7243b3d4f7328d04f892c1ec4bc31a
+build_status=the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes
+build_controls=an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2)

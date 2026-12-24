@@ -11,7 +11,9 @@ demodulate, decode, record or transmit anything, and it cannot know who is talki
 
 > **Law.** Rules on monitoring radio services differ from country to country. Check yours before you use it.
 
-Romanian guide to every setting: [`ghid/Ghid_setari.md`](ghid/Ghid_setari.md). Limits, told straight: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
+The illustrated manual, PDF: [English](../docs/manual/law-enforcement-sniffer-manual-en.pdf),
+[Romanian](../docs/manual/law-enforcement-sniffer-manual-ro.pdf). Romanian guide to every setting:
+[`ghid/Ghid_setari.md`](ghid/Ghid_setari.md). Limits, told straight: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 What changed: [`CHANGELOG.md`](CHANGELOG.md). How this version was audited, in Romanian: [`ghid/Audit.md`](ghid/Audit.md).
 
 ## Install
@@ -196,6 +198,9 @@ python3 -I tests/verify_fap.py <file.fap> --expect-version 2.4.0
 ```
 
 `python3 -I tests/run_release_checks.py` runs the whole chain, one step at a time, and keeps the logs in `dist/verification/`.
+
+`tools/` draws what is not code: `make_icons.py` the icons, `make_melodies.py` the 14 melodies, `manual/manual.py` the two PDF manuals, with
+pictures taken from the simulator.
 
 ### Verification status
 

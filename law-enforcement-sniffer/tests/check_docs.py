@@ -11,6 +11,7 @@
                       equal to what CHANGELOG.yaml gives
   * the release       dist/law_enforcement_sniffer.fap, or without it (a checkout from GitHub: the .fap is an asset of the release)
                       dist/BUILD_INFO.txt: the documents give its size and SHA-256
+  * the PDF manuals   ../docs/manual/*.pdf name this version and this build (needs pypdf; skipped without it)
 Usage (repository root):  python3 tests/check_docs.py
 Exit code 0 = every check passed. Without PyYAML the CHANGELOG is skipped and the rest still runs.
 """
@@ -265,11 +266,32 @@ def check_consistency(top_version: str, top_text: str) -> None:
     check(len(pairs) <= 2 and len({p[0] for p in pairs}) == 1, "the documents quote one scenario count and at most two check totals (ASan / TSan) %s" % sorted(pairs))
 
 
+def check_manuals() -> None:
+    """The two PDF manuals are printed by tools/manual/manual.py: after a new build they have to be printed again."""
+    try:
+        from pypdf import PdfReader  # type: ignore
+    except ImportError:
+        print("SKIP: the PDF manuals (pypdf not installed): pip install pypdf")
+        return
+    version = re.search(r'#define\s+APP_VERSION\s+"([^"]+)"', (APP / "core" / "vp_config.h").read_text(encoding="utf-8")).group(1)
+    info = dict(l.split("=", 1) for l in read("dist/BUILD_INFO.txt").splitlines() if "=" in l)
+    for language in ("en", "ro"):
+        path = ROOT.parent / "docs" / "manual" / ("law-enforcement-sniffer-manual-%s.pdf" % language)
+        if not path.is_file():
+            print("SKIP: %s is not in this copy" % path.name)
+            continue
+        manual = PdfReader(path)
+        last = re.sub(r"\s+", "", manual.pages[-1].extract_text())
+        check(version in (manual.metadata.title or "") and "%s.%s" % (version, info.get("build_stamp")) in last and info.get("release_sha256", "-") in last,
+              "%s is the manual of version %s, of this build" % (path.name, version))
+
+
 def main() -> int:
     top_version, top_text = check_changelog()
     check_readme()
     check_kb()
     check_consistency(top_version, top_text)
+    check_manuals()
     check_documents_complete()
     print("PASS: all document checks" if FAILED == 0 else "FAIL: %d document check(s) failed" % FAILED)
     return 1 if FAILED else 0
