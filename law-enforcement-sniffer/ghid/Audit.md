@@ -3,7 +3,7 @@
 Law Enforcement Sniffer („Vine Poliția PRO”) · decembrie 2026 · Călin Cătălin Alexandru
 
 Tot codul aplicației a fost citit cap-coadă, iar radioul, sunetul, pornirea și oprirea încă o dată la sfârșit. Apoi totul a fost rulat pe un Flipper simulat.
-Pentru fiecare problemă găsită s-a scris întâi un test care o arată pe codul vechi, apoi reparația, apoi o „stricăciune” pusă intenționat la loc, ca să se
+Pentru fiecare greșeală din primul tabel există un test care pică pe codul vechi și trece pe cel nou, plus o „stricăciune” pusă intenționat la loc, ca să se
 vadă că testul chiar o prinde.
 
 Ce înseamnă literele din tabele: **P1** grav, **P2** se simte în folosire, **P3** mărunt. **Demonstrat** = codul vechi pică testul. **Calculat** = rezultatul
@@ -11,13 +11,13 @@ iese dintr-un calcul pe lista reală de canale, nu dintr-o măsurătoare.
 
 ## 1. Ce s-a verificat
 
-| Parte | Ce face | Fișiere |
-|---|---|---|
-| `core/` | logica: praguri, transmisii, taste, melodii, formate de fișiere | C curat, fără firmware |
-| `platform/` | radio, card, difuzor, alimentarea de 5 V | singurul loc care atinge aparatul |
-| `workers/` | firul radio și firul GPS | |
-| `ui/` | radarul și Setările | |
-| `app/` | pornire, oprire | |
+| Parte | Ce face |
+|---|---|
+| `core/` | logica: praguri, transmisii, taste, melodii, formate de fișiere; C curat, fără firmware |
+| `platform/` | radio, card, difuzor, alimentarea de 5 V; singurul loc care atinge aparatul |
+| `workers/` | firul radio și firul GPS |
+| `ui/` | radarul și Setările |
+| `app/` | pornire, oprire |
 
 În afara aplicației: testele, simulatorul, documentația, ghidul, manualele.
 

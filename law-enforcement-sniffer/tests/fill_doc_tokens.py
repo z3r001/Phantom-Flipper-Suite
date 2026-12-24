@@ -315,7 +315,15 @@ def stack_tokens(lines: list[str]) -> dict[str, str]:
 
 
 # ----------------------------------------------------------------------------------------------------- fill and check
+def in_language_of(doc: str, values: dict[str, str]) -> dict[str, str]:
+    """The documents of ghid/ are in Romanian: thousands are separated by points there."""
+    if not doc.startswith("ghid/"):
+        return values
+    return {name: value.replace(",", ".") if re.fullmatch(r"\d{1,3}(,\d{3})+", value) else value for name, value in values.items()}
+
+
 def render(text: str, values: dict[str, str], doc: str, record: list[dict[str, str]]) -> str:
+    values = in_language_of(doc, values)
     out: list[str] = []
     position = 0
     pending: list[tuple[str, int, int]] = []

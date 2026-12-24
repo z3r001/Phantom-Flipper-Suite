@@ -41,8 +41,7 @@ versions:
           refresh of the screen that is not shown, and a GPS that wakes the app 30 times a second instead of 960.
       - id: VP-277
         description: >-
-          The two PDF manuals were redone from the code, with the new keys and real screens; the old ones described keys the app
-          never had. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the
+          The two PDF manuals were redone from the code, with the new keys and real screens. There is also a guide to the buttons and the settings in Romanian (ghid/Ghid_setari.md), and README, the
           known issues and the knowledge base were written anew.
     fixed:
       - id: VP-278
