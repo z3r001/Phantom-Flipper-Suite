@@ -85,7 +85,7 @@ static bool calibration_collect_peaks(
     *count = 0;
 
     for(uint32_t index = 0; index < channels; index += step) {
-        if(!vp_state_keep_measuring(run->app)) return false;
+        if(!vp_state_is_running(run->app)) return false;
 
         const uint32_t freq = vp_channel_frequency(kind, index);
         const WindowResult window = vp_radio_measure(run->app, freq, vp_window_ms_for_kind(kind), RSSI_MAX_DBM);
@@ -122,7 +122,7 @@ static bool calibration_discover(
     *added = 0;
     for(uint32_t index = 0; index < count; index++) {
         if(peaks[index] <= high) continue;
-        if(!vp_state_keep_measuring(run->app)) return false;
+        if(!vp_state_is_running(run->app)) return false;
 
         bool confirmed = true;
         int32_t last_peak = peaks[index];

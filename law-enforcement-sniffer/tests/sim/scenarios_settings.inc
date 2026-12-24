@@ -200,7 +200,8 @@ static void accordion_check_text(const char* joined, const char* fap_kb) {
     CHECK(strstr(joined, want) != NULL, "the radio '%s': %s", want, joined);
     vp_ascii_fold(ABOUT_AUTHOR_NAME, want, sizeof want);
     CHECK(!strcmp(want, "Calin Catalin Alexandru") && strstr(joined, want) != NULL, "the author's name: %s", joined);
-    CHECK(strstr(joined, "E-mail: c4talin@gmail.com") != NULL && strstr(joined, "Web: tulceni.ro") != NULL, "the contact lines: %s", joined);
+    // the address is broken before its "@" (one word wider than a line would be cut anywhere)
+    CHECK(strstr(joined, "E-mail: c4talin+flipper @googlemail.com ") != NULL && strstr(joined, "Web: tulceni.ro") != NULL, "the contact lines: %s", joined);
     CHECK(strstr(joined, "DESPRE MINE") != NULL && strstr(joined, "STATUS") != NULL, "the headings: %s", joined);
     CHECK(strstr(joined, "(C, C++, Python, PHP, JS)") != NULL && strstr(joined, "Sun Tzu") != NULL, "the biography and the attribution survive the wrapping: %s", joined);
     // 2.0: the author's Romanian page in every language, nothing of the English page

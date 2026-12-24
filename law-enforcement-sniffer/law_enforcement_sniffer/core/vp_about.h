@@ -35,7 +35,7 @@
 #define ABOUT_AUTHOR_NAME "C\u0103lin C\u0103t\u0103lin Alexandru"
 #endif
 #ifndef ABOUT_EMAIL
-#define ABOUT_EMAIL "c4talin@gmail.com"
+#define ABOUT_EMAIL "c4talin+flipper\n@googlemail.com" // the break is for the screen: in one piece the address is wider than a line
 #endif
 #ifndef ABOUT_SITE
 #define ABOUT_SITE "tulceni.ro"

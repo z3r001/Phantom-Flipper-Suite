@@ -94,16 +94,16 @@ struct VineApp {
     DetectState pmr_detect[PMR_CHANNEL_COUNT];
     FreqWatchdog watchdog; // the carriers that never go away (core/vp_watchdog.h): a fixed table, no allocation
     VpTxTrack tx; // the transmissions the scan follows, one per band (core/vp_txtrack.h)
-    // state_lock: Reset Settings: the app ends, settings.cfg is deleted after every thread stopped and the app starts again
-    // (app/vp_app.c, vp_app_relaunch). From the moment it is set no choice is written to settings.cfg (vp_state_request_restart).
-    bool restart_requested;
-    bool reports_clear_request; // state_lock: Clear Reports (consumed by the radio worker, which owns the session log)
-    int32_t reports_cleared; // state_lock: the reports the last Clear Reports deleted (-1: not run yet)
-    uint32_t reports_cleared_tick; // state_lock: when it ran; its button shows the count for SETTINGS_RESET_DONE_MS
-    VpAlertPause alert_pause[VpTxLaneCount]; // radio worker only, no lock
+    VpAlertPause alert_pause[VpTxLaneCount];
 
     // ---- shared state, protected by state_lock ----
     bool app_running;
+    // Reset Settings: the app ends, settings.cfg is deleted after every thread stopped and the app starts again (app/vp_app.c,
+    // vp_app_relaunch). From the moment it is set no choice is written to settings.cfg (vp_state_request_restart).
+    bool restart_requested;
+    bool reports_clear_request; // Clear Reports (consumed by the radio worker, which owns the session log)
+    int32_t reports_cleared; // the reports the last Clear Reports deleted (-1: not run yet)
+    uint32_t reports_cleared_tick; // when it ran; its button shows the count for SETTINGS_RESET_DONE_MS
     bool muted;
     bool stealth;
     VpOkTaps ok_taps; // the triple OK of the radar (core/vp_keys.h)
@@ -203,16 +203,13 @@ typedef struct {
 // Adds an uplink to the shared list (under freq_list_lock). Returns true only when the list changed.
 bool vp_state_add_uplink(VineApp* app, uint32_t uplink);
 
-// True until the app is asked to quit (Back). Used by every worker loop.
+// True until the app is asked to quit (Back). Used by every worker loop; a calibration asks between two channels, so leaving the app
+// during one stops it at once.
 bool vp_state_is_running(VineApp* app);
 
 // Settings: a new language (state_lock). When the value really changed, the radio worker is asked to write
 // settings.cfg; it does so in its next pass (and before it ends), never in a GUI callback.
 void vp_state_set_language(VineApp* app, VpLanguage language);
-
-// True while a measurement may go on: the app is running. A calibration checks this between two channels, so leaving the app
-// during one stops it at once.
-bool vp_state_keep_measuring(VineApp* app);
 
 // One confirmed event of the radar's telemetry: an alert of the detector (radio worker), or a downlink carrier the discovery
 // of a full calibration confirmed (workers/vp_calibration.c). Counted in its band and made the last hit, under state_lock.

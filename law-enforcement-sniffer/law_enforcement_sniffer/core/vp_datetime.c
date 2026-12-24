@@ -50,19 +50,15 @@ uint8_t vp_weekday(uint16_t year, uint8_t month, uint8_t day) {
     return (uint8_t)((sunday_based + 6U) % 7U); // 0 = Monday
 }
 
-static bool leap_year(uint32_t year) {
-    return ((year % 4U) == 0U) && (((year % 100U) != 0U) || ((year % 400U) == 0U));
-}
-
 static uint32_t day_of_year(uint32_t year, uint32_t month, uint32_t day) {
     static const uint16_t before[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
-    return before[(month - 1U) % 12U] + day + (((month > 2U) && leap_year(year)) ? 1U : 0U);
+    return before[(month - 1U) % 12U] + day + (((month > 2U) && is_leap(year)) ? 1U : 0U);
 }
 
 // 53 when the year starts on a Thursday, or is a leap year that starts on a Wednesday; 52 otherwise.
 static uint32_t iso_weeks_in_year(uint32_t year) {
     const uint8_t first = vp_weekday((uint16_t)year, 1U, 1U); // 0 = Monday
-    return ((first == 3U) || (leap_year(year) && (first == 2U))) ? 53U : 52U;
+    return ((first == 3U) || (is_leap(year) && (first == 2U))) ? 53U : 52U;
 }
 
 uint8_t vp_iso_week(uint16_t year, uint8_t month, uint8_t day) {

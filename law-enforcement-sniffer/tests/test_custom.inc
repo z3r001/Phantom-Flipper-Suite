@@ -593,11 +593,11 @@ static void test_custom_about_accordion(void) {
     static const struct { const char* lines[19]; } want[VP_LANGUAGE_BUILTIN] = {
         [VpLanguageRo] = {{"Versiune: 2.3.0.202612021639", "Build: miercuri, 2 decembrie 2026, ora 16:39, saptamana 49", "Fisierul aplicatiei: 142,1 KB",
             "Memorie: 41,2 KB libera din 186,4 KB", "Minimul de memorie libera: 38,0 KB", "Firmware: mntm-012, API 87.1", "Radio: CC1101 intern", "",
-            "Calin Catalin Alexandru", "E-mail: c4talin@gmail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
+            "Calin Catalin Alexandru", "E-mail: c4talin+flipper\n@googlemail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
         [VpLanguageEn] = {{"Version: 2.3.0.202612021639", "Build: Wednesday, 2 December 2026, at 16:39, week 49", "App file: 142.1 KB",
             "Heap: 41.2 KB free of 186.4 KB", "Lowest free heap: 38.0 KB", "Firmware: mntm-012, API 87.1", "Radio: internal CC1101", "",
-            "Calin Catalin Alexandru", "E-mail: c4talin@gmail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
+            "Calin Catalin Alexandru", "E-mail: c4talin+flipper\n@googlemail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
     };
     char folded[400];
@@ -607,7 +607,7 @@ static void test_custom_about_accordion(void) {
         for(size_t b = 0; b < n && b < 19U; b++) {
             CHECK(a.kind[b] == (uint8_t)kinds[b]);
             const char* text = custom_about_text(&a, b);
-            for(size_t k = 0; text[k]; k++) CHECK(((unsigned char)text[k]) >= 0x20U && ((unsigned char)text[k]) < 0x7FU);   /* ASCII for the fonts */
+            for(size_t k = 0; text[k]; k++) CHECK((((unsigned char)text[k]) >= 0x20U && ((unsigned char)text[k]) < 0x7FU) || (b == 9U && text[k] == '\n'));   /* ASCII for the fonts; the e-mail holds its line break */
             if(want[lang].lines[b] != NULL) CHECK(!strcmp(text, want[lang].lines[b]));
         }
         /* the biography and the status line: the owner's Romanian words, folded, in every language (2.0) */

@@ -350,7 +350,7 @@ static void test_text(void) {
 
 static void test_about(void) {
     /* the owner's data is in: brand, name, e-mail, website (2.0: shown in the About accordion, core/vp_about.c) */
-    CHECK(!strcmp(ABOUT_EMAIL, "c4talin@gmail.com") && !strcmp(ABOUT_SITE, "tulceni.ro") && !strcmp(ABOUT_AUTHOR_NAME, "Călin Cătălin Alexandru"));
+    CHECK(!strcmp(ABOUT_EMAIL, "c4talin+flipper\n@googlemail.com") && !strcmp(ABOUT_SITE, "tulceni.ro") && !strcmp(ABOUT_AUTHOR_NAME, "Călin Cătălin Alexandru"));
     CHECK(!strcmp(ABOUT_BIO_HEADING, "DESPRE MINE"));
     /* the owner's own words, as given (the biography without the "[span_N]" markers of the pasted text) */
     CHECK(!strcmp(ABOUT_BIO,
