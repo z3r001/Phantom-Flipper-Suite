@@ -174,8 +174,8 @@ static void test_feedback(void) {
     CalibrationPlan quick, full;
     vp_calibration_plan(&quick, false);
     vp_calibration_plan(&full, true);
-    CHECK(quick.units[CalPhaseDownlink] == 50U && quick.units[CalPhaseUplink] == 20U && quick.units[CalPhasePmr] == 16U && quick.units[CalPhaseDiscovery] == 0U);
-    CHECK(quick.total == 86U);
+    CHECK(quick.units[CalPhaseDownlink] == 20U && quick.units[CalPhaseUplink] == 20U && quick.units[CalPhasePmr] == 16U && quick.units[CalPhaseDiscovery] == 0U);
+    CHECK(quick.total == 56U);
     CHECK(full.units[CalPhaseDownlink] == 200U && full.units[CalPhaseUplink] == 200U && full.units[CalPhasePmr] == 16U && full.units[CalPhaseDiscovery] == CAL_DISCOVERY_UNITS);
     CHECK(full.total == 200U + 200U + 16U + CAL_DISCOVERY_UNITS);
     CHECK(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U); /* a stride of 5 would measure only 40 of the 200 uplink channels */
@@ -375,7 +375,7 @@ static void test_about(void) {
     CHECK(sizeof(ABOUT_EMAIL_PREFIX ABOUT_EMAIL) <= 80U && sizeof(ABOUT_SITE_PREFIX ABOUT_SITE) <= 160U);
 }
 
-/* ---- 2.1: no data band any more: every TETRA uplink is VOICE, one profile, the list walked round robin ---- */
+/* ---- no data band: every TETRA uplink is VOICE, one profile, every entry of the list one window per tour ---- */
 static void test_no_data_band(void) {
     for(uint32_t i = 0; i < CHANNEL_COUNT; i++) {
         const uint32_t f = vp_channel_frequency(KindUplink, i);
@@ -389,15 +389,15 @@ static void test_no_data_band(void) {
     CHECK(dl.window_ms == 16U && dl.need == 2U && dl.min_hits == 2U);
     CHECK(pm.window_ms == 6U && pm.need == 3U && pm.min_hits == 2U);
     CHECK(vp_profile_window_above(&v, -70, 2, -80) && !vp_profile_window_above(&v, -70, 1, -80) && !vp_profile_window_above(&v, -80, 40, -80));
-    /* the owner's real list shape (31 + 3 uplinks): plain round robin, every uplink the same number of visits */
+    /* the owner's real list shape (31 channels side by side + 3 apart): every uplink the same number of visits, in every tour */
     FrequencyList R; vp_frequency_list_clear(&R);
     for(uint32_t i = 0; i < 31; i++) CHECK(vp_frequency_list_add(&R, 381312500UL + 25000UL * i));
     CHECK(vp_frequency_list_add(&R, 384012500UL) && vp_frequency_list_add(&R, 384512500UL) && vp_frequency_list_add(&R, 384987500UL));
     Scheduler S; memset(&S, 0, sizeof S);
     ChannelPick pk; uint32_t visits[34] = {0};
     for(uint32_t i = 0; i < 3400; i++) {
-        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &R, &pk) && pk.kind == KindUplink && pk.index == (i % 34U) && pk.freq == vp_frequency_list_at(&R, pk.index));
-        visits[pk.index]++;
+        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &R, &pk) && pk.kind == KindUplink && pk.index < 34U && pk.freq == vp_frequency_list_at(&R, pk.index));
+        CHECK(visits[pk.index]++ == i / 34U);
     }
     for(uint32_t i = 0; i < 34; i++) CHECK(visits[i] == 100U);
     /* HYBRID: PMR / uplink alternate */
@@ -409,7 +409,7 @@ static void test_no_data_band(void) {
         FrequencyList F; vp_frequency_list_clear(&F);
         const uint32_t n = rnd() % 40U;
         for(uint32_t i = 0; i < n; i++) vp_frequency_list_add(&F, UPLINK_MIN + DOWNLINK_STEP * (rnd() % CHANNEL_COUNT));
-        memset(&S, 0, sizeof S); S.uplink = rnd(); S.pmr = rnd();
+        memset(&S, 0, sizeof S); S.uplink = rnd(); S.pass = rnd(); S.pmr = rnd();
         for(int k = 0; k < 12; k++) {
             const AppMode m = (AppMode)(rnd() % 4U);
             const bool ok = vp_scheduler_next(&S, m, &F, &pk);
@@ -602,6 +602,118 @@ static void test_siren(void) {
     CHECK(SIREN_PREVIEW_MS < ALERT_SEQUENCE_MS);
 }
 
+/* ---- the visiting order (core/vp_channels.c): one window per channel and tour, and neighbours far apart ---- */
+
+/* The longest run of visits, over the closed tour `tour[0..n-1]` of grid positions, in which nobody listens within `reach` channels of `at`. */
+static uint32_t blind_gap(const uint32_t* tour, uint32_t n, uint32_t at, uint32_t reach) {
+    uint32_t longest = 0U, run = 0U;
+    bool heard = false;
+    for(uint32_t i = 0U; i < 2U * n; i++) { /* twice round: the gap across the end of the tour counts */
+        const uint32_t g = tour[i % n];
+        const uint32_t d = (g > at) ? (g - at) : (at - g);
+        if(d <= reach) { heard = true; run = 0U; }
+        else if(++run > longest) longest = run;
+    }
+    return heard ? longest : 0xFFFFFFFFu;
+}
+
+/* Takes one whole tour of the uplinks and checks that every entry of the list was visited exactly once. */
+static uint32_t uplink_tour(Scheduler* s, const FrequencyList* list, uint32_t* tour) {
+    uint8_t visits[MAX_FREQUENCIES] = {0};
+    for(uint32_t i = 0U; i < list->count; i++) {
+        ChannelPick pick;
+        CHECK(vp_scheduler_next(s, ModeMonitorUl, list, &pick));
+        CHECK(pick.kind == KindUplink && pick.index < list->count && pick.freq == vp_frequency_list_at(list, pick.index));
+        visits[pick.index]++;
+        tour[i] = list->uplink[pick.index];
+    }
+    for(uint32_t i = 0U; i < list->count; i++) CHECK(visits[i] == 1U);
+    return list->count;
+}
+
+static void test_visiting_order(void) {
+    uint32_t tour[MAX_FREQUENCIES];
+    /* any list, in any order: one window per channel and tour, tour after tour */
+    for(int it = 0; it < 3000; it++) {
+        FrequencyList list; vp_frequency_list_clear(&list);
+        const uint32_t want = 1U + (rnd() % MAX_FREQUENCIES);
+        for(uint32_t i = 0U; i < want; i++) (void)vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, rnd() % CHANNEL_COUNT));
+        Scheduler s; memset(&s, 0, sizeof s);
+        for(int round = 0; round < 3; round++) (void)uplink_tour(&s, &list, tour);
+    }
+    /* what a discovery saves for strong stations: the carrier and the channels beside it. In list order the three looks at one handset
+     * come back to back and the rest of the tour is blind to it; in three passes the longest gap is about a third of that */
+    for(uint32_t stations = 2U; stations <= 60U; stations++) {
+        FrequencyList list; vp_frequency_list_clear(&list);
+        for(uint32_t k = 0U; k < stations; k++) for(uint32_t c = 0U; c < 3U; c++) CHECK(vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, (k * 3U) + (k / 4U) + c)));
+        const uint32_t n = 3U * stations;
+        CHECK(list.count == n);
+        Scheduler s; memset(&s, 0, sizeof s);
+        (void)uplink_tour(&s, &list, tour);
+        uint32_t plain[MAX_FREQUENCIES];
+        for(uint32_t i = 0U; i < n; i++) plain[i] = list.uplink[i];
+        for(uint32_t k = 0U; k < stations; k++) {
+            const uint32_t middle = (k * 3U) + (k / 4U) + 1U;
+            const uint32_t before = blind_gap(plain, n, middle, 1U), now = blind_gap(tour, n, middle, 1U);
+            CHECK(before >= n - 5U); /* (a station beside another one is heard on its nearest channels too) */
+            CHECK(now <= stations + (stations / 3U) + 1U);
+        }
+    }
+    /* the owner's list, 31 channels side by side and 3 apart: the longest time nobody listens to a handset, in windows of about 62 ms */
+    {
+        FrequencyList list; vp_frequency_list_clear(&list);
+        for(uint32_t i = 0U; i < 31U; i++) CHECK(vp_frequency_list_add(&list, 381312500UL + (25000UL * i)));
+        CHECK(vp_frequency_list_add(&list, 384012500UL) && vp_frequency_list_add(&list, 384512500UL) && vp_frequency_list_add(&list, 384987500UL));
+        Scheduler s; memset(&s, 0, sizeof s);
+        (void)uplink_tour(&s, &list, tour);
+        uint32_t plain[MAX_FREQUENCIES], worst = 0U;
+        for(uint32_t i = 0U; i < 34U; i++) plain[i] = list.uplink[i];
+        for(uint32_t i = 1U; i < 30U; i++) { /* a handset on any of the channels between two others of the list */
+            CHECK(blind_gap(plain, 34U, list.uplink[i], 1U) == 31U);
+            const uint32_t gap = blind_gap(tour, 34U, list.uplink[i], 1U);
+            if(gap > worst) worst = gap;
+        }
+        CHECK(worst == 12U);
+    }
+    /* channels that have no neighbour in the list lose nothing: once per tour, as before */
+    {
+        FrequencyList list; vp_frequency_list_clear(&list);
+        for(uint32_t k = 0U; k < 20U; k++) CHECK(vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, k * 10U)));
+        Scheduler s; memset(&s, 0, sizeof s);
+        (void)uplink_tour(&s, &list, tour);
+        for(uint32_t k = 0U; k < 20U; k++) CHECK(blind_gap(tour, 20U, k * 10U, 1U) == 19U);
+    }
+    /* the list changes under the scheduler (a calibration adds to it, Clear Uplink List empties it): always a valid pick, never a hang */
+    {
+        FrequencyList list; vp_frequency_list_clear(&list);
+        Scheduler s; memset(&s, 0, sizeof s);
+        for(int it = 0; it < 200000; it++) {
+            const uint32_t dice = rnd() % 100U;
+            if(dice < 5U) vp_frequency_list_clear(&list);
+            else if(dice < 40U) (void)vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, rnd() % CHANNEL_COUNT));
+            if(dice == 99U) { s.uplink = rnd(); s.pass = rnd(); } /* whatever the state holds */
+            ChannelPick pick = {.freq = 0U, .kind = KindDownlink, .index = 9999U};
+            const bool got = vp_scheduler_next(&s, ModeMonitorUl, &list, &pick);
+            CHECK(got == (list.count > 0U));
+            if(got) CHECK(pick.kind == KindUplink && pick.index < list.count && pick.freq == vp_frequency_list_at(&list, pick.index));
+        }
+    }
+    /* PMR446: 16 channels in 16 visits; a carrier is heard on its own channel and two on each side: at most 3 visits apart instead of 11 */
+    {
+        Scheduler s; memset(&s, 0, sizeof s);
+        const FrequencyList none = {0};
+        uint32_t mask = 0U, plain[PMR_CHANNEL_COUNT];
+        for(uint32_t i = 0U; i < PMR_CHANNEL_COUNT; i++) {
+            ChannelPick pick;
+            CHECK(vp_scheduler_next(&s, ModePmr, &none, &pick) && pick.index < PMR_CHANNEL_COUNT);
+            mask |= 1U << pick.index; tour[i] = pick.index; plain[i] = i;
+        }
+        CHECK(mask == 0xFFFFU);
+        for(uint32_t c = 2U; c < PMR_CHANNEL_COUNT - 2U; c++) CHECK(blind_gap(plain, PMR_CHANNEL_COUNT, c, 2U) == 11U && blind_gap(tour, PMR_CHANNEL_COUNT, c, 2U) == 3U);
+        for(uint32_t c = 0U; c < PMR_CHANNEL_COUNT; c++) CHECK(blind_gap(tour, PMR_CHANNEL_COUNT, c, 2U) < blind_gap(plain, PMR_CHANNEL_COUNT, c, 2U));
+    }
+}
+
 int main(void) {
     test_keys();
     test_ok_taps();
@@ -699,7 +811,7 @@ int main(void) {
     memset(&S, 0, sizeof S);
     for(uint32_t i = 0; i < 40; i++) {
         CHECK(vp_scheduler_next(&S, ModePmr, &E, &p));
-        CHECK(p.kind == KindPmr && p.index == (i % 16) && p.freq == vp_pmr_channel(i));
+        CHECK(p.kind == KindPmr && p.index == ((i * PMR_STRIDE) % 16) && p.freq == vp_pmr_channel(p.index));
     }
     /* HYBRID: starts with an uplink, alternates, every PMR channel and every uplink is visited */
     memset(&S, 0, sizeof S);
@@ -716,12 +828,14 @@ int main(void) {
     CHECK(ulseen == 0x7u && pmrseen == 0xFFFFu);
     /* HYBRID with an empty list degrades to PMR only */
     memset(&S, 0, sizeof S);
-    for(uint32_t i = 0; i < 40; i++) { CHECK(vp_scheduler_next(&S, ModeHybrid, &E, &p)); CHECK(p.kind == KindPmr && p.index == (i % 16)); }
-    /* list shrinks (reset) while the scheduler index is high */
-    memset(&S, 0, sizeof S); S.uplink = 150; S.pmr = 99; 
-    CHECK(vp_scheduler_next(&S, ModeMonitorUl, &T, &p) && p.index == (150 % 3));
+    for(uint32_t i = 0; i < 40; i++) { CHECK(vp_scheduler_next(&S, ModeHybrid, &E, &p)); CHECK(p.kind == KindPmr && p.index == ((i * PMR_STRIDE) % 16)); }
+    /* list shrinks (reset) while the scheduler index is high: the next pass starts at the head of the list */
+    memset(&S, 0, sizeof S); S.uplink = 150; S.pmr = 99;
+    CHECK(vp_scheduler_next(&S, ModeMonitorUl, &T, &p) && p.index == 1U && S.pass == 1U);
     CHECK(vp_scheduler_next(&S, ModePmr, &T, &p) && p.index == (99 % 16));
     CHECK(!vp_scheduler_next(&S, ModeCount, &T, &p));
+
+    test_visiting_order();
 
     /* ---- thresholds ---- */
     CHECK(vp_rssi_to_dbm(-97.4f) == -97 && vp_rssi_to_dbm(-97.5f) == -98 && vp_rssi_to_dbm(-97.6f) == -98);

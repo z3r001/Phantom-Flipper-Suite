@@ -203,6 +203,7 @@ static bool worker_auto_due(VineApp* app, AutoClock* clock, uint32_t period_ms, 
 // the count is shown on the button.
 static void worker_clear_reports(VineApp* app) {
     vp_radio_log_restart(&app->session_log);
+    vp_radio_tx_unlog(app);
     const int32_t cleared = vp_csvlog_reports_clear();
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     app->reports_cleared = cleared;
@@ -244,11 +245,10 @@ int32_t vp_radio_worker(void* context) {
     VP_STAGE("R00", "worker entry");
     VP_STACK("S10", "radio entry");
 
-    // Initialized so the very first alert is not suppressed by the cooldown. The first siren is
-    // not held back either: siren_played stays false until one has actually been played.
-    app->last_notify_tick = furi_get_tick() - furi_ms_to_ticks(ALERT_COOLDOWN_MS);
-    app->siren_played = false;
-    app->last_siren_tick = 0U;
+    // No pause may hold back the very first alert of a band: its cooldown is over already and no siren or roger beep has sounded.
+    for(uint32_t lane = 0U; lane < (uint32_t)VpTxLaneCount; lane++) {
+        app->alert_pause[lane] = (VpAlertPause){.notify_tick = furi_get_tick() - furi_ms_to_ticks(ALERT_COOLDOWN_MS), .sound_tick = 0U, .sounded = false};
+    }
 
     worker_start_radio(app);
 

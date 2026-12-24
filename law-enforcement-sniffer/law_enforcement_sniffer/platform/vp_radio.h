@@ -15,6 +15,7 @@
 typedef struct {
     int32_t peak_dbm;
     uint32_t hits;
+    uint32_t samples; // how many RSSI samples the window got: about one per millisecond, fewer when another thread held this one up
     bool tuned; // 2.0: false = nothing was measured (the external synthesizer did not lock, or the module could not be tuned)
 } WindowResult;
 

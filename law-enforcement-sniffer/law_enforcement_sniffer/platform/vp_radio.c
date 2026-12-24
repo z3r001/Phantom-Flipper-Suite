@@ -12,7 +12,7 @@
 // chip reached the requested state and set_frequency() runs the PLL calibration, so
 // the only extra wait needed is the RSSI/AGC settling time.
 WindowResult vp_radio_measure(VineApp* app, uint32_t freq, uint32_t window_ms, int32_t high_dbm) {
-    WindowResult result = {.peak_dbm = RSSI_MIN_DBM, .hits = 0, .tuned = false};
+    WindowResult result = {.peak_dbm = RSSI_MIN_DBM, .hits = 0U, .samples = 0U, .tuned = false};
 
     // The single place that tunes the radio is also the single place that guards it: the
     // internal HAL calls furi_crash() for a frequency outside the CC1101 bands.
@@ -21,7 +21,12 @@ WindowResult vp_radio_measure(VineApp* app, uint32_t freq, uint32_t window_ms, i
     vp_radio_hal_idle(app);
     // 2.0: a channel the synthesizer did not lock on (or a module that could not be tuned) is not measured: an RSSI read on it
     // would be the level of another frequency, or of none.
-    if(vp_radio_hal_set_frequency(app, freq) == 0U) return result;
+    if(vp_radio_hal_set_frequency(app, freq) == 0U) {
+        // Nothing was measured and nothing slept. A radio that locks nowhere in the band would keep this thread running for good, and the
+        // timer service, which makes the long presses, runs below it: the owner could not even leave the app.
+        furi_delay_tick(1U);
+        return result;
+    }
     result.tuned = true;
     vp_radio_hal_flush_rx(app);
     vp_radio_hal_rx(app);
@@ -38,6 +43,7 @@ WindowResult vp_radio_measure(VineApp* app, uint32_t freq, uint32_t window_ms, i
         if(dbm > high_dbm) {
             result.hits++;
         }
+        result.samples++;
         // 1.2 audit: one sample per kernel tick. furi_delay_ms(1) is NOT 1 ms: the firmware adds a tick (furi/core/kernel.c,
         // `milliseconds += 1`), so a loop of it sampled every 2 ms and a 6 ms PMR window held 3 samples, not the 6 the design counts.
         // The settle above stays furi_delay_ms(): it must last at least RX_SETTLE_MS, and a tick delay may end at once.

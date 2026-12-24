@@ -1128,23 +1128,24 @@ static void check_siren_lights(const char* names) {
 
 // ---- the speaker log of the simulator (every HAL call of the app, in order) ----
 // Every visit of the settings adds two sessions of its own: the beep of their opening and the one of their closing. The checks of the
-// siren, the melodies and the other beeps look past them: spk_log is the log without these sessions (a session shows up at its first
-// tone), the checks of the two beeps read the whole log (settings_beeps).
+// siren, the melodies and the other beeps look past them: spk_log is the log of the sessions that made another sound (a session shows
+// up at its first tone; a beep cut by the next key before it had one is not in it), the checks of the two beeps read the whole log.
 static SimSpeakerEvent spk_log[SIM_SPEAKER_MAX];
+static int session_tones(int from, int to, uint32_t* hz) {
+    int tones = 0;
+    for(int i = from; i < to; i++) if(sim_speaker_log[i].op == 0) { tones++; *hz = (uint32_t)sim_speaker_log[i].freq; }
+    return tones;
+}
 static bool settings_beep_session(int from, int to, uint32_t* hz) {
-    int starts = 0; float freq = 0.0f;
-    for(int i = from; i < to; i++) if(sim_speaker_log[i].op == 0) { starts++; freq = sim_speaker_log[i].freq; }
-    if(hz) *hz = (uint32_t)freq;
-    return starts == 1 && ((uint32_t)freq == SETTINGS_BEEP_OPEN_HZ || (uint32_t)freq == SETTINGS_BEEP_CLOSE_HZ);
+    return session_tones(from, to, hz) == 1 && (*hz == SETTINGS_BEEP_OPEN_HZ || *hz == SETTINGS_BEEP_CLOSE_HZ);
 }
 static int spk_session_end(int from, int n) { int to = from + 1; while(to < n && sim_speaker_log[to].op != 3) to++; return to; }
 static int spk_raw_events(void) { return __atomic_load_n(&sim_speaker_events, __ATOMIC_SEQ_CST); }
 static int spk_events(void) {
     const int n = spk_raw_events(); int kept = 0;
     for(int i = 0; i < n;) {
-        const int end = spk_session_end(i, n);
-        const bool toneless = (end == n) && (end == i + 1); // taken, no tone yet: whose it is shows at the first one
-        if(!toneless && !settings_beep_session(i, end, NULL)) for(int k = i; k < end; k++) spk_log[kept++] = sim_speaker_log[k];
+        const int end = spk_session_end(i, n); uint32_t hz = 0;
+        if(session_tones(i, end, &hz) > 0 && !settings_beep_session(i, end, &hz)) for(int k = i; k < end; k++) spk_log[kept++] = sim_speaker_log[k];
         i = end;
     }
     return kept;
@@ -1532,6 +1533,7 @@ static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_melody.inc" // the custom melody (.csv in sounds/)
 #include "scenarios_roger.inc" // 2.3: the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
 #include "scenarios_keys_beep.inc" // the direction keys of the radar, the beeps of the settings, who gives way to whom at the speaker
+#include "scenarios_latency.inc" // how long an alert takes and what may not stand in its way
 
 typedef struct { const char* name; void (*fn)(void); } Scenario;
 static const Scenario scenarios[] = {
@@ -1547,6 +1549,8 @@ static const Scenario scenarios[] = {
     {"about_accordion", s_about_accordion},
     {"radar_keys", s_radar_keys}, {"settings_beep", s_settings_beep}, {"settings_beep_quiet", s_settings_beep_quiet},
     {"settings_beep_alert", s_settings_beep_alert}, {"siren_cuts_audition", s_siren_cuts_audition}, {"flipper_stealth", s_flipper_stealth},
+    {"alert_latency", s_alert_latency}, {"alert_before_card", s_alert_before_card}, {"bands_apart", s_bands_apart},
+    {"no_lock_leaves_time", s_no_lock_leaves_time}, {"clear_reports_live", s_clear_reports_live},
     {"ok_triple_stealth", s_ok_triple_stealth}, {"ok_triple_long", s_ok_triple_long}, // 2.3: three short OK = Stealth
     {"roger_pmr", s_roger_pmr}, {"roger_hybrid", s_roger_hybrid}, {"roger_custom", s_roger_custom}, {"roger_below", s_roger_below},
     {"exit_beep", s_exit_beep}, {"exit_beep_muted", s_exit_beep_muted}, {"exit_beep_stealth", s_exit_beep_stealth}, {"exit_beep_off", s_exit_beep_off},

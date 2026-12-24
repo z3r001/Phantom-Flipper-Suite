@@ -109,7 +109,7 @@ _Static_assert(
 #define TETRA_FRAME_MS 57U // 4 slots x 14.167 ms = 56.67 ms, rounded up
 
 // ---- Calibration: how many channels are sampled to estimate each band's noise floor ----
-#define CAL_QUICK_DL_STRIDE 4U // start-up: every 4th downlink channel (50)
+#define CAL_QUICK_DL_STRIDE 10U // start-up: every 10th downlink channel (20): only the "Noise DL" row reads this floor
 #define CAL_QUICK_UL_STRIDE 10U // start-up: every 10th uplink grid channel (20)
 #define CAL_FULL_DL_STRIDE  1U // on demand: all 200 downlink channels + discovery
 #define CAL_FULL_UL_STRIDE  1U // on demand: all 200 uplink grid channels (noise floor only, not traffic detection)

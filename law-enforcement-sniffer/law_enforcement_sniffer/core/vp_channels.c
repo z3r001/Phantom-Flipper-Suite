@@ -136,18 +136,26 @@ static void scheduler_fill_uplink(const FrequencyList* list, uint32_t index, Cha
     out->index = index;
 }
 
-// Uplink visits: the list, round robin (2.1: no data lane).
+// The next channel of this pass, or of the first pass after it that has one. The list may have changed since the last call (a calibration
+// adds to it, Clear Uplink List empties it): a position past its end only starts the next pass. The rest of a pass and three whole ones
+// (UPLINK_PASSES + 1 times the list) see every entry, so the loop always finds one.
 static bool scheduler_pick_uplink(Scheduler* s, const FrequencyList* list, ChannelPick* out) {
-    if(list->count == 0U) return false;
-    const uint32_t index = s->uplink % list->count;
-    s->uplink = (index + 1U) % list->count;
-    scheduler_fill_uplink(list, index, out);
-    return true;
+    for(uint32_t step = 0U; step < ((UPLINK_PASSES + 1U) * list->count); step++) {
+        if(s->uplink >= list->count) {
+            s->uplink = 0U;
+            s->pass = (s->pass + 1U) % UPLINK_PASSES;
+        }
+        const uint32_t index = s->uplink++;
+        if((list->uplink[index] % UPLINK_PASSES) != s->pass) continue;
+        scheduler_fill_uplink(list, index, out);
+        return true;
+    }
+    return false; // an empty list
 }
 
 static void scheduler_pick_pmr(Scheduler* s, ChannelPick* out) {
     const uint32_t index = s->pmr % PMR_CHANNEL_COUNT;
-    s->pmr = (index + 1U) % PMR_CHANNEL_COUNT;
+    s->pmr = (index + PMR_STRIDE) % PMR_CHANNEL_COUNT;
     out->freq = vp_pmr_channel(index);
     out->kind = KindPmr;
     out->index = index;

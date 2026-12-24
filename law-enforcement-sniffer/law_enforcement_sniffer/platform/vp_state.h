@@ -50,9 +50,13 @@ typedef enum {
 
 typedef struct VineApp VineApp;
 
+// The pauses between the alerts of one band. Every band has its own: a walkie-talkie next to the Flipper must not cost the police siren
+// its turn.
 typedef struct {
-    VineApp* app;
-} VineViewModel;
+    uint32_t notify_tick; // the last LED / vibration alert
+    uint32_t sound_tick; // the start of the last siren or roger beep (valid only when `sounded`)
+    bool sounded; // false until the first one, which no pause may hold back
+} VpAlertPause;
 
 struct VineApp {
     FuriMutex* state_lock;
@@ -95,9 +99,7 @@ struct VineApp {
     bool reports_clear_request; // 2.2 state_lock: Clear Reports (consumed by the radio worker, which owns the session log)
     int32_t reports_cleared; // 2.2 state_lock: the reports the last Clear Reports deleted (-1: not run yet)
     uint32_t reports_cleared_tick; // 2.2 state_lock: when it ran; its button shows the count for SETTINGS_RESET_DONE_MS
-    uint32_t last_notify_tick;
-    uint32_t last_siren_tick; // start of the last siren (valid only when siren_played)
-    bool siren_played; // false until the first siren: it must never be held back by the cooldown
+    VpAlertPause alert_pause[VpTxLaneCount]; // radio worker only, no lock
 
     // ---- shared state, protected by state_lock ----
     bool app_running;

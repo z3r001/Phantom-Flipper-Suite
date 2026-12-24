@@ -22,6 +22,9 @@ void vp_radio_tx_window(VineApp* app, const ChannelPick* pick, const VpTxWindow*
 // Once per pass of the worker: the transmissions that ended get their "Activity ended" line.
 void vp_radio_tx_expire(VineApp* app);
 
+// Clear Reports deleted the "Alert" lines of the transmissions that are still on: they get no "Activity ended" line in the new report.
+void vp_radio_tx_unlog(VineApp* app);
+
 // The scan stops following the transmissions (a mode change, a reset, the end of the worker): each live one gets its "Activity ended" line,
 // then the tracker starts over.
 void vp_radio_tx_finish(VineApp* app);

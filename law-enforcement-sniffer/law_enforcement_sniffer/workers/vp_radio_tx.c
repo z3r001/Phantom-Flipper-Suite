@@ -28,24 +28,25 @@ static void tx_alert(VineApp* app, const ChannelPick* pick, int32_t peak_dbm, ui
     const SirenLevel siren_level = app->siren_level;
     furi_mutex_release(app->state_lock);
 
-    // One notification per cooldown, whichever band announced it (two bands can start a transmission at once). Outside the lock:
-    // the notification service may take a while.
+    // One notification per cooldown and band. Outside the lock: the notification service may take a while.
+    const VpTxLane lane = vp_tx_lane(pick->kind, pick->freq);
+    VpAlertPause* pause = &app->alert_pause[(lane < VpTxLaneCount) ? lane : VpTxLaneTetra];
     bool siren = false;
-    if(vp_ticks_elapsed(now, app->last_notify_tick, furi_ms_to_ticks(ALERT_COOLDOWN_MS))) {
-        app->last_notify_tick = now;
-        // The siren (TETRA) or the roger beep (PMR446, 2.3) needs the full style (not muted, not stealth), a volume other than Off (Off
+    if(vp_ticks_elapsed(now, pause->notify_tick, furi_ms_to_ticks(ALERT_COOLDOWN_MS))) {
+        pause->notify_tick = now;
+        // The siren (TETRA) or the roger beep (PMR446) needs the full style (not muted, not stealth), a volume other than Off (Off
         // keeps LED + vibration and does not start the pause) and a peak at or above RSSI_EXTREME_THRESHOLD_DBM. The pause after it is
         // SIREN_COOLDOWN_MS, counted from the start tick (the notification call does not block).
         siren = (style == AlertStyleFull) && (siren_level != SirenOff) &&
                 vp_siren_due(
                     vp_signal_is_extreme(peak_dbm),
-                    app->siren_played,
+                    pause->sounded,
                     now,
-                    app->last_siren_tick,
+                    pause->sound_tick,
                     furi_ms_to_ticks(SIREN_COOLDOWN_MS));
         if(siren) {
-            app->siren_played = true;
-            app->last_siren_tick = now;
+            pause->sounded = true;
+            pause->sound_tick = now;
         }
         vp_alert_play(app, pick->kind, style, siren);
     }
@@ -77,48 +78,54 @@ static bool tx_neighbour(const ChannelPick* pick, int32_t k, ChannelPick* out) {
     return true;
 }
 
-// One measurement of a channel of the centring. A window that does not reach the threshold is taken once more: the transmission may be
-// a burst (TDMA, one slot in four) that fell in the gap of that window, or the host may have starved it, and a neighbour that is
-// missed leaves a weaker channel as the centre. The stronger of the two counts.
+// One look at a neighbour. A window as long as a TDMA frame cannot miss the burst of a handset (one slot in four), so a quiet one is
+// believed at the first look, unless another thread held this one up: with a quarter of the samples missing, the burst may be what is
+// missing. Then the window is taken once more and the stronger of the two counts.
 static WindowResult tx_measure(VineApp* app, uint32_t freq, uint32_t window_ms, int32_t high) {
     WindowResult w = vp_radio_measure(app, freq, window_ms, high);
-    if(w.tuned && !vp_window_above(w.peak_dbm, w.hits, high)) {
+    const uint32_t full = window_ms / SAMPLE_DELAY_MS;
+    if(w.tuned && ((4U * w.samples) < (3U * full)) && !vp_window_above(w.peak_dbm, w.hits, high)) {
         const WindowResult again = vp_radio_measure(app, freq, window_ms, high);
         if(again.tuned && (again.peak_dbm > w.peak_dbm)) w = again;
     }
     return w;
 }
 
-// The centre of a new transmission: the confirmed channel is measured again, then its neighbours (+-1 TETRA channel, +-2 PMR
-// channels), each the same way: a whole TDMA frame for TETRA (a burst cannot fall in the gap of one window and leave the real channel
-// looking weaker than its neighbour), the PMR window for PMR. A neighbour wins only TX_CENTER_DB above the confirmed channel and
-// past the threshold, and never when it is a muted carrier. The first channel to confirm may be several channels away from the
-// carrier (the skirt of a strong handset lights a few channels, a TETRA uplink two channels away is only 3 dB down): the centre
-// walks towards the strongest neighbour, at most TX_CENTER_STEPS times. Returns the peak of the centre; `pick` becomes the centre.
+// The centre of a new transmission: the neighbours of the confirmed channel (+-1 TETRA channel, +-2 PMR channels) are measured, a whole
+// TDMA frame each for TETRA, the PMR window for PMR, and compared with the window that confirmed it (`peak_dbm`, taken just before).
+// A neighbour wins only TX_CENTER_DB above it and past the threshold, and never when it is a muted carrier. The first channel to
+// confirm may be several channels away from the carrier (the skirt of a strong handset lights a few channels, a TETRA uplink two
+// channels away is only 3 dB down): the centre walks towards the strongest neighbour, at most TX_CENTER_STEPS times. The alert waits
+// for this, so no channel is measured twice: a step only looks at the channels the steps before it have not seen. Returns the peak of
+// the centre; `pick` becomes the centre.
 static int32_t tx_center(VineApp* app, ChannelPick* pick, int32_t peak_dbm, int32_t high) {
     const bool pmr = (pick->kind == KindPmr);
     if(!pmr && (pick->kind != KindUplink)) return peak_dbm;
     const uint32_t window_ms = pmr ? PMR_WINDOW_MS : TETRA_FRAME_MS;
     const int32_t reach = pmr ? 2 : 1;
-    int32_t base = peak_dbm;
+    const ChannelPick origin = *pick;
+    int32_t base = peak_dbm; // the peak of the centre so far
+    int32_t at = 0; // ... and its place, in channels from `origin`
+    int32_t seen_from = 0, seen_to = 0; // what has been measured, the same way
     for(uint32_t step = 0U; step < TX_CENTER_STEPS; step++) {
-        const WindowResult own = tx_measure(app, pick->freq, window_ms, high);
-        if(own.tuned && (own.peak_dbm > base)) base = own.peak_dbm;
+        const int32_t from = at;
         int32_t best = base + TX_CENTER_DB - 1; // a neighbour must reach base + TX_CENTER_DB
-        ChannelPick center = *pick;
-        for(int32_t k = -reach; k <= reach; k++) {
+        for(int32_t k = from - reach; k <= from + reach; k++) {
+            if((k >= seen_from) && (k <= seen_to)) continue;
             ChannelPick next;
-            if((k == 0) || !tx_neighbour(pick, k, &next) || !vp_radio_hal_is_frequency_valid(app, next.freq)) continue;
+            if(!tx_neighbour(&origin, k, &next) || !vp_radio_hal_is_frequency_valid(app, next.freq)) continue;
             if(vp_watchdog_is_muted(&app->watchdog, next.freq)) continue;
             const WindowResult w = tx_measure(app, next.freq, window_ms, high);
             if(w.tuned && vp_window_above(w.peak_dbm, w.hits, high) && (w.peak_dbm > best)) {
                 best = w.peak_dbm;
-                center = next;
+                base = w.peak_dbm;
+                at = k;
+                *pick = next;
             }
         }
-        if(center.freq == pick->freq) break; // nothing beside it is stronger: this is the centre
-        *pick = center;
-        base = best;
+        if(at == from) break; // nothing beside it is stronger: this is the centre
+        if((from - reach) < seen_from) seen_from = from - reach;
+        if((from + reach) > seen_to) seen_to = from + reach;
     }
     return base;
 }
@@ -133,9 +140,10 @@ void vp_radio_tx_window(VineApp* app, const ChannelPick* pick, const VpTxWindow*
         const int32_t peak = tx_center(app, &center, window->peak_dbm, high);
         vp_tx_move(&app->tx, &center, peak);
         vp_state_record_hit(app, center.kind, center.freq, peak, true); // the one radar event of the transmission
+        tx_alert(app, &center, peak, furi_get_tick());
+        // Last: a line that does not fit the buffer of the log any more writes the card, and the owner is not to wait for a card.
         const bool logged = vp_radio_log_alert(&app->session_log, &center, true, peak, high);
         if(lane < VpTxLaneCount) app->tx.lane[lane].logged = logged;
-        tx_alert(app, &center, peak, furi_get_tick());
         return;
     }
     const VpTxSession* session = vp_tx_session(&app->tx, lane);
@@ -152,6 +160,10 @@ void vp_radio_tx_expire(VineApp* app) {
         VpTxSession ended;
         if(vp_tx_expire(&app->tx, (VpTxLane)lane, now, &spans, &ended)) vp_radio_log_ended(&app->session_log, &ended);
     }
+}
+
+void vp_radio_tx_unlog(VineApp* app) {
+    for(uint32_t lane = 0U; lane < (uint32_t)VpTxLaneCount; lane++) app->tx.lane[lane].logged = false;
 }
 
 void vp_radio_tx_finish(VineApp* app) {

@@ -62,8 +62,19 @@ typedef struct {
     uint32_t index; // index inside the list of that kind
 } ChannelPick;
 
+// The receive filter (58 kHz) is wider than a channel, so a transmission is also heard on the channels next to its own (+-1 TETRA
+// channel, +-2 PMR channels). Visited side by side, those channels look three (five) times in a row at the same handset and then not
+// again for a whole tour, and a short press falls into that gap. So neighbours are visited far apart: a tour of the uplinks takes
+// UPLINK_PASSES passes over the list, each over the channels of one residue of the grid index, and the PMR channels are taken in steps
+// of PMR_STRIDE. Every channel still gets exactly one window per tour: the longest time without a look at a handset drops to about a
+// third for nothing.
+#define UPLINK_PASSES 3U
+#define PMR_STRIDE    5U
+_Static_assert((PMR_STRIDE % 2U) == 1U && (PMR_CHANNEL_COUNT & (PMR_CHANNEL_COUNT - 1U)) == 0U, "An odd step visits all 16 channels before it repeats one");
+
 typedef struct {
-    uint32_t uplink;
+    uint32_t uplink; // the position in the list where the pass goes on
+    uint32_t pass; // the residue of the grid index this pass visits (0 .. UPLINK_PASSES - 1)
     uint32_t pmr;
     bool hybrid_pmr_turn;
 } Scheduler;
