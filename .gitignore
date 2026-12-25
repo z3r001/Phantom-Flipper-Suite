@@ -1,5 +1,6 @@
-# Build outputs: the .fap is published as a GitHub Release asset, never committed
+# Build outputs. The one .fap that is committed is the published one: the site serves it, so the download works without a release.
 *.fap
+!docs/download/law_enforcement_sniffer.fap
 *.elf
 *.map
 law-enforcement-sniffer/dist/debug/
