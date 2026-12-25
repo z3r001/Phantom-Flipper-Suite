@@ -1,0 +1,69 @@
+name: Publish the release
+
+# Runs only when somebody starts it: Actions, "Publish the release", "Run workflow". Nothing is built here. It takes the .fap the site
+# serves, checks that it is the one dist/BUILD_INFO.txt describes and publishes it with its section of the changelog, so people
+# download the very bytes that were tested.
+on:
+  workflow_dispatch:
+    inputs:
+      old_tags:
+        description: "Also point v2.0.0 and v2.3.0 to their commits in today's history"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the file and read its version
+        run: |
+          set -euo pipefail
+          (cd docs/download && sha256sum --check --strict law_enforcement_sniffer.fap.sha256)
+          info=law-enforcement-sniffer/dist/BUILD_INFO.txt
+          sum=$(sha256sum < docs/download/law_enforcement_sniffer.fap | cut -d' ' -f1)
+          grep -qxF "release_sha256=$sum" "$info" || { echo "::error::docs/download has another .fap than the one $info describes"; exit 1; }
+          version=$(sed -n 's/^version=//p' "$info")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::no version in $info"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::notice::the release v$VERSION exists already"; exit 0; fi
+          site=https://z3r001.github.io/Phantom-Flipper-Suite
+          {
+            echo "Copy \`law_enforcement_sniffer.fap\` to \`/ext/apps/Sub-GHz/\` on the card of the Flipper, over the old one, and start **Apps → Sub-GHz → Law Enforcement Sniffer**. Your settings, melodies and reports stay. It needs Momentum firmware, API 87.1."
+            echo
+            echo "The manual: [English]($site/manual/law-enforcement-sniffer-manual-en.pdf) · [Română]($site/manual/law-enforcement-sniffer-manual-ro.pdf)"
+            awk -v title="## $VERSION " '/^## / { on = index($0, title) == 1; next } on' law-enforcement-sniffer/CHANGELOG.md
+          } > "$RUNNER_TEMP/notes.md"
+          grep -q "^### " "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          cd docs/download
+          gh release create "v$VERSION" law_enforcement_sniffer.fap law_enforcement_sniffer.fap.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Law Enforcement Sniffer $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+
+      # The history was rewritten on 25 December 2026; the two tags still hold the commits from before. GitHub may keep this token from
+      # moving a tag to a commit with other workflow files than main has: that costs a warning, not the release.
+      - name: Move the two old tags
+        if: inputs.old_tags
+        run: |
+          set -euo pipefail
+          move() {
+            git merge-base --is-ancestor "$2" HEAD || { echo "::error::$2 is not in the history of this branch"; exit 1; }
+            [ "$(git rev-parse "refs/tags/$1^{commit}")" != "$2" ] || { echo "$1 is where it belongs"; return 0; }
+            git push --force origin "$2:refs/tags/$1" || echo "::warning::GitHub refused to move $1. From a computer of yours: git push --force origin $2:refs/tags/$1"
+          }
+          move v2.0.0 27bd735328ca42190cc4a8ae0a1c8ce12729adcf
+          move v2.3.0 9b9823cb78321c370dd6fe050552046725c339e6
