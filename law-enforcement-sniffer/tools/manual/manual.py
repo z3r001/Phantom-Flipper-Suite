@@ -31,7 +31,6 @@ ROOT = HERE.parents[1]
 APP = ROOT / "law_enforcement_sniffer"
 OUT = ROOT.parent / "docs" / "manual"
 SITE = "z3r001.github.io/Phantom-Flipper-Suite"
-RELEASES = "github.com/z3r001/Phantom-Flipper-Suite/releases"
 DATA = "/ext/apps_data/law_enforcement_sniffer/"
 
 LOGO = """<svg viewBox="0 0 64 64" fill="none" stroke-linecap="round"><path d="M32 4 56 18v28L32 60 8 46V18z" stroke="#ff9326" stroke-width="3.4"
@@ -63,8 +62,8 @@ ROWS = [
      ("Auto keeps the threshold above the noise of the place you are in. Manual is a fixed level.",
       "Auto ține pragul deasupra zgomotului din locul în care ești. Manual e o valoare fixă.")),
     ("Sensitivity", ("Sensitivity", "Sensibilitate"), ("+20 … +3 dB, <b>+6 dB</b>", "+20 … +3 dB, <b>+6 dB</b>"),
-     ("With Auto: how far above the noise a signal must be. +3 dB catches weak ones, and more false alarms; +20 dB only what is next to you.",
-      "La Auto: cu cât trebuie să treacă semnalul peste zgomot. +3 dB prinde și semnale slabe, dar și mai multe alarme false; +20 dB doar ce e lângă tine.")),
+     ("With Auto: how far a signal must stand out from the noise. +3 dB catches weak ones, and more false alarms; +20 dB only what is next to you.",
+      "La Auto: cu cât trebuie să iasă semnalul din zgomot. +3 dB prinde și semnale slabe, dar și mai multe alarme false; +20 dB doar ce e lângă tine.")),
     ("Manual", ("Manual Level", "Prag manual"), ("−90 … −60 dBm, <b>−80</b>", "−90 … −60 dBm, <b>−80</b>"),
      ("With Manual: the level itself. −90 catches more, −60 only what is very close.", "La Manual: pragul însuși. −90 prinde mai mult, −60 doar ce e foarte aproape.")),
     ("Antenna", ("Antenna", "Antenă"), ("to read", "de citit"),
@@ -198,10 +197,11 @@ class Manual:
             "".join("<li>%s</li>" % s for s in (t("A Flipper Zero with Momentum firmware, API 87.1, and a microSD card.", "Un Flipper Zero cu firmware Momentum, API 87.1, și un card microSD."),
                                                 t("Optional: an external CC1101 module with its own antenna, which receives better.", "Opțional: un modul CC1101 extern cu antena lui, care recepționează mai bine."),
                                                 t("Optional: a GPS module, for the position in the report.", "Opțional: un modul GPS, pentru poziție în raport."))),
-            t("Five things to know", "Cinci lucruri de știut"),
+            t("Six things to know", "Șase lucruri de știut"),
             self.table([t("You want", "Vrei"), t("You press, on the radar", "Apeși, pe radar")], [
                 [t("another mode", "alt mod"), t('<span class="key">Up</span> or <span class="key">Down</span>', '<span class="key">Sus</span> sau <span class="key">Jos</span>')],
-                [t("more or less sensitive", "mai sensibil sau mai puțin"), t('<span class="key">Right</span> or <span class="key">Left</span>', '<span class="key">Dreapta</span> sau <span class="key">Stânga</span>')],
+                [t("what was heard before", "ce s-a auzit mai devreme"), t('<span class="key">Left</span>', '<span class="key">Stânga</span>')],
+                [t("more or less sensitive", "mai sensibil sau mai puțin"), t('<span class="key">Right</span> or <span class="key">Left</span>, held', '<span class="key">Dreapta</span> sau <span class="key">Stânga</span>, ținut')],
                 [t("silence, now", "liniște, acum"), t('<span class="key">OK</span> three times quickly', '<span class="key">OK</span> de trei ori repede')],
                 [t("the settings", "setările"), t('<span class="key">OK</span> held', '<span class="key">OK</span> ținut')],
                 [t("to leave", "să ieși"), t('<span class="key">Back</span> held', '<span class="key">Back</span> ținut')]]),
@@ -210,23 +210,24 @@ class Manual:
     def install(self) -> None:
         t = self.t
         self.add(t("Install and first start", "Instalare și prima pornire"), """<h1>%s</h1><div class="two" style="grid-template-columns: 1fr 66mm; gap: 8mm; margin-top: 5mm"><ol class="steps">%s</ol>
-<div>%s<div style="height: 5mm"></div>%s</div></div><h2>%s</h2><div class="three">%s</div><div class="note"><p>%s</p></div>""" % (
+<div>%s<div style="height: 4mm"></div>%s<div style="height: 4mm"></div>%s</div></div><h2>%s</h2><div class="three">%s</div><div class="note"><p>%s</p></div>""" % (
             t("Install and first start", "Instalare și prima pornire"),
             "".join("<li><h3>%s</h3><p>%s</p></li>" % pair for pair in (
-                (t("Get the file", "Ia fișierul"), t("<code>law_enforcement_sniffer.fap</code>, from <code>%s</code>.", "<code>law_enforcement_sniffer.fap</code>, de la <code>%s</code>.") % RELEASES),
+                (t("Get the file", "Ia fișierul"), t("<code>law_enforcement_sniffer.fap</code>, from <code>%s</code>.", "<code>law_enforcement_sniffer.fap</code>, de la <code>%s</code>.") % SITE),
                 (t("Copy it to the card", "Copiază-l pe card"),
                  t("In <code>/ext/apps/Sub-GHz/</code>, with qFlipper, the phone app or the card in a computer. If an older copy with a version in its name is still there, delete it, or the menu shows both.",
                    "În <code>/ext/apps/Sub-GHz/</code>, cu qFlipper, cu aplicația de telefon sau cu cardul în calculator. Dacă a rămas acolo o copie veche, cu versiunea în nume, șterge‑o, altfel meniul le arată pe amândouă.")),
                 (t("Start it", "Pornește-l"),
                  t("<b>Apps → Sub-GHz → Law Enforcement Sniffer</b>. It starts in English; the other 13 languages are in Settings, at <b>Language</b>.",
                    "<b>Apps → Sub-GHz → Law Enforcement Sniffer</b>. Pornește în engleză; pentru română: Settings, rândul <b>Language</b>, alegi <b>Romana</b> și apeși OK.")),
-                (t("Let it calibrate", "Lasă-l să se calibreze"),
-                 t("The first start measures the noise of every band and looks for base stations, in about 7 seconds. Later starts take about two.",
-                   "Prima pornire măsoară zgomotul fiecărei benzi și caută relee, în vreo 7 secunde. Următoarele porniri durează cam două.")))),
-            self.screen("first", t("The first start", "Prima pornire")), self.screen("quick", t("Every other start", "Celelalte porniri")),
+                (t("Read two short pages", "Citește două pagini scurte"),
+                 t("The first start shows what the buttons do: a page for the short presses, one for the long ones. Any button goes on. Behind them the app measures the noise of every band and looks for base stations, in about 7 seconds. Later starts take about two.",
+                   "Prima pornire arată ce fac butoanele: o pagină pentru apăsările scurte, una pentru cele lungi. Orice buton trece mai departe. În spatele lor, aplicația măsoară zgomotul fiecărei benzi și caută relee, în vreo 7 secunde. Următoarele porniri durează cam două.")))),
+            self.screen("keys_short", t("The first start: short presses", "Prima pornire: apăsări scurte")), self.screen("keys_long", t("then the long ones", "apoi cele lungi")),
+            self.screen("first", t("Behind the two pages", "În spatele celor două pagini")),
             t("Three modes", "Trei moduri"),
             "".join('<div class="panel"><h3>%s</h3><p class="small">%s</p></div>' % pair for pair in (
-                (t("Hybrid", "Hibrid"), t("Takes turns: a TETRA uplink, a PMR446 channel, and so on. The best start.", "Pe rând: un uplink TETRA, un canal PMR446 și tot așa. Cel mai bun început.")),
+                (t("Hybrid", "Hibrid"), t("Takes turns: TETRA uplinks, PMR446 channels, and so on. The best start.", "Pe rând: uplinkuri TETRA, canale PMR446 și tot așa. Cel mai bun început.")),
                 ("TETRA", t("Only the TETRA uplinks. Each one is looked at more often.", "Doar uplinkurile TETRA. La fiecare se uită mai des.")),
                 ("PMR", t("Only the 16 walkie-talkie channels.", "Doar cele 16 canale de walkie-talkie.")))),
             t("Changed the antenna or the town? Run <b>Quick Calibration</b> after a new antenna, and a full one, with <span class=\"key\">Back</span> on the radar, in a new place: the base stations there are others.",
@@ -239,21 +240,22 @@ class Manual:
         legend = (
             (t("Mode", "Modul"), t("Hybrid, TETRA or PMR. Up and Down change it.", "Hibrid, TETRA sau PMR. Se schimbă cu Sus și Jos.")),
             (t("State", "Starea"), t("LIVE while it scans; MUTE or STEALTH when you switched them on.", "ACTIV cât scanează; MUT sau DISCRET când le-ai pornit tu.")),
-            (t("Channel", "Canalul"), t("The one measured right now, in MHz.", "Cel măsurat chiar acum, în MHz.")),
-            (t("Its place", "Locul lui"), t("UL and its number in the list of uplinks, or CH and the PMR446 channel.", "UL și numărul lui din lista de uplinkuri, sau CH și canalul PMR446.")),
+            (t("Frequency", "Frecvența"), t("Where the radio listens right now, in MHz. Between two neighbours it hears both.", "Unde ascultă radioul chiar acum, în MHz. Între doi vecini îi aude pe amândoi.")),
+            (t("Which channels", "Ce canale"), t("UL and their place in the list of uplinks, or CH and the PMR446 channels.", "UL și locul lor în lista de uplinkuri, sau CH și canalele PMR446.")),
             (t("Level", "Nivelul"), t("How strong the signal is. The numbers are negative: −60 is louder than −90.", "Cât de tare e semnalul. Numerele sunt negative: −60 e mai tare decât −90.")),
-            (t("Threshold", "Pragul"), t("The line above which a signal counts.", "Linia peste care un semnal contează.")),
+            (t("Threshold", "Pragul"), t("Above this line a signal counts. A TETRA handset is recognised below it too, by its short bursts.", "Peste linia asta un semnal contează. O stație TETRA e recunoscută și sub ea, după rafalele ei scurte.")),
             (t("Sensitivity", "Sensibilitatea"), t("From 0 to 17. 14 means 6 dB above the noise, 17 means 3 dB. A Manual threshold shows its level here.", "De la 0 la 17. 14 înseamnă 6 dB peste zgomot, 17 înseamnă 3 dB. La pragul Manual apare aici valoarea lui.")),
             (t("Counters", "Contoarele"), t("Since the start: TDL, base stations found by a calibration; TUL, TETRA handsets; PMR, walkie-talkies.", "De la pornire: TDL, relee găsite la calibrare; TUL, stații TETRA; PMR, walkie-talkie-uri.")),
             (t("Last hit", "Ultima detecție"), t("Its band, channel and level. It stays until the next one.", "Banda, canalul și nivelul ei. Rămâne până la următoarea.")))
         self.add(t("The radar", "Radarul"), """<h1>%s</h1><p class="lead">%s</p><div class="radar">%s%s</div><div class="legend">%s</div>
-<h2>%s</h2><div class="two">%s%s</div>""" % (
+<h2>%s</h2><div class="three">%s%s%s</div>""" % (
             t("The radar", "Radarul"), t("One screen shows everything: what is measured now, what counts, and what was caught.", "Un singur ecran arată tot: ce se măsoară acum, ce contează și ce s-a prins."),
             self.screen("alert"), dots,
             "".join('<div><span class="dot">%d</span><p style="margin: 0"><b>%s.</b> %s</p></div>' % (i + 1, *pair) for i, pair in enumerate(legend)),
             t("When something is caught", "Când se prinde ceva"),
             self.screen("banner", t("The first line becomes the banner of the alert", "Primul rând devine bannerul alertei")),
-            self.screen("pmr_hit", t("A walkie-talkie, seen in the PMR mode", "Un walkie-talkie, văzut în modul PMR"))))
+            self.screen("pmr_hit", t("A walkie-talkie, seen in the PMR mode", "Un walkie-talkie, văzut în modul PMR")),
+            self.screen("hit", t("Left on the radar: the last 16, one by one", "Stânga pe radar: ultimele 16, pe rând"))))
 
     def keys(self) -> None:
         t = self.t
@@ -264,40 +266,40 @@ class Manual:
 
         wheel = """<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#111a26" stroke="#243243"/><path d="M50 9 61 25H39zM50 91 39 75h22zM9 50l16-11v22zM91 50 75 61V39z" fill="#ff9326"/>
 <circle cx="50" cy="50" r="17" fill="#ff9326"/><text x="50" y="54.500" text-anchor="middle" font-family="Inter" font-size="12" font-weight="800" fill="#1b0f02">OK</text></svg>"""
-        pad = (card("grid-column: 2; grid-row: 1", t("Up", "Sus"), [short + t("the previous mode", "modul anterior")])
-               + card("grid-column: 1; grid-row: 2", t("Left", "Stânga"), [short + t("less sensitive", "mai puțin sensibil")])
+        pad = (card("grid-column: 2; grid-row: 1", t("Up", "Sus"), [short + t("the previous mode", "modul anterior"), held + t("the list of the buttons", "lista butoanelor")])
+               + card("grid-column: 1; grid-row: 2", t("Left", "Stânga"), [short + t("an older detection", "detecția mai veche"), held + t("less sensitive", "mai puțin sensibil")])
                + '<div class="wheel">%s</div>' % wheel
-               + card("grid-column: 3; grid-row: 2", t("Right", "Dreapta"), [short + t("more sensitive", "mai sensibil"), held + t("full calibration", "calibrare completă")])
+               + card("grid-column: 3; grid-row: 2", t("Right", "Dreapta"), [short + t("a newer detection", "detecția mai nouă"), held + t("more sensitive", "mai sensibil")])
                + card("grid-column: 2; grid-row: 3", t("Down", "Jos"), [short + t("the next mode", "modul următor"), held + t("Stealth on / off", "Mod discret pornit / oprit")])
                + card("grid-column: 1; grid-row: 3", "OK", [short + t("mute on / off", "mut pornit / oprit"), t("Three times: Stealth", "De trei ori: Mod discret"), held + t("the settings", "setările")])
                + card("grid-column: 3; grid-row: 3", "Back", [short + t("full calibration", "calibrare completă"), held + t("leave the app", "ieși din aplicație")]))
         self.add(t("The buttons", "Butoanele"), """<h1>%s</h1><p class="lead">%s</p><div class="pad">%s</div><div class="note"><p>%s</p></div><ul class="small">%s</ul>
 <h2>%s</h2>%s""" % (
-            t("The buttons", "Butoanele"), t("On the radar, every button has one job when you press it and most have a second one when you hold it.", "Pe radar, fiecare buton are o treabă la apăsare, iar cele mai multe au încă una când le ții apăsate."), pad,
-            t("<b>New in 2.4.0.</b> Up / Down and Left / Right changed places: the modes are now on Up and Down, the sensitivity on Left and Right.",
-              "<b>Nou în 2.4.0.</b> Sus / Jos și Stânga / Dreapta au făcut schimb de locuri: modurile sunt acum pe Sus și Jos, sensibilitatea pe Stânga și Dreapta."),
+            t("The buttons", "Butoanele"), t("On the radar: one job for a press, another when you hold it.", "Pe radar: o treabă la apăsare, alta când îl ții apăsat."), pad,
+            t("<b>New in 2.5.0.</b> Left and Right walk through the detections; hold them for the sensitivity. Hold Up and the app itself shows what its buttons do.",
+              "<b>Nou în 2.5.0.</b> Stânga și Dreapta te plimbă prin detecții; ținute, schimbă sensibilitatea. Ții apăsat Sus și aplicația îți arată ea ce fac butoanele."),
             "".join("<li>%s</li>" % s for s in (
-                t("The modes stand in a row, Hybrid, TETRA, PMR, and stop at both ends.", "Modurile stau la rând, Hibrid, TETRA, PMR, și se opresc la capete."),
-                t("With the Manual threshold, Left and Right move the threshold itself, 1 dBm at a time.", "La pragul Manual, Stânga și Dreapta mută pragul însuși, câte 1 dBm."),
-                t("Three times quickly means at most 0.4 seconds between two presses.", "De trei ori repede înseamnă cel mult 0,4 secunde între două apăsări."),
-                t("While a calibration runs, only a short OK, Down held and Back held do something.", "Cât rulează o calibrare răspund doar OK scurt, Jos ținut și Back ținut."))),
+                t("The detections are the last 16 transmissions. OK, Back, an alert or 8 seconds without a button close them.", "Detecțiile sunt ultimele 16 transmisii. OK, Back, o alertă sau 8 secunde fără nicio apăsare te duc înapoi la radar."),
+                t("With the Manual threshold, Left and Right held move the threshold itself, 1 dBm at a time.", "La pragul Manual, Stânga și Dreapta ținute mută pragul însuși, câte 1 dBm."),
+                t("The modes stop at both ends. Three times quickly means at most 0.4 seconds between two presses.", "Modurile se opresc la capete. De trei ori repede înseamnă cel mult 0,4 secunde între două apăsări."),
+                t("While a calibration runs, only a short OK and the held Up, Down and Back do something.", "Cât rulează o calibrare răspund doar OK scurt și, ținute, Sus, Jos și Back."))),
             t("In the settings", "În setări"),
             self.table([t("Button", "Butonul"), t("What it does", "Ce face")], [
                 [t('<span class="key">Up</span> <span class="key">Down</span>', '<span class="key">Sus</span> <span class="key">Jos</span>'),
-                 t("The row above / below. A press goes round from one end to the other, holding scrolls and stops at the ends.", "Rândul de deasupra / de dedesubt. O apăsare sare de la un capăt la celălalt, ținut derulează și se oprește la capete.")],
-                [t('<span class="key">Left</span> <span class="key">Right</span>', '<span class="key">Stânga</span> <span class="key">Dreapta</span>'), t("The previous / next value. On Custom File: the previous / next melody, played at once.", "Valoarea anterioară / următoare. La Fișier sunet: melodia anterioară / următoare, cântată pe loc.")],
-                ['<span class="key">OK</span>', t("Flips a switch or runs an action. Held on the last row: opens the page about the app.", "Comută un întrerupător sau pornește o acțiune. Ținut pe ultimul rând: deschide pagina despre aplicație.")],
+                 t("The row above / below. Holding scrolls and stops at the ends.", "Rândul de deasupra / de dedesubt. Ținut, derulează și se oprește la capete.")],
+                [t('<span class="key">Left</span> <span class="key">Right</span>', '<span class="key">Stânga</span> <span class="key">Dreapta</span>'), t("The previous / next value; on Custom File, another melody, played at once.", "Valoarea anterioară / următoare; la Fișier sunet, altă melodie, cântată pe loc.")],
+                ['<span class="key">OK</span>', t("Flips a switch or runs an action; held on the last row, the page about the app.", "Comută sau pornește o acțiune; ținut pe ultimul rând, pagina despre aplicație.")],
                 ['<span class="key">Back</span>', t("Closes the open page, goes up a folder at Custom File, otherwise returns to the radar. Your choices are kept by themselves.", "Închide pagina deschisă, urcă un folder la Fișier sunet, altfel te întoarce la radar. Alegerile se păstrează singure.")]])))
 
     def alerts(self) -> None:
         t = self.t
         self.add(t("Alerts and sounds", "Alerte și sunete"), """<h1>%s</h1><p class="lead">%s</p>%s<h2>%s</h2>%s<h2>%s</h2>%s<p class="small soft after">%s</p>""" % (
             t("Alerts and sounds", "Alerte și sunete"),
-            t("A signal counts when it stays above the threshold three times in a row. One transmission is one alert, however many channels it lights: the app measures the neighbours and names the strongest.",
-              "Un semnal contează când rămâne peste prag de trei ori la rând. O transmisie e o singură alertă, oricâte canale ar atinge: aplicația măsoară vecinii și îl spune pe cel mai puternic."),
+            t("A signal counts when it was recognised three times in a row. One transmission is one alert, however many channels it lights. The alert comes first; about a fifth of a second later the banner names the right channel.",
+              "Un semnal contează când a fost recunoscut de trei ori la rând. O transmisie e o singură alertă, oricâte canale ar atinge. Întâi vine alerta; cam după o cincime de secundă bannerul spune canalul corect."),
             self.table(["", t("TETRA handset", "Stație TETRA"), t("PMR446 walkie-talkie", "Walkie-talkie PMR446")], [
                 [t("Always", "Mereu"), t("red and blue LED, vibration, banner", "LED roșu și albastru, vibrație, banner"), t("green LED, vibration, banner", "LED verde, vibrație, banner")],
-                [t("At −65 dBm or more", "De la −65 dBm în sus"), t("the siren, 1.2 seconds, or your own melody", "sirena, 1,2 secunde, sau melodia ta"), t("two quick beeps, the second higher", "două bipuri scurte, al doilea mai înalt")],
+                [t("At −65 dBm or more, also later, when it comes close", "De la −65 dBm în sus, și mai târziu, când se apropie"), t("the siren, 1.2 seconds, or your own melody", "sirena, 1,2 secunde, sau melodia ta"), t("two quick beeps, the second higher", "două bipuri scurte, al doilea mai înalt")],
                 [t("Then", "Apoi"), t("30 seconds without sound for TETRA", "30 de secunde fără sunet pentru TETRA"), t("30 seconds without sound for PMR446", "30 de secunde fără sunet pentru PMR446")]]),
             t("What the other sounds mean", "Ce înseamnă celelalte sunete"),
             self.table([t("You hear", "Auzi"), t("It means", "Înseamnă")], [
@@ -344,7 +346,7 @@ class Manual:
                 [t("Measures", "Măsoară"), t("the noise, on 56 channels", "zgomotul, pe 56 de canale"), t("all 416 channels, then looks for base stations", "toate cele 416 canale, apoi caută relee")],
                 [t("Takes", "Durează"), t("about 2 seconds", "vreo 2 secunde"), t("about 7 seconds", "vreo 7 secunde")],
                 [t("Runs", "Pornește"), t("at every start; Quick Calibration; Auto Calib.", "la fiecare pornire; Calibrare rapidă; Calibrare auto"),
-                 t("at the first start; Back or Right held on the radar; Full Calibration; Auto Scan", "la prima pornire; Back sau Dreapta ținut pe radar; Calibrare completă; Scan auto")]]),
+                 t("at the first start; Back on the radar; Full Calibration; Auto Scan", "la prima pornire; Back pe radar; Calibrare completă; Scan auto")]]),
             t("The 16 PMR446 channels, MHz", "Cele 16 canale PMR446, MHz"), channels, t("The radio", "Radioul"),
             t("Inside the Flipper", "Din Flipper"), t("Nothing to connect. 380–385 MHz lies below the 387 MHz from which the maker guarantees the chip: one Flipper receives there, another may not.",
                                                       "Nimic de conectat. 380–385 MHz e sub cei 387 MHz de la care producătorul garantează cipul: un Flipper recepționează acolo, altul poate nu."),
@@ -436,8 +438,8 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
             t("When something is off", "Când ceva nu merge"),
             self.table([t("You see", "Vezi"), t("What to do", "Ce faci")], [
                 [t("<code>no uplinks</code>", "<code>fara uplink-uri</code>"), t("The list is empty. Run a full calibration (Back on the radar) where there is TETRA coverage.", "Lista e goală. Fă o calibrare completă (Back pe radar) acolo unde e acoperire TETRA.")],
-                [t("too many alerts", "prea multe alerte"), t("Left a few times, down to +10 dB or more. After a new antenna, a quick calibration.", "Stânga de câteva ori, până la +10 dB sau mai mult. După o antenă nouă, o calibrare rapidă.")],
-                [t("no alerts at all", "nicio alertă"), t("Right, up to +3 dB. In a new town, a full calibration. An external antenna helps more than any setting.", "Dreapta, până la +3 dB. Într-un oraș nou, o calibrare completă. O antenă externă ajută mai mult decât orice setare.")],
+                [t("too many alerts", "prea multe alerte"), t("Hold Left until the settings say +10 dB or more. After a new antenna, a quick calibration.", "Ține Stânga până când setările arată +10 dB sau mai mult. După o antenă nouă, o calibrare rapidă.")],
+                [t("no alerts at all", "nicio alertă"), t("Hold Right, up to +3 dB. In a new town, a full calibration. An external antenna helps more than any setting.", "Ține Dreapta, până la +3 dB. Într-un oraș nou, o calibrare completă. O antenă externă ajută mai mult decât orice setare.")],
                 [t("LED but no sound", "LED, dar fără sunet"), t("The signal is below −65 dBm, or the band is in its 30 seconds of silence, or Mute, Siren Volume Off or the Flipper’s Stealth Mode is on.",
                                                                   "Semnalul e sub −65 dBm, sau banda e în cele 30 de secunde de tăcere, sau e pornit mutul, Volum sirenă e pe Oprit ori Flipperul e în Stealth Mode-ul lui.")],
                 ["<code>SD!</code>", t("The card refused a write: full, loose or worn out.", "Cardul a refuzat o scriere: e plin, prost așezat sau uzat.")],
@@ -446,7 +448,7 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
                 [t("GPS <code>Busy</code>", "GPS <code>Ocupat</code>"), t("Another program holds the serial port. Close it, then switch the GPS on again.", "Alt program ține portul serial. Închide-l, apoi pornește din nou GPS-ul.")]]),
             t("What it cannot do", "Ce nu poate"),
             "".join("<li>%s</li>" % s for s in (
-                t("The filter of the radio hears the channels beside a very strong transmitter too. The app looks for the middle, but it can be one channel off.", "Filtrul radioului aude și canalele vecine ale unui emițător foarte puternic. Aplicația caută mijlocul, dar poate greși cu un canal."),
+                t("The filter of the radio hears two channels at once. The app asks which one it was, but with a very weak signal it can be one channel off.", "Filtrul radioului aude două canale deodată. Aplicația întreabă care din ele a fost, dar la un semnal foarte slab poate greși cu un canal."),
                 t("It hears what transmits. A handset that only listens is invisible, to this app and to any other.", "Aude ce emite. O stație care doar ascultă e invizibilă, pentru aplicația asta și pentru oricare alta."),
                 t("This version was checked on a simulator on a computer, not measured on a radio bench.", "Versiunea aceasta a fost verificată pe un simulator, pe calculator, nu măsurată pe un banc radio."))),
             t("The law", "Legea"),

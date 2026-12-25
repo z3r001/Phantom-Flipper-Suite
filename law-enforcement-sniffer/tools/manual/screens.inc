@@ -1,5 +1,6 @@
 
 // The walk that takes the pictures of the manual (tools/manual/manual.py --screens adds it to a copy of the simulator's scenarios).
+// The site shows some of them too, "radar" and "set_sound" only there (../tools/site/frame_screens.py).
 static int calibration_percent(void) {
     SimFrame f;
     if(!sim_get_frame(&f)) return -1;
@@ -24,8 +25,11 @@ static void picture(const char* what, const char* tag, int settle_ms) {
 
 static void manual_walk(VpLanguage language, const char* tag) {
     world_language(language);
-    // a first start: no list of uplinks yet
+    // a first start in the language of the manual: the list of the keys, no list of uplinks yet
+    { char text[64]; snprintf(text, sizeof text, "VPS1\nlanguage=%s\n", vp_language_token(language)); write_named(PREFS_REL, text); }
     app_start();
+    picture("keys_short", tag, 300); sim_tap(KOk);
+    picture("keys_long", tag, 300); sim_tap(KOk); sleep_ms(200);
     at_percent(51, 14000); picture("first", tag, 0);
     calibration_over(30000);
     app_quit("manual, first start");
@@ -39,20 +43,24 @@ static void manual_walk(VpLanguage language, const char* tag) {
         snprintf(command, sizeof command, "mkdir -p '%s' && cp '%s'/*.csv '%s/'", sounds, getenv("SIM_MELODIES"), sounds);
         CHECK(system(command) == 0, "the melodies of ghid/melodii_politie were not copied"); }
 
+    set_rtc(2026, 12, 25, 14, 32, 7);
     app_start();
-    at_percent(42, 4000); picture("quick", tag, 0);
     calibration_over(9000);
     sim_tap(KModeNext); sleep_ms(600);
+    for(int tries = 0; tries < 200 && !frame_has("/34"); tries++) usleep(10000); // the total of the list is there when the numbers are short
+    picture("radar", tag, 0);
     sim_set_carrier(0, 381212500, -58, true, true);
-    wait_spk(1, 1, 4000); picture("banner", tag, 120); picture("alert", tag, 1400);
+    CHECK(sim_wait_frame_text("TETRA 381.21250", 4000), "the banner has the channel"); // it begins with the frequency the radio was tuned to
+    picture("banner", tag, 0); picture("alert", tag, 1400);
     sim_set_carrier(0, 381212500, -58, true, false); sleep_ms(2500);
     sim_tap(KModeNext); sim_set_carrier(1, 446106250, -72, false, true); picture("pmr_hit", tag, 2600);
-    sim_set_carrier(1, 446106250, -72, false, false); sleep_ms(300);
+    sim_set_carrier(1, 446106250, -72, false, false); sleep_ms(3500);
+    sim_tap(KOlder); sleep_ms(300); sim_tap(KOlder); picture("hit", tag, 300); sim_tap(KOk); sleep_ms(300);
     sim_tap(KModePrev); sim_tap(KModePrev); sleep_ms(300);
 
     open_settings(); picture("set_mode", tag, 200);
     static const struct { SettingsItem item; const char* what; } rows[] = {
-        {SettingsItemSensitivity, "set_sens"}, {SettingsItemCustomFile, "set_file"}, {SettingsItemCalibrateFull, "set_full"}, {SettingsItemLanguage, "set_lang"},
+        {SettingsItemSensitivity, "set_sens"}, {SettingsItemCustomFile, "set_file"}, {SettingsItemSiren, "set_sound"}, {SettingsItemCalibrateFull, "set_full"}, {SettingsItemLanguage, "set_lang"},
     };
     for(size_t i = 0; i < sizeof rows / sizeof rows[0]; i++) {
         sim_list_select(row_of_item(rows[i].item)); sleep_ms(200);
