@@ -1,8 +1,8 @@
-# T.E.T.R.A. (Law Enforcement Sniffer) 2.4.0
+# T.E.T.R.A. (Law Enforcement Sniffer) 2.5.0
 
 Your Flipper Zero tells you when a TETRA handset or a PMR446 walkie-talkie keys up near you, by the strength of its signal.
 
-**Current version: 2.4.0** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **Law Enforcement Sniffer** in
+**Current version: 2.5.0** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **Law Enforcement Sniffer** in
 *Apps → Sub-GHz* · by Călin Cătălin Alexandru, *Ciocanul lui Călin*, [tulceni.ro](https://tulceni.ro)
 
 It watches the TETRA uplinks (380–385 MHz) of the base stations it finds around you and the 16 PMR446 channels, and answers with
@@ -20,8 +20,9 @@ What changed: [`CHANGELOG.md`](CHANGELOG.md). How this version was audited, in R
 
 1. Copy `law_enforcement_sniffer.fap` to `/ext/apps/Sub-GHz/` on the SD card.
 2. Start **Apps → Sub-GHz → Law Enforcement Sniffer**.
-3. Let the first start finish. It measures the noise floor of every band and looks for base stations; the uplink of each station it
-   confirms goes into the list the radar watches. That takes about 7 seconds, and later starts about two.
+3. The first start shows what the keys do, on two short pages; any key goes on. Behind them the app measures the noise floor of every
+   band and looks for base stations; the uplink of each station it confirms goes into the list the radar watches. That takes about
+   7 seconds, and later starts about two.
 
 The internal radio is enough. With an external CC1101 module on the GPIO header (Ebyte E07, AIO board) the app finds it by itself and
 uses it instead.
@@ -30,23 +31,34 @@ uses it instead.
 
 | Key | Short press | Held |
 |---|---|---|
-| **Up / Down** | previous / next mode: Hybrid, TETRA, PMR | **Down**: Stealth on / off |
-| **Left / Right** | less / more sensitive (in Manual: the threshold itself) | **Right**: full calibration |
+| **Up / Down** | previous / next mode: Hybrid, TETRA, PMR | **Up**: the list of the keys; **Down**: Stealth on / off |
+| **Left / Right** | older / newer detection | less / more sensitive, step by step (in Manual: the threshold itself) |
 | **OK** | mute on / off; three times quickly: Stealth on / off | settings |
 | **Back** | full calibration | leave the app |
 
-The modes stop at both ends, they do not wrap. While a calibration runs, only a short OK, Down held and Back held do something.
+You need not learn that table: the app shows it by itself at the first start, and once more after an update from a version with other
+keys. Hold Up to see it again.
 
-**Hybrid** alternates between the TETRA list and PMR446, **TETRA** and **PMR** give all the time to one of them. The app starts in the
-mode you left it in.
+The modes stop at both ends, they do not wrap. **Hybrid** alternates between the TETRA list and PMR446, **TETRA** and **PMR** give all
+the time to one of them. The app starts in the mode you left it in. While a calibration runs, a short OK and the held Up, Down and Back
+still work; the rest waits.
 
-The screen shows the channel measured now with its level, the threshold, three counters of the session (TDL: base stations found by a
-calibration, TUL: TETRA handsets, PMR: walkie-talkies) and the last hit, which stays until the next one.
+The screen shows where the radio listens now and how strong it is there, the threshold, three counters of the session (TDL: base stations
+found by a calibration, TUL: TETRA handsets, PMR: walkie-talkies) and the last hit, which stays until the next one.
+
+**Detections.** Left and Right walk through the last 16 transmissions of the session: channel, peak, time of day, how long it lasted, or
+that it is still on the air. OK, Back or eight seconds without a key lead back to the radar, and so does an alert.
 
 ## When it alerts
 
-A signal counts when it stays above the threshold for three windows in a row. One transmission is one alert, however many channels it
-lights: the app measures the neighbours and names the strongest one.
+A handset sends in short bursts, 12.8 ms out of every 56.7. The app looks for exactly that: a burst that stands out from the silence
+around it, three times in a row, always in the same place of the frame. So a handset counts even when it is weaker than the threshold on
+the screen, and the short clicks of a motor or a light switch do not. A walkie-talkie sends without a pause and counts when it is over the
+threshold three times in a row.
+
+One transmission is one alert, however many channels it lights. The alert comes first; which channel it was is asked right after it, and
+the banner is corrected within about a fifth of a second. A press that follows on the same channel within 2.7 seconds belongs to the same
+transmission.
 
 | | TETRA handset | PMR446 walkie-talkie |
 |---|---|---|
@@ -54,9 +66,9 @@ lights: the app measures the neighbours and names the strongest one.
 | at −65 dBm or more | the siren, 1.2 s, or your own melody | the roger beep, 1000 Hz then 1500 Hz |
 | then | 30 s without sound for this band | 30 s without sound for this band |
 
-The two bands count their 30 seconds apart, so a walkie-talkie never costs the siren its turn. A carrier that never goes away is muted
-after 12 seconds. **Mute** leaves the LED only; **Stealth** switches off LED, vibration, sound and backlight. The Flipper's own Stealth
-Mode (its lock menu) silences the speaker too.
+The sound also comes later, when a transmission that began far away has come close. The two bands count their 30 seconds apart, so a
+walkie-talkie never costs the siren its turn. A carrier that never goes away is muted after 12 seconds. **Mute** leaves the LED only;
+**Stealth** switches off LED, vibration, sound and backlight. The Flipper's own Stealth Mode (its lock menu) silences the speaker too.
 
 Other sounds: a short beep when the settings open (2000 Hz) and a lower one when they close (1500 Hz), a double beep when you leave the
 app, a sonar during a calibration that quickens as it progresses. The beeps follow Mute, Stealth and the Siren Volume; muted, the sonar keeps
@@ -131,7 +143,8 @@ Everything is in `/ext/apps_data/law_enforcement_sniffer/`:
 | `lastrun.txt` | what was running, so a crash can be told apart from a clean end |
 | `trace.txt`, `last_trace.txt`, `crash_trace.txt` | the run trace, only with Debug Trace On |
 
-What version 1.x left in `/ext/apps_data/vine_politia/` is moved there once, at the first start.
+Coming straight from version 1.x? Its folder `/ext/apps_data/vine_politia/` is no longer taken over: copy `uplink.cfg` by hand, or let
+a full calibration find the stations again.
 
 ## Build
 
@@ -162,15 +175,20 @@ A file includes its own layer and the ones below, never one above; no `.c` file 
 Sounds have no thread: a timer of the firmware computes each frame. `state_lock` guards what the screens show, `freq_list_lock` the uplink
 list; they are never held together, and no lock is held while the card works, except the small one of the crash record.
 
-**Radio.** A 58 kHz filter, the narrowest the CC1101 has; 52 ms on a TETRA uplink, which outlasts the silence between two bursts of a
-handset (it sends in one slot of four), so no burst can hide; 6 ms on a PMR channel. After every tune the app checks that the synthesizer locked, tries the
-other oscillator core if it did not, and skips the channel rather than report the level of another frequency.
+**Radio.** A 58 kHz filter, the narrowest the CC1101 has, is still wider than two TETRA channels. Tuned to the middle between two
+neighbours it hears both whole, so channels that stand side by side in the list share one look, and four looks cover the 16 PMR channels.
+After every tune the app checks that the synthesizer locked, tries the other oscillator core if it did not, and skips the look rather than
+report the level of another frequency.
 
-**Order of the scan.** The filter also hears a strong handset on the channels beside its own. Visited one after the other, those channels
-would all look at the same moment and then leave it alone for a whole tour. The app visits neighbours far apart instead, so a short press
-has several chances to be seen in one tour.
+**Order of the scan.** Two looks take turns within one frame of TETRA, 5 ms each, back again before a burst could pass unheard. That
+makes up to four channels in 57 ms, and a list of 34 that mostly stand side by side is done in 0.6 s. A tour takes every other look first and then the ones between them: a
+strong handset, which is heard next door too, gets a second chance half a tour later.
 
-**Memory.** The program itself lives in RAM (71,763 B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
+**Which channel.** Inside the filter all channels sound alike. After the alert the radio listens on both sides of the channel it
+suspects, just far enough for the signal to sit on the edge of the filter; the louder side is the way to go.
+
+**Memory.** The program itself lives in RAM (73,699 B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
+The pages of the keys and the list of detections take no memory of their own when they are shown.
 
 ## Compatibility
 
@@ -194,7 +212,7 @@ python3 -I tests/check_source_contracts.py          # rules a test cannot see fr
 python3 -I tests/run_simulation.py asan             # the whole app on a simulated Flipper (tsan, noprobe)
 python3 -I tests/run_mutation_controls.py fast      # deliberate defects the tests must catch (sim: the slow ones)
 python3 -I tests/check_stack_frames.py              # the stack of every thread, on the ARM objects
-python3 -I tests/verify_fap.py <file.fap> --expect-version 2.4.0
+python3 -I tests/verify_fap.py <file.fap> --expect-version 2.5.0
 ```
 
 `python3 -I tests/run_release_checks.py` runs the whole chain, one step at a time, and keeps the logs in `dist/verification/`.
@@ -209,23 +227,23 @@ Host computer only: the radio, the card, the speaker and the GPS are simulated. 
 
 | What | Result |
 |---|---|
-| Logic tests, ASan + UBSan | 4,290,739 checks, 0 failures |
-| Source rules | 332 contracts |
-| Architecture | 112 files, 306 project includes |
+| Logic tests, ASan + UBSan | 4,888,572 checks, 0 failures |
+| Source rules | 334 contracts |
+| Architecture | 116 files, 318 project includes |
 | CC1101 constants against the firmware | 101 checks, 0 failures |
-| Firmware facts the app relies on | 1,346 checks, 0 failures |
-| Whole app, ASan + UBSan | 143 scenarios, 41,623 checks, 0 failures (about 23 min) |
-| Whole app, ThreadSanitizer | 143 scenarios, 41,668 checks, 0 failures |
-| Whole app, the module probe compiled out | 58 checks, 0 failures |
-| Deliberate defects | 291, all caught |
-| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 6 warning(s) of kind `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
+| Firmware facts the app relies on | 1,362 checks, 0 failures |
+| Whole app, ASan + UBSan | 154 scenarios, 41,702 checks, 0 failures (about 28 min) |
+| Whole app, ThreadSanitizer | 154 scenarios, 42,257 checks, 0 failures |
+| Whole app, the module probe compiled out | 60 checks, 0 failures |
+| Deliberate defects | 327, all caught |
+| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 8 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
 | Largest stack frame | 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes |
-| Release `.fap` | `dist/law_enforcement_sniffer.fap`, 173,700 B, SHA-256 `83dfb8b70c5600a995f79d631d9d03d4f63dcffbd55e667affc356379b4aba7f` |
-| Version of the build | `2.4.0.202612241953` |
+| Release `.fap` | `dist/law_enforcement_sniffer.fap`, 181,028 B, SHA-256 `b830199d4a9d2b55a05296efbcdb636125f32ec9fb698678cdc911eb1c726fb6` |
+| Version of the build | `2.5.0.202612250606` |
 | A warning in the build | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2) |
 
-Source tree digest `0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99` (160 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `60b647c854cf3eea7a5f1d7caccd8af4b72aaf9504251bf1092b662f323a1fe7` (171 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
 
 ## Author and licence
 

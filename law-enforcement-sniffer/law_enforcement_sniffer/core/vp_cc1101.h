@@ -7,7 +7,7 @@
  *   - which radio measures (VpRadioSource)
  *   - the SPI header bytes, the register / strobe / status addresses the app uses, the chip status byte
  *   - the RSSI preset (the same registers for the internal and for the external chip, so both read alike)
- *   - the frequency word, the RSSI byte -> dBm conversion, the chip version check, the supported bands
+ *   - the frequency word, the chip version check, the supported bands
  * The addresses and values are checked against the firmware's lib/drivers/cc1101_regs.h by tests/check_cc1101_constants.py.
  * The app only receives: no transmit strobe, no PA control is defined here.
  */
@@ -118,9 +118,6 @@ bool vp_power_switch_is_ours(bool requested, bool rail_on);
 // FREQ2, FREQ1, FREQ0 for `hz` with the 26 MHz crystal (word = hz * 2^16 / 26 MHz, truncated, as the firmware does).
 // Returns the frequency the synthesizer really gets, 0 (and no register written) when `hz` is not a valid frequency.
 uint32_t vp_cc1101_frequency_regs(uint32_t hz, uint8_t regs[3]);
-
-// RSSI status register -> dBm: two's complement, 0.5 dB per step, offset 74 dB (datasheet, section 17.3).
-float vp_cc1101_rssi_dbm(uint8_t raw);
 
 // ---- the RSSI preset ----
 // 23 register pairs, then the terminator 0x00, 0x00, then the 8 bytes of PATABLE: the layout of

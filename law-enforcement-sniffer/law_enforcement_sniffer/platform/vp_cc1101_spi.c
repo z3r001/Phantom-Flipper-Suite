@@ -15,14 +15,18 @@
 
 static volatile uint32_t gdo0_edges; // rising edges the EXTI callback saw during the GDO0 self-test
 
+// Both waits below ask the chip once more after their time is up. Another thread may have had the processor all the while, and a module
+// that answered long ago would count as lost.
 static bool spi_open(const FuriHalSpiBusHandle* spi) {
     furi_hal_spi_acquire(spi);
     const FuriHalCortexTimer timer = furi_hal_cortex_timer_get(READY_TIMEOUT_US);
+    bool late = false;
     while(furi_hal_gpio_read(spi->miso)) {
-        if(furi_hal_cortex_timer_is_expired(timer)) {
+        if(late) {
             furi_hal_spi_release(spi);
             return false;
         }
+        late = furi_hal_cortex_timer_is_expired(timer);
     }
     return true;
 }
@@ -80,10 +84,12 @@ bool vp_cc1101_spi_goto(const FuriHalSpiBusHandle* spi, uint8_t strobe, VpCc1101
     if(spi_exchange(spi, &tx, &rx, 1U)) {
         const FuriHalCortexTimer timer = furi_hal_cortex_timer_get(STATE_TIMEOUT_US);
         tx = VP_CC1101_STROBE_SNOP;
+        bool late;
         do {
+            late = furi_hal_cortex_timer_is_expired(timer);
             if(!spi_exchange(spi, &tx, &rx, 1U)) break;
             reached = vp_cc1101_status_ready(rx) && (vp_cc1101_status_state(rx) == want);
-        } while(!reached && !furi_hal_cortex_timer_is_expired(timer));
+        } while(!reached && !late);
     }
     spi_close(spi);
     return reached;

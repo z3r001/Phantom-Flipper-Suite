@@ -340,6 +340,7 @@ static void s_reset_settings(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "start");
     CHECK(wait_file_contains(PREFS_REL, "\nlanguage=en\n", 3000), "the defaults are in settings.cfg at the first start");
     open_settings();
@@ -377,6 +378,7 @@ static void s_reset_settings(void) {
     // the start the loader makes: every choice at its default (the first start of a world without settings.cfg)
     g_lang = VpLanguageEn;
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "the app starts again in Hybrid");
     open_settings();
     CHECK(!strcmp(item_text(SettingsItemLanguage), "English") && item_value(SettingsItemMode) == 0 && !strcmp(item_text(SettingsItemMode), "Hybrid"), "English, Hybrid");
@@ -457,6 +459,7 @@ static void s_prefs_hand_edit(void) {
     write_named(PREFS_REL, file);
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(start_in_tetra(9000), "mode=TETRA is taken: the radar starts in TETRA");
     open_settings();
     CHECK(!strcmp(item_text(SettingsItemThreshold), "Manual") && !strcmp(item_text(SettingsItemManual), "-70") && item_value(SettingsItemMute) == 1, "Manual, -70 dBm, Mute On");
@@ -477,6 +480,7 @@ static void s_settings_persist(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "the first start is in Hybrid");
     CHECK(wait_file_keys(PREFS_REL, "mode=hybrid\nthreshold=auto\nsensitivity=14\nmanual_dbm=-80\nmute=off\nstealth=off\nsiren=mid\nauto_scan=off\nauto_calibration=off\n", 3000), "the defaults are in settings.cfg at the first start");
     open_settings();
@@ -508,27 +512,27 @@ static void s_settings_persist(void) {
     CHECK(item_value(SettingsItemMute) == 1 && item_value(SettingsItemStealth) == 1 && !strcmp(item_text(SettingsItemSiren), "Low") && !strcmp(item_text(SettingsItemAutoScan), "90 m"), "Mute, Stealth, Siren Low and Auto Scan 90 m are back");
     close_settings();
     app_quit("settings_persist (restored)");
-    // a file written by hand (or by 2.0 with Remember Mode off: that key is retired, the saved mode is used): the values are taken as written
-    world_prefs("remember_mode=off\nsaved_mode=pmr\nsensitivity=7\nauto_scan=30\n");
+    // a file written by hand: the values are taken as written, a key that is none changes nothing
+    world_prefs("remember_mode=off\nmode=pmr\nsensitivity=7\nauto_scan=30\n");
     app_start();
-    CHECK(wait_mode(ModePmr, 7000), "a file of 2.0: the saved mode is the start, the retired switch is dropped");
+    CHECK(wait_mode(ModePmr, 7000), "the mode of the file is the start");
     open_settings();
     CHECK(!strcmp(item_text(SettingsItemSensitivity), "+13 dB") && !strcmp(item_text(SettingsItemAutoScan), "30 m") && !strcmp(item_text(SettingsItemThreshold), "Auto"), "+13 dB, 30 m, Auto");
     close_settings();
     app_quit("settings_persist (hand written)");
-    // A settings.cfg of 1.2 .. 2.0 that remembers the Custom mode (saved_mode=custom, with its retired keys) starts in Hybrid, with no complaint
+    // A settings.cfg of 1.2 .. 2.0 that remembers the Custom mode (saved_mode=custom, and keys that are gone) starts in Hybrid
     world_prefs("custom=on\ncustom_source=csv\nsiren_tone=orga\nremember_mode=on\nsaved_mode=custom\n");
     sim_log_clear();
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "a saved CUSTOM (a file of 2.0): Hybrid, the mode does not exist any more");
-    CHECK(sim_log_contains("settings.cfg: 6 accepted, 0 skipped"), "the retired keys are accepted, none is skipped");
+    CHECK(sim_log_contains("settings.cfg: 2 accepted, 5 skipped"), "the language is taken, the keys that are gone are passed over");
     app_quit("settings_persist (a file of 2.0)");
     // damaged values are skipped: the defaults stay
     world_prefs("mode=warp\nsensitivity=99\nauto_scan=7\n");
     sim_log_clear();
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "a saved mode the app does not know: Hybrid");
-    CHECK(sim_log_contains("settings.cfg: 1 accepted, 3 skipped"), "the three damaged values are skipped (language is the one accepted)");
+    CHECK(sim_log_contains("settings.cfg: 2 accepted, 3 skipped"), "the three damaged values are skipped");
     open_settings();
     CHECK(!strcmp(item_text(SettingsItemSensitivity), "+6 dB") && !strcmp(item_text(SettingsItemAutoScan), "Off"), "the defaults stay");
     close_settings();
@@ -611,37 +615,6 @@ static void s_auto_scan(void) {
     sleep_ms(1500);
     CHECK(!sim_log_contains("Auto full scan"), "the calibration of the owner restarted the clock: nothing 2 minutes after it");
     app_quit("auto_scan");
-}
-
-// ---- the data of Vine Politia PRO 1.x (/ext/apps_data/vine_politia) is taken over once, at the first start of 2.0 ----
-#define LEGACY_DIR_REL "/apps_data/vine_politia"
-static void s_legacy_migration(void) {
-    char d[400], b[512];
-    sdpath(d, sizeof d, "/apps_data"); mkdir(d, 0755);
-    sdpath(d, sizeof d, LEGACY_DIR_REL); mkdir(d, 0755);
-    write_named(LEGACY_DIR_REL "/uplink.cfg", "VPL3\n381012500\n383012500\n");
-    write_named(LEGACY_DIR_REL "/settings.cfg", "VPS1\nlanguage=ro\nsiren_tone=orga\n");
-    // write_named() makes the app's folder; the card of a first start of 2.0 has none: removed after the files of 1.x are written
-    sdpath(d, sizeof d, CFG_DIR); { char cmd[480]; snprintf(cmd, sizeof cmd, "rm -rf '%s'", d); CHECK(system(cmd) == 0, "rm"); }
-    CHECK(!file_exists(CFG_DIR) && file_exists(LEGACY_DIR_REL "/uplink.cfg"), "the card of a 1.x user");
-    g_lang = VpLanguageRo;
-    app_start();
-    CHECK(wait_log("The data of 1.x was taken over", 3000), "the old folder is taken over");
-    CHECK(!file_exists(LEGACY_DIR_REL) && file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the folder moved whole");
-    CHECK(wait_mode(ModeHybrid, 8000), "start (in Romanian, the choice of 1.x)");
-    CHECK(frame_has("ACTIV") && sim_log_contains("2 uplinks loaded"), "the language and the two uplinks of 1.x are in use");
-    CHECK(wait_file_contains(PREFS_REL, "siren_tone=orga\n", 3000), "settings.cfg of 1.x moved as it was (2.1 reads its organ as Classic)");
-    app_quit("legacy_migration (moved)");
-    // both folders: the new one is used, the old one is left alone (never merged)
-    sdpath(d, sizeof d, LEGACY_DIR_REL); mkdir(d, 0755);
-    write_named(LEGACY_DIR_REL "/uplink.cfg", "VPL3\n385012500\n");
-    sim_log_clear();
-    app_start();
-    CHECK(wait_log("exist: old one kept", 3000), "both folders: the old one is left alone");
-    CHECK(wait_mode(ModeHybrid, 8000) && sim_log_contains("2 uplinks loaded"), "the new folder's list is the one in use");
-    CHECK(file_exists(LEGACY_DIR_REL "/uplink.cfg") && read_named(LEGACY_DIR_REL "/uplink.cfg", b, sizeof b) && !strcmp(b, "VPL3\n385012500\n"), "the old folder is untouched");
-    app_quit("legacy_migration (both)");
-    g_lang = VpLanguageEn;
 }
 
 // ---- Auto Calibration: a quick calibration by itself (the floors, the uplink list kept), the clock shared with every calibration ----

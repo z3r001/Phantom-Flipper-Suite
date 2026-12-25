@@ -45,13 +45,10 @@ VpLangPack* vp_lang_store_load(VpLanguage language) {
     const VpLangPackParse result = vp_lang_pack_parse(pack, language);
     FURI_LOG_I(
         TAG,
-        "Language pack %s: %lu texts, %lu unknown keys, %lu repeated, %lu invalid (%u B on the heap)",
+        "Language pack %s: %lu texts, %lu lines refused",
         vp_language_token(language),
         result.accepted,
-        result.unknown,
-        result.duplicate,
-        result.invalid,
-        (unsigned)vp_lang_pack_bytes(pack->length));
+        result.unknown + result.duplicate + result.invalid);
     if(!result.header_ok || (result.accepted == 0U)) {
         FURI_LOG_W(TAG, "Language pack %s: not a pack (English)", vp_language_token(language));
         free(pack);

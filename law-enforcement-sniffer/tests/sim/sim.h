@@ -11,7 +11,8 @@
 #define SIM_MAX_TUNES 200000
 
 typedef struct { uint32_t t_ms; char names[1024]; } SimNotification;
-typedef struct { uint32_t freq; int dbm; bool burst; bool active; double until_ms; } SimCarrier; /* until_ms: 0 = unlimited, else the carrier ends at that monotonic time */
+/* on the air for on_ms of every period_ms (0: always); freq 0: heard on every channel; from_ms, until_ms: when it begins and ends on the monotonic clock (0 = at once, never) */
+typedef struct { uint32_t freq; int dbm; double on_ms, period_ms; bool active; double from_ms, until_ms; } SimCarrier;
 typedef struct { uint32_t t_ms; uint32_t freq; } SimTune;
 typedef struct {
     int nstr; int x[64], y[64]; int font[64]; char text[64][64];  /* every string of the frame: where, which font, what */
@@ -45,6 +46,10 @@ bool sim_log_contains(const char* needle);
 bool sim_log_has_line(const char* line); /* one whole line of the log */ /* thread-safe */
 void sim_log_clear(void);
 extern int sim_log_errors;
+extern char sim_log_last_error[120];
+extern int sim_levels_early; /* levels the app took before they were valid (rf_level_steps) */
+extern volatile bool sim_tunes_late; /* every tune begins somewhere in its tick instead of at its start, as when another thread had the processor */
+extern _Atomic int sim_ext_hiccups; /* so many waits for the external chip lose the processor for 12 ms */
 /* test knob: the app thread that logs a line containing sim_log_stall_needle sleeps sim_log_stall_ms right after it, which holds
    one step of the app still so that a window between two of its steps is the same in every run. Set before the app starts. */
 extern const char* sim_log_stall_needle;
@@ -53,8 +58,7 @@ extern SimNotification sim_notifications[SIM_MAX_NOTIFICATIONS];
 extern int sim_notification_count;
 extern SimCarrier sim_carriers[SIM_MAX_CARRIERS];
 extern double sim_noise_dbm;
-extern uint32_t sim_rf_halfwidth_hz;
-extern double sim_rf_skirt_db_per_khz;
+extern double sim_rf_overload_db_per_khz;
 extern SimTune sim_tunes[SIM_MAX_TUNES];
 extern int sim_tune_count;
 extern int sim_rssi_reads, sim_rssi_reads_outside_rx;
@@ -70,6 +74,7 @@ extern int sim_sd_missing; /* storage_sd_status() reports no card */
 extern uint64_t sim_sd_free; /* bytes storage_common_fs_info() reports as free */
 extern long sim_report_write_budget; /* bytes a write to reports/ may still take before it fails short; -1 = unlimited */
 extern int sim_report_write_delay_ms; /* a slow card: each write to reports/ takes this long */
+extern int sim_write_delay_ms; /* ... each write to any file */
 extern int sim_fail_report_sync;
 extern int sim_fail_trace_write, sim_fail_trace_sync; /* only the run trace (trace.txt) fails: a write / a sync is refused */
 extern volatile int sim_trace_writes, sim_trace_syncs, sim_trace_unsynced, sim_trace_max_unsynced; /* lines of trace.txt written / synced; the most lines ever written and not yet synced */
@@ -85,6 +90,8 @@ int sim_count_notifications(const char* needle);
 int sim_count_notifications_exact(const char* names);
 void sim_clear_notifications(void);
 void sim_set_carrier(int slot, uint32_t freq, int dbm, bool burst, bool active);
+/* The clicks of a motor or a switch: on_ms every period_ms, on every channel at once. */
+void sim_set_clicks(int slot, int dbm, double on_ms, double period_ms, bool active);
 /* A transmission that starts now and ends by itself after `duration_ms` (burst = a TETRA slot burst every frame). */
 void sim_transmit(int slot, uint32_t freq, int dbm, bool burst, double duration_ms);
 /* Number of times the app tuned to a frequency of the given class (data = inside 384.000-385.000 MHz) since the last reset. */
@@ -104,7 +111,6 @@ typedef struct {
     _Atomic bool die_after_rssi; /* the chip stops answering right after the next RSSI read it serves (the module dies in the middle of a window) */
     int corrupt_reg;    /* a configuration register that reads back wrong (-1: none) */
     bool ignore_sres;   /* SRES is not executed */
-    int wake_polls;     /* SO polls that read high after CS falls on a chip in power-down */
     bool needs_5v;      /* the board feeds the module from the 5 V of pin 1: without OTG it does not answer at all */
     uint32_t pll_lock_min_hz; /* the synthesizer locks from this frequency up (0: everywhere); FSCAL1 = 0x3F below it */
     _Atomic int pll_fail_next; /* the next calibrations that do not lock, wherever they are */
@@ -151,6 +157,7 @@ typedef struct {
     int rssi_reads_outside_rx;
     int deaths_after_rssi; /* times the module stopped answering right after an RSSI read (sim_ext_kill_after_rssi) */
     int unlocked_cals;  /* calibrations that did not lock the PLL */
+    int breathless;     /* tunes begun after one without a lock although the thread had not slept since: must stay 0 */
     int rssi_reads_unlocked; /* RSSI reads while the PLL was not locked: must stay 0 (the app measures only a locked channel) */
     int vco_writes;     /* writes of TEST0 / FSCAL2 */
     int cals_high;      /* calibrations with the forced high core */

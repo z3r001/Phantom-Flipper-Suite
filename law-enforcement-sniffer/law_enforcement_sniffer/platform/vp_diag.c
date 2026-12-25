@@ -8,7 +8,7 @@
 #include "core/vp_trace.h"
 
 // One format for the two safe-mode lines (the image is 74 KB-tight): "<why>, switched off: <what> (delete ... to re-enable)"
-#define DIAG_SAFE_LINE "%s, switched off: %s (delete " DIAG_PATH " to re-enable)"
+#define DIAG_SAFE_LINE "%s, switched off: %s (delete lastrun.txt to re-enable)"
 
 typedef struct {
     FuriMutex* lock; // the leaf mutex of this module (see vp_diag.h)
@@ -90,7 +90,7 @@ static void trace_line(const char* text) {
         vp_trace_next_line(&diag.trace, furi_get_tick(), (uint32_t)memmgr_get_free_heap(), text, line, sizeof(line));
     if(length == 0U) return; // the trace is full
     if(storage_file_write(diag.trace_file, line, length) != length || !storage_file_sync(diag.trace_file)) {
-        FURI_LOG_W(TAG, "Trace: a write failed, the trace is off for the rest of this run");
+        FURI_LOG_W(TAG, "Trace: a write failed, off for this run");
         trace_off(true);
         diag_publish();
     }
@@ -105,7 +105,7 @@ static bool trace_begin(bool open_new) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     if(storage_common_exists(storage, TRACE_PATH)) {
         kept = (storage_common_rename(storage, TRACE_PATH, CRASH_TRACE_PATH) == FSE_OK);
-        FURI_LOG_W(TAG, "The previous run left a trace: %s", kept ? "kept as " CRASH_TRACE_PATH : "it could not be kept");
+        FURI_LOG_W(TAG, "The previous run left a trace: %s", kept ? "kept as crash_trace.txt" : "it could not be kept");
     }
     if(open_new) {
         File* file = storage_file_alloc(storage);

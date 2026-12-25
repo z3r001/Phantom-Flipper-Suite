@@ -14,11 +14,34 @@
 _Static_assert(((FMF_CENTI_MAX + (FMF_CENTI_MAX / 2U)) < UINT32_MAX) && ((24000000UL) < UINT32_MAX), "The note arithmetic fits 32 bits");
 _Static_assert(((49388UL << (FMF_OCTAVE_MAX + 1U - 4U)) < UINT32_MAX), "The highest note fits 32 bits before the Hz are taken");
 
+// The numbers of the header. The first line of each counts.
+typedef enum {
+    FmfBpm = 0,
+    FmfDuration,
+    FmfOctave,
+    FmfRepeat,
+    FmfPause, // in ms, whole frames
+    FmfNumbers,
+} FmfNumber;
+static const struct {
+    const char* key;
+    uint16_t min, max;
+} fmf_numbers[FmfNumbers] = {
+    [FmfBpm] = {"bpm", 1U, FMF_BPM_MAX},
+    [FmfDuration] = {"duration", 1U, FMF_NOTE_MAX},
+    [FmfOctave] = {"octave", 0U, FMF_OCTAVE_MAX},
+    [FmfRepeat] = {"repeat_count", 1U, MELODY_REPEAT_MAX},
+    // as in a .csv: up to half a frame over the limit is rounded down to it
+    [FmfPause] = {"pause_between_cycles_ms", 0U, MELODY_PAUSE_MAX_MS + (SIREN_FRAME_MS / 2U) - 1U},
+};
+#define FMF_NEEDED ((1U << FmfBpm) | (1U << FmfDuration) | (1U << FmfOctave))
+
 typedef struct {
     bool type;
     bool version;
-    bool have_bpm, have_duration, have_octave, have_repeat, have_pause, have_notes;
-    uint32_t bpm, duration, octave, repeat, pause_ms;
+    bool have_notes;
+    uint32_t have; // a bit per number
+    uint32_t number[FmfNumbers];
     const char* notes;
     size_t notes_len;
     uint32_t notes_line;
@@ -84,38 +107,18 @@ static VpMelodyError header_line(FmfState* state, const char* line, size_t len, 
         if(!state->type) state->type = (value_len == strlen(FMF_TYPE)) && key_is(value, value_len, FMF_TYPE);
     } else if(key_is(line, key_len, "version")) {
         if(!state->version) state->version = number_of(value, value_len, &n) && (n == 0U);
-    } else if(key_is(line, key_len, "bpm")) {
-        if(state->have_bpm) return MelodyOk;
-        if(!number_of(value, value_len, &n) || (n < 1U) || (n > FMF_BPM_MAX)) return MelodyErrDirective;
-        state->bpm = n;
-        state->have_bpm = true;
-    } else if(key_is(line, key_len, "duration")) {
-        if(state->have_duration) return MelodyOk;
-        if(!number_of(value, value_len, &n) || (n < 1U) || (n > FMF_NOTE_MAX)) return MelodyErrDirective;
-        state->duration = n;
-        state->have_duration = true;
-    } else if(key_is(line, key_len, "octave")) {
-        if(state->have_octave) return MelodyOk;
-        if(!number_of(value, value_len, &n) || (n > FMF_OCTAVE_MAX)) return MelodyErrDirective;
-        state->octave = n;
-        state->have_octave = true;
-    } else if(key_is(line, key_len, "repeat_count")) {
-        if(state->have_repeat) return MelodyOk;
-        if(!number_of(value, value_len, &n) || (n < 1U) || (n > MELODY_REPEAT_MAX)) return MelodyErrDirective;
-        state->repeat = n;
-        state->have_repeat = true;
-    } else if(key_is(line, key_len, "pause_between_cycles_ms")) {
-        if(state->have_pause) return MelodyOk;
-        // as in a .csv: up to half a frame over the limit is rounded down to it
-        if(!number_of(value, value_len, &n) || (n > (MELODY_PAUSE_MAX_MS + (SIREN_FRAME_MS / 2U) - 1U))) return MelodyErrDirective;
-        state->pause_ms = ((n + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS;
-        state->have_pause = true;
     } else if(key_is(line, key_len, "notes")) {
         if(state->have_notes) return MelodyOk;
         state->notes = value;
         state->notes_len = value_len;
         state->notes_line = number;
         state->have_notes = true;
+    }
+    for(uint32_t i = 0U; i < (uint32_t)FmfNumbers; i++) {
+        if(((state->have & (1U << i)) != 0U) || !key_is(line, key_len, fmf_numbers[i].key)) continue;
+        if(!number_of(value, value_len, &n) || (n < fmf_numbers[i].min) || (n > fmf_numbers[i].max)) return MelodyErrDirective;
+        state->number[i] = (i == (uint32_t)FmfPause) ? (((n + (SIREN_FRAME_MS / 2U)) / SIREN_FRAME_MS) * SIREN_FRAME_MS) : n;
+        state->have |= 1U << i;
     }
     return MelodyOk;
 }
@@ -177,13 +180,13 @@ static VpMelodyError add_note(const FmfState* state, const char* token, size_t l
         dots++;
         at++;
     }
-    const uint32_t length = (values[0] != 0U) ? values[0] : state->duration;
-    const uint32_t octave = (values[1] != 0U) ? values[1] : state->octave;
+    const uint32_t length = (values[0] != 0U) ? values[0] : state->number[FmfDuration];
+    const uint32_t octave = (values[1] != 0U) ? values[1] : state->number[FmfOctave];
     const bool pause = letter == 'P';
     if((length < 1U) || (length > FMF_NOTE_MAX) || !(pause || ((letter >= 'A') && (letter <= 'G'))) || (octave > FMF_OCTAVE_MAX) || (dots > FMF_DOTS_MAX)) {
         return MelodyErrRow;
     }
-    uint32_t centi = 24000000UL / (state->bpm * length); // 1/100 ms; each dot adds half of what there is (as the firmware)
+    uint32_t centi = 24000000UL / (state->number[FmfBpm] * length); // 1/100 ms; each dot adds half of what there is (as the firmware)
     for(uint32_t i = 0; (i < dots) && (centi <= FMF_CENTI_MAX); i++) centi += centi / 2U;
     if(centi > FMF_CENTI_MAX) return MelodyErrDuration;
     uint32_t duration = ((centi + 500U) / 1000U) * SIREN_FRAME_MS; // one rounding, to the nearest frame
@@ -253,7 +256,7 @@ VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, 
         text += 3;
         len -= 3U;
     }
-    FmfState state = {.repeat = 1U};
+    FmfState state = {.number = {[FmfRepeat] = 1U}};
     bool part = false; // the Notes line runs to the end of a file that was read in part: its last note may be cut in two
     uint32_t number = 0U;
     size_t pos = 0U;
@@ -281,21 +284,21 @@ VpMelodyParse vp_melody_parse_fmf(const char* text, size_t len, bool truncated, 
             part = true;
         }
     }
-    if(!state.type || !state.version || !state.have_bpm || !state.have_duration || !state.have_octave) return fail(out, MelodyErrHeader, 0U);
+    if(!state.type || !state.version || ((state.have & FMF_NEEDED) != FMF_NEEDED)) return fail(out, MelodyErrHeader, 0U);
     if(!state.have_notes) return fail(out, MelodyErrNoSteps, 0U);
     FmfBuild build = {.cycle_ms = 0U, .notes = 0U, .full = false};
     const VpMelodyError error = add_notes(&state, out, &build);
     if(error != MelodyOk) return fail(out, error, state.notes_line);
     if(out->steps == 0U) return fail(out, MelodyErrNoSteps, state.notes_line);
     const bool cut = build.full || part;
-    uint32_t repeat = cut ? 1U : state.repeat; // a song that was cut is played once
-    uint32_t total = (repeat * build.cycle_ms) + ((repeat - 1U) * state.pause_ms);
+    uint32_t repeat = cut ? 1U : state.number[FmfRepeat]; // a song that was cut is played once
+    uint32_t total = (repeat * build.cycle_ms) + ((repeat - 1U) * state.number[FmfPause]);
     while((repeat > 1U) && (total > MELODY_TOTAL_MAX_MS)) { // as a .csv: as many whole cycles as fit in the 10 s
         repeat--;
-        total = (repeat * build.cycle_ms) + ((repeat - 1U) * state.pause_ms);
+        total = (repeat * build.cycle_ms) + ((repeat - 1U) * state.number[FmfPause]);
     }
     out->cycle_ms = (uint16_t)build.cycle_ms;
-    out->pause_ms = (uint16_t)state.pause_ms;
+    out->pause_ms = (uint16_t)state.number[FmfPause];
     out->repeat = (uint8_t)repeat;
     out->total_ms = (uint16_t)total;
     return (VpMelodyParse){.error = MelodyOk, .line = 0U, .cut_at = (uint16_t)(cut ? build.notes : 0U)};

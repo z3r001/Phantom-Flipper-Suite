@@ -5,9 +5,9 @@
  * Keys and presses have their own enums so that this file needs no Furi header: platform/vp_input.c
  * converts a Furi InputEvent. These functions decide everything a key press does:
  *
- *   vp_radar_key()  radar screen: UP / DOWN walk the modes (the way they walk a list), LEFT / RIGHT set how much of a
- *                   signal counts as a detection (RIGHT = more sensitive), DOWN long = Stealth, RIGHT long = full
- *                   recalibration. It gives the action and whether the key is "consumed". An unconsumed Back
+ *   vp_radar_key()  radar screen: UP / DOWN walk the modes (the way they walk a list), LEFT / RIGHT walk the last detections;
+ *                   held, LEFT / RIGHT set how weak a signal still counts (RIGHT = more sensitive, repeating), DOWN is Stealth
+ *                   and UP shows this list on the screen. It gives the action and whether the key is "consumed". An unconsumed Back
  *                   (short OR long) is read by the ViewDispatcher as navigation and ends the app, so the
  *                   table is the one place where "Back short = full recalibration" (consumed) and "Back
  *                   long = leave" (not consumed) are told apart.
@@ -46,10 +46,14 @@ typedef enum {
     RadarActionLevelDown,
     RadarActionModePrev,
     RadarActionModeNext,
+    RadarActionHitOlder,
+    RadarActionHitNewer,
+    RadarActionShowKeys,
     RadarActionMuteToggle,
     RadarActionOpenSettings,
     RadarActionCalibrateFull,
     RadarActionStealthToggle,
+    RadarActionTurnPage, // the page that covers the radar: on to its next one, or closed
 } RadarAction;
 
 typedef struct {
@@ -71,9 +75,30 @@ typedef struct {
 // True on the third short OK in time: the caller sets the mute to *restore_muted and switches Stealth, and applies no mute toggle.
 bool vp_ok_taps_step(VpOkTaps* taps, VpKey key, VpPress press, uint32_t now_tick, uint32_t window_ticks, bool muted_now, bool* restore_muted);
 
-// `busy`: a calibration is queued or running. While busy only mute and stealth keep their meaning;
-// Back short is swallowed (no second request) and Back long still leaves the app.
-RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy);
+// What covers the radar.
+typedef enum {
+    VpPageNone = 0,
+    VpPageHit, // a detection: LEFT / RIGHT walk on, OK and Back close it
+    VpPageKeys, // the list of the keys: a short press of any key turns it and does nothing else, whoever reads it does not know them yet
+} VpPage;
+
+// The list of the keys: a page for the short presses, then one for the long ones. At the first start it comes up by itself, once,
+// and only a key takes it away. Opened with UP held, it also makes room for an alert.
+typedef enum {
+    KeysHidden = 0,
+    KeysShort,
+    KeysLong,
+    KeysFirstShort,
+    KeysFirstLong,
+} KeysPage;
+
+KeysPage vp_keys_turn(KeysPage page); // a key was pressed: the second page, then none
+bool vp_keys_long(KeysPage page); // the page of the long presses
+bool vp_keys_yield(KeysPage page); // an alert may close it
+
+// `busy`: a calibration is queued or running. While busy only the mute, Stealth and the list of the keys keep their meaning;
+// Back short is swallowed (no second request) and Back long still leaves the app. A short press that would do nothing closes the page.
+RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy, VpPage page);
 
 typedef enum {
     SettingsActionNone = 0,

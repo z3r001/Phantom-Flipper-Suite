@@ -3,14 +3,6 @@
 
 // ---- thresholds and detection ----
 
-// float dBm -> integer dBm, rounded half away from zero. Out of range and NaN inputs are
-// handled before the float -> int cast (which would be undefined behavior for them).
-int32_t vp_rssi_to_dbm(float rssi) {
-    if(!(rssi > (float)RSSI_MIN_DBM)) return RSSI_MIN_DBM;
-    if(rssi >= (float)RSSI_MAX_DBM) return RSSI_MAX_DBM;
-    return (int32_t)(rssi - 0.5f);
-}
-
 int32_t vp_threshold_high_dbm(
     ThresholdMode mode,
     int32_t noise_floor_dbm,
@@ -28,33 +20,36 @@ int32_t vp_threshold_low_dbm(int32_t high_dbm) {
     return high_dbm - HYSTERESIS_DB;
 }
 
-int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm) {
-    if((state == NULL) || (mode == ThresholdManual) || !state->baseline_set) return band_high_dbm;
-    const int32_t own = (int32_t)state->baseline_dbm + BASELINE_MARGIN_DB;
+int32_t vp_baseline_margin_db(uint8_t sensitivity) {
+    return vp_clamp_i32(MARGIN_MAX_DB - (int32_t)sensitivity, BASELINE_MARGIN_MIN_DB, BASELINE_MARGIN_DB);
+}
+
+int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm, int32_t margin_db) {
+    if((mode == ThresholdManual) || !state->baseline_set) return band_high_dbm;
+    const int32_t own = (int32_t)state->baseline_dbm + margin_db;
     return (own > band_high_dbm) ? own : band_high_dbm;
 }
 
-void vp_baseline_update(DetectState* state, int32_t peak_dbm, int32_t band_high_dbm, uint32_t now, uint32_t adopt_ticks) {
-    if(state == NULL) return;
+void vp_baseline_update(DetectState* state, int32_t peak_dbm, int32_t band_high_dbm, int32_t margin_db, uint32_t now, uint32_t adopt_ticks) {
     const int32_t peak = vp_clamp_i32(peak_dbm, RSSI_MIN_DBM, RSSI_MAX_DBM);
     const int32_t capped = (peak > BASELINE_MAX_DBM) ? BASELINE_MAX_DBM : peak;
-    if(!state->baseline_set) { // what is there when the channel is first seen is its background
+    if(!state->baseline_set) { // what is there at first sight is the background
         state->baseline_set = true;
         // ... unless it is far over the band threshold: then the band threshold judges it (and a steady one is adopted later).
-        const int32_t neutral = vp_clamp_i32(band_high_dbm - BASELINE_MARGIN_DB, RSSI_MIN_DBM, BASELINE_MAX_DBM);
+        const int32_t neutral = vp_clamp_i32(band_high_dbm - margin_db, RSSI_MIN_DBM, BASELINE_MAX_DBM);
         state->baseline_dbm = (int8_t)((peak > band_high_dbm + BASELINE_FIRST_SPAN_DB) ? neutral : capped);
         state->steady_dbm = (int8_t)peak;
         state->steady_since = now;
         return;
     }
-    // How long has the channel been holding one level?
+    // How long has it been holding one level?
     const int32_t drift = peak - (int32_t)state->steady_dbm;
     if((drift > BASELINE_STEADY_BAND_DB) || (drift < -BASELINE_STEADY_BAND_DB)) {
         state->steady_dbm = (int8_t)peak;
         state->steady_since = now;
     }
     const int32_t level = state->baseline_dbm;
-    if(peak <= level + BASELINE_MARGIN_DB) {
+    if(peak <= level + margin_db) {
         // Inside the margin (or below the level): the level follows the typical value, 1 dB per window.
         if(peak > level) state->baseline_dbm = (int8_t)(level + 1);
         if(peak < level) state->baseline_dbm = (int8_t)(level - 1);
@@ -174,6 +169,11 @@ uint32_t vp_peaks_group(int8_t* peaks, uint32_t count, uint32_t group) {
         }
     }
     return groups;
+}
+
+bool vp_peak_is_own(const int8_t* peaks, uint32_t count, uint32_t index) {
+    if((index > 0U) && (peaks[index - 1U] > peaks[index])) return false;
+    return ((index + 1U) >= count) || (peaks[index + 1U] <= peaks[index]);
 }
 
 int8_t vp_noise_floor_from_peaks(const int8_t* peaks, uint32_t count) {

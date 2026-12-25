@@ -6,11 +6,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "core/vp_cfgtext.h"
+#include "core/vp_burst.h"
 #include "core/vp_channels.h"
 #include "core/vp_config.h"
 #include "core/vp_detect.h"
+#include "core/vp_history.h"
+#include "core/vp_look.h"
 #include "core/vp_present.h"
-#include "core/vp_profile.h"
 #include "core/vp_siren.h"
 #include "core/vp_keys.h"
 #include "core/vp_feedback.h"
@@ -52,65 +54,56 @@ static uint32_t rnd(void) { rng_state = rng_state * 1664525u + 1013904223u; retu
 #include "test_melody.inc" /* the custom melody: the .csv grammar and limits, the frame of a moment, settings.cfg, the rows */
 #include "test_fmf.inc" /* the Flipper Music Format: the notes, the header, the limits, the names */
 #include "test_watchdog.inc" /* the continuous carrier watchdog: mute after 12 s, release after 3 s, the table, the wrap */
-#include "test_tdma.inc" /* how long the scan listens on an uplink, and the short looks of the full calibration */
+#include "test_look.inc" /* what one tuning covers, the order of the scan, the search for the channel */
+#include "test_burst.inc" /* is there a handset in what was heard: noise, weak handsets, clicks, slots */
+#include "test_history.inc" /* the last transmissions, for LEFT / RIGHT of the radar */
+#include "test_tdma.inc" /* a burst cannot hide between two turns, and the short looks of the full calibration */
 
-/* ---- the button map (core/vp_keys.c): every key x every press x busy, against the specification ---- */
+/* ---- the button map (core/vp_keys.c): every key x every press x busy x page, against the specification ---- */
 static void test_keys(void) {
-    RadarKeyResult r;
-#define K(key, press, busy, act, cons) r = vp_radar_key(key, press, busy); CHECK(r.action == (act) && r.consumed == (cons))
-    /* OK: short = mute (also while busy), long = settings (not while busy) */
-    K(VpKeyOk, VpPressShort, false, RadarActionMuteToggle, true);   K(VpKeyOk, VpPressShort, true, RadarActionMuteToggle, true);
-    K(VpKeyOk, VpPressLong, false, RadarActionOpenSettings, true);  K(VpKeyOk, VpPressLong, true, RadarActionNone, true);
-    /* UP long and LEFT long do nothing */
-    K(VpKeyUp, VpPressLong, false, RadarActionNone, true);          K(VpKeyLeft, VpPressLong, false, RadarActionNone, true);
-    K(VpKeyUp, VpPressLong, true, RadarActionNone, true);           K(VpKeyLeft, VpPressLong, true, RadarActionNone, true);
-    /* arrows, short: UP / DOWN walk the modes, LEFT / RIGHT the detection level */
-    K(VpKeyUp, VpPressShort, false, RadarActionModePrev, true);     K(VpKeyDown, VpPressShort, false, RadarActionModeNext, true);
-    K(VpKeyLeft, VpPressShort, false, RadarActionLevelDown, true);  K(VpKeyRight, VpPressShort, false, RadarActionLevelUp, true);
-    K(VpKeyUp, VpPressShort, true, RadarActionNone, true);          K(VpKeyDown, VpPressShort, true, RadarActionNone, true);
-    K(VpKeyLeft, VpPressShort, true, RadarActionNone, true);        K(VpKeyRight, VpPressShort, true, RadarActionNone, true);
-    /* RIGHT long = full calibration (not while busy), DOWN long = stealth (always) */
-    K(VpKeyRight, VpPressLong, false, RadarActionCalibrateFull, true); K(VpKeyRight, VpPressLong, true, RadarActionNone, true);
-    K(VpKeyDown, VpPressLong, false, RadarActionStealthToggle, true); K(VpKeyDown, VpPressLong, true, RadarActionStealthToggle, true);
-    /* BACK: long = full recalibration, consumed (else the dispatcher would exit; also consumed, with no action, while busy);
-       short = left to the dispatcher (exit), busy or not */
-    /* Back short = full recalibration (consumed, not while busy); Back long = leave the app (not consumed, also while busy) */
-    K(VpKeyBack, VpPressShort, false, RadarActionCalibrateFull, true); K(VpKeyBack, VpPressShort, true, RadarActionNone, true);
-    K(VpKeyBack, VpPressLong, false, RadarActionNone, false);       K(VpKeyBack, VpPressLong, true, RadarActionNone, false);
-    K(VpKeyBack, VpPressRepeat, false, RadarActionNone, true);      K(VpKeyBack, VpPressPress, false, RadarActionNone, false);
-    K(VpKeyBack, VpPressRelease, false, RadarActionNone, false);
-#undef K
-    /* a held key never repeats an action; Press and Release carry no action; only Back long is ever unconsumed with an event that ends the app */
-    for(int k = 0; k < VpKeyCount; k++) for(int busy = 0; busy < 2; busy++) {
-        CHECK(vp_radar_key((VpKey)k, VpPressRepeat, busy).action == RadarActionNone);
-        CHECK(vp_radar_key((VpKey)k, VpPressPress, busy).action == RadarActionNone);
-        CHECK(vp_radar_key((VpKey)k, VpPressRelease, busy).action == RadarActionNone);
-        for(int p = 0; p < VpPressCount; p++) {
-            const RadarKeyResult x = vp_radar_key((VpKey)k, (VpPress)p, busy);
-            const bool navigates = (k == VpKeyBack) && (p == VpPressShort || p == VpPressLong);
-            CHECK(!navigates || x.consumed == (p == VpPressShort)); /* of the two navigation events exactly Back short is consumed */
-            CHECK(k == VpKeyBack || x.consumed);               /* every other key is always consumed */
-        }
+    /* what each key does on the free radar, short, held, and while it stays held; the same table is in the list of the keys and in the manuals */
+    static const struct { VpKey key; RadarAction brief, held, repeat; } spec[] = {
+        {VpKeyUp, RadarActionModePrev, RadarActionShowKeys, RadarActionNone},
+        {VpKeyDown, RadarActionModeNext, RadarActionStealthToggle, RadarActionNone},
+        {VpKeyLeft, RadarActionHitOlder, RadarActionLevelDown, RadarActionLevelDown},
+        {VpKeyRight, RadarActionHitNewer, RadarActionLevelUp, RadarActionLevelUp},
+        {VpKeyOk, RadarActionMuteToggle, RadarActionOpenSettings, RadarActionNone},
+        {VpKeyBack, RadarActionCalibrateFull, RadarActionNone, RadarActionNone},
+    };
+    for(size_t i = 0; i < sizeof spec / sizeof spec[0]; i++) for(int busy = 0; busy < 2; busy++) for(VpPage page = VpPageNone; page <= VpPageKeys; page++) {
+        const VpKey key = spec[i].key;
+        /* while a calibration runs only the mute, Stealth and the list of the keys answer */
+#define WHILE_BUSY(a) ((a) == RadarActionMuteToggle || (a) == RadarActionStealthToggle || (a) == RadarActionShowKeys)
+        RadarAction brief = (!busy || WHILE_BUSY(spec[i].brief)) ? spec[i].brief : RadarActionNone;
+        const RadarAction held = (!busy || WHILE_BUSY(spec[i].held)) ? spec[i].held : RadarActionNone;
+        /* the list of the keys: whatever is pressed turns its page and does nothing else. A detection: OK and Back close it, the other keys do
+           what they always do, and one that would do nothing closes it too: a short press never goes unanswered */
+        if(page == VpPageKeys || (page == VpPageHit && (key == VpKeyOk || key == VpKeyBack || brief == RadarActionNone))) brief = RadarActionTurnPage;
+        RadarKeyResult r = vp_radar_key(key, VpPressShort, busy, page);
+        CHECK(r.action == brief && r.consumed);
+        r = vp_radar_key(key, VpPressLong, busy, page);
+        CHECK(r.action == held && r.consumed == (key != VpKeyBack)); /* Back held is left to the dispatcher: the app ends, busy or not, page or not */
+        r = vp_radar_key(key, VpPressRepeat, busy, page);
+        CHECK(r.action == (busy ? RadarActionNone : spec[i].repeat) && r.consumed);
+        r = vp_radar_key(key, VpPressPress, busy, page);
+        CHECK(r.action == RadarActionNone && r.consumed == (key != VpKeyBack));
+        r = vp_radar_key(key, VpPressRelease, busy, page);
+        CHECK(r.action == RadarActionNone && r.consumed == (key != VpKeyBack));
     }
-    /* busy: only mute and stealth keep a meaning (Back long leaves the app, without an action) */
-    for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) {
-        const RadarKeyResult x = vp_radar_key((VpKey)k, (VpPress)p, true);
-        const bool allowed = x.action == RadarActionNone || x.action == RadarActionMuteToggle || x.action == RadarActionStealthToggle;
-        CHECK(allowed);
+    /* a full calibration has one key, asked for once per press, and none while one runs or a page is open */
+    for(int busy = 0; busy < 2; busy++) for(VpPage page = VpPageNone; page <= VpPageKeys; page++) {
+        int ways = 0;
+        for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) if(vp_radar_key((VpKey)k, (VpPress)p, busy, page).action == RadarActionCalibrateFull) ways++;
+        CHECK(ways == ((busy || page != VpPageNone) ? 0 : 1));
     }
-
-    /* a held Back is ONE request: Press, Repeat and Long never carry the action, only the Short event does */
-    for(int busy = 0; busy < 2; busy++) {
-        int actions = 0;
-        for(int p = 0; p < VpPressCount; p++) if(vp_radar_key(VpKeyBack, (VpPress)p, busy).action == RadarActionCalibrateFull) actions++;
-        CHECK(actions == (busy ? 0 : 1));
+    /* the list of the keys: the short presses, then the long ones, then the radar. The one of the first start does not make room for an alert */
+    static const struct { KeysPage page, next; bool held, yields; } pages[] = {
+        {KeysHidden, KeysHidden, false, true}, {KeysShort, KeysLong, false, true}, {KeysLong, KeysHidden, true, true},
+        {KeysFirstShort, KeysFirstLong, false, false}, {KeysFirstLong, KeysHidden, true, false}};
+    for(size_t i = 0; i < sizeof pages / sizeof pages[0]; i++) {
+        CHECK(vp_keys_turn(pages[i].page) == pages[i].next && vp_keys_long(pages[i].page) == pages[i].held && vp_keys_yield(pages[i].page) == pages[i].yields);
     }
-    /* calibration is never reachable while busy, whatever the key */
-    for(int k = 0; k < VpKeyCount; k++) for(int p = 0; p < VpPressCount; p++) CHECK(vp_radar_key((VpKey)k, (VpPress)p, true).action != RadarActionCalibrateFull);
-    /* The About screen is gone (the settings' first row is its accordion, tests/test_custom.inc), and its key table with it */
 }
-
-
 
 /* ---- sonar interval and calibration progress ---- */
 /* ---- three short OK in a row = Stealth, the mute back to what it was (core/vp_keys.c, vp_ok_taps_step) ---- */
@@ -376,56 +369,22 @@ static void test_about(void) {
     CHECK(sizeof(ABOUT_EMAIL_PREFIX ABOUT_EMAIL) <= 80U && sizeof(ABOUT_SITE_PREFIX ABOUT_SITE) <= 160U);
 }
 
-/* ---- no data band: every TETRA uplink is VOICE, one profile, every entry of the list one window per tour ---- */
+/* ---- no data band: every TETRA uplink is VOICE ---- */
 static void test_no_data_band(void) {
     for(uint32_t i = 0; i < CHANNEL_COUNT; i++) {
         const uint32_t f = vp_channel_frequency(KindUplink, i);
         CHECK(vp_signal_class(KindUplink, f) == SignalVoice && vp_hit_band(KindUplink, f) == VpHitTetraUl && vp_tx_lane(KindUplink, f) == VpTxLaneTetra);
     }
     CHECK(vp_signal_class(KindDownlink, 394012500UL) == SignalVoice && vp_signal_class(KindPmr, 446006250UL) == SignalPmr);
-    DetectProfile a = vp_detect_profile(KindUplink, 384012500UL), v = vp_detect_profile(KindUplink, 381012500UL);
-    DetectProfile dl = vp_detect_profile(KindDownlink, 394012500UL), pm = vp_detect_profile(KindPmr, 446006250UL);
-    CHECK(a.window_ms == v.window_ms && a.need == v.need && a.min_hits == v.min_hits);
-    CHECK(v.window_ms == 52U && v.need == 3U && v.min_hits == 2U);
-    CHECK(dl.window_ms == 16U && dl.need == 2U && dl.min_hits == 2U);
-    CHECK(pm.window_ms == 6U && pm.need == 3U && pm.min_hits == 2U);
-    CHECK(vp_profile_window_above(&v, -70, 2, -80) && !vp_profile_window_above(&v, -70, 1, -80) && !vp_profile_window_above(&v, -80, 40, -80));
-    /* the owner's real list shape (31 channels side by side + 3 apart): every uplink the same number of visits, in every tour */
-    FrequencyList R; vp_frequency_list_clear(&R);
-    for(uint32_t i = 0; i < 31; i++) CHECK(vp_frequency_list_add(&R, 381312500UL + 25000UL * i));
-    CHECK(vp_frequency_list_add(&R, 384012500UL) && vp_frequency_list_add(&R, 384512500UL) && vp_frequency_list_add(&R, 384987500UL));
-    Scheduler S; memset(&S, 0, sizeof S);
-    ChannelPick pk; uint32_t visits[34] = {0};
-    for(uint32_t i = 0; i < 3400; i++) {
-        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &R, &pk) && pk.kind == KindUplink && pk.index < 34U && pk.freq == vp_frequency_list_at(&R, pk.index));
-        CHECK(visits[pk.index]++ == i / 34U);
-    }
-    for(uint32_t i = 0; i < 34; i++) CHECK(visits[i] == 100U);
-    /* HYBRID: PMR / uplink alternate */
-    memset(&S, 0, sizeof S); uint32_t ul = 0;
-    for(uint32_t i = 0; i < 400; i++) { CHECK(vp_scheduler_next(&S, ModeHybrid, &R, &pk)); if(pk.kind == KindUplink) ul++; }
-    CHECK(ul == 200U);
-    /* random lists and modes: invariants only */
-    for(int it = 0; it < 20000; it++) {
-        FrequencyList F; vp_frequency_list_clear(&F);
-        const uint32_t n = rnd() % 40U;
-        for(uint32_t i = 0; i < n; i++) vp_frequency_list_add(&F, UPLINK_MIN + DOWNLINK_STEP * (rnd() % CHANNEL_COUNT));
-        memset(&S, 0, sizeof S); S.uplink = rnd(); S.pass = rnd(); S.pmr = rnd();
-        for(int k = 0; k < 12; k++) {
-            const AppMode m = (AppMode)(rnd() % 4U);
-            const bool ok = vp_scheduler_next(&S, m, &F, &pk);
-            if(m == ModeMonitorUl && F.count == 0U) CHECK(!ok);
-            if(ok && pk.kind == KindUplink) CHECK(pk.index < F.count && pk.freq == vp_frequency_list_at(&F, pk.index));
-        }
-    }
 }
 
 /* ---- one transmission = one alert (core/vp_txtrack.c) ---- */
+static VpTxSession tx_before; /* what the last tx_win() put an end to (anchor_hz 0: nothing) */
 static VpTxVerdict tx_win(VpTxTrack* t, ChannelKind kind, uint32_t freq, bool above, bool confirmed, bool repeat, int32_t peak, uint32_t now) {
     const ChannelPick p = {.freq = freq, .kind = kind, .index = 0U};
     const VpTxWindow w = {.above = above, .confirmed = confirmed, .repeat = repeat, .peak_dbm = peak};
     const VpTxSpans sp = {.hang_ticks = TX_HANG_MS, .guard_ticks = TX_POST_GUARD_MS};
-    return vp_tx_window(t, &p, &w, now, &sp);
+    return vp_tx_window(t, &p, &w, now, &sp, &tx_before);
 }
 static bool tx_exp(VpTxTrack* t, VpTxLane lane, uint32_t now, VpTxSession* out) {
     const VpTxSpans sp = {.hang_ticks = TX_HANG_MS, .guard_ticks = TX_POST_GUARD_MS};
@@ -455,7 +414,7 @@ static void test_txtrack(void) {
         const bool gap = ((ms / 10U) % 6U) == 0U; /* a TDMA gap now and then */
         const VpTxVerdict v = tx_win(&t, KindUplink, ch, !gap, !gap && ((ms / 10U) % 3U) == 0U, false, pk, ms);
         if(v == VpTxNew) news++;
-        CHECK(v != VpTxMoved);
+        CHECK(v != VpTxMoved && v != VpTxLouder);
         CHECK(!tx_exp(&t, VpTxLaneTetra, ms, &e));
     }
     CHECK(news == 1U && vp_tx_session(&t, VpTxLaneTetra)->center.freq == 381387500UL);
@@ -463,23 +422,34 @@ static void test_txtrack(void) {
     CHECK(tx_win(&t, KindUplink, 381387500UL, true, true, true, -71, 4000U) == VpTxRepeat);
     CHECK(tx_win(&t, KindUplink, 381412500UL, true, true, true, -79, 4010U) == VpTxNone);
     CHECK(tx_win(&t, KindUplink, 381387500UL, true, true, false, -71, 4020U) == VpTxNone);
-    /* the PTT is released: the anchor is quiet, nothing above in the band; the end comes TX_HANG_MS after the last window above */
+    /* the PTT is released: the anchor is quiet, nothing above in the band; the end is told once, TX_HANG_MS + TX_POST_GUARD_MS after the last
+       thing that was heard, and that is where the transmission ends */
+    const uint32_t over = TX_HANG_MS + TX_POST_GUARD_MS;
     CHECK(tx_win(&t, KindUplink, 381387500UL, false, false, false, -104, 4100U) == VpTxNone);
-    CHECK(!tx_exp(&t, VpTxLaneTetra, 4020U + TX_HANG_MS - 1U, &e));
-    CHECK(tx_exp(&t, VpTxLaneTetra, 4020U + TX_HANG_MS, &e) && !e.active && e.center.freq == 381387500UL && e.peak_dbm == -70);
+    CHECK(!tx_exp(&t, VpTxLaneTetra, 4020U + over - 1U, &e));
+    CHECK(tx_exp(&t, VpTxLaneTetra, 4020U + over, &e) && !e.active && e.center.freq == 381387500UL && e.peak_dbm == -70);
     CHECK(e.start_tick == 1000U && e.last_seen_tick == 4020U && vp_tx_session(&t, VpTxLaneTetra) == NULL);
-    CHECK(!tx_exp(&t, VpTxLaneTetra, 9000U, &e)); /* said once */
-    /* a pause a little longer than the hang: the tail inside the guard and within TX_GUARD_HZ is the same transmission */
-    const uint32_t end = 4020U + TX_HANG_MS;
-    CHECK(tx_win(&t, KindUplink, 381412500UL, true, true, false, -75, end + 200U) == VpTxNone && vp_tx_session(&t, VpTxLaneTetra) != NULL);
-    CHECK(vp_tx_session(&t, VpTxLaneTetra)->start_tick == 1000U); /* it goes on: same start */
-    CHECK(tx_win(&t, KindUplink, 381387500UL, false, false, false, -104, end + 300U) == VpTxNone && tx_exp(&t, VpTxLaneTetra, end + 200U + TX_HANG_MS, &e));
-    /* outside the guard (in time or in frequency) a confirmation is a new transmission */
-    const uint32_t end2 = end + 200U + TX_HANG_MS;
-    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, false, -75, end2 + 10U) == VpTxNew); /* 625 kHz away */
-    CHECK(tx_win(&t, KindUplink, 382012500UL, false, false, false, -104, end2 + 20U) == VpTxNone && tx_exp(&t, VpTxLaneTetra, end2 + 10U + TX_HANG_MS, &e));
-    const uint32_t end3 = end2 + 10U + TX_HANG_MS;
-    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, false, -75, end3 + TX_POST_GUARD_MS) == VpTxNew); /* the guard is over */
+    CHECK(!tx_exp(&t, VpTxLaneTetra, 19000U, &e)); /* said once */
+    /* a breath between two presses, longer than the hang and shorter than both: the same handset (or a look beside its own) goes on, with its
+       first start and one end */
+    CHECK(tx_win(&t, KindUplink, 381387500UL, true, true, false, -75, 20000U) == VpTxNew && tx_win(&t, KindUplink, 381387500UL, false, false, false, -104, 20100U) == VpTxNone);
+    CHECK(tx_win(&t, KindUplink, 381412500UL, true, true, false, -75, 20000U + over - 1U) == VpTxNone && tx_before.anchor_hz == 0U);
+    CHECK(vp_tx_session(&t, VpTxLaneTetra)->start_tick == 20000U && vp_tx_session(&t, VpTxLaneTetra)->last_seen_tick == 20000U + over - 1U);
+    /* another handset 625 kHz away: while the first one is still talking (or only just stopped) it is taken for its overload, whatever it
+       confirms; once the hang has passed it does not keep the first one alive, and its confirmation is a new alert that ends the first one */
+    CHECK(tx_win(&t, KindUplink, 381387500UL, false, false, false, -104, 23000U) == VpTxNone);
+    const uint32_t last = 20000U + over - 1U;
+    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, false, -75, last + TX_HANG_MS - 1U) == VpTxNone && tx_before.anchor_hz == 0U);
+    const uint32_t seen = last + TX_HANG_MS - 1U;
+    CHECK(tx_win(&t, KindUplink, 382012500UL, true, false, false, -75, seen + TX_HANG_MS) == VpTxNone); /* not confirmed yet */
+    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, true, -75, seen + TX_HANG_MS + 1U) == VpTxNone); /* a re-alert begins nothing */
+    CHECK(vp_tx_session(&t, VpTxLaneTetra)->last_seen_tick == seen);
+    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, false, -74, seen + TX_HANG_MS + 60U) == VpTxNew);
+    CHECK(tx_before.anchor_hz == 381387500UL && !tx_before.active && tx_before.start_tick == 20000U && tx_before.last_seen_tick == seen && tx_before.peak_dbm == -75);
+    s = vp_tx_session(&t, VpTxLaneTetra);
+    CHECK(s->center.freq == 382012500UL && s->start_tick == seen + TX_HANG_MS + 60U && s->peak_dbm == -74);
+    CHECK(tx_win(&t, KindUplink, 382012500UL, false, false, false, -104, seen + TX_HANG_MS + 90U) == VpTxNone && tx_before.anchor_hz == 0U && tx_exp(&t, VpTxLaneTetra, seen + TX_HANG_MS + 60U + over, &e));
+    CHECK(tx_win(&t, KindUplink, 382012500UL, true, true, false, -75, seen + 20000U) == VpTxNew && tx_before.anchor_hz == 0U); /* nothing was waiting */
     /* a re-alert of a channel active since before (its transmission ended by a mute) never starts one */
     vp_tx_reset(&t);
     CHECK(tx_win(&t, KindUplink, 381012500UL, true, true, true, -70, 100U) == VpTxNone && vp_tx_session(&t, VpTxLaneTetra) == NULL);
@@ -489,47 +459,57 @@ static void test_txtrack(void) {
     CHECK(tx_win(&t, KindPmr, 446093750UL, true, false, false, -70 + TX_RECENTER_DB, 120U) == VpTxMoved);
     s = vp_tx_session(&t, VpTxLanePmr);
     CHECK(s->center.freq == 446093750UL && s->anchor_hz == 446093750UL && s->peak_dbm == -70 + TX_RECENTER_DB);
+    /* the same place, clearly louder (the handset comes closer): no move, its channel is known; a little louder only raises the peak */
+    CHECK(tx_win(&t, KindPmr, 446093750UL, true, false, false, -60, 122U) == VpTxLouder && s->peak_dbm == -60 && s->center.freq == 446093750UL && s->anchor_hz == 446093750UL);
+    CHECK(tx_win(&t, KindPmr, 446093750UL, true, false, false, -59, 124U) == VpTxNone && s->peak_dbm == -59);
     /* bands are independent: a PMR transmission does not hide a TETRA one */
     CHECK(tx_win(&t, KindUplink, 381012500UL, true, true, false, -80, 130U) == VpTxNew);
-    /* the centring of the worker (a neighbour the scan does not visit): the centre moves, the anchor stays, the end is judged on it */
-    { const ChannelPick n = {.freq = 381037500UL, .kind = KindUplink, .index = 0U}; vp_tx_move(&t, &n, -72); }
+    /* the worker found out the channel: it is the centre, the anchor stays, the end is judged on it */
+    { const ChannelPick n = {.freq = 381037500UL, .kind = KindUplink, .index = 1U}; vp_tx_center(&t, &n); }
     s = vp_tx_session(&t, VpTxLaneTetra);
-    CHECK(s->center.freq == 381037500UL && s->anchor_hz == 381012500UL && s->peak_dbm == -72);
-    CHECK(tx_win(&t, KindUplink, 381012500UL, false, false, false, -104, 200U) == VpTxNone && tx_exp(&t, VpTxLaneTetra, 130U + TX_HANG_MS, &e) && e.center.freq == 381037500UL);
-    { const ChannelPick n = {.freq = 381062500UL, .kind = KindUplink, .index = 0U}; vp_tx_move(&t, &n, -60); } /* no transmission on: nothing */
+    CHECK(s->center.freq == 381037500UL && s->center.index == 1U && s->anchor_hz == 381012500UL && s->peak_dbm == -80);
+    CHECK(tx_win(&t, KindUplink, 381012500UL, false, false, false, -104, 200U) == VpTxNone && tx_exp(&t, VpTxLaneTetra, 130U + over, &e) && e.center.freq == 381037500UL);
+    { const ChannelPick n = {.freq = 381062500UL, .kind = KindUplink, .index = 0U}; vp_tx_center(&t, &n); } /* no transmission on: nothing */
     CHECK(vp_tx_session(&t, VpTxLaneTetra) == NULL);
     /* an anchor never measured quiet never ends (it was not seen to end): the mode change resets the tracker instead */
     CHECK(tx_win(&t, KindUplink, 381012500UL, true, true, false, -80, 5000000U) == VpTxNew);
     CHECK(!tx_exp(&t, VpTxLaneTetra, 9999999U, &e) && vp_tx_session(&t, VpTxLaneTetra) != NULL);
     /* the watchdog mutes the centre or the anchor: the transmission ends now, once; another channel of the band: nothing */
     { const ChannelPick other = {.freq = 381062500UL, .kind = KindUplink, .index = 1U}, own = {.freq = 381012500UL, .kind = KindUplink, .index = 0U};
-      CHECK(!vp_tx_end_channel(&t, &other, 500U, &e) && vp_tx_end_channel(&t, &own, 500U, &e) && e.ended_tick == 500U && !vp_tx_end_channel(&t, &own, 501U, &e)); }
-    { const ChannelPick dl = {.freq = 391012500UL, .kind = KindDownlink, .index = 0U}; CHECK(!vp_tx_end_channel(&t, &dl, 1U, &e)); }
+      CHECK(!vp_tx_end_channel(&t, &other, &e) && vp_tx_end_channel(&t, &own, &e) && e.start_tick == 5000000U && !vp_tx_end_channel(&t, &own, &e)); }
+    { const ChannelPick dl = {.freq = 391012500UL, .kind = KindDownlink, .index = 0U}; CHECK(!vp_tx_end_channel(&t, &dl, &e)); }
     /* the scan stops following the band (mode change, reset, end of the worker): the live transmission ends now, once; none live: nothing */
     CHECK(tx_win(&t, KindUplink, 381012500UL, true, true, false, -80, 6000000U) == VpTxNew);
-    CHECK(vp_tx_finish(&t, VpTxLaneTetra, 6000100U, &e) && e.ended_tick == 6000100U && !vp_tx_finish(&t, VpTxLaneTetra, 6000200U, &e) && !vp_tx_finish(&t, VpTxLaneCount, 1U, &e));
+    CHECK(vp_tx_finish(&t, VpTxLaneTetra, &e) && e.start_tick == 6000000U && !vp_tx_finish(&t, VpTxLaneTetra, &e) && !vp_tx_finish(&t, VpTxLaneCount, &e));
     /* a downlink is never followed: every confirmation stands alone */
     CHECK(tx_win(&t, KindDownlink, 391012500UL, true, true, false, -70, 1U) == VpTxNew && tx_win(&t, KindDownlink, 391012500UL, true, false, false, -70, 2U) == VpTxNone);
     /* the peak is clamped to the dBm range; the ticks wrap */
     vp_tx_reset(&t);
     CHECK(tx_win(&t, KindPmr, 446006250UL, true, true, false, -100000, 0xFFFFFF00U) == VpTxNew && vp_tx_session(&t, VpTxLanePmr)->peak_dbm == RSSI_MIN_DBM);
-    CHECK(tx_win(&t, KindPmr, 446006250UL, false, false, false, -110, 0xFFFFFF10U) == VpTxNone && !tx_exp(&t, VpTxLanePmr, 0xFFFFFF00U + TX_HANG_MS - 1U, &e));
-    CHECK(tx_exp(&t, VpTxLanePmr, 0xFFFFFF00U + TX_HANG_MS, &e) && e.ended_tick == (uint32_t)(0xFFFFFF00U + TX_HANG_MS));
-    /* random windows: the invariants hold, at most one transmission per band, a verdict New only on a first confirmation */
+    CHECK(tx_win(&t, KindPmr, 446006250UL, false, false, false, -110, 0xFFFFFF10U) == VpTxNone && !tx_exp(&t, VpTxLanePmr, 0xFFFFFF00U + over - 1U, &e));
+    CHECK(tx_exp(&t, VpTxLanePmr, 0xFFFFFF00U + over, &e) && e.last_seen_tick == 0xFFFFFF00U);
+    /* random windows: the invariants hold, at most one transmission per band, a verdict New only on a first confirmation, and as many ends as
+       beginnings: every "Alert" line of the report gets its "Activity ended" */
     vp_tx_reset(&t);
+    uint32_t begun = 0U, ends = 0U;
     for(uint32_t i = 0; i < 200000U; i++) {
         const ChannelKind k = (rnd() & 1U) ? KindPmr : KindUplink;
-        const uint32_t f = (k == KindPmr) ? vp_pmr_channel(rnd() % 16U) : vp_channel_frequency(KindUplink, rnd() % CHANNEL_COUNT);
-        const bool conf = (rnd() % 4U) == 0U, rep = (rnd() % 2U) == 0U;
-        const VpTxVerdict v = tx_win(&t, k, f, (rnd() % 3U) != 0U, conf, rep, -110 + (int32_t)(rnd() % 60U), i * 7U);
-        if(v == VpTxNew) CHECK(conf && !rep);
+        const uint32_t f = (k == KindPmr) ? vp_pmr_channel(rnd() % 16U) : vp_channel_frequency(KindUplink, ((rnd() % 4U) * 60U) + (rnd() % 5U));
+        const uint32_t now = i * 7U;
+        const bool busy = (now % 4500U) < ((((now / 4500U) % 2U) == 0U) ? 2500U : 1400U); /* people who talk, with pauses of 2.0 and 3.1 s */
+        const bool above = busy && (rnd() % 3U) != 0U, conf = above && (rnd() % 4U) == 0U, rep = (rnd() % 2U) == 0U;
+        const VpTxVerdict v = tx_win(&t, k, f, above, conf, rep, -110 + (int32_t)(rnd() % 60U), now);
+        if(v == VpTxNew) { CHECK(conf && !rep); begun++; }
+        if(tx_before.anchor_hz != 0U) { CHECK(v == VpTxNew); ends++; }
         if(v == VpTxRepeat) CHECK(conf && rep);
         for(int l = 0; l < (int)VpTxLaneCount; l++) {
             const VpTxSession* x = vp_tx_session(&t, (VpTxLane)l);
             if(x != NULL) CHECK(x->peak_dbm >= RSSI_MIN_DBM && x->peak_dbm <= RSSI_MAX_DBM && vp_tx_lane(x->center.kind, x->center.freq) == (VpTxLane)l);
-            (void)tx_exp(&t, (VpTxLane)l, i * 7U, &e);
+            if(tx_exp(&t, (VpTxLane)l, now, &e)) ends++;
         }
     }
+    for(int l = 0; l < (int)VpTxLaneCount; l++) if(vp_tx_finish(&t, (VpTxLane)l, &e)) ends++;
+    CHECK(begun > 200U && begun == ends);
 }
 
 /* ---- Task D: the siren sound as a pure function of time (core/vp_siren.c) ---- */
@@ -605,118 +585,6 @@ static void test_siren(void) {
         }
     }
     CHECK(SIREN_PREVIEW_MS < ALERT_SEQUENCE_MS);
-}
-
-/* ---- the visiting order (core/vp_channels.c): one window per channel and tour, and neighbours far apart ---- */
-
-/* The longest run of visits, over the closed tour `tour[0..n-1]` of grid positions, in which nobody listens within `reach` channels of `at`. */
-static uint32_t blind_gap(const uint32_t* tour, uint32_t n, uint32_t at, uint32_t reach) {
-    uint32_t longest = 0U, run = 0U;
-    bool heard = false;
-    for(uint32_t i = 0U; i < 2U * n; i++) { /* twice round: the gap across the end of the tour counts */
-        const uint32_t g = tour[i % n];
-        const uint32_t d = (g > at) ? (g - at) : (at - g);
-        if(d <= reach) { heard = true; run = 0U; }
-        else if(++run > longest) longest = run;
-    }
-    return heard ? longest : 0xFFFFFFFFu;
-}
-
-/* Takes one whole tour of the uplinks and checks that every entry of the list was visited exactly once. */
-static uint32_t uplink_tour(Scheduler* s, const FrequencyList* list, uint32_t* tour) {
-    uint8_t visits[MAX_FREQUENCIES] = {0};
-    for(uint32_t i = 0U; i < list->count; i++) {
-        ChannelPick pick;
-        CHECK(vp_scheduler_next(s, ModeMonitorUl, list, &pick));
-        CHECK(pick.kind == KindUplink && pick.index < list->count && pick.freq == vp_frequency_list_at(list, pick.index));
-        visits[pick.index]++;
-        tour[i] = list->uplink[pick.index];
-    }
-    for(uint32_t i = 0U; i < list->count; i++) CHECK(visits[i] == 1U);
-    return list->count;
-}
-
-static void test_visiting_order(void) {
-    uint32_t tour[MAX_FREQUENCIES];
-    /* any list, in any order: one window per channel and tour, tour after tour */
-    for(int it = 0; it < 3000; it++) {
-        FrequencyList list; vp_frequency_list_clear(&list);
-        const uint32_t want = 1U + (rnd() % MAX_FREQUENCIES);
-        for(uint32_t i = 0U; i < want; i++) (void)vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, rnd() % CHANNEL_COUNT));
-        Scheduler s; memset(&s, 0, sizeof s);
-        for(int round = 0; round < 3; round++) (void)uplink_tour(&s, &list, tour);
-    }
-    /* what a discovery saves for strong stations: the carrier and the channels beside it. In list order the three looks at one handset
-     * come back to back and the rest of the tour is blind to it; in three passes the longest gap is about a third of that */
-    for(uint32_t stations = 2U; stations <= 60U; stations++) {
-        FrequencyList list; vp_frequency_list_clear(&list);
-        for(uint32_t k = 0U; k < stations; k++) for(uint32_t c = 0U; c < 3U; c++) CHECK(vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, (k * 3U) + (k / 4U) + c)));
-        const uint32_t n = 3U * stations;
-        CHECK(list.count == n);
-        Scheduler s; memset(&s, 0, sizeof s);
-        (void)uplink_tour(&s, &list, tour);
-        uint32_t plain[MAX_FREQUENCIES];
-        for(uint32_t i = 0U; i < n; i++) plain[i] = list.uplink[i];
-        for(uint32_t k = 0U; k < stations; k++) {
-            const uint32_t middle = (k * 3U) + (k / 4U) + 1U;
-            const uint32_t before = blind_gap(plain, n, middle, 1U), now = blind_gap(tour, n, middle, 1U);
-            CHECK(before >= n - 5U); /* (a station beside another one is heard on its nearest channels too) */
-            CHECK(now <= stations + (stations / 3U) + 1U);
-        }
-    }
-    /* the owner's list, 31 channels side by side and 3 apart: the longest time nobody listens to a handset, in windows of about 62 ms */
-    {
-        FrequencyList list; vp_frequency_list_clear(&list);
-        for(uint32_t i = 0U; i < 31U; i++) CHECK(vp_frequency_list_add(&list, 381312500UL + (25000UL * i)));
-        CHECK(vp_frequency_list_add(&list, 384012500UL) && vp_frequency_list_add(&list, 384512500UL) && vp_frequency_list_add(&list, 384987500UL));
-        Scheduler s; memset(&s, 0, sizeof s);
-        (void)uplink_tour(&s, &list, tour);
-        uint32_t plain[MAX_FREQUENCIES], worst = 0U;
-        for(uint32_t i = 0U; i < 34U; i++) plain[i] = list.uplink[i];
-        for(uint32_t i = 1U; i < 30U; i++) { /* a handset on any of the channels between two others of the list */
-            CHECK(blind_gap(plain, 34U, list.uplink[i], 1U) == 31U);
-            const uint32_t gap = blind_gap(tour, 34U, list.uplink[i], 1U);
-            if(gap > worst) worst = gap;
-        }
-        CHECK(worst == 12U);
-    }
-    /* channels that have no neighbour in the list lose nothing: once per tour, as before */
-    {
-        FrequencyList list; vp_frequency_list_clear(&list);
-        for(uint32_t k = 0U; k < 20U; k++) CHECK(vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, k * 10U)));
-        Scheduler s; memset(&s, 0, sizeof s);
-        (void)uplink_tour(&s, &list, tour);
-        for(uint32_t k = 0U; k < 20U; k++) CHECK(blind_gap(tour, 20U, k * 10U, 1U) == 19U);
-    }
-    /* the list changes under the scheduler (a calibration adds to it, Clear Uplink List empties it): always a valid pick, never a hang */
-    {
-        FrequencyList list; vp_frequency_list_clear(&list);
-        Scheduler s; memset(&s, 0, sizeof s);
-        for(int it = 0; it < 200000; it++) {
-            const uint32_t dice = rnd() % 100U;
-            if(dice < 5U) vp_frequency_list_clear(&list);
-            else if(dice < 40U) (void)vp_frequency_list_add(&list, vp_channel_frequency(KindUplink, rnd() % CHANNEL_COUNT));
-            if(dice == 99U) { s.uplink = rnd(); s.pass = rnd(); } /* whatever the state holds */
-            ChannelPick pick = {.freq = 0U, .kind = KindDownlink, .index = 9999U};
-            const bool got = vp_scheduler_next(&s, ModeMonitorUl, &list, &pick);
-            CHECK(got == (list.count > 0U));
-            if(got) CHECK(pick.kind == KindUplink && pick.index < list.count && pick.freq == vp_frequency_list_at(&list, pick.index));
-        }
-    }
-    /* PMR446: 16 channels in 16 visits; a carrier is heard on its own channel and two on each side: at most 3 visits apart instead of 11 */
-    {
-        Scheduler s; memset(&s, 0, sizeof s);
-        const FrequencyList none = {0};
-        uint32_t mask = 0U, plain[PMR_CHANNEL_COUNT];
-        for(uint32_t i = 0U; i < PMR_CHANNEL_COUNT; i++) {
-            ChannelPick pick;
-            CHECK(vp_scheduler_next(&s, ModePmr, &none, &pick) && pick.index < PMR_CHANNEL_COUNT);
-            mask |= 1U << pick.index; tour[i] = pick.index; plain[i] = i;
-        }
-        CHECK(mask == 0xFFFFU);
-        for(uint32_t c = 2U; c < PMR_CHANNEL_COUNT - 2U; c++) CHECK(blind_gap(plain, PMR_CHANNEL_COUNT, c, 2U) == 11U && blind_gap(tour, PMR_CHANNEL_COUNT, c, 2U) == 3U);
-        for(uint32_t c = 0U; c < PMR_CHANNEL_COUNT; c++) CHECK(blind_gap(tour, PMR_CHANNEL_COUNT, c, 2U) < blind_gap(plain, PMR_CHANNEL_COUNT, c, 2U));
-    }
 }
 
 int main(void) {
@@ -796,59 +664,13 @@ int main(void) {
     /* the screens name the modes in core/vp_lang.c (test_lang.inc); vp_mode_name is the fixed English name of the logs */
     CHECK(vp_window_ms_for_kind(KindUplink) == 52U && vp_window_ms_for_kind(KindPmr) == 6U && vp_window_ms_for_kind(KindDownlink) == 16U);
 
-    /* ---- scheduler ---- */
-    FrequencyList E; vp_frequency_list_clear(&E);
-    FrequencyList T; vp_frequency_list_clear(&T);
-    CHECK(vp_frequency_list_add(&T, 380012500UL)); CHECK(vp_frequency_list_add(&T, 380037500UL)); CHECK(vp_frequency_list_add(&T, 380062500UL));
-    Scheduler S; memset(&S, 0, sizeof S);
-    ChannelPick p;
-    /* no mode picks a downlink channel any more: the downlinks are swept by the full calibration only */
-    for(int mode = 0; mode < ModeCount; mode++) {
-        memset(&S, 0, sizeof S);
-        for(uint32_t i = 0; i < 100; i++) if(vp_scheduler_next(&S, (AppMode)mode, &T, &p)) CHECK(p.kind != KindDownlink);
-    }
-    CHECK(!vp_scheduler_next(&S, (AppMode)99, &T, &p));
-    memset(&S, 0, sizeof S);
-    CHECK(!vp_scheduler_next(&S, ModeMonitorUl, &E, &p));
-    for(uint32_t i = 0; i < 10; i++) {
-        CHECK(vp_scheduler_next(&S, ModeMonitorUl, &T, &p));
-        CHECK(p.kind == KindUplink && p.index == (i % 3) && p.freq == vp_frequency_list_at(&T, i % 3));
-    }
-    memset(&S, 0, sizeof S);
-    for(uint32_t i = 0; i < 40; i++) {
-        CHECK(vp_scheduler_next(&S, ModePmr, &E, &p));
-        CHECK(p.kind == KindPmr && p.index == ((i * PMR_STRIDE) % 16) && p.freq == vp_pmr_channel(p.index));
-    }
-    /* HYBRID: starts with an uplink, alternates, every PMR channel and every uplink is visited */
-    memset(&S, 0, sizeof S);
-    uint32_t ulseen = 0, pmrseen = 0;
-    ChannelKind prevkind = KindCount;
-    for(uint32_t i = 0; i < 96; i++) {
-        CHECK(vp_scheduler_next(&S, ModeHybrid, &T, &p));
-        if(i == 0) CHECK(p.kind == KindUplink);
-        if(i > 0) CHECK(p.kind != prevkind);
-        prevkind = p.kind;
-        if(p.kind == KindUplink) { ulseen |= 1u << p.index; CHECK(p.freq == vp_frequency_list_at(&T, p.index)); }
-        else { pmrseen |= 1u << p.index; CHECK(p.freq == vp_pmr_channel(p.index)); }
-    }
-    CHECK(ulseen == 0x7u && pmrseen == 0xFFFFu);
-    /* HYBRID with an empty list degrades to PMR only */
-    memset(&S, 0, sizeof S);
-    for(uint32_t i = 0; i < 40; i++) { CHECK(vp_scheduler_next(&S, ModeHybrid, &E, &p)); CHECK(p.kind == KindPmr && p.index == ((i * PMR_STRIDE) % 16)); }
-    /* list shrinks (reset) while the scheduler index is high: the next pass starts at the head of the list */
-    memset(&S, 0, sizeof S); S.uplink = 150; S.pmr = 99;
-    CHECK(vp_scheduler_next(&S, ModeMonitorUl, &T, &p) && p.index == 1U && S.pass == 1U);
-    CHECK(vp_scheduler_next(&S, ModePmr, &T, &p) && p.index == (99 % 16));
-    CHECK(!vp_scheduler_next(&S, ModeCount, &T, &p));
-
+    test_looks();
     test_visiting_order();
+    test_search();
+    test_burst();
+    test_history();
 
     /* ---- thresholds ---- */
-    CHECK(vp_rssi_to_dbm(-97.4f) == -97 && vp_rssi_to_dbm(-97.5f) == -98 && vp_rssi_to_dbm(-97.6f) == -98);
-    CHECK(vp_rssi_to_dbm(3.0f) == 0 && vp_rssi_to_dbm(-500.0f) == -127 && vp_rssi_to_dbm(0.4f) == 0);
-    CHECK(vp_rssi_to_dbm(INFINITY) == 0 && vp_rssi_to_dbm(-INFINITY) == -127 && vp_rssi_to_dbm(NAN) == -127);
-    CHECK(vp_rssi_to_dbm(-126.4f) == -126 && vp_rssi_to_dbm(-126.6f) == -127 && vp_rssi_to_dbm(-0.4f) == 0 && vp_rssi_to_dbm(-0.6f) == -1);
-    CHECK(vp_rssi_to_dbm(1e30f) == 0 && vp_rssi_to_dbm(-1e30f) == -127);
     CHECK(vp_threshold_high_dbm(ThresholdAuto, -100, 14, 0) == -94);
     CHECK(vp_threshold_high_dbm(ThresholdAuto, -100, 17, 0) == -97);
     CHECK(vp_threshold_high_dbm(ThresholdAuto, -100, 0, 0) == -80);
@@ -1065,12 +887,11 @@ int main(void) {
 
     /* ---- siren decision ---- */
     {
-        /* threshold: inclusive at -65 dBm, exact around it; rounding comes from vp_rssi_to_dbm() */
+        /* threshold: inclusive at -65 dBm, exact around it; rounding comes from vp_level_dbm(), in steps of half a dB from -74 dBm */
         CHECK(RSSI_EXTREME_THRESHOLD_DBM == -65);
         CHECK(vp_signal_is_extreme(-65) && vp_signal_is_extreme(-64) && vp_signal_is_extreme(0));
         CHECK(!vp_signal_is_extreme(-66) && !vp_signal_is_extreme(-100) && !vp_signal_is_extreme(RSSI_MIN_DBM));
-        CHECK(vp_signal_is_extreme(vp_rssi_to_dbm(-65.0f)) && vp_signal_is_extreme(vp_rssi_to_dbm(-65.4f)));
-        CHECK(!vp_signal_is_extreme(vp_rssi_to_dbm(-65.5f)) && !vp_signal_is_extreme(vp_rssi_to_dbm(-70.0f)));
+        CHECK(vp_signal_is_extreme(vp_level_dbm(18)) && !vp_signal_is_extreme(vp_level_dbm(17)) && !vp_signal_is_extreme(vp_level_dbm(8))); /* -65, -65.5, -70 dBm */
         for(int32_t d = RSSI_MIN_DBM; d <= RSSI_MAX_DBM; d++) CHECK(vp_signal_is_extreme(d) == (d >= -65));
 
         /* timing constants: 1200 ms of sound, 30 s of silence after it, a margin for the unmeasured start / end */

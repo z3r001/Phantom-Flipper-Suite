@@ -1,35 +1,74 @@
 #include "core/vp_prefs.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "core/vp_config.h"
 
 #define KEY_LANGUAGE    "language"
-#define KEY_CSV_LOG     "csv_log"
-#define KEY_DEBUG_TRACE "debug_trace"
-#define KEY_GPS         "gps"
-#define KEY_MODE        "mode"
-#define KEY_SAVED_MODE  "saved_mode" // the name of KEY_MODE in the files of version 2.0
-#define KEY_THRESHOLD   "threshold"
-#define KEY_SENSITIVITY "sensitivity"
-#define KEY_MANUAL_DBM  "manual_dbm"
-#define KEY_MUTE        "mute"
-#define KEY_STEALTH     "stealth"
-#define KEY_SIREN       "siren"
-#define KEY_AUTO_SCAN   "auto_scan"
-#define KEY_AUTO_CAL    "auto_calibration"
-#define KEY_SOUND_TYPE  "sound_type"
 #define KEY_CUSTOM_FILE "custom_file"
 
-static const char* const siren_tokens[] = {"off", "low", "mid", "high"};
-_Static_assert(sizeof(siren_tokens) / sizeof(siren_tokens[0]) == (size_t)SirenLevelCount, "one token per siren level");
-static const char* const auto_scan_tokens[] = {"off", "30", "60", "90"};
-_Static_assert(sizeof(auto_scan_tokens) / sizeof(auto_scan_tokens[0]) == (size_t)AutoScanCount, "one token per auto scan period");
 static const uint32_t auto_scan_minutes[] = {0U, 30U, 60U, 90U};
-static const char* const auto_cal_tokens[] = {"off", "5", "20", "40", "60", "120", "180"};
-_Static_assert(sizeof(auto_cal_tokens) / sizeof(auto_cal_tokens[0]) == (size_t)AutoCalCount, "one token per auto calibration period");
 static const uint16_t auto_cal_minutes[] = {0U, 5U, 20U, 40U, 60U, 120U, 180U};
+
+// Every setting but the language and the path of the melody is a word of a list (in the order of the values of its field) or a whole
+// number. One row says all there is to know about it: how the file names it, which values it takes, where it lives.
+typedef struct {
+    const char* key;
+    const char* comment; // the valid values, written above the key
+    const char* const* words; // NULL: a number
+    int8_t min, max; // the values it may have
+    uint8_t offset, size; // its field in VpPrefs
+} PrefRow;
+
+#define FIELD(name)  .offset = (uint8_t)offsetof(VpPrefs, name), .size = (uint8_t)sizeof(((VpPrefs*)NULL)->name)
+#define WORDS(list)  .words = (list), .min = 0, .max = (int8_t)((sizeof(list) / sizeof((list)[0])) - 1U)
+#define RANGE(a, b)  .words = NULL, .min = (a), .max = (b)
+
+static const char* const switch_words[] = {"off", "on"};
+static const char* const mode_words[] = {"hybrid", "tetra", "pmr"};
+_Static_assert((sizeof(mode_words) / sizeof(mode_words[0])) == (size_t)ModeCount && ModeHybrid == 0 && ModeMonitorUl == 1 && ModePmr == 2, "one word per mode");
+static const char* const threshold_words[] = {"auto", "manual"};
+_Static_assert(ThresholdAuto == 0 && ThresholdManual == 1, "one word per threshold");
+static const char* const siren_words[] = {"off", "low", "mid", "high"};
+_Static_assert((sizeof(siren_words) / sizeof(siren_words[0])) == (size_t)SirenLevelCount, "one word per siren level");
+static const char* const auto_scan_words[] = {"off", "30", "60", "90"};
+_Static_assert((sizeof(auto_scan_words) / sizeof(auto_scan_words[0])) == (size_t)AutoScanCount, "one word per auto scan period");
+static const char* const auto_cal_words[] = {"off", "5", "20", "40", "60", "120", "180"};
+_Static_assert((sizeof(auto_cal_words) / sizeof(auto_cal_words[0])) == (size_t)AutoCalCount, "one word per auto calibration period");
+static const char* const sound_words[] = {"builtin", "custom"};
+_Static_assert(sizeof(VpPrefs) <= UINT8_MAX, "the offset of a field fits its byte");
+_Static_assert((SENSITIVITY_MIN == 0) && (SENSITIVITY_MAX == 17) && (MANUAL_THRESHOLD_MIN == -90) && (MANUAL_THRESHOLD_MAX == -60), "the comments name these ranges");
+
+static const PrefRow pref_rows[] = {
+    {"csv_log", "on | off (a report in reports/ for every session with an alert)", WORDS(switch_words), FIELD(csv_log)},
+    {"debug_trace", "on | off (trace.txt, for a bug report)", WORDS(switch_words), FIELD(debug_trace)},
+    {"gps", "on | off (a GPS module on the USART of the GPIO header)", WORDS(switch_words), FIELD(gps)},
+    {"mode", "hybrid | tetra | pmr", WORDS(mode_words), FIELD(mode)},
+    {"threshold", "auto | manual", WORDS(threshold_words), FIELD(threshold_mode)},
+    {"sensitivity", "0 .. 17 (the higher, the weaker a signal that alerts)", RANGE(SENSITIVITY_MIN, SENSITIVITY_MAX), FIELD(sensitivity)},
+    {"manual_dbm", "-90 .. -60 (the threshold in dBm while threshold=manual)", RANGE(MANUAL_THRESHOLD_MIN, MANUAL_THRESHOLD_MAX), FIELD(manual_dbm)},
+    {"mute", "on | off (no sound, no vibration on an alert)", WORDS(switch_words), FIELD(muted)},
+    {"stealth", "on | off (no LED, no vibration, no sound, backlight off)", WORDS(switch_words), FIELD(stealth)},
+    {"siren", "off | low | mid | high", WORDS(siren_words), FIELD(siren_level)},
+    {"auto_scan", "off | 30 | 60 | 90 (minutes between two automatic full calibrations)", WORDS(auto_scan_words), FIELD(auto_scan)},
+    {"auto_calibration", "off | 5 | 20 | 40 | 60 | 120 | 180 (minutes between two automatic quick calibrations)", WORDS(auto_cal_words), FIELD(auto_calibration)},
+    {"keys_page", "on | off (on: the next start shows what the keys do)", WORDS(switch_words), FIELD(keys_page)},
+    {"sound_type", "builtin | custom (custom: the melody of custom_file)", WORDS(sound_words), FIELD(custom_sound)},
+};
+#define PREF_ROWS (sizeof(pref_rows) / sizeof(pref_rows[0]))
+
+// A field is a bool, a small number or an enum: one byte on the Flipper, up to four on a host. On both the low byte comes first and holds
+// the whole value.
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the low byte of a field comes first");
+static int32_t row_get(const PrefRow* row, const VpPrefs* prefs) {
+    const int32_t value = *((const int8_t*)prefs + row->offset);
+    return ((value >= row->min) && (value <= row->max)) ? value : row->min;
+}
+static void row_set(const PrefRow* row, VpPrefs* prefs, int32_t value) {
+    memcpy((uint8_t*)prefs + row->offset, &value, row->size);
+}
 
 void vp_prefs_default(VpPrefs* prefs) {
     prefs->language = VP_LANGUAGE_DEFAULT;
@@ -45,6 +84,7 @@ void vp_prefs_default(VpPrefs* prefs) {
     prefs->siren_level = SIREN_LEVEL_DEFAULT;
     prefs->auto_scan = AutoScanOff;
     prefs->auto_calibration = AutoCalOff;
+    prefs->keys_page = true;
     prefs->custom_sound = false;
     memset(prefs->custom_file, 0, sizeof(prefs->custom_file));
 }
@@ -55,12 +95,6 @@ uint32_t vp_auto_scan_period_ms(VpAutoScan period) {
 
 uint32_t vp_auto_cal_period_ms(VpAutoCal period) {
     return ((uint32_t)period < (uint32_t)AutoCalCount) ? ((uint32_t)auto_cal_minutes[period] * 60U * 1000U) : 0U;
-}
-
-_Static_assert((SENSITIVITY_MIN == 0) && (SENSITIVITY_MAX == 17) && (MANUAL_THRESHOLD_MIN == -90) && (MANUAL_THRESHOLD_MAX == -60), "the comments of settings.cfg name these ranges");
-
-static const char* on_off(bool on) {
-    return on ? "on" : "off";
 }
 
 // The image is built piece by piece; a piece that does not fit marks the whole image as too large (0 is returned).
@@ -81,9 +115,11 @@ static void put(PrefsWriter* w, const char* text) {
     w->at += length;
 }
 
-// One key: its comment (the valid values), then "key=value".
-static void put_key(PrefsWriter* w, const char* comment, const char* key, const char* value) {
+// One key: its comment ("# key: the valid values"), then "key=value".
+static void put_key(PrefsWriter* w, const char* key, const char* comment, const char* value) {
     put(w, "\n# ");
+    put(w, key);
+    put(w, ": ");
     put(w, comment);
     put(w, "\n");
     put(w, key);
@@ -92,23 +128,11 @@ static void put_key(PrefsWriter* w, const char* comment, const char* key, const 
     put(w, "\n");
 }
 
-static const char* number(int32_t value, char* scratch, size_t cap) {
-    snprintf(scratch, cap, "%ld", (long)value);
-    return scratch;
-}
-
 size_t vp_prefs_format(const VpPrefs* prefs, char* buf, size_t cap) {
     PrefsWriter w = {.buf = buf, .cap = cap, .at = 0U, .ok = (buf != NULL) && (cap > 0U)};
-    const uint32_t siren = ((uint32_t)prefs->siren_level < (uint32_t)SirenLevelCount) ? (uint32_t)prefs->siren_level : (uint32_t)SIREN_LEVEL_DEFAULT;
-    const uint32_t scan = ((uint32_t)prefs->auto_scan < (uint32_t)AutoScanCount) ? (uint32_t)prefs->auto_scan : 0U;
-    const uint32_t cal = ((uint32_t)prefs->auto_calibration < (uint32_t)AutoCalCount) ? (uint32_t)prefs->auto_calibration : 0U;
-    // the path is written only when it is one the parser accepts back (and terminated within its array)
-    const size_t path_len = vp_melody_path_len(prefs->custom_file);
-    const bool path_ok = (path_len < sizeof(prefs->custom_file)) && vp_melody_path_ok(prefs->custom_file, path_len);
-    char scratch[12];
     put(&w, PREFS_MAGIC_LINE "\n# Law Enforcement Sniffer settings. Edit with the app closed: one key=value per line, \"#\" starts a comment,\n"
             "# any order. A line that is not understood is skipped; a missing key keeps its default.\n");
-    put(&w, "\n# language: ");
+    put(&w, "\n# " KEY_LANGUAGE ": ");
     for(uint32_t i = 0; i < (uint32_t)VpLanguageCount; i++) {
         put(&w, (i == 0U) ? "" : ", ");
         put(&w, vp_language_token(vp_language_at(i)));
@@ -116,23 +140,17 @@ size_t vp_prefs_format(const VpPrefs* prefs, char* buf, size_t cap) {
     put(&w, "\n" KEY_LANGUAGE "=");
     put(&w, vp_language_token(prefs->language));
     put(&w, "\n");
-    put_key(&w, "csv_log: on | off (a report in reports/ for every session with an alert)", KEY_CSV_LOG, on_off(prefs->csv_log));
-    put_key(&w, "debug_trace: on | off (trace.txt, for a bug report)", KEY_DEBUG_TRACE, on_off(prefs->debug_trace));
-    put_key(&w, "gps: on | off (a GPS module on the USART of the GPIO header)", KEY_GPS, on_off(prefs->gps));
-    put_key(&w, "mode: hybrid | tetra | pmr", KEY_MODE, vp_mode_token(prefs->mode));
-    put_key(&w, "threshold: auto | manual", KEY_THRESHOLD, (prefs->threshold_mode == ThresholdManual) ? "manual" : "auto");
-    put_key(&w, "sensitivity: 0 .. 17 (the higher, the weaker a signal that alerts)", KEY_SENSITIVITY,
-            number((int32_t)prefs->sensitivity, scratch, sizeof(scratch)));
-    put_key(&w, "manual_dbm: -90 .. -60 (the threshold in dBm while threshold=manual)", KEY_MANUAL_DBM,
-            number((int32_t)prefs->manual_dbm, scratch, sizeof(scratch)));
-    put_key(&w, "mute: on | off (no sound, no vibration on an alert)", KEY_MUTE, on_off(prefs->muted));
-    put_key(&w, "stealth: on | off (no LED, no vibration, no sound, backlight off)", KEY_STEALTH, on_off(prefs->stealth));
-    put_key(&w, "siren: off | low | mid | high", KEY_SIREN, siren_tokens[siren]);
-    put_key(&w, "auto_scan: off | 30 | 60 | 90 (minutes between two automatic full calibrations)", KEY_AUTO_SCAN, auto_scan_tokens[scan]);
-    put_key(&w, "auto_calibration: off | 5 | 20 | 40 | 60 | 120 | 180 (minutes between two automatic quick calibrations)", KEY_AUTO_CAL,
-            auto_cal_tokens[cal]);
-    put_key(&w, "sound_type: builtin | custom (custom: the melody of custom_file)", KEY_SOUND_TYPE, prefs->custom_sound ? "custom" : "builtin");
-    put_key(&w, "custom_file: a .csv in sounds/, its path relative to sounds/ (\"sirens/ro/yelp.csv\"); empty: the first file", KEY_CUSTOM_FILE,
+    for(size_t i = 0; i < PREF_ROWS; i++) {
+        const PrefRow* row = &pref_rows[i];
+        const int32_t value = row_get(row, prefs);
+        char number[12];
+        if(row->words == NULL) snprintf(number, sizeof(number), "%ld", (long)value);
+        put_key(&w, row->key, row->comment, (row->words == NULL) ? number : row->words[value]);
+    }
+    // the path is written only when it is one the parser accepts back (and terminated within its array)
+    const size_t path_len = vp_melody_path_len(prefs->custom_file);
+    const bool path_ok = (path_len < sizeof(prefs->custom_file)) && vp_melody_path_ok(prefs->custom_file, path_len);
+    put_key(&w, KEY_CUSTOM_FILE, "a .csv in sounds/, its path relative to sounds/ (\"sirens/ro/yelp.csv\"); empty: the first file",
             path_ok ? prefs->custom_file : "");
     if(!w.ok) {
         if(cap > 0U) buf[0] = '\0';
@@ -168,37 +186,6 @@ static bool equals(const char* text, size_t length, const char* word) {
     return true;
 }
 
-// A word of a table that is matched by its own parser (the language, the mode) in lower case: false when it is too long to be one.
-static bool lower_copy(const char* value, size_t length, char* out, size_t cap) {
-    if(length >= cap) return false;
-    for(size_t i = 0; i < length; i++) out[i] = lower_ascii(value[i]);
-    out[length] = '\0';
-    return true;
-}
-
-// Keys of earlier versions that mean nothing today: a settings.cfg that holds them loads without a complaint, they are read and
-// dropped, and the next save does not write them.
-static bool is_retired_key(const char* key, size_t key_length) {
-    static const char* const retired[] = {"remember_mode", "siren_tone", "sound_mode", "wav_duration", "wav_path", "custom", "custom_source", "custom_start", "custom_end"};
-    for(size_t i = 0; i < (sizeof(retired) / sizeof(retired[0])); i++) {
-        if(equals(key, key_length, retired[i])) return true;
-    }
-    return false;
-}
-
-// An on/off switch. True when the value is one of the two words.
-static bool parse_switch(const char* value, size_t value_length, bool* out) {
-    if(equals(value, value_length, "on")) {
-        *out = true;
-        return true;
-    }
-    if(equals(value, value_length, "off")) {
-        *out = false;
-        return true;
-    }
-    return false;
-}
-
 // A decimal integer with an optional "-": true when the whole value is one and it lies in [min, max].
 static bool parse_int(const char* value, size_t value_length, int32_t min, int32_t max, int32_t* out) {
     size_t i = 0;
@@ -219,11 +206,12 @@ static bool parse_int(const char* value, size_t value_length, int32_t min, int32
     return true;
 }
 
-// The position of the word among the tokens (the order of the tokens is the order of the enum).
-static bool parse_token(const char* value, size_t value_length, const char* const* tokens, size_t count, uint32_t* out) {
-    for(size_t i = 0; i < count; i++) {
-        if(equals(value, value_length, tokens[i])) {
-            *out = (uint32_t)i;
+// The value of a row from its text.
+static bool row_read(const PrefRow* row, const char* value, size_t value_length, int32_t* out) {
+    if(row->words == NULL) return parse_int(value, value_length, row->min, row->max, out);
+    for(int32_t i = 0; i <= row->max; i++) {
+        if(equals(value, value_length, row->words[i])) {
+            *out = i;
             return true;
         }
     }
@@ -240,76 +228,30 @@ static bool parse_line(const char* line, size_t length, VpPrefs* prefs) {
     size_t value_length = length - key_length - 1U;
     trim(&key, &key_length);
     trim(&value, &value_length);
-    char word[12];
-    const bool short_word = lower_copy(value, value_length, word, sizeof(word));
+    for(size_t i = 0; i < PREF_ROWS; i++) {
+        const PrefRow* row = &pref_rows[i];
+        int32_t number = 0;
+        if(!equals(key, key_length, row->key)) continue;
+        if(!row_read(row, value, value_length, &number)) return false;
+        row_set(row, prefs, number);
+        return true;
+    }
     if(equals(key, key_length, KEY_LANGUAGE)) {
-        VpLanguage language;
-        if(!short_word || !vp_language_from_token(word, value_length, &language)) return false;
-        prefs->language = language;
-        return true;
-    }
-    if(equals(key, key_length, KEY_CSV_LOG)) return parse_switch(value, value_length, &prefs->csv_log);
-    if(equals(key, key_length, KEY_DEBUG_TRACE)) return parse_switch(value, value_length, &prefs->debug_trace);
-    if(equals(key, key_length, KEY_GPS)) return parse_switch(value, value_length, &prefs->gps);
-    if(equals(key, key_length, KEY_MODE) || equals(key, key_length, KEY_SAVED_MODE)) {
-        if(equals(value, value_length, "custom")) { // a mode of earlier versions: the radar starts in Hybrid
-            prefs->mode = MODE_AT_START;
+        for(uint32_t i = 0; i < (uint32_t)VpLanguageCount; i++) {
+            const VpLanguage language = vp_language_at(i);
+            if(!equals(value, value_length, vp_language_token(language))) continue;
+            prefs->language = language;
             return true;
         }
-        return short_word && vp_mode_from_token(word, value_length, &prefs->mode);
+        return false;
     }
-    if(equals(key, key_length, KEY_THRESHOLD)) {
-        if(equals(value, value_length, "auto")) prefs->threshold_mode = ThresholdAuto;
-        else if(equals(value, value_length, "manual")) prefs->threshold_mode = ThresholdManual;
-        else return false;
-        return true;
-    }
-    int32_t number = 0;
-    uint32_t position = 0;
-    if(equals(key, key_length, KEY_SENSITIVITY)) {
-        if(!parse_int(value, value_length, SENSITIVITY_MIN, SENSITIVITY_MAX, &number)) return false;
-        prefs->sensitivity = (uint8_t)number;
-        return true;
-    }
-    if(equals(key, key_length, KEY_MANUAL_DBM)) {
-        if(!parse_int(value, value_length, MANUAL_THRESHOLD_MIN, MANUAL_THRESHOLD_MAX, &number)) return false;
-        prefs->manual_dbm = (int8_t)number;
-        return true;
-    }
-    if(equals(key, key_length, KEY_MUTE)) return parse_switch(value, value_length, &prefs->muted);
-    if(equals(key, key_length, KEY_STEALTH)) return parse_switch(value, value_length, &prefs->stealth);
-    if(equals(key, key_length, KEY_SIREN)) {
-        if(!parse_token(value, value_length, siren_tokens, (size_t)SirenLevelCount, &position)) return false;
-        prefs->siren_level = (SirenLevel)position;
-        return true;
-    }
-    if(equals(key, key_length, KEY_AUTO_SCAN)) {
-        if(!parse_token(value, value_length, auto_scan_tokens, (size_t)AutoScanCount, &position)) return false;
-        prefs->auto_scan = (VpAutoScan)position;
-        return true;
-    }
-    if(equals(key, key_length, KEY_AUTO_CAL)) {
-        if(!parse_token(value, value_length, auto_cal_tokens, (size_t)AutoCalCount, &position)) return false;
-        prefs->auto_calibration = (VpAutoCal)position;
-        return true;
-    }
-    if(equals(key, key_length, KEY_SOUND_TYPE)) {
-        if(equals(value, value_length, "builtin")) prefs->custom_sound = false;
-        else if(equals(value, value_length, "custom")) prefs->custom_sound = true;
-        else return false;
-        return true;
-    }
-    if(equals(key, key_length, KEY_CUSTOM_FILE)) {
-        if(value_length == 0U) { // "custom_file=" : no file chosen (the first one of sounds/)
-            memset(prefs->custom_file, 0, sizeof(prefs->custom_file));
-            return true;
-        }
-        if(!vp_melody_path_ok(value, value_length)) return false; // no absolute path, no "..", no other extension: the line is skipped
-        memcpy(prefs->custom_file, value, value_length);
-        prefs->custom_file[value_length] = '\0';
-        return true;
-    }
-    return is_retired_key(key, key_length);
+    // a key of an earlier version means nothing today: its line is passed over and the next save does not write it
+    if(!equals(key, key_length, KEY_CUSTOM_FILE)) return false;
+    // "custom_file=": no file chosen (the first one of sounds/). No absolute path, no "..", no other extension: the line is skipped
+    if((value_length > 0U) && !vp_melody_path_ok(value, value_length)) return false;
+    memset(prefs->custom_file, 0, sizeof(prefs->custom_file));
+    memcpy(prefs->custom_file, value, value_length);
+    return true;
 }
 
 VpPrefsParse vp_prefs_parse(const char* buf, size_t len, VpPrefs* prefs) {

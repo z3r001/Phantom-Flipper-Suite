@@ -216,7 +216,7 @@ static bool sound_start(VineApp* app, VpSound* sound, VpSoundKind kind) {
         melody = sound->melody[VpMelodySlotActive]; // no valid melody: the built-in siren
     }
     if(vp_diag_quarantined(VpOpSiren) && (kind != VpSoundConfirm)) {
-        if(alerts && sound_is_recorded(kind)) FURI_LOG_W(TAG, "SOUND: the siren sound is off (safe mode after a crash)");
+        if(alerts && sound_is_recorded(kind)) FURI_LOG_W(TAG, "SOUND: siren off (safe mode after a crash)");
         return false;
     }
     if(sound_is_recorded(kind)) vp_diag_enter(VpOpSiren);
@@ -234,7 +234,7 @@ static bool sound_start(VineApp* app, VpSound* sound, VpSoundKind kind) {
 static void sound_reap(VpSound* sound) {
     furi_timer_stop(sound->timer);
     furi_timer_flush();
-    if(sound->busy) FURI_LOG_W(TAG, "Speaker busy: no sound (LED+vibration as usual)");
+    if(sound->busy) FURI_LOG_W(TAG, "Speaker busy: no sound");
     if(sound_is_recorded(sound->kind)) vp_diag_leave(VpOpSiren);
     sound->active = false;
     sound->session_melody = NULL;

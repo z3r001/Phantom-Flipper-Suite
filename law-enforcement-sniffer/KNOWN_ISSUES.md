@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer 2.4.0: known issues and limits
+# Law Enforcement Sniffer 2.5.0: known issues and limits
 
 What the app cannot do, what may surprise you, and what nobody has tried yet. Everything was run on a simulated Flipper and checked against
 the sources of the firmware (Momentum, API 87.1). The author's Flipper is the only real one it has been on, and nothing was measured on
@@ -19,22 +19,28 @@ says so once: `Internal CC1101: no register access, no lock check`.
 Filter and matching are made for 433.92 MHz. At 380 MHz the level is lower than on a receiver built for it; how much lower was not measured. The app works
 best with an external board and antenna.
 
-### KI-04: the first sample of a window may be stale
-In a 58 kHz filter a level is valid 1.3 to 2.1 ms after the receiver starts (TI DN505). The app waits 1 ms, which lasts one to two. A window
-needs two samples above the threshold, so one stale sample never makes a hit. A longer wait would let digital walkie-talkies slip through.
+### KI-04: the level needs a moment to settle
+In a 58 kHz filter a level is valid 1.3 to 2.1 ms after the receiver starts (TI DN505). The app takes the first one at the third millisecond after it began to
+tune, and never sooner than 1.6 ms after the receiver started. That is worked out from the documents and tried on a model of the chip; a chip that is slower
+would show a level that belongs to the frequency before. `RSSI_SETTLE_TICKS` and `RSSI_VALID_US` in `core/vp_config.h` are the numbers to raise.
 
 ### KI-05: levels may differ by a few dB from other apps
 The gain control and the test registers are SmartRF's values for a narrow filter. Compare levels within this app, not with the Sub-GHz app of the firmware.
 
-### KI-12: one press, one alert, tuned on a model
-How wide a handset spills over, how its bursts fall and how long the search for its centre takes were taken from a model. A new press counts as new after
-about 2.7 s of silence. If a handset of yours is announced twice, the spans to turn are `TX_HANG_MS`, `TX_POST_GUARD_MS`, `TX_GUARD_HZ`, `TX_RECENTER_DB`
-and `TX_CENTER_DB` in `core/vp_config.h`.
+### KI-12: one press, one alert, the right channel: tuned on a model
+How wide a handset spills over, how its bursts fall and what the edge of the filter does to them were taken from TI's documents and from a model, not from a
+handset. So were the figures in the changelog: a tour of 0.6 s for a list with 31 of 34 channels side by side, a press of half a second caught 96 times
+out of 100, a handset 6 to 8 dB over the noise caught at all.
+- What follows on the same channel within 2.7 s belongs to the same transmission. If a handset of yours is announced twice, the spans to turn are
+  `TX_HANG_MS`, `TX_POST_GUARD_MS`, `TX_GUARD_HZ` and `TX_RECENTER_DB` in `core/vp_config.h`.
+- The banner shows the frequency the radio was tuned to and corrects it within about 0.2 s. A handset that stops talking in that moment keeps the first name,
+  which can be one channel off. So can a very weak one: at Sensitivity 17 and 2 dB over the noise one in seven, from 4 dB on one in a hundred.
+- A handset is recognised by its bursts. A TETRA carrier that is always on, such as a repeater in direct mode, still has to pass the threshold.
 
-The order in which channels are visited (new in 2.4.0) helps with strong handsets, the ones that are also heard on the channels beside their own. The gain, a
-press of one second caught always instead of 44 % of the time in TETRA mode, is a calculation for a list with 31 of 34 channels side by side. A weak handset
-gains only from the shorter look at each channel: 45 % instead of 38 %. That look, 52 ms instead of 60, is worked out from the TETRA frame and
-the CC1101's settling time; if short presses are missed on your chip, `MONITOR_WINDOW_MS` in `core/vp_config.h` is the number to raise.
+### KI-20: a weak detection may not be what it seems
+Below the threshold the app trusts the shape of a signal: 10 ms of it, three times, in the same place of a 57 ms frame. In 60 hours of simulated noise nothing else
+did that. Real air holds more than noise: a radar, a switching supply that happens to run at that rhythm. If weak alerts come where nobody is, lower the
+Sensitivity; Manual ignores everything under your own number.
 
 ## Sound, light and keys
 
@@ -53,14 +59,19 @@ At the exit the app waits up to a second for a sound to finish. If the timer ser
 the Flipper restarts. This has not been seen.
 
 ### KI-17: three quick OK
-Two presses may be at most 0.4 s apart. The mute flickers during the first two and ends up as it was.
+Two presses may be at most 0.4 s apart. The mute flickers during the first two and ends up as it was. An OK that closes a page is none of the three.
 
 ### KI-18: Back
 Held, it takes about half a second before the app leaves. A short press starts a full calibration, about 7 s in which nothing is watched; to stop one, hold Back.
 
-### KI-19: new in 2.4.0 and not yet heard or felt on a Flipper
-The two beeps of the settings, the turned direction keys, the order of the scan, the shorter look at each uplink and the shorter full calibration were checked in
-the simulator and by calculation. The keys changed their meaning in this version: Up / Down walk through the modes, Left / Right set the sensitivity.
+### KI-19: new in 2.5.0 and not yet seen on a Flipper
+The list of the keys, the detections on Left / Right, the two channels in one look, the judge of a frame, the search for the channel and the siren that comes
+later were checked in the simulator and by calculation. So were the beeps of the settings from 2.4.0. The keys have changed again: Left / Right show the
+detections, held they set the sensitivity.
+
+### KI-21: more tunes a second
+The radio tunes about 140 times a second instead of 18. A tune keeps the processor busy for most of a millisecond, so the battery will last a little less. How much
+was not measured.
 
 ## GPS
 
@@ -71,7 +82,8 @@ or switches itself off after 3 s. A board plugged in later is found at the next 
 ## Memory, card and settings
 
 ### KI-07: the program has a limit of 74,000 B
-It lives in RAM, so every byte of it is memory the app does not have. `tests/verify_fap.py` refuses more and warns below 2,000 B of room.
+It lives in RAM, so every byte of it is memory the app does not have. `tests/verify_fap.py` refuses more and warns below 2,000 B of room. With what it takes
+while it runs, 2.5.0 needs as much memory as 2.4.0, give or take 1 KB: the program grew by 1.9 KB, its working memory shrank by 1 KB (11 KB in the simulator).
 
 ### KI-08: languages
 Romanian and English are built in, twelve more are files the firmware unpacks to the card; a missing or damaged one shows English. The fonts have no letters

@@ -624,8 +624,8 @@ def main() -> int:
     browser = [name for name, text in rel.items() if "dialog_file_browser_show(" in text]
     check(browser == [], f"2.1: the app opens no file browser any more (the CSV and WAV pickers are gone): {browser}")
     radio = rel["platform/vp_radio.c"]
-    check(radio.count("vp_radio_hal_set_frequency(") == 1 and radio.find("if(!vp_radio_hal_is_frequency_valid(app, freq)) return result;") != -1
-          and radio.find("if(!vp_radio_hal_is_frequency_valid(app, freq)) return result;") < radio.find("vp_radio_hal_set_frequency("),
+    check(radio.count("vp_radio_hal_set_frequency(") == 1 and radio.find("if(!vp_radio_hal_is_frequency_valid(app, freq)) return false;") != -1
+          and radio.find("if(!vp_radio_hal_is_frequency_valid(app, freq)) return false;") < radio.find("vp_radio_hal_set_frequency("),
           "platform/vp_radio.c tunes the radio before the firmware's frequency check (a bad frequency crashes the device)")
     callers = [name for name, text in rel.items() if name.endswith(".c") and "vp_radio_hal_set_frequency(" in text and name != "platform/vp_radio_hal.c"]
     check(callers == ["platform/vp_radio.c"], f"vp_radio_hal_set_frequency() is called from {callers}: one guarded call site is the rule")

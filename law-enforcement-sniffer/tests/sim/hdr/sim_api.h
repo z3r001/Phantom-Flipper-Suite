@@ -253,14 +253,11 @@ FS_Error storage_common_fs_info(Storage* s, const char* fs_path, uint64_t* total
 /* The size of the .fap (the About accordion); the real FileInfo also has its flags */
 typedef struct { uint32_t flags; uint64_t size; } FileInfo;
 FS_Error storage_common_stat(Storage* s, const char* path, FileInfo* fileinfo);
-/* The migration of the data of 1.x (platform/vp_storage.c, vp_storage_migrate_legacy) */
-bool storage_dir_exists(Storage* s, const char* path);
 /* the listing of a folder (the custom melodies): as storage.h, the File must be closed with storage_dir_close even after a failed open */
 bool storage_dir_open(File* file, const char* path);
 bool storage_dir_read(File* file, FileInfo* fileinfo, char* name, uint16_t name_length);
 bool storage_dir_close(File* file);
 bool file_info_is_dir(const FileInfo* fileinfo);
-FS_Error storage_common_rename_safe(Storage* s, const char* old_path, const char* new_path); /* refuses an existing destination */
 const char* storage_error_get_desc(FS_Error error);
 
 // ---- the GPS on the USART of the header: the serial HAL, the expansion service, the stream buffer ----

@@ -14,7 +14,7 @@
 // ============================================================================
 // TIMING (the access times of the chip itself are in platform/vp_cc1101_spi.c)
 // ============================================================================
-#define RSSI_NONE_DBM ((float)RSSI_MIN_DBM) // "not measured": vp_rssi_to_dbm() maps it to RSSI_MIN_DBM
+#define LEVEL_NONE    INT8_MIN // "not measured": the lowest step, under every threshold
 #define VCO_UNKNOWN   0U // after a failed write of TEST0 / FSCAL2 (and before the first bring-up)
 #define VCO_LOW       1U // the reset values (SRES, furi_hal_subghz_load_custom_preset): the calibration picks the core
 #define VCO_HIGH      2U
@@ -62,7 +62,7 @@ static void ext_failed(const char* what) {
     hal.rx_ready = false;
     hal.chip_idle = false; // a failed access leaves the chip wherever it was (usually in RX): nothing may be assumed until idle() succeeds
     if(hal.failures == 1U) {
-        FURI_LOG_E(TAG, "External CC1101: %s failed (no further access errors are logged)", what);
+        FURI_LOG_E(TAG, "External CC1101: %s failed (said once)", what);
     }
 }
 
@@ -92,6 +92,11 @@ static void ext_power_off(VineApp* app) {
 // ============================================================================
 // DETECTION AND BRING-UP
 // ============================================================================
+static bool bring_up_failed(const char* what, uint8_t value) {
+    FURI_LOG_W(TAG, "External CC1101: %s (%02X)", what, value);
+    return false;
+}
+
 // Hardware reset, the RSSI preset written and read back, PATABLE, GDO2 high, GDO0 self-test then released, IDLE.
 static bool ext_bring_up(const FuriHalSpiBusHandle* spi, uint8_t* version) {
     const uint8_t* preset = vp_cc1101_rssi_preset();
@@ -99,47 +104,40 @@ static bool ext_bring_up(const FuriHalSpiBusHandle* spi, uint8_t* version) {
 
     VP_STAGE("RP5", "before the reset strobe");
     if(!vp_cc1101_spi_strobe(spi, VP_CC1101_STROBE_SRES)) {
-        FURI_LOG_W(TAG, "Ext CC1101: SRES refused");
-        return false;
+        return bring_up_failed("SRES refused", 0U);
     }
     // The next access waits for SO to fall, so the reset has finished when it runs; the chip must still be a CC1101.
     if(!vp_cc1101_spi_read(spi, vp_cc1101_header_read_status(VP_CC1101_STATUS_VERSION), version, NULL) || !vp_cc1101_version_valid(*version)) {
-        FURI_LOG_W(TAG, "Ext CC1101: bad VERSION after reset (%02X)", *version);
-        return false;
+        return bring_up_failed("bad VERSION after reset", *version);
     }
     // A chip that was left configured by another program (a Sub-GHz app, a crashed run) must be back at its reset values: IOCFG0
     // is 0x3F after SRES and almost never that afterwards. Without this proof a reset that did not run would go unnoticed.
     if(!vp_cc1101_spi_read(spi, vp_cc1101_header_read(VP_CC1101_REG_IOCFG0), &value, NULL) || (value != VP_CC1101_IOCFG0_RESET)) {
-        FURI_LOG_W(TAG, "External CC1101: the reset did not take effect (IOCFG0 %02X/%02X)", value, VP_CC1101_IOCFG0_RESET);
-        return false;
+        return bring_up_failed("the reset did not take effect, IOCFG0", value);
     }
     VP_STAGE("RP6", "before the preset is written");
     for(size_t pair = 0; pair < VP_CC1101_PRESET_PAIRS; pair++) {
         if(!vp_cc1101_spi_write_reg(spi, preset[2U * pair], preset[(2U * pair) + 1U])) {
-            FURI_LOG_W(TAG, "Ext CC1101: reg %02X write failed", preset[2U * pair]);
-            return false;
+            return bring_up_failed("a register was not written", preset[2U * pair]);
         }
     }
     for(size_t pair = 0; pair < VP_CC1101_PRESET_PAIRS; pair++) {
         const uint8_t reg = preset[2U * pair];
         if(!vp_cc1101_spi_read(spi, vp_cc1101_header_read(reg), &value, NULL) || (value != preset[(2U * pair) + 1U])) {
-            FURI_LOG_W(TAG, "Ext CC1101: reg %02X = %02X, wrote %02X", reg, value, preset[(2U * pair) + 1U]);
-            return false;
+            return bring_up_failed("a register reads back wrong", reg);
         }
     }
     // GDO2 constant high: on modules whose RF switch follows GDO2 (!TX/RX) that is the receive path; the firmware's own driver
     // drives it high in RX. The app never transmits, so it stays high until the module is put to sleep.
     if(!vp_cc1101_spi_write_burst(spi, VP_CC1101_REG_PATABLE, &preset[(2U * VP_CC1101_PRESET_PAIRS) + 2U], VP_CC1101_PATABLE_LEN) ||
        !vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG2, VP_CC1101_IOCFG_HW0 | VP_CC1101_IOCFG_INV)) {
-        FURI_LOG_W(TAG, "Ext CC1101: PATABLE/IOCFG2 write failed");
-        return false;
+        return bring_up_failed("PATABLE, IOCFG2", 0U);
     }
     VP_STAGE("RP7", "before the GDO0 self-test (EXTI on PB2)");
     const bool gdo0 = vp_cc1101_spi_gdo0_selftest(spi);
     VP_STAGE("RP8", "the GDO0 self-test is over");
     if(!vp_cc1101_spi_write_reg(spi, VP_CC1101_REG_IOCFG0, VP_CC1101_IOCFG_HIGH_Z) || !vp_cc1101_spi_goto(spi, VP_CC1101_STROBE_SIDLE, VpCc1101StateIdle)) {
-        FURI_LOG_W(TAG, "Ext CC1101: no IDLE");
-        return false;
+        return bring_up_failed("no IDLE", 0U);
     }
     FURI_LOG_I(TAG, "External CC1101: GDO0 on PB2 %s", gdo0 ? "seen (EXTI ok)" : "NOT seen (RSSI works without it)");
     return true;
@@ -376,9 +374,10 @@ void vp_radio_hal_rx(VineApp* app) {
     }
 }
 
-float vp_radio_hal_get_rssi(VineApp* app) {
-    if(!is_external(app)) return furi_hal_subghz_get_rssi();
-    if(!hal.rx_ready) return RSSI_NONE_DBM;
+int8_t vp_radio_hal_get_level(VineApp* app) {
+    // The firmware gives the register of its own chip as dBm in half steps: back to the steps, without a loss.
+    if(!is_external(app)) return (int8_t)((furi_hal_subghz_get_rssi() + 74.0f) * 2.0f);
+    if(!hal.rx_ready) return LEVEL_NONE;
     uint8_t raw = 0U;
     uint8_t status = 0U;
     // A chip that went away answers with zeros: the status byte then says "IDLE", never "RX". Only a chip that reports RX
@@ -386,8 +385,8 @@ float vp_radio_hal_get_rssi(VineApp* app) {
     if(!vp_cc1101_spi_read(hal.spi, vp_cc1101_header_read_status(VP_CC1101_STATUS_RSSI), &raw, &status) ||
        (vp_cc1101_status_state(status) != VpCc1101StateRx)) {
         ext_failed("RSSI read");
-        return RSSI_NONE_DBM;
+        return LEVEL_NONE;
     }
     ext_alive();
-    return vp_cc1101_rssi_dbm(raw);
+    return (int8_t)raw; // two's complement, half a dB per step (datasheet, section 17.3)
 }

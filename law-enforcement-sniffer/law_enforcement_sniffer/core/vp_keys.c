@@ -1,58 +1,59 @@
 #include "core/vp_keys.h"
 
-RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy) {
+// What a key of the radar does, short and held (Back apart). A held key acts once, only the sensitivity goes on while it is held.
+static const struct {
+    uint8_t brief;
+    uint8_t held;
+} radar_keys[VpKeyBack] = {
+    [VpKeyUp] = {RadarActionModePrev, RadarActionShowKeys},
+    [VpKeyDown] = {RadarActionModeNext, RadarActionStealthToggle},
+    [VpKeyRight] = {RadarActionHitNewer, RadarActionLevelUp},
+    [VpKeyLeft] = {RadarActionHitOlder, RadarActionLevelDown},
+    [VpKeyOk] = {RadarActionMuteToggle, RadarActionOpenSettings},
+};
+
+RadarKeyResult vp_radar_key(VpKey key, VpPress press, bool busy, VpPage page) {
     RadarKeyResult result = {.action = RadarActionNone, .consumed = true};
 
-    if(key == VpKeyBack) {
+    if((press == VpPressShort) && ((page == VpPageKeys) || ((page == VpPageHit) && (key >= VpKeyOk)))) {
+        result.action = RadarActionTurnPage;
+        return result;
+    }
+
+    if(key >= VpKeyBack) {
         // Short = full recalibration, consumed (a request while a calibration is queued or running is
         // swallowed). Long = leave the app, left to the dispatcher (hence not consumed), also while a calibration runs.
         // Repeat (the key still held) is consumed and does nothing. Press and Release are never navigation: not
         // consumed, so the dispatcher sees them as it always did.
         if(press == VpPressShort) {
             if(!busy) result.action = RadarActionCalibrateFull;
-        } else if(press == VpPressLong || press == VpPressPress || press == VpPressRelease) {
+        } else if(press != VpPressRepeat) {
             result.consumed = false;
         }
         return result;
     }
 
-    if(press == VpPressShort) {
-        switch(key) {
-        case VpKeyUp:
-            if(!busy) result.action = RadarActionModePrev;
-            break;
-        case VpKeyDown:
-            if(!busy) result.action = RadarActionModeNext;
-            break;
-        case VpKeyLeft:
-            if(!busy) result.action = RadarActionLevelDown;
-            break;
-        case VpKeyRight:
-            if(!busy) result.action = RadarActionLevelUp;
-            break;
-        case VpKeyOk:
-            result.action = RadarActionMuteToggle;
-            break;
-        default:
-            break;
-        }
-    } else if(press == VpPressLong) {
-        switch(key) {
-        case VpKeyRight:
-            if(!busy) result.action = RadarActionCalibrateFull;
-            break;
-        case VpKeyDown:
-            result.action = RadarActionStealthToggle;
-            break;
-        case VpKeyOk:
-            if(!busy) result.action = RadarActionOpenSettings;
-            break;
-        default: // UP long and LEFT long do nothing
-            break;
-        }
-    }
-    // Press, Release and Repeat: consumed, no action (a held key never repeats an action).
+    RadarAction action = RadarActionNone; // Press and Release: consumed, no action
+    if(press == VpPressShort) action = (RadarAction)radar_keys[key].brief;
+    if(press == VpPressLong) action = (RadarAction)radar_keys[key].held;
+    if((press == VpPressRepeat) && ((key == VpKeyLeft) || (key == VpKeyRight))) action = (RadarAction)radar_keys[key].held;
+    const bool always = (action == RadarActionMuteToggle) || (action == RadarActionStealthToggle) || (action == RadarActionShowKeys);
+    if(!busy || always) result.action = action;
+    if((page != VpPageNone) && (press == VpPressShort) && (result.action == RadarActionNone)) result.action = RadarActionTurnPage;
     return result;
+}
+
+KeysPage vp_keys_turn(KeysPage page) {
+    if(page == KeysShort) return KeysLong;
+    return (page == KeysFirstShort) ? KeysFirstLong : KeysHidden;
+}
+
+bool vp_keys_long(KeysPage page) {
+    return (page == KeysLong) || (page == KeysFirstLong);
+}
+
+bool vp_keys_yield(KeysPage page) {
+    return page < KeysFirstShort;
 }
 
 bool vp_ok_taps_step(VpOkTaps* taps, VpKey key, VpPress press, uint32_t now_tick, uint32_t window_ticks, bool muted_now, bool* restore_muted) {

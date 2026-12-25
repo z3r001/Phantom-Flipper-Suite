@@ -1,40 +1,45 @@
-// How long the owner waits for an alert, and what may not stand in its way: the centring, the card, the other band, a radio without a
-// lock. The times are those of the simulator (its windows last as long as on the chip, its card is as slow as a scenario makes it).
+// How long the owner waits for an alert, and what may not stand in its way: the search for the channel, the card, the other band, a radio
+// without a lock. The times are those of the simulator (it tunes and listens as long as the chip, its card is as slow as a scenario makes it).
 
-// The ticks from the moment a carrier comes on the air to the lights of its alert, and how many windows the centring took.
-static uint32_t alert_wait(int slot, uint32_t freq, int dbm, const char* lights, uint32_t channel_step, int* neighbour_windows) {
+// The ticks from the moment a handset comes on the air to the lights of its alert, and how often the radio was tuned beside `freq` before.
+static uint32_t alert_wait(int slot, uint32_t freq, int dbm, const char* lights, int* tunes_beside) {
     const int before = sim_count_notifications(lights), tunes = sim_tune_count;
     const uint32_t t0 = sim_now_ms();
-    sim_set_carrier(slot, freq, dbm, false, true);
+    sim_set_carrier(slot, freq, dbm, true, true);
     CHECK(wait_notifs(lights, before + 1, 4000), "no alert on %u Hz", freq);
     uint32_t t_alert = t0;
     (void)nth_notification(lights, before, &t_alert);
     int beside = 0;
-    for(int i = tunes; i < sim_tune_count && sim_tunes[i].t_ms <= t_alert; i++) {
-        const uint32_t f = sim_tunes[i].freq;
-        if(f != freq && f + 2U * channel_step >= freq && f <= freq + 2U * channel_step) beside++;
+    for(int i = tunes; i < sim_tune_count && sim_tunes[i].t_ms < t_alert; i++) {
+        if(sim_tunes[i].freq != freq) beside++;
     }
-    sim_set_carrier(slot, freq, dbm, false, false);
-    if(neighbour_windows) *neighbour_windows = beside;
+    sim_set_carrier(slot, freq, dbm, true, false);
+    if(tunes_beside) *tunes_beside = beside;
     return t_alert - t0;
 }
 
-// One uplink in the list: it is measured all the time, so what is left of the wait is the confirmation (three windows) and the centring:
-// one look at each neighbour, none at the channel itself again.
+// One uplink in the list: it is listened to all the time, a frame of 57 ms and the tune before it, so what is left of the wait is the frame
+// the press falls into and the DETECT_CONFIRM frames after it. Which channel it is, is looked for after the alert.
 static void s_alert_latency(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
-    uint32_t worst = 0;
-    for(int i = 0; i < 5; i++) {
+    uint32_t worst = 0, best = UINT32_MAX;
+    // The first sight counts when it held a whole burst, a little more than half the time; then two frames after it are enough.
+    const uint32_t fast = DETECT_CONFIRM * (FRAME_SAMPLES + RSSI_SETTLE_TICKS + 1U) + 10U;
+    for(int i = 0; i < 8 || (best > fast && i < 16); i++) {
         int beside = 0;
-        const uint32_t ms = alert_wait(0, 381012500U, -72, TETRA_FULL, DOWNLINK_STEP, &beside);
-        NOTE("press %d: lights after %u ms, %d windows on the neighbours", i + 1, ms, beside);
-        CHECK(beside == 2, "one look at each of the two neighbours (%d windows)", beside);
+        const uint32_t ms = alert_wait(0, 381012500U, -72, TETRA_FULL, &beside);
+        NOTE("press %d: lights after %u ms", i + 1, ms);
+        CHECK(beside == 0, "the owner first, then the search for the channel (%d tunes beside it before the lights)", beside);
         if(ms > worst) worst = ms;
+        if(ms < best) best = ms;
+        // The key is released with the lights, so the channel is looked for in the end of the last burst: only the side that listens first may hear it.
+        CHECK(wait_log_count("ALERT TETRA UL 381012500 Hz", i + 1, 1500), "a press that ends with its alert has the right channel too");
         sleep_ms(3500); // the hang and the guard of the tracker: the next press is a new transmission
     }
-    CHECK(worst <= 4U * MONITOR_WINDOW_MS + 2U * TETRA_FRAME_MS + 120U, "the slowest of five alerts took %u ms", worst);
+    CHECK(worst <= (DETECT_CONFIRM + 1U) * (FRAME_SAMPLES + RSSI_SETTLE_TICKS + 1U) + 60U, "the slowest alert took %u ms", worst);
+    CHECK(best <= fast, "the fastest alert took %u ms", best);
     app_quit("alert_latency");
 }
 
@@ -50,7 +55,7 @@ static void s_alert_before_card(void) {
     CHECK(wait_mode(ModeMonitorUl, 800), "back in TETRA");
     sleep_ms(500);
     sim_report_write_delay_ms = 1000;
-    const uint32_t ms = alert_wait(0, 381012500U, -55, SIREN_LIGHTS, DOWNLINK_STEP, NULL);
+    const uint32_t ms = alert_wait(0, 381012500U, -55, SIREN_LIGHTS, NULL);
     NOTE("a card of one second per write: lights after %u ms", ms);
     CHECK(ms < 900U, "the alert waited for the card (%u ms)", ms);
     CHECK(wait_spk(3, 1, 500), "the siren sounds with its lights, before the report is written");
@@ -109,7 +114,8 @@ static void s_no_lock_leaves_time(void) {
     const uint32_t ms = sim_now_ms() - t0;
     const int tunes = (sim_ext_stats.unlocked_cals - cals) / (2 * (int)EXT_PLL_CAL_TRIES);
     NOTE("%d tunes given up in %u ms", tunes, ms);
-    CHECK(tunes > 5 && (uint32_t)tunes <= ms, "at least one tick of sleep per tune given up (%d in %u ms)", tunes, ms);
+    CHECK(tunes > 5, "it goes on trying (%d tunes in %u ms)", tunes, ms);
+    CHECK(sim_ext_stats.breathless == 0, "%d tunes followed one that was given up without a tick of sleep between them", sim_ext_stats.breathless);
     CHECK(frame_mode(ModeMonitorUl) && sim_current_view() == VIEW_RADAR, "the radar stays alive");
     open_settings(); close_settings();
     app_quit("no_lock_leaves_time");
@@ -158,7 +164,7 @@ static void s_mode_change_keeps_activity(void) {
     sim_tap(KModeNext); // TETRA, the handset still on the air (the banner covers the line of the mode: the report counts the changes)
     sleep_ms(3000);
     sim_set_carrier(0, 381012500, -75, false, false);
-    sleep_ms((int)TX_HANG_MS + 2000);
+    sleep_ms((int)(TX_HANG_MS + TX_POST_GUARD_MS) + 800);
     CHECK(sim_count_notifications(TETRA_FULL_EXACT) == 1, "one transmission, one alert (%d)", sim_count_notifications(TETRA_FULL_EXACT));
 
     sim_set_carrier(0, 381012500, -75, false, true);
@@ -167,8 +173,9 @@ static void s_mode_change_keeps_activity(void) {
     sleep_ms((int)ALERT_COOLDOWN_MS + 1500);
     sim_tap(KModePrev); // back in TETRA, a handset on the air
     CHECK(wait_notifs(TETRA_FULL_EXACT, 3, 3000), "what is on the air when the owner comes back is announced");
+    sleep_ms(400); // the radio looks for the channel after the alert
     sim_set_carrier(0, 381012500, -75, false, false);
-    sleep_ms((int)TX_HANG_MS + 1000);
+    sleep_ms((int)(TX_HANG_MS + TX_POST_GUARD_MS) + 600);
     app_quit("mode_change_keeps_activity");
     if(!log_load("mode_change_keeps_activity", "2026-12-24_10-00-00.csv", "2026-12-24")) return;
     CHECK(log_count(VpLogAlert, "381.012500") == 3 && log_count(VpLogEnd, "381.012500") == 3, "three alerts and three ends (%d and %d)",
@@ -195,7 +202,7 @@ static void s_clear_uplinks_refused(void) {
     sim_log_errors = 0; // the refusal is the expected error line
     sleep_ms(2000);
     sim_set_carrier(0, 381012500, -75, false, false);
-    sleep_ms((int)TX_HANG_MS + 1500);
+    sleep_ms((int)(TX_HANG_MS + TX_POST_GUARD_MS) + 600);
     CHECK(file_exists("/apps_data/law_enforcement_sniffer/uplink.cfg"), "the list is still on the card");
     app_quit("clear_uplinks_refused");
     if(!log_load("clear_uplinks_refused", "2026-12-24_10-00-00.csv", "2026-12-24")) return;

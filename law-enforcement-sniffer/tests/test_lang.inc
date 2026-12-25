@@ -74,13 +74,16 @@ static void test_lang_screen_texts(void) {
         CHECK(vp_language_at(99U) == VpLanguageSv && vp_language_at(0xFFFFFFFFu) == VpLanguageSv && vp_language_position((VpLanguage)77) == 0U);
         CHECK(!strcmp(vp_language_name((VpLanguage)77), "English") && !strcmp(vp_language_token((VpLanguage)77), "en")); }
     for(int lang = 0; lang < (int)VpLanguageCount; lang++) {
-        VpLanguage back = VpLanguageCount;
         const char* token = vp_language_token((VpLanguage)lang);
-        CHECK(vp_language_from_token(token, strlen(token), &back) && back == (VpLanguage)lang);
+        char line[24]; snprintf(line, sizeof line, "language=%s", token);
+        VpPrefs read; CHECK(vp_prefs_parse(line, strlen(line), &read).accepted == 1U && read.language == (VpLanguage)lang);
     }
-    {   static const char* const bad[] = {"", "r", "RO", "En", "eng", "english", "ro ", " en", "romana", "e"};
-        for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) { VpLanguage out = VpLanguageEn; CHECK(!vp_language_from_token(bad[i], strlen(bad[i]), &out) && out == VpLanguageEn); }
-        VpLanguage out = VpLanguageRo; CHECK(vp_language_from_token("enx", 2U, &out) && out == VpLanguageEn); }   /* the length is the token's, not the C string's */
+    {   static const char* const bad[] = {"", "r", "eng", "english", "romana", "e", "r o"};
+        for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+            char file[48]; snprintf(file, sizeof file, "language=ro\nlanguage=%s\n", bad[i]);
+            VpPrefs read; const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &read);
+            CHECK(r.accepted == 1U && r.skipped == 1U && read.language == VpLanguageRo);
+        } }
 
     /* the values of the enums: distinct inside each group, and a value outside the enum is never shown as a real one */
     for(int lang = 0; lang < (int)VpLanguageCount; lang++) {
@@ -154,7 +157,7 @@ static bool lang_prefs_default(const VpPrefs* prefs) {
     return prefs->language == VpLanguageEn && prefs->csv_log && !prefs->debug_trace && !prefs->gps && /* the log on, the trace and the GPS off */
            prefs->mode == ModeHybrid && prefs->threshold_mode == ThresholdAuto && prefs->sensitivity == SENSITIVITY_DEFAULT && /* every start in Hybrid, Auto, the defaults */
            prefs->manual_dbm == MANUAL_THRESHOLD_DEFAULT && !prefs->muted && !prefs->stealth && prefs->siren_level == SIREN_LEVEL_DEFAULT && prefs->auto_scan == AutoScanOff &&
-           prefs->auto_calibration == AutoCalOff && !prefs->custom_sound && (prefs->custom_file[0] == '\0');
+           prefs->auto_calibration == AutoCalOff && prefs->keys_page && !prefs->custom_sound && (prefs->custom_file[0] == '\0');
 }
 
 /* The "key=value" lines of an image, comments and empty lines left out */
@@ -174,7 +177,7 @@ static void test_lang_prefs(void) {
     char text[PREFS_TEXT_MAX];
     vp_prefs_default(&prefs);
     CHECK(lang_prefs_default(&prefs));   /* English, the log on, the rest off */
-    /* every combination is written and read back the same; the file is the magic line and twelve keys (every setting is kept) */
+    /* every combination is written and read back the same; the file is the magic line and sixteen keys (every setting is kept) */
     for(int lang = 0; lang < (int)VpLanguageCount; lang++) for(int mode = 0; mode < (int)ModeCount; mode++) for(int switches = 0; switches < 32; switches++) {
         prefs.language = (VpLanguage)lang;
         prefs.csv_log = (switches & 1) != 0;
@@ -190,19 +193,20 @@ static void test_lang_prefs(void) {
         prefs.auto_scan = (VpAutoScan)((mode + switches) % (int)AutoScanCount);
         prefs.auto_calibration = (VpAutoCal)((lang + switches) % (int)AutoCalCount);
         prefs.custom_sound = (switches & 8) != 0;
+        prefs.keys_page = (switches & 6) == 2;
         static const char* const paths[] = {"", "a.csv", "sirene/ro/yelp 2.csv", "x/y/z/Sound_Of-Da.Police.CSV"};
         snprintf(prefs.custom_file, sizeof prefs.custom_file, "%s", paths[(lang + mode + switches) % 4]);
         const size_t n = vp_prefs_format(&prefs, text, sizeof text);
         CHECK(n > 0U && n < sizeof text && strlen(text) == n && text[n - 1U] == '\n' && !strncmp(text, "VPS1\n#", 6U));
-        CHECK(lang_key_lines(text, n) == 15);   /* EVERY key, each under its comment */
+        CHECK(lang_key_lines(text, n) == 16);   /* EVERY key, each under its comment */
         CHECK(strstr(text, prefs.custom_sound ? "sound_type=custom\n" : "sound_type=builtin\n") != NULL && strstr(text, "\nauto_calibration=") != NULL);
         CHECK(strstr(text, "wav_") == NULL && strstr(text, "siren_tone") == NULL && strstr(text, "sound_mode") == NULL && strstr(text, "remember") == NULL);
         const VpPrefsParse rp = vp_prefs_parse(text, n, &back);
-        CHECK(rp.header_ok && rp.accepted == 15U && rp.skipped == 0U && back.language == prefs.language);
+        CHECK(rp.header_ok && rp.accepted == 16U && rp.skipped == 0U && back.language == prefs.language);
         CHECK(back.auto_calibration == prefs.auto_calibration && back.custom_sound == prefs.custom_sound && !strcmp(back.custom_file, prefs.custom_file));
         CHECK(back.mode == prefs.mode && back.gps == prefs.gps && back.threshold_mode == prefs.threshold_mode && back.sensitivity == prefs.sensitivity);
         CHECK(back.manual_dbm == prefs.manual_dbm && back.muted == prefs.muted && back.stealth == prefs.stealth && back.siren_level == prefs.siren_level && back.auto_scan == prefs.auto_scan);
-        CHECK(back.csv_log == prefs.csv_log && back.debug_trace == prefs.debug_trace);
+        CHECK(back.csv_log == prefs.csv_log && back.debug_trace == prefs.debug_trace && back.keys_page == prefs.keys_page);
     }
     vp_prefs_default(&prefs);
     prefs.mode = ModePmr; prefs.gps = true; prefs.threshold_mode = ThresholdManual; prefs.sensitivity = 3U; prefs.manual_dbm = -72; prefs.muted = true; prefs.siren_level = SirenHigh; prefs.auto_scan = AutoScan60;
@@ -222,22 +226,21 @@ static void test_lang_prefs(void) {
         const size_t longest = vp_prefs_format(&prefs, text, sizeof text);
         CHECK(longest > need && longest + 128U <= PREFS_TEXT_MAX && PREFS_FILE_MAX >= 2U * PREFS_TEXT_MAX && strstr(text, prefs.custom_file) != NULL);
         vp_prefs_default(&prefs); }
-    /* Remember Mode: the three modes by name, nothing else; Off by default, and then the start is Hybrid whatever was saved */
+    /* the three modes by name, nothing else */
     {   static const struct { const char* token; AppMode mode; } modes[] = {{"hybrid", ModeHybrid}, {"tetra", ModeMonitorUl}, {"pmr", ModePmr}};
         for(size_t i = 0; i < sizeof modes / sizeof modes[0]; i++) {
-            AppMode m = ModeCount;
-            CHECK(vp_mode_from_token(modes[i].token, strlen(modes[i].token), &m) && m == modes[i].mode && !strcmp(vp_mode_token(modes[i].mode), modes[i].token));
+            char line[24]; snprintf(line, sizeof line, "\nmode=%s\n", modes[i].token);
+            CHECK(vp_prefs_parse(line, strlen(line), &back).accepted == 1U && back.mode == modes[i].mode);
+            CHECK(vp_prefs_format(&back, text, sizeof text) > 0U && strstr(text, line) != NULL);
         }
-        static const char* const bad[] = {"", "Hybrid", "TETRA", "monitor_ul", "pmr446", "custom", "cust", "3"};   /* "custom" is no mode any more */
-        for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) { AppMode m = ModePmr; CHECK(!vp_mode_from_token(bad[i], strlen(bad[i]), &m) && m == ModePmr); }
-        CHECK(!strcmp(vp_mode_token(ModeCount), "?") && !strcmp(vp_mode_token((AppMode)200), "?"));
-        /* remember_mode is retired (read and dropped), "saved_mode" of 2.0 is "mode", a later line wins */
-        const char* file = "VPS1\nremember_mode=on\nsaved_mode=tetra\nsaved_mode=TETRAx\nremember_mode=yes\nsaved_mode=\n";
-        const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 3U && r.skipped == 2U && back.mode == ModeMonitorUl);
-        CHECK(vp_prefs_start_mode(&back) == ModeMonitorUl);
-        file = "VPS1\nmode=pmr\nmode=tetra\n";
-        CHECK(vp_prefs_parse(file, strlen(file), &back).accepted == 2U && back.mode == ModeMonitorUl);
+        static const char* const bad[] = {"", "monitor_ul", "pmr446", "custom", "TETRAx", "tetr", "3", "0", "?"};
+        for(size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+            char file[48]; snprintf(file, sizeof file, "mode=pmr\nmode=%s\n", bad[i]);
+            const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
+            CHECK(r.accepted == 1U && r.skipped == 1U && back.mode == ModePmr); /* a wrong word changes nothing */
+        }
+        const char* file = "VPS1\nmode=pmr\nmode=tetra\n"; /* the last line of a key wins */
+        CHECK(vp_prefs_parse(file, strlen(file), &back).accepted == 2U && back.mode == ModeMonitorUl && vp_prefs_start_mode(&back) == ModeMonitorUl);
         back.mode = (AppMode)9;
         CHECK(vp_prefs_start_mode(&back) == ModeHybrid); }
     /* Every other setting by name and by range: a value out of its range or a word that is not one is skipped, the old value stays */
@@ -257,28 +260,40 @@ static void test_lang_prefs(void) {
         CHECK(r.accepted == 4U && back.sensitivity == 5U && back.manual_dbm == -75 && back.auto_scan == AutoScan30 && back.siren_level == SirenHigh);
         CHECK(vp_auto_scan_period_ms(AutoScanOff) == 0U && vp_auto_scan_period_ms(AutoScan30) == 1800000U && vp_auto_scan_period_ms(AutoScan60) == 3600000U &&
               vp_auto_scan_period_ms(AutoScan90) == 5400000U && vp_auto_scan_period_ms(AutoScanCount) == 0U && vp_auto_scan_period_ms((VpAutoScan)99) == 0U); }
+    /* A file of 2.4 or older does not know keys_page: its settings are kept and the next start shows what the keys do; "off" is what the app
+       writes from then on */
+    {   const char* file = "VPS1\nlanguage=ro\nmode=tetra\nsensitivity=16\n";
+        CHECK(vp_prefs_parse(file, strlen(file), &back).accepted == 3U && back.keys_page && back.language == VpLanguageRo && back.mode == ModeMonitorUl && back.sensitivity == 16U);
+        back.keys_page = false;
+        CHECK(vp_prefs_format(&back, text, sizeof text) > 0U && strstr(text, "\nkeys_page=off\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 16U && !back.keys_page); }
     /* The switches take "on" and "off" only; a file of 1.2 (without them) gets their defaults; the "shake" line of a 2.0
        beta file (Shake to Mute, removed) is skipped like any unknown key */
     {   const char* file = "VPS1\ncsv_log=off\nshake=on\ndebug_trace=on\ncsv_log=yes\nshake=1\ndebug_trace=OFF\n";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
         CHECK(r.header_ok && r.accepted == 3U && r.skipped == 3U && !back.csv_log && !back.debug_trace); }   /* OFF is off */
-    /* A settings.cfg of 1.1 .. 2.0 that still holds the Custom band and the siren sound loads WITHOUT a complaint: every retired
-       key is read and dropped (accepted, nothing skipped), the choices that remain are kept, saved_mode=custom reads as Hybrid, and
-       the next save does not write any of them */
+    /* A field that holds no value of its row (nothing in the app writes one) is written as the first of its values, never as something the
+       parser would refuse, and never as a word from behind the list */
+    {   vp_prefs_default(&prefs);
+        prefs.mode = (AppMode)9; prefs.siren_level = (SirenLevel)99; prefs.auto_scan = (VpAutoScan)100; prefs.auto_calibration = (VpAutoCal)7; prefs.sensitivity = 18U; prefs.manual_dbm = 5;
+        CHECK(vp_prefs_format(&prefs, text, sizeof text) > 0U && strstr(text, "\nmode=hybrid\n") && strstr(text, "\nsiren=off\n") && strstr(text, "\nauto_scan=off\n"));
+        CHECK(strstr(text, "\nauto_calibration=off\n") && strstr(text, "\nsensitivity=0\n") && strstr(text, "\nmanual_dbm=-90\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 16U);
+        vp_prefs_default(&prefs); }
+    /* A settings.cfg of 1.1 .. 2.0 that still holds the Custom band and the siren sound: the lines of keys that are gone are passed over,
+       the choices that remain are kept, and the next save does not write any of them */
     {   const char* file = "VPS1\nlanguage=ro\nsiren_tone=orga\nsound_mode=custom\nwav_duration=7s\nwav_path=/ext/media/x.wav\ncustom=on\ncustom_source=csv\n"
                            "custom_start=446006250\ncustom_end=446193750\nremember_mode=on\nsaved_mode=custom\n";
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 11U && r.skipped == 0U && back.language == VpLanguageRo && back.mode == ModeHybrid && back.csv_log && !back.debug_trace);
+        CHECK(r.header_ok && r.accepted == 1U && r.skipped == 10U && back.language == VpLanguageRo && back.mode == ModeHybrid && back.csv_log && !back.debug_trace);
         CHECK(vp_prefs_start_mode(&back) == ModeHybrid);
         const size_t n = vp_prefs_format(&back, text, sizeof text);
         CHECK(n > 0U && strstr(text, "custom_source") == NULL && strstr(text, "custom_start") == NULL && strstr(text, "wav_") == NULL && strstr(text, "siren_tone") == NULL);
         CHECK(strstr(text, "sound_mode") == NULL && strstr(text, "\nmode=hybrid\n") != NULL && strstr(text, "remember") == NULL && strstr(text, "\ncustom=") == NULL); }
     {   const char* file = "VPS1\nlanguage=ro\nsiren_tone=orga\n";   /* a file of 1.1 */
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 2U && r.skipped == 0U && back.language == VpLanguageRo && back.csv_log && !back.debug_trace); }
-    {   const char* file = "VPS1\ncustom_start=99999999\ncustom_source=list\nwav_duration=3s\nsiren_tone=bagpipe\n";   /* a retired key is dropped whatever its value is */
+        CHECK(r.header_ok && r.accepted == 1U && r.skipped == 1U && back.language == VpLanguageRo && back.csv_log && !back.debug_trace); }
+    {   const char* file = "VPS1\ncustom_start=99999999\ncustom_source=list\nwav_duration=3s\nsiren_tone=bagpipe\n";   /* nothing but keys that are gone: the magic line makes it a settings file, with the defaults */
         const VpPrefsParse r = vp_prefs_parse(file, strlen(file), &back);
-        CHECK(r.header_ok && r.accepted == 4U && r.skipped == 0U && lang_prefs_default(&back)); }
+        CHECK(r.header_ok && r.accepted == 0U && r.skipped == 4U && lang_prefs_default(&back)); }
 
     /* tolerant reading: blanks, CR LF, comments, unknown keys and values, the last line of a key wins */
     {   const char* file = "# written by hand\r\n  VPS1  \r\n\r\nlanguage = en \r\nvolume=11\nvolume=bagpipe\nlanguage=ro\nlanguage=en";
@@ -345,7 +360,7 @@ static void test_lang_prefs(void) {
     CHECK(PREFS_FILE_MAX >= PREFS_TEXT_MAX);
 }
 
-/* The version that the screens, the logs and the report show is the release with the build stamp: "2.4.0.YYYYMMDDHHMM" */
+/* The version that the screens, the logs and the report show is the release with the build stamp: "2.5.0.YYYYMMDDHHMM" */
 static void test_lang_version(void) {
     const size_t release = strlen(APP_VERSION);
     CHECK(strlen(APP_VERSION_FULL) == release + 13U && !strncmp(APP_VERSION_FULL, APP_VERSION, release) && APP_VERSION_FULL[release] == '.');

@@ -11,8 +11,8 @@
 
 #include "platform/vp_state.h"
 
-// `prefs` = settings.cfg as the entry point read it (`prefs_found` = the file was there: a first start writes the defaults).
-VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found);
+// `prefs` = settings.cfg as the entry point read it, the defaults without one.
+VineApp* vp_app_alloc(const VpPrefs* prefs);
 
 // Starts the radio worker, loads the melodies, then blocks in the ViewDispatcher event loop until Back leaves the app.
 void vp_app_run(VineApp* app);

@@ -1,35 +1,40 @@
-/* How long the scan listens on a TETRA uplink. A handset sends 231 symbols (12.83 ms) in one slot of a frame of 56.67 ms. The level needs a
-   while to follow (lag) after the window begins and after the burst begins, and one sample is taken per kernel tick, wherever the tick falls.
-   Everything in microseconds. */
+/* Two looks take turns for one frame (core/vp_config.h). A handset sends 231 symbols (12.83 ms) in one slot of a frame of 56.67 ms. The level
+   needs a while to follow the start of a burst, and nobody knows where in the frame the turns begin. Everything in microseconds. */
 #define TDMA_FRAME_US 56667U
 #define TDMA_BURST_US 12833U
 
-/* the fewest samples of a burst in a window of `window_ms`, over every phase of the frame and every place of the tick */
-static uint32_t tdma_fewest_hits(uint32_t window_ms, uint32_t lag_us) {
+/* the fewest levels of a burst that look `place` gets in its turns, over every phase of the frame; `late`: ticks the turns lose to another thread */
+static uint32_t turns_fewest_hits(uint32_t place, uint32_t lag_us, uint32_t late) {
     uint32_t fewest = 1000U;
     for(uint32_t phase = 0U; phase < TDMA_FRAME_US; phase += 50U) {
-        for(uint32_t tick = 0U; tick < 1000U; tick += 250U) {
-            uint32_t hits = 0U;
-            for(uint32_t t = tick; t < window_ms * 1000U; t += SAMPLE_DELAY_MS * 1000U) {
-                const uint32_t in_frame = (phase + t) % TDMA_FRAME_US;
-                if((in_frame < TDMA_BURST_US) && (in_frame >= lag_us) && (t >= lag_us)) hits++;
-            }
-            if(hits < fewest) fewest = hits;
+        uint32_t hits = 0U;
+        for(uint32_t turn = 0U; turn < TURNS; turn++) for(uint32_t i = 0U; i < TURN_SAMPLES; i++) {
+            const uint32_t tick = (((2U * turn) + place) * TURN_TICKS) + RSSI_SETTLE_TICKS + i + ((turn >= 2U) ? late : 0U);
+            const uint32_t in_frame = (phase + (tick * 1000U)) % TDMA_FRAME_US;
+            if((in_frame < TDMA_BURST_US) && (in_frame >= lag_us)) hits++;
         }
+        if(hits < fewest) fewest = hits;
     }
     return fewest;
 }
 
 static void test_tdma(void) {
-    CHECK(TETRA_SILENCE_MS * 1000U >= TDMA_FRAME_US - TDMA_BURST_US && (TETRA_SILENCE_MS - 1U) * 1000U < TDMA_FRAME_US - TDMA_BURST_US);
-    /* the level follows within 1.3 to 2.1 ms (TI DN505): no phase hides the burst, with half a millisecond to spare */
-    CHECK(tdma_fewest_hits(MONITOR_WINDOW_MS, 2100U) >= MIN_HITS + 1U);
-    CHECK(tdma_fewest_hits(MONITOR_WINDOW_MS, 2500U) >= MIN_HITS);
-    /* a window that only just outlasts the silence does miss some, so the calculation above can say no */
-    CHECK(tdma_fewest_hits(TETRA_SILENCE_MS + 2U, 2100U) < MIN_HITS);
-    CHECK(tdma_fewest_hits(SCAN_WINDOW_MS, 0U) == 0U);
-    /* the whole frame used by the centring holds most of the burst, wherever it starts */
-    CHECK(tdma_fewest_hits(TETRA_FRAME_MS, 2100U) >= 8U);
+    CHECK(TETRA_BURST_US == TDMA_BURST_US && TETRA_FRAME_MS * 1000U >= TDMA_FRAME_US && (TETRA_FRAME_MS - 1U) * 1000U < TDMA_FRAME_US);
+    CHECK(TURN_TICKS == 7U && TURN_GAP_MS == 10U && 2U * TURNS * TURN_TICKS == 56U);
+    for(uint32_t place = 0U; place < 2U; place++) {
+        /* no phase hides the burst from either of the two looks, with the lag of a weak signal (0.4 ms) and even with the worst one (1.4 ms: four
+           changes of the gain, TI DN505; the level is on its way up by then), nor with a millisecond lost to another thread */
+        CHECK(turns_fewest_hits(place, 0U, 0U) == MIN_HITS + 1U && turns_fewest_hits(place, 400U, 0U) == MIN_HITS);
+        CHECK(turns_fewest_hits(place, 1400U, 0U) == 1U && turns_fewest_hits(place, 400U, 1U) >= MIN_HITS);
+        /* a handful of ticks lost in one place do open a gap, so the calculation above can say no */
+        CHECK(turns_fewest_hits(place, 400U, 4U) < MIN_HITS && turns_fewest_hits(place, 400U, 6U) == 0U);
+    }
+    /* a run of BURST_RUN levels fits into what is left of a burst, wherever the tick falls */
+    for(uint32_t tick = 0U; tick < 1000U; tick += 50U) {
+        uint32_t whole = 0U;
+        for(uint32_t t = tick; t < TDMA_BURST_US; t += 1000U) if(t >= 1400U) whole++;
+        CHECK(whole >= BURST_RUN);
+    }
 }
 
 /* The full calibration looks at each uplink for a quarter of a window and takes four neighbours together. */
@@ -43,6 +48,13 @@ static void test_peaks_group(void) {
         int8_t v[CHANNEL_COUNT + 1U]; memset(v, -100, sizeof v); v[n] = 55;
         CHECK(vp_peaks_group(v, n, CAL_FULL_UL_GROUP) == (n + CAL_FULL_UL_GROUP - 1U) / CAL_FULL_UL_GROUP && v[n] == 55);
     }
+    /* a station and its two shadows (the filter hears 25 kHz to either side, 2 dB weaker): one own channel; two stations of the same level side by
+       side are both; the ends of the band; a channel that was not measured is nobody's shadow */
+    { const int8_t station[9] = {-101, -72, -70, -73, -100, -88, -88, -101, -60};
+      const bool own[9] = {false, false, true, false, false, true, true, false, true};
+      for(uint32_t i = 0U; i < 9U; i++) CHECK(vp_peak_is_own(station, 9U, i) == own[i]);
+      const int8_t first[3] = {-60, -62, VP_PEAK_UNTUNED};
+      CHECK(vp_peak_is_own(first, 3U, 0U) && !vp_peak_is_own(first, 3U, 1U) && !vp_peak_is_own(first, 3U, 2U) && vp_peak_is_own(first, 1U, 0U)); }
     /* the floor means the same as in the scan: the same noise, measured both ways, within 1 dB; quarter windows on their own read too low */
     uint32_t seed = 20261224U;
     for(int run = 0; run < 40; run++) {

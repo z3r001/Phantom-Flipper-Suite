@@ -24,18 +24,19 @@ typedef enum {
     AlertStyleFull, // vibration + LED + screen
 } AlertStyle;
 
-// The two ticks first and the two flags in one byte: 12 B instead of 16, and 216 of them live in the app (200 uplink + 16 PMR).
-// Only the radio worker reads and writes them, so no other thread shares the byte of the flags.
+// The state of one look (core/vp_look.h). The two ticks first and the flags in one byte: 12 B instead of 16, and 104 of them live in the
+// app (100 uplink + 4 PMR). Only the radio worker reads and writes them, so no other thread shares the byte of the flags.
 typedef struct {
     uint32_t last_alert_tick;
-    uint32_t steady_since; // the tick since which the channel has been holding steady_dbm
+    uint32_t steady_since; // the tick since which it has been holding steady_dbm
     uint8_t confirm; // consecutive windows above the high threshold
     bool active : 1; // latched until the level drops under the low threshold
-    bool baseline_set : 1; // the channel's own resting level (see BASELINE_* in vp_config.h) is known
-    int8_t baseline_dbm; // the typical level of this channel when nothing transmits on it
-    int8_t steady_dbm; // the level the channel has been holding
+    bool baseline_set : 1; // its own resting level (see BASELINE_* in vp_config.h) is known
+    uint8_t found : 2; // which of its channels the last transmission was on (vp_look_channel): the name of its carrier in the report
+    int8_t baseline_dbm; // its typical level when nothing transmits
+    int8_t steady_dbm; // the level it has been holding
 } DetectState;
-_Static_assert(sizeof(DetectState) == 12U, "DetectState must stay 12 bytes (216 of them live in the app)");
+_Static_assert(sizeof(DetectState) == 12U, "DetectState must stay 12 bytes (104 of them live in the app)");
 
 typedef enum {
     DetectNone = 0,
@@ -43,20 +44,20 @@ typedef enum {
     DetectRelease, // fell under the low threshold
 } DetectEvent;
 
-// float dBm -> integer dBm, rounded half away from zero; NaN / out of range are clamped first.
-int32_t vp_rssi_to_dbm(float rssi);
-
 int32_t vp_threshold_high_dbm(
     ThresholdMode mode,
     int32_t noise_floor_dbm,
     uint8_t sensitivity,
     int32_t manual_dbm);
 int32_t vp_threshold_low_dbm(int32_t high_dbm);
-// The threshold of ONE channel: in AUTO the higher of the band threshold and (resting level + BASELINE_MARGIN_DB); in MANUAL,
-// and before the channel has a resting level, the band threshold itself.
-int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm);
-// Feeds the peak of one window into the channel's resting level (`band_high_dbm`: the band threshold, for the first window). `adopt_ticks` = BASELINE_ADOPT_MS in ticks.
-void vp_baseline_update(DetectState* state, int32_t peak_dbm, int32_t band_high_dbm, uint32_t now, uint32_t adopt_ticks);
+// How far over its resting level one look must rise at this sensitivity: BASELINE_MARGIN_DB, less when the owner asks for less.
+int32_t vp_baseline_margin_db(uint8_t sensitivity);
+// The threshold of ONE look: in AUTO the higher of the band threshold and (resting level + margin); in MANUAL, and before the look
+// has a resting level, the band threshold itself.
+int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm, int32_t margin_db);
+// Feeds the peak of one window into the resting level of its look (`band_high_dbm`: the band threshold, for the first window).
+// `adopt_ticks` = BASELINE_ADOPT_MS in ticks.
+void vp_baseline_update(DetectState* state, int32_t peak_dbm, int32_t band_high_dbm, int32_t margin_db, uint32_t now, uint32_t adopt_ticks);
 uint8_t vp_sensitivity_step(uint8_t current, int32_t direction);
 // More sensitive = lower manual threshold.
 int8_t vp_manual_threshold_step(int8_t current, int32_t direction);
@@ -86,6 +87,9 @@ uint32_t vp_peaks_measured(const int8_t* peaks, uint32_t count);
 // Puts the strongest of every `group` neighbours in their place (CAL_FULL_UL_GROUP) and returns how many values are left. The last group
 // may be shorter; a group in which nothing was measured stays VP_PEAK_UNTUNED.
 uint32_t vp_peaks_group(int8_t* peaks, uint32_t count, uint32_t group);
+// The filter is wider than a channel, so a carrier is heard on the channels beside its own too, a little weaker. True when neither
+// neighbour of `peaks[index]` is louder: this one is a carrier's own channel, not its shadow.
+bool vp_peak_is_own(const int8_t* peaks, uint32_t count, uint32_t index);
 int8_t vp_noise_floor_from_peaks(const int8_t* peaks, uint32_t count);
 // How many channels a calibration pass visits when it takes every `stride`-th one.
 uint32_t vp_calibration_samples(uint32_t channels, uint32_t stride);

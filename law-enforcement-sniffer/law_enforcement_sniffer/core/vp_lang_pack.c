@@ -82,6 +82,14 @@ static const uint16_t key_hashes[VpStrCount] = {
     [VpStrBuildWeek] = 0x85D8U, // build_week
     [VpStrBuildNone] = 0xFC4AU, // build_none
     [VpStrRowResetSettings] = 0xE03CU, // row_reset_settings
+    [VpStrKeysShort] = 0xDEB5U, // keys_short
+    [VpStrKeysLong] = 0xCC89U, // keys_long
+    [VpStrKeys] = 0xF187U, // keys
+    [VpStrKeysSettings] = 0x7D24U, // keys_settings
+    [VpStrKeysExit] = 0xEF8BU, // keys_exit
+    [VpStrHits] = 0xB723U, // hits
+    [VpStrHitLasted] = 0x52A8U, // hit_lasted
+    [VpStrHitOnAir] = 0x0899U, // hit_on_air
 };
 
 #ifdef VP_HOST_TESTS
@@ -161,6 +169,14 @@ static const char* const keys[VpStrCount] = {
     [VpStrBuildWeek] = "build_week",
     [VpStrBuildNone] = "build_none",
     [VpStrRowResetSettings] = "row_reset_settings",
+    [VpStrKeysShort] = "keys_short",
+    [VpStrKeysLong] = "keys_long",
+    [VpStrKeys] = "keys",
+    [VpStrKeysSettings] = "keys_settings",
+    [VpStrKeysExit] = "keys_exit",
+    [VpStrHits] = "hits",
+    [VpStrHitLasted] = "hit_lasted",
+    [VpStrHitOnAir] = "hit_on_air",
 };
 #endif
 

@@ -4,10 +4,10 @@
 #include <furi_hal.h>
 #include <string.h>
 
-#include "core/vp_channels.h"
+#include "core/vp_burst.h"
 #include "core/vp_config.h"
 #include "core/vp_detect.h"
-#include "core/vp_profile.h"
+#include "core/vp_look.h"
 #include "core/vp_telemetry.h"
 #include "core/vp_util.h"
 #include "core/vp_watchdog.h"
@@ -62,110 +62,124 @@ static void worker_snapshot(VineApp* app, WorkerSnapshot* snap) {
     snap->reset = app->reset_requested;
     app->calibrate_request = CalibrateNone;
     app->reset_requested = false;
+    // From the request to the end of the run there is no moment that is not "calibrating": the card may be written before it begins, and
+    // a key pressed meanwhile would mean the radar again.
+    if(snap->calibrate != CalibrateNone) {
+        app->calibrating = true;
+        app->calibrating_full = (snap->calibrate == CalibrateFull); // the screen names the run: the noise floor alone, or the floor and the discovery
+        app->calibrate_percent = 0;
+    }
     furi_mutex_release(app->state_lock);
 }
 
-static int32_t snapshot_threshold_high(const WorkerSnapshot* snap, ChannelKind kind) {
-    return vp_threshold_high_dbm(
-        snap->threshold_mode, snap->floors[kind], snap->sensitivity, snap->manual_dbm);
-}
-
-static void worker_publish_channel(
-    VineApp* app,
-    ChannelKind kind,
-    uint32_t index,
-    uint32_t freq,
-    int32_t rssi_dbm) {
+static void worker_publish(VineApp* app, const VpLook* look, int32_t rssi_dbm) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->current_kind = kind;
-    app->current_index = index;
-    app->current_frequency = freq;
+    app->current_look = *look;
     app->current_rssi_dbm = rssi_dbm;
     furi_mutex_release(app->state_lock);
 }
 
-static void worker_publish_idle(VineApp* app) {
-    furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->current_frequency = 0;
-    app->current_rssi_dbm = RSSI_MIN_DBM;
-    furi_mutex_release(app->state_lock);
+static DetectState* worker_detect_state(VineApp* app, const VpLook* look) {
+    if(look->kind == KindPmr) return &app->pmr_detect[(look->first / PMR_LOOK_CHANNELS) % PMR_LOOKS];
+    return &app->uplink_detect[vp_look_slot(look) % UPLINK_LOOKS_MAX];
 }
 
-static DetectState*
-    worker_detect_state(VineApp* app, const ChannelPick* pick, DetectState* scratch) {
-    if((pick->kind == KindUplink) && (pick->index < MAX_FREQUENCIES)) {
-        return &app->uplink_detect[pick->index];
-    }
-    if((pick->kind == KindPmr) && (pick->index < PMR_CHANNEL_COUNT)) {
-        return &app->pmr_detect[pick->index];
-    }
-    return scratch; // not a monitored channel (the scheduler never picks one): nothing to latch
-}
-
-// The continuous carrier watchdog (core/vp_watchdog.h) judges one window: true = a muted carrier, the window is no detection. Logged once
-// per change (the serial log and the session log).
-static bool worker_watchdog_muted(VineApp* app, const ChannelPick* pick, bool above, uint32_t now, int32_t peak_dbm) {
+// The continuous carrier watchdog (core/vp_watchdog.h) judges a carrier that was confirmed: true = a muted one, no detection. Logged once
+// per change (the serial log and the session log), under the channel its last transmission was on.
+static bool worker_watchdog_muted(VineApp* app, const VpLook* look, const DetectState* state, bool carrier, uint32_t now, int32_t peak_dbm) {
     const FreqWatchdogSpans spans = {.continuity_ticks = furi_ms_to_ticks(WATCHDOG_CONTINUITY_MS), .mute_after_ticks = furi_ms_to_ticks(WATCHDOG_MUTE_AFTER_MS),
                                      .release_ticks = furi_ms_to_ticks(WATCHDOG_RELEASE_MS)};
-    const WatchdogVerdict verdict = vp_watchdog_visit(&app->watchdog, pick->freq, above, now, &spans);
+    const WatchdogVerdict verdict = vp_watchdog_visit(&app->watchdog, look->freq, carrier, now, &spans);
     if(verdict.event != WatchdogEventNone) {
         // A muted carrier is no activity: the transmission it carried ends on its "Carrier muted" line
         VpTxSession ended;
-        const bool ends = (verdict.event == WatchdogEventMuted) && vp_radio_tx_muted(app, pick, &ended);
-        vp_radio_log_watchdog(&app->session_log, pick, verdict.event, peak_dbm, ends ? &ended : NULL);
+        const bool ends = (verdict.event == WatchdogEventMuted) && vp_radio_tx_muted(app, look, &ended);
+        const ChannelPick channel = ends ? ended.center : vp_look_channel(look, state->found);
+        vp_radio_log_watchdog(&app->session_log, &channel, verdict.event, peak_dbm, ends ? &ended : NULL);
         FURI_LOG_I(
             TAG,
             "WATCHDOG %s %s %lu Hz, peak %ld dBm",
             (verdict.event == WatchdogEventMuted) ? "muted (continuous carrier)" : "released",
-            vp_hit_band_name(vp_hit_band(pick->kind, pick->freq)),
-            pick->freq,
+            vp_hit_band_name(vp_hit_band(look->kind, look->freq)),
+            channel.freq,
             peak_dbm);
     }
     return verdict.muted;
 }
 
-// One visit of one channel: measure, apply hysteresis + confirmation, log.
-// A suspicious window is measured again at once (dwell) instead of waiting for the next
-// scan cycle, so DETECT_CONFIRM windows are consecutive in real time.
-static void worker_visit_channel(VineApp* app, const WorkerSnapshot* snap, const ChannelPick* pick) {
-    const int32_t band_high = snapshot_threshold_high(snap, pick->kind);
-    // Window length, confirmations and hits come from the channel's profile (core/vp_profile.h).
-    const DetectProfile profile = vp_detect_profile(pick->kind, pick->freq);
-    const uint8_t need = profile.need;
-    const uint32_t realert_ticks = furi_ms_to_ticks(REALERT_MS);
+// Is there a transmission in what was heard? `turns`: at first sight, two looks in turns; otherwise a whole frame on one frequency.
+// `burst`: the tick its burst begins with, 0 when it has none (a carrier that is always on, a first sight, PMR446).
+static VpBurst worker_judge(const WorkerSnapshot* snap, const VpLook* look, const VpHeard* heard, int32_t high, uint32_t* burst) {
+    *burst = 0U;
+    if(look->kind == KindPmr) return (vp_level_hits(heard->level, heard->count, high) >= MIN_HITS) ? VpBurstClear : VpBurstNone;
+    const int32_t margin = vp_burst_margin(snap->threshold_mode == ThresholdManual, snap->sensitivity);
+    if(heard->count != FRAME_SAMPLES) return vp_burst_in_turns(heard->level, high, margin);
+    uint32_t at = BURST_STEADY;
+    const VpBurst verdict = vp_burst_in_frame(heard->level, high, margin, &at);
+    if(at != BURST_STEADY) *burst = heard->tick + at;
+    return verdict;
+}
 
-    DetectState scratch;
-    memset(&scratch, 0, sizeof(scratch));
-    DetectState* state = worker_detect_state(app, pick, &scratch);
-    const uint32_t adopt_ticks = furi_ms_to_ticks(BASELINE_ADOPT_MS);
-    // Every channel of the three modes is a monitored one (uplink, PMR) and has its resting level. The downlinks are swept only
-    // by the full calibration (workers/vp_calibration.c), where a base station is exactly the carrier that must be found.
-    DetectState* resting = (state == &scratch) ? NULL : state;
+// One look: judged, followed by the detector, the watchdog and the tracker. What is there at first sight is listened to again at once, a
+// whole frame at a time (a window of PMR446), instead of waiting for the next tour, so DETECT_CONFIRM verdicts follow one another in real
+// time. A first sight decides nothing alone: the clicks of a motor pass for a handset there, and they must neither begin a transmission nor
+// keep one alive that has ended, nor pass for the carrier that never goes away.
+static void worker_visit(VineApp* app, const WorkerSnapshot* snap, const VpLook* look, VpHeard* heard) {
+    DetectState* state = worker_detect_state(app, look);
+    const int32_t band_high = vp_threshold_high_dbm(snap->threshold_mode, snap->floors[look->kind], snap->sensitivity, snap->manual_dbm);
+    const int32_t margin = vp_baseline_margin_db(snap->sensitivity);
+    uint32_t burst_before = 0U;
 
-    bool again;
-    do {
-        // The channel is judged against its own threshold: the band threshold, raised over the channel's resting level.
-        const int32_t high = vp_channel_threshold_dbm(resting, snap->threshold_mode, band_high);
-        const int32_t low = vp_threshold_low_dbm(high);
-        const WindowResult window = vp_radio_measure(app, pick->freq, profile.window_ms, high);
-        if(!window.tuned) break; // nothing was measured (no PLL lock): the channel keeps its state for the next pass
+    for(uint32_t round = 0U; round < VISIT_ROUNDS; round++) {
+        if(heard->count == 0U) return; // nothing was measured (no PLL lock): the look keeps its state for the next tour
+        // A look is judged against its own threshold: the band threshold, raised over its resting level.
+        const int32_t high = vp_channel_threshold_dbm(state, snap->threshold_mode, band_high, margin);
+        const int32_t peak = vp_level_peak(heard->level, heard->count);
         const uint32_t now = furi_get_tick();
-        vp_baseline_update(resting, window.peak_dbm, band_high, now, adopt_ticks);
-        // `above` = past the threshold AND the MIN_HITS filter; a muted carrier (watchdog) is not a detection, whatever its level.
-        const bool above_raw = vp_profile_window_above(&profile, window.peak_dbm, window.hits, high);
-        const bool muted = worker_watchdog_muted(app, pick, above_raw, now, window.peak_dbm);
-        const bool above = above_raw && !muted;
-        const bool below_low = (window.peak_dbm < low);
+        vp_baseline_update(state, peak, band_high, margin, now, furi_ms_to_ticks(BASELINE_ADOPT_MS));
+        if(round > 0U) worker_publish(app, look, peak); // the radar stays on what is being listened to
 
+        uint32_t burst = 0U;
+        const VpBurst verdict = worker_judge(snap, look, heard, high, &burst);
+        const bool there = (verdict != VpBurstNone);
+        const bool muted = vp_watchdog_is_muted(&app->watchdog, look->freq);
         const bool was_active = state->active;
-        const DetectEvent current = vp_detect_update(state, above, below_low, need, now, realert_ticks);
-        again = vp_detect_wants_dwell(state, above, need);
-        worker_publish_channel(app, pick->kind, pick->index, pick->freq, window.peak_dbm); // the live level of the radar stays
-        // The detector confirms channels, the tracker turns them into transmissions: one alert, one radar event and one "Alert"
-        // line per transmission, whatever number of channels it lights and however often they confirm again (workers/vp_radio_tx.c).
-        const VpTxWindow verdict = {.above = above, .confirmed = (current == DetectAlert), .repeat = was_active, .peak_dbm = window.peak_dbm};
-        vp_radio_tx_window(app, pick, &verdict, high);
-    } while(again);
+        // A handset keeps its slot: a burst in another one is a new beginning, not a confirmation.
+        if(!was_active && (burst != 0U) && (burst_before != 0U) && !vp_burst_same_slot(burst_before, burst)) state->confirm = 0U;
+        if(burst != 0U) burst_before = burst;
+
+        if((round == 0U) && there && !muted) {
+            // Clear, or in a slot of its own (the only look there is gets a whole frame at once): the first of the confirmations.
+            if(!was_active) state->confirm = ((verdict == VpBurstClear) || (burst != 0U)) ? 1U : 0U;
+        } else {
+            // A muted carrier (watchdog) is not a detection, whatever its level.
+            const bool above = !worker_watchdog_muted(app, look, state, there && (was_active || muted), now, peak) && there;
+            const DetectEvent event =
+                vp_detect_update(state, above, peak < vp_threshold_low_dbm(high), DETECT_CONFIRM, now, furi_ms_to_ticks(REALERT_MS));
+            // The detector confirms looks, the tracker turns them into transmissions: one alert, one radar event and one "Alert" line per
+            // transmission, whatever number of looks it lights and however often they confirm again (workers/vp_radio_tx.c).
+            const VpTxWindow window = {.above = above, .confirmed = (event == DetectAlert), .repeat = was_active, .peak_dbm = peak, .high_dbm = high};
+            vp_radio_tx_window(app, look, state, &window);
+            if(!vp_detect_wants_dwell(state, above, DETECT_CONFIRM)) return;
+        }
+        vp_radio_watch(app, &look->freq, 1U, 1U, (look->kind == KindPmr) ? PMR_WINDOW_MS : FRAME_SAMPLES, heard);
+    }
+    state->confirm = 0U; // it never made up its mind: noise that comes and goes
+}
+
+// The next thing to listen to: two uplink looks in turns, one of them alone, or one look at PMR446. Out of line: its buffers must not
+// stand on the stack of the thread while a calibration runs or a report is written.
+static void __attribute__((noinline)) worker_listen(VineApp* app, const WorkerSnapshot* snap, const VpHand* hand) {
+    VpHeard heard[HAND_LOOKS];
+    const uint32_t freq[HAND_LOOKS] = {hand->look[0].freq, hand->look[1].freq};
+    const bool turns = (hand->count > 1U);
+    const uint32_t samples = turns ? TURN_SAMPLES : ((hand->look[0].kind == KindPmr) ? PMR_WINDOW_MS : FRAME_SAMPLES);
+    vp_radio_watch(app, freq, hand->count, turns ? TURNS : 1U, samples, heard);
+    // The radar shows the louder one of the two.
+    const int32_t peak = vp_level_peak(heard[0].level, heard[0].count);
+    const int32_t other = turns ? vp_level_peak(heard[1].level, heard[1].count) : RSSI_MIN_DBM;
+    worker_publish(app, &hand->look[(other > peak) ? 1U : 0U], (other > peak) ? other : peak);
+    for(uint32_t i = 0U; i < hand->count; i++) worker_visit(app, snap, &hand->look[i], &heard[i]);
 }
 
 // A reset and a calibration request that arrive in the same pass: the reset runs first, the calibration after it.
@@ -299,7 +313,8 @@ int32_t vp_radio_worker(void* context) {
                 .manual_dbm = snap.manual_dbm,
             };
             memcpy(params.floors, snap.floors, sizeof(params.floors));
-            vp_calibration_run(app, &params, snap.calibrate == CalibrateFull);
+            const uint32_t added = vp_calibration_run(app, &params, snap.calibrate == CalibrateFull);
+            if(added > 0U) vp_radio_tx_new_looks(app); // a longer list: every look covers other channels now
             auto_scan.since_tick = furi_get_tick(); // every calibration restarts the clocks of the automatic ones
             auto_cal.since_tick = auto_scan.since_tick;
             continue;
@@ -316,24 +331,19 @@ int32_t vp_radio_worker(void* context) {
             worker_requeue_calibration(app, CalibrateQuick); // the noise floors again, the uplink list kept
             continue;
         }
-        ChannelPick pick = {.freq = 0U, .kind = KindDownlink, .index = 0U};
+        VpHand hand;
+        memset(&hand, 0, sizeof(hand));
         furi_mutex_acquire(app->freq_list_lock, FuriWaitForever);
-        const bool have_channel = vp_scheduler_next(&app->scheduler, snap.mode, &app->freq_list, &pick);
+        const bool have_look = vp_scheduler_next(&app->scheduler, snap.mode, &app->freq_list, &hand);
         furi_mutex_release(app->freq_list_lock);
 
-        if(!have_channel) {
-            // MONITOR_UL with an empty list: nothing to measure yet.
-            worker_publish_idle(app);
+        if(!have_look) {
+            // TETRA with an empty list: nothing to measure yet. The screen says so.
+            worker_publish(app, &hand.look[0], RSSI_MIN_DBM);
             furi_delay_ms(IDLE_POLL_MS);
             continue;
         }
-
-        if(!vp_radio_hal_is_frequency_valid(app, pick.freq)) {
-            furi_delay_ms(IDLE_POLL_MS); // a guard: the uplink grid and PMR446 are valid
-            continue;
-        }
-
-        worker_visit_channel(app, &snap, &pick);
+        worker_listen(app, &snap, &hand);
         furi_thread_yield();
     }
 

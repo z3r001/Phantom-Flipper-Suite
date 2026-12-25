@@ -6,7 +6,7 @@
  * turns the events of the scan into lines of the log (platform/vp_csvlog_file.c): the start and the end of the session, the
  * noise floors and the base stations of a calibration, the first alert of an activity, its re-alerts and its end (with its
  * duration and its peak), the carriers the watchdog mutes and releases, a change of mode, a failover of the radio. An activity is
- * a TRANSMISSION (core/vp_txtrack.h), not a channel: one "Alert" line when it begins, a "Still active" line when the detector
+ * a TRANSMISSION (core/vp_txtrack.h), not a channel: one "Alert" line once its channel is known, a "Still active" line when the detector
  * re-announces its anchor, one "Activity ended" line (or the "Carrier muted" line that ends it) on its centre. With the log switched
  * off (Settings) nothing is written; the totals of the last line ("alerts: A, ended: E, lines lost: L") count the lines of the file.
  */

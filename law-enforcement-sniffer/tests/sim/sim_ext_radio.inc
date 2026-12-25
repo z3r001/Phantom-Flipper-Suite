@@ -31,19 +31,20 @@ SimExtStats sim_ext_stats;
 enum { CC_SLEEP, CC_IDLE, CC_RX, CC_CAL };
 enum { PH_HEADER, PH_CONFIG, PH_STATUS, PH_PATABLE };
 static struct {
-    int state, after_cal, cal_left;
+    int state, after_cal;
+    double cal_until_ms, so_ready_ms; // the calibration ends, SO falls
     uint8_t regs[0x40];
     uint8_t patable[8];
     uint8_t last_rssi;
     bool pd_pending, selected;
-    int so_high_polls;
-    bool flap_stuck; // SO is held high for the access that is open now (sim_ext.flap_percent)
+    bool stuck; // SO is held high for the access that is open now (sim_ext.so_stuck_high, sim_ext.flap_percent)
     int phase, k;
     uint8_t addr;
     bool rd, burst;
     _Atomic int accesses; // read by the scenario thread (sim_ext_kill, sim_ext_accesses) while the radio worker counts
     uint32_t freq_nominal;
     uint32_t freq_word;
+    uint32_t slept; // the sleeps of the thread that tuned it last, until then
 } cc;
 
 static int pin_id(const GpioPin* pin) {
@@ -113,9 +114,8 @@ bool furi_hal_gpio_read(const GpioPin* pin) {
     const int id = pin_id(pin);
     if(id == PIN_PA6) { // MISO: the chip's SO while it is selected, otherwise the pull-down of the SPI pin setup
         if(spi_current == NULL || !cc.selected) return false;
-        if(sim_ext.so_stuck_high || cc.flap_stuck) return true;
-        if(cc.so_high_polls > 0) { cc.so_high_polls--; return true; }
-        return false;
+        if(cc.stuck) return true;
+        return mono_ms_f() < cc.so_ready_ms;
     }
     if(id == PIN_RMISO) return spi_current == &furi_hal_spi_bus_handle_subghz && !int_selected; // a dead link: SO stays high
     if(id == PIN_PB2) {
@@ -145,11 +145,26 @@ FuriHalCortexTimer furi_hal_cortex_timer_get(uint32_t timeout_us) {
     FuriHalCortexTimer t = {(uint32_t)(mono_ms_f() * 1000.0), timeout_us};
     return t;
 }
+// While the module wakes up or calibrates, the processor goes to another thread for EXT_HICCUP_US, just between a look at the chip and the
+// look at the clock, once for every sim_ext_hiccups: the clock says "too late" and the chip has long been ready.
+_Atomic int sim_ext_hiccups = 0;
+#define EXT_HICCUP_US 12000U
 bool furi_hal_cortex_timer_is_expired(FuriHalCortexTimer t) {
+    if(__atomic_load_n(&sim_ext_hiccups, __ATOMIC_SEQ_CST) > 0 && spi_current != NULL && (cc.state == CC_CAL || mono_ms_f() < cc.so_ready_ms)) {
+        __atomic_sub_fetch(&sim_ext_hiccups, 1, __ATOMIC_SEQ_CST);
+        sim_sleep_us(EXT_HICCUP_US);
+    }
     return (uint32_t)((uint32_t)(mono_ms_f() * 1000.0) - t.start) >= t.value;
 }
 
 // ---- the chip ----
+#define CC_WAKE_MS  0.3 // power-down to SO low: the regulator and the crystal
+#define CC_RESET_MS 0.05
+static void cc_settle(void) { // a calibration ends by itself, whoever asks and however late
+    if(cc.state != CC_CAL || mono_ms_f() < cc.cal_until_ms) return;
+    cc.state = cc.after_cal;
+    rx_since_ms = cc.cal_until_ms;
+}
 static uint8_t cc_status_byte(void) {
     const unsigned state = (cc.state == CC_CAL) ? 4U : (cc.state == CC_RX) ? 1U : 0U;
     return (uint8_t)(state << 4); // CHIP_RDYn = 0, no FIFO bytes
@@ -165,6 +180,8 @@ static void cc_record_tune(void) {
     // and the receive filter use the nominal value when the real one is that close to the grid, like the internal model.
     uint32_t nominal = ((real + 3125U) / 6250U) * 6250U;
     if((nominal < real ? real - nominal : nominal - real) > 400U) nominal = real;
+    if(nominal != cc.freq_nominal && cc.regs[0x25] == 0x3FU && cc.slept == slept) sim_ext_stats.breathless++;
+    cc.slept = slept;
     cc.freq_nominal = nominal;
     pthread_mutex_lock(&rf_lock);
     if(sim_tune_count < SIM_MAX_TUNES) { sim_tunes[sim_tune_count].t_ms = sim_now_ms(); sim_tunes[sim_tune_count].freq = nominal; sim_tune_count++; }
@@ -183,16 +200,16 @@ static void cc_strobe(uint8_t s) {
     switch(s) {
     case 0x30: // SRES
         sim_ext_stats.sres++;
-        if(!sim_ext.ignore_sres) { cc_reset_regs(); cc.state = CC_IDLE; cc.so_high_polls = 2; cc.freq_nominal = 0; gdo0_update(); }
+        if(!sim_ext.ignore_sres) { cc_reset_regs(); cc.state = CC_IDLE; cc.so_ready_ms = mono_ms_f() + CC_RESET_MS; cc.freq_nominal = 0; gdo0_update(); }
         break;
     case 0x33: // SCAL
         if(cc.state != CC_IDLE) SIM_FAIL("SCAL outside IDLE (state %d)", cc.state);
-        cc_record_tune(); cc_calibrate(); cc.state = CC_CAL; cc.after_cal = CC_IDLE; cc.cal_left = 3;
+        cc_record_tune(); cc_calibrate(); cc.state = CC_CAL; cc.after_cal = CC_IDLE; cc.cal_until_ms = mono_ms_f() + (PLL_CAL_US / 1000.0);
         break;
     case 0x34: // SRX
         if(cc.state == CC_IDLE) {
-            if(((cc.regs[0x18] >> 4) & 3U) == 1U) { cc_calibrate(); cc.state = CC_CAL; cc.after_cal = CC_RX; cc.cal_left = 3; } // FS_AUTOCAL = 1
-            else cc.state = CC_RX;
+            if(((cc.regs[0x18] >> 4) & 3U) == 1U) { cc_calibrate(); cc.state = CC_CAL; cc.after_cal = CC_RX; cc.cal_until_ms = mono_ms_f() + (PLL_CAL_US / 1000.0); } // FS_AUTOCAL = 1
+            else { cc.state = CC_RX; rx_since_ms = mono_ms_f(); }
         } else if(cc.state != CC_RX) SIM_FAIL("SRX in state %d", cc.state);
         break;
     case 0x36: cc.state = CC_IDLE; break; // SIDLE
@@ -201,7 +218,9 @@ static void cc_strobe(uint8_t s) {
         cc.pd_pending = true;
         break;
     case 0x3A: if(cc.state != CC_IDLE) SIM_FAIL("SFRX outside IDLE (state %d)", cc.state); break; // SFRX
-    case 0x3D: if(cc.state == CC_CAL && --cc.cal_left <= 0) cc.state = cc.after_cal; break; // SNOP
+    case 0x3D: // SNOP: the app asks for the state, in a loop until the calibration is over (the host rests meanwhile)
+        if(cc.state == CC_CAL) sim_sleep_us(PLL_CAL_US / 4U);
+        break;
     default: SIM_FAIL("unexpected strobe 0x%02X: the app only receives (no STX, no FIFO, no wake-on-radio)", s);
     }
 }
@@ -234,6 +253,7 @@ static uint8_t cc_read_status_reg(uint8_t addr) {
     }
 }
 static uint8_t cc_byte(uint8_t tx) {
+    cc_settle();
     const uint8_t status = cc_status_byte();
     switch(cc.phase) {
     case PH_HEADER:
@@ -336,14 +356,14 @@ void furi_hal_spi_acquire(const FuriHalSpiBusHandle* h) {
     if(cc_here(hi)) {
         cc.accesses++; sim_ext_stats.accesses++;
         cc.selected = true; cc.phase = PH_HEADER;
-        cc.flap_stuck = false;
+        cc.stuck = sim_ext.so_stuck_high; // decided at CS fall and valid for the whole access: the bus never changes in the middle of a transfer
         const int flap = sim_ext.flap_percent;
-        if(flap > 0) { // decided at CS fall and valid for the whole access: the bus never changes in the middle of a transfer
+        if(flap > 0) {
             static uint32_t flap_seed = 0x9E3779B9u;
             flap_seed = flap_seed * 1664525u + 1013904223u;
-            if((int)((flap_seed >> 16) % 100U) < flap) { cc.flap_stuck = true; sim_ext_stats.flapped++; }
+            if((int)((flap_seed >> 16) % 100U) < flap) { cc.stuck = true; sim_ext_stats.flapped++; }
         }
-        if(cc.state == CC_SLEEP) { cc_reset_regs(); cc.state = CC_IDLE; cc.so_high_polls = sim_ext.wake_polls; sim_ext_stats.wakes++; gdo0_update(); }
+        if(cc.state == CC_SLEEP) { cc_reset_regs(); cc.state = CC_IDLE; cc.so_ready_ms = mono_ms_f() + CC_WAKE_MS; sim_ext_stats.wakes++; gdo0_update(); }
         if(hi == 1 && !(pins[PIN_PA4].mode == GpioModeOutputPushPull && pins[PIN_PA4].out)) sim_ext_stats.cs_conflicts++; // the other CS must be held high
     } else {
         sim_ext_stats.empty_acquires++;
@@ -356,7 +376,7 @@ void furi_hal_spi_release(const FuriHalSpiBusHandle* h) {
     if(h == &furi_hal_spi_bus_handle_subghz) { int_selected = false; spi_current = NULL; return; }
     if(cc.selected) {
         cc.selected = false;
-        cc.flap_stuck = false;
+        cc.stuck = false;
         if(cc.pd_pending) { cc.state = CC_SLEEP; cc.pd_pending = false; sim_ext_stats.power_downs++; gdo0_update(); }
     }
     pins[pin_id(h->cs)].out = true; // Deactivate: CS high
@@ -374,7 +394,7 @@ bool furi_hal_spi_bus_trx(const FuriHalSpiBusHandle* h, const uint8_t* tx, uint8
         memset(rx, 0, size);
         return true;
     }
-    if(cc.so_high_polls > 0 || sim_ext.so_stuck_high || cc.flap_stuck) SIM_FAIL("SPI clocked while SO is still high: the chip is not ready (the app must wait for SO to fall)");
+    if(mono_ms_f() < cc.so_ready_ms || cc.stuck) SIM_FAIL("SPI clocked while SO is still high: the chip is not ready (the app must wait for SO to fall)");
     for(size_t i = 0; i < size; i++) rx[i] = cc_byte(tx[i]);
     return true;
 }
@@ -406,11 +426,11 @@ void sim_ext_kill_after_rssi(void) { sim_ext.die_after_rssi = true; }
 void sim_ext_revive(void) { sim_ext.dead_after = -1; sim_ext.die_after_rssi = false; }
 // A module that another program left awake and configured (receiving, GDO0 toggling, its own filter and frequency).
 void sim_ext_set_foreign(void) {
-    cc.state = CC_RX; cc.so_high_polls = 0;
+    cc.state = CC_RX; cc.so_ready_ms = 0.0;
     cc.regs[0x02] = 0x0D; cc.regs[0x10] = 0x12; cc.regs[0x0D] = 0x10; cc.regs[0x0E] = 0xB1; cc.regs[0x0F] = 0x3B; cc.regs[0x18] = 0x14;
 }
 void sim_ext_configure(bool present, int cs) {
-    sim_ext = (SimExt){.present = present, .cs = cs, .version = 0x14, .gdo0_wired = true, .so_stuck_high = false, .dead_after = -1, .corrupt_reg = -1, .ignore_sres = false, .wake_polls = 3, .needs_5v = false,
+    sim_ext = (SimExt){.present = present, .cs = cs, .version = 0x14, .gdo0_wired = true, .so_stuck_high = false, .dead_after = -1, .corrupt_reg = -1, .ignore_sres = false, .needs_5v = false,
                        .pll_lock_min_hz = 0U, .pll_fail_next = 0, .pll_bad_core = SIM_CORE_NONE};
 }
 void sim_ext_reset(void) {
@@ -418,7 +438,7 @@ void sim_ext_reset(void) {
     for(int i = 0; i < PIN_COUNT; i++) pins[i].mode = GpioModeAnalog; // the state of the GPIO header after a reset
     memset(handle_inited, 0, sizeof handle_inited);
     handle_inited[2] = true; int_selected = false; int_header = true;
-    spi_current = NULL; gdo0_prev = false;
+    spi_current = NULL; gdo0_prev = false; sim_ext_hiccups = 0;
     memset(&cc, 0, sizeof cc);
     cc_reset_regs(); cc.state = CC_SLEEP;
     memset(&sim_ext_stats, 0, sizeof sim_ext_stats);

@@ -111,7 +111,7 @@ typedef enum {
     VpStrCalFloorDiscovery, // a full calibration
     // ---- the About accordion (core/vp_about.c): the disclaimer first, then the facts of the build and of the Flipper ----
     VpStrDisclaimer, // "Disclaimer: Works best with an external dev board and external antenna."
-    VpStrInfoVersion, // "Version: 2.4.0.202612241639"
+    VpStrInfoVersion, // "Version: 2.5.0.202612250430"
     VpStrInfoAppFile, // "App file: 136.4 KB" (the .fap on the card)
     VpStrInfoHeap, // "Heap: 41.2 KB free of 186.4 KB"
     VpStrInfoFree,
@@ -133,6 +133,15 @@ typedef enum {
     VpStrBuildNone, // a build without a stamp
     // ---- Reset Settings (the row above About) ----
     VpStrRowResetSettings, // OK: settings.cfg is deleted and every choice goes back to its default
+    // ---- the pages that cover the radar: the list of the keys, a detection of the list ----
+    VpStrKeysShort, // the titles of its two pages: "Short press", "Long press"
+    VpStrKeysLong,
+    VpStrKeys, // what UP held does: it shows this list
+    VpStrKeysSettings,
+    VpStrKeysExit,
+    VpStrHits, // the title of the list, and what LEFT / RIGHT do
+    VpStrHitLasted, // "<this> 4.2 s"
+    VpStrHitOnAir, // ... of one that is not over yet
     VpStrCount,
 } VpStr;
 
@@ -153,7 +162,6 @@ uint32_t vp_language_builtin(VpLanguage language);
 // settings model is held, or before the views exist / after they are gone: ui/vp_view_settings.c, app/vp_app.c).
 struct VpLangPack;
 void vp_lang_use_pack(const struct VpLangPack* pack);
-bool vp_language_from_token(const char* token, size_t length, VpLanguage* out);
 
 // The texts of the values that the screens show for the app's enums.
 const char* vp_lang_mode(VpLanguage language, AppMode mode);

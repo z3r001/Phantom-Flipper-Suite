@@ -82,7 +82,7 @@ static void app_tick_callback(void* context) {
 // APPLICATION LIFECYCLE
 // ============================================================================
 
-VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
+VineApp* vp_app_alloc(const VpPrefs* prefs) {
     VP_BOOT("A", "allocating VineApp");
     VineApp* app = malloc(sizeof(VineApp)); // never NULL: see the note above vp_storage_save_config()
     memset(app, 0, sizeof(VineApp));
@@ -109,10 +109,14 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     const bool loaded = vp_storage_load_config(&app->freq_list);
     const bool have_list = loaded && (app->freq_list.count > 0U);
     // The owner's choices (settings.cfg), read by the entry point right after the breadcrumb (the debug trace is one of them), before
-    // any view is built (the settings list takes its labels from the language). A first start (no file yet) writes the defaults at
-    // once, so the card always holds the file the owner can read and edit (the radio worker writes it in its first pass).
+    // any view is built (the settings list takes its labels from the language).
     app->prefs = *prefs;
-    app->prefs_save_request = !prefs_found;
+    // A first start shows what the keys do: while the radio is measured there is nothing else to see. So does the first start after an
+    // update, whose settings.cfg does not know keys_page yet. The radio worker writes the file in its first pass: the list comes up
+    // once, and the card always holds a file the owner can read and edit.
+    app->keys_page = prefs->keys_page ? KeysFirstShort : KeysHidden;
+    app->prefs.keys_page = false;
+    app->prefs_save_request = prefs->keys_page;
     // A language that is not built in: its pack, before any view takes a text (NULL: English texts, platform/vp_lang_store.h)
     app->lang_pack = vp_lang_store_load(app->prefs.language);
     vp_lang_use_pack(app->lang_pack);
@@ -144,18 +148,13 @@ VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found) {
     // The noise floor is measured before alerting; without a list the discovery comes with it (nothing to watch otherwise).
     app->calibrate_request = have_list ? CalibrateQuick : CalibrateFull;
     app->current_rssi_dbm = RSSI_MIN_DBM;
-    app->current_kind = have_list ? KindUplink : KindPmr; // the first channel HYBRID measures
     FURI_LOG_I(
         TAG,
         "v" APP_VERSION_FULL " start: %lu uplinks loaded, mode %s, %s",
         app->freq_list.count,
         vp_mode_name(app->mode),
         (app->calibrate_request == CalibrateFull) ? "no usable uplink list: full calibration (discovery)" : "quick calibration");
-    // The log line is kept short for the image size; the full statement: reception at 381 MHz is confirmed on the author's Flipper
-    FURI_LOG_W(
-        TAG, "UL 380-385 MHz: below CC1101 spec (387-464), HAL accepts");
 
-    FURI_LOG_I(TAG, "Siren: peak >= %d dBm, pause %lu ms", RSSI_EXTREME_THRESHOLD_DBM, (uint32_t)ALERT_PAUSE_MS);
 
     VP_BOOT("I", "before opening the notification service");
     app->notifier = furi_record_open(RECORD_NOTIFICATION);
@@ -261,7 +260,7 @@ void vp_app_relaunch(void) {
         loader_enqueue_launch(loader, furi_string_get_cstr(path), NULL, LoaderDeferredLaunchFlagGui);
         FURI_LOG_I(TAG, "Reset Settings: %s starts again", furi_string_get_cstr(path));
     } else {
-        FURI_LOG_W(TAG, "Reset Settings: the launch path is unknown, start the app again by hand");
+        FURI_LOG_W(TAG, "Reset Settings: launch path unknown, start the app by hand");
     }
     furi_string_free(path);
     furi_record_close(RECORD_LOADER);

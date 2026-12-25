@@ -1,8 +1,8 @@
 // One transmission = one alert (core/vp_txtrack.c, workers/vp_radio_tx.c). Included by scenarios.c after scenarios_watchdog.inc
 // (it uses wait_pill of scenarios_settings.inc and the log helpers of scenarios_csvlog.inc).
 // The owner's report: "I press the PTT and instead of one alert it shows 20 alerts in 3 seconds". A handset near the Flipper is seen on
-// many channels (the skirt of the 58 kHz filter, the overload of the front end): the simulator spreads one carrier over its neighbours
-// with sim_rf_skirt_db_per_khz, and the TETRA one is a TDMA burst (one slot in four), so every channel drops and confirms again.
+// many channels (the 58 kHz filter, the overload of the front end): the simulator spreads one carrier over its neighbours with
+// sim_rf_overload_db_per_khz, and the TETRA one is a TDMA burst (one slot in four), so every channel drops and confirms again.
 
 // The nine uplinks 381.2875 .. 381.4875 MHz (CH 52 .. 60 of the grid): the PTT is on the middle one, CH 56.
 static void tx_write_nine_uplinks(void) {
@@ -23,19 +23,22 @@ static void s_ptt_one_alert(void) {
     sleep_ms(800);
     const int before = sim_count_notifications(TETRA_FULL);
     // the PTT: -60 dBm on CH 56, 3 dB lower 25 kHz away, 12 dB lower 100 kHz away: past every threshold on all nine channels; 3 s
-    sim_rf_halfwidth_hz = 150000U;
-    sim_rf_skirt_db_per_khz = 0.12;
+    sim_rf_overload_db_per_khz = 0.12;
     sim_transmit(0, 381387500U, -60, true, 3000.0);
     CHECK(wait_notifs(TETRA_FULL, before + 1, 3000), "the PTT must be announced");
-    sleep_ms(3000 + TX_HANG_MS + 1500); // the press, the hang, a margin
-    CHECK(sim_count_notifications(TETRA_FULL) == before + 1, "ONE press of the PTT is ONE alert (%d alerts)", sim_count_notifications(TETRA_FULL) - before);
+    sleep_ms(3000 + TX_HANG_MS + TX_POST_GUARD_MS + 600); // the press, its end, a margin
+    // The look that hears it first may be a distant one, too weak for the siren: then the lights come first and the siren follows them
+    // when the scan is at the loudest look, within a tour. Nothing else is told about the press.
+    CHECK(sim_count_notifications(SIREN_LIGHTS) == 1 && sim_count_notifications_exact(TETRA_FULL_EXACT) <= 1 && sim_log_count("ALERT TETRA") == 1,
+          "ONE press of the PTT is ONE alert (%d sirens, %d plain ones, %d log lines)", sim_count_notifications(SIREN_LIGHTS), sim_count_notifications_exact(TETRA_FULL_EXACT), sim_log_count("ALERT TETRA"));
     CHECK(wait_pill(43, 42, "1", 500), "the radar counts ONE TUL event");
     { SimFrame f; CHECK(sim_get_frame(&f) && sim_frame_has(&f, "381.38750"), "the LAST bar names the channel of the PTT (CH 56), not a neighbour"); }
-    // a second press 4 s later is a second transmission
+    // a second press after that is a second transmission (its siren is still in its pause)
+    const int plain = sim_count_notifications_exact(TETRA_FULL_EXACT);
     sim_transmit(0, 381387500U, -60, true, 1500.0);
     CHECK(wait_notifs(TETRA_FULL, before + 2, 4000), "a second press is a second alert");
-    sleep_ms(1500 + TX_HANG_MS + 1500);
-    CHECK(sim_count_notifications(TETRA_FULL) == before + 2 && wait_pill(43, 42, "2", 500), "two presses, two alerts (%d)", sim_count_notifications(TETRA_FULL) - before);
+    sleep_ms(1500 + TX_HANG_MS + TX_POST_GUARD_MS + 600);
+    CHECK(sim_count_notifications_exact(TETRA_FULL_EXACT) == plain + 1 && sim_log_count("ALERT TETRA") == 2 && wait_pill(43, 42, "2", 500), "two presses, two alerts (%d)", sim_log_count("ALERT TETRA"));
     app_quit_ms("ptt_one_alert", 3000U);
 
     if(!log_load("ptt_one_alert", NAME_2026 ".csv", "2026-11-05")) return;
@@ -50,8 +53,8 @@ static void s_ptt_one_alert(void) {
           "the totals of the session ('%s')", g_log[g_log_rows - 1].f[COL_DETAIL]);
 }
 
-// PMR446: a handset on channel 8 (446.09375 MHz) is seen on channels 6 .. 10. The first channel to confirm is any of them: the alert is
-// centred on channel 8 at once (the neighbours are measured before the alert), and it is one alert.
+// PMR446: a handset on channel 8 (446.09375 MHz) is the last of the four that one look covers, and the look beside it hears it on its edge.
+// Whichever confirms first, the two sides of the channel tell which one it is, and it is one alert.
 static void s_pmr_splatter_centre(void) {
     set_rtc(2026, 11, 5, 14, 7, 9);
     write_cfg("VPL3\n381012500\n");
@@ -60,12 +63,10 @@ static void s_pmr_splatter_centre(void) {
     CHECK(go_mode(ModePmr, 800), "PMR");
     sleep_ms(800);
     const int before = sim_count_notifications("green_255");
-    sim_rf_halfwidth_hz = 30000U;
-    sim_rf_skirt_db_per_khz = 0.2; // 12.5 kHz away: 2.5 dB lower; 25 kHz away: 5 dB lower
     sim_transmit(0, 446093750U, -62, false, 2500.0);
-    CHECK(sim_wait_frame_text("446.09375", 3000), "the banner / LAST bar names channel 8, the real one");
-    sleep_ms(2500 + TX_HANG_MS + 1500);
-    CHECK(sim_count_notifications("green_255") == before + 1, "one PMR transmission, one alert (%d)", sim_count_notifications("green_255") - before);
+    CHECK(sim_wait_frame_text("446.09375", 3000), "the banner and the LAST bar name channel 8, the real one");
+    sleep_ms(2500 + TX_HANG_MS + TX_POST_GUARD_MS + 600);
+    CHECK(sim_count_notifications("green_255") == before + 1 && spk_count(3) == 1, "one PMR transmission, one alert, one roger beep (%d, %d)", sim_count_notifications("green_255") - before, spk_count(3));
     CHECK(wait_pill(86, 42, "1", 500), "the radar counts ONE PMR event");
     app_quit_ms("pmr_splatter_centre", 3000U);
     if(!log_load("pmr_splatter_centre", NAME_2026 ".csv", "2026-11-05")) return;

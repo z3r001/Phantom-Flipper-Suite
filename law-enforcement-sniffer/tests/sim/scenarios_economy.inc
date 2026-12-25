@@ -69,7 +69,7 @@ static void s_only_the_shown_screen(void) {
     const uint32_t ms = sim_now_ms() - t0;
     NOTE("an idle radar: %lu locks per second", (sim_mutex_acquires - locks) * 1000UL / ms);
     // a value changed on the radar is in the settings the moment they open, one changed there is on the radar the moment they close
-    sim_tap(KMore); CHECK(sim_wait_frame_text("Sens 15", 600), "RIGHT: Sens 15");
+    hold_level(KHoldMore, 1); CHECK(sim_wait_frame_text("Sens 15", 600), "RIGHT held: Sens 15");
     open_settings();
     { SimSettingsModel m; CHECK(settings_model(&m) && m.values.sensitivity == 15U, "the settings open with the radar's value"); }
     item_set(SettingsItemThreshold, 1); item_set(SettingsItemMute, 1);

@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer: knowledge base (v2.4.0)
+# Law Enforcement Sniffer: knowledge base (v2.5.0)
 
 What went wrong while the app was written and used, why, and what the code does about it today. Every entry has the same five parts:
 **Problem**, **Symptoms & Logs**, **Root Cause**, **Code Solution**, **Verification & Debugging Loop**. The commands of the last part run from the
@@ -27,19 +27,19 @@ visited once per tour, so its carrier moved the average by a few per cent for on
 calculation with 200 channels, a carrier at −30 dBm never lifted it above −92 dBm.
 
 **Code Solution**
-The decision belongs to one channel and one window. `vp_radio_measure()` returns the peak of the window and how many samples were over the
-threshold; every channel has its own small state.
+The decision belongs to one place and one moment. A calibration takes the peak of a window and how many samples were over the threshold
+(`vp_radio_measure()`), the scan the levels themselves (`vp_radio_watch()`, Q108); every look has its own small state.
 ```c
 bool vp_window_above(int32_t peak_dbm, uint32_t hits, int32_t high_dbm) {
     return (hits >= MIN_HITS) && (peak_dbm > high_dbm); // two samples: one spike of noise is not a signal
 }
 ```
-Three windows in a row confirm an uplink or a PMR channel, two confirm a downlink. A channel lets go 3 dB below its threshold, so a level that
-hovers around it does not flicker.
+Three verdicts in a row confirm a handset or a walkie-talkie, two windows a downlink. A look lets go 3 dB below its threshold, so a level
+that hovers around it does not flicker.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); CHECK(!vp_window_above(-60, 1U, -80) && vp_window_above(-60, 2U, -80) && !vp_window_above(-80, 9U, -80)); CHECK(vp_detect_update(&d, true, false, 3U, 10U, 5000U) == DetectNone); CHECK(vp_detect_update(&d, true, false, 3U, 20U, 5000U) == DetectNone); CHECK(vp_detect_update(&d, true, false, 3U, 30U, 5000U) == DetectAlert && d.active); CHECK(vp_detect_update(&d, false, false, 3U, 40U, 5000U) == DetectNone && d.active); CHECK(vp_detect_update(&d, false, true, 3U, 50U, 5000U) == DetectRelease && !d.active);' && echo "PASS: two samples per window, three windows, 3 dB of hysteresis"
+python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); CHECK(!vp_window_above(-60, 1U, -80) && vp_window_above(-60, 2U, -80) && !vp_window_above(-80, 9U, -80)); CHECK(vp_detect_update(&d, true, false, 3U, 10U, 5000U) == DetectNone); CHECK(vp_detect_update(&d, true, false, 3U, 20U, 5000U) == DetectNone); CHECK(vp_detect_update(&d, true, false, 3U, 30U, 5000U) == DetectAlert && d.active); CHECK(vp_detect_update(&d, false, false, 3U, 40U, 5000U) == DetectNone && d.active); CHECK(vp_detect_update(&d, false, true, 3U, 50U, 5000U) == DetectRelease && !d.active);' && echo "PASS: two samples per window, three verdicts, 3 dB of hysteresis"
 ```
 
 ---
@@ -57,19 +57,26 @@ the silence more often than not. For a random start and a level that needs 2 ms 
 alert needs is 61 % at 16 ms, 37 % at 30 ms, 10 % at 45 ms and zero from 50 ms on.
 
 **Code Solution**
+Until 2.4.0 the answer was a long window: 60 ms, then 52, on one channel at a time. A calibration still measures like that. The scan needs the time for
+more than one channel, so it listens for a whole frame to two frequencies in turns, 5 levels here, 5 levels there, four times each:
 ```c
-#define MONITOR_WINDOW_MS 52U // outlasts the silence between two bursts, the lag at both ends and two samples
+#define TURNS        4U
+#define TURN_SAMPLES 5U
+#define TURN_TICKS   (RSSI_SETTLE_TICKS + TURN_SAMPLES - 1U)               // 7 ms: the settling, five levels
+#define TURN_GAP_MS  ((2U * TURN_TICKS) - (TURN_SAMPLES - 1U))             // 10 ms without a level on this frequency
+_Static_assert((TURN_GAP_MS + (MIN_HITS - 1U)) * 1000U < TETRA_BURST_US, "...");
 ```
-Until 2.3.0 the window was 60 ms, a whole frame and a little more. That is not needed: a window that outlasts the silence always holds a part of a
-burst. 52 ms still leave two samples when the level needs 2.5 ms to follow, more than TI's 1.3 to 2.1 ms. The price is time, about 55 ms per uplink
-and tour. The window is measured in kernel ticks, not in samples: `furi_delay_ms(n)` may last a tick more or less, so "30 samples of 2 ms" is
-anything between 30 and 60 ms. What the order of the visits makes of it is in Q102.
+A gap of 10 ms cannot hide a burst of 12.8: wherever it falls, two of its levels are heard, on both frequencies. The same holds for the gap from the last
+turn of a frame to the first turn of the next one. What these few levels are worth is in Q108 and Q109.
+
+The place of a level is its time. `furi_delay_ms(n)` may last a tick more or less, so the levels are counted by the clock, and the ticks another thread
+took are filled with the level that follows them.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'CHECK(MONITOR_WINDOW_MS >= TETRA_SILENCE_MS + 2U * RSSI_LAG_MS + MIN_HITS); const DetectProfile p = vp_detect_profile(KindUplink, 381012500UL); CHECK(p.window_ms == MONITOR_WINDOW_MS && p.need == DETECT_CONFIRM);' && echo "PASS: no burst fits between two looks"
-grep -q "tdma_fewest_hits(MONITOR_WINDOW_MS, 2500U) >= MIN_HITS" tests/test_tdma.inc && echo "PASS: every phase of the frame is tried by the logic tests"
-grep -q "while(!vp_ticks_elapsed(furi_get_tick(), started, window_ticks))" law_enforcement_sniffer/platform/vp_radio.c && echo "PASS the window ends by the clock" || echo "FAIL the end of the window"
+python3 -I tests/probe_pure.py 'CHECK(TURN_GAP_MS == 10U && TURNS * 2U * TURN_TICKS == 56U && (TURN_GAP_MS + 1U) * 1000U < TETRA_BURST_US && TURNS_GAP_US + 1000U < TETRA_BURST_US); CHECK(MONITOR_WINDOW_MS == 52U);' && echo "PASS: no burst fits between two turns"
+grep -q "turns_fewest_hits(place, 400U, 0U) == MIN_HITS" tests/test_tdma.inc && echo "PASS: every phase of the frame is tried by the logic tests"
+grep -q "const uint32_t place = furi_get_tick() - started;" law_enforcement_sniffer/platform/vp_radio.c && echo "PASS the place of a level is its time" || echo "FAIL the clock of the levels"
 ```
 
 ---
@@ -110,29 +117,38 @@ Nothing fails, the tour is slow: 2 ms after `idle()` and 1 ms after `rx()`, "to 
 
 **Root Cause**
 The firmware polls the chip until it reports IDLE or RX, and waits for the calibration of the synthesizer. When `rx()` returns, the frequency is
-settled. What is left is the time the level needs in a 58 kHz filter: 1.3 to 2.1 ms by TI's DN505.
+settled. What is left is the time the level needs in a 58 kHz filter: 1.3 ms by TI's DN505, and 0.27 more for every step of the gain. Until then the
+register still holds the level of the frequency before.
 
 **Code Solution**
-`RX_SETTLE_MS` is 1 (a delay of 1 ms lasts one to two ticks), then one sample per tick. The first sample may still hold the level of the last
-channel, which is one of the reasons for `MIN_HITS` = 2. A longer wait would push three PMR windows past one 27.5 ms burst of digital PMR (Q40).
+A tune begins with a fresh tick and takes about a millisecond, so the third tick after it began finds a settled level. That keeps the turns of a frame
+in step. A tune that began late in its tick, because the screen was being drawn just then, would have only a little more than one millisecond left. So the
+time is measured as well, from the moment the receiver runs.
 ```c
+const uint32_t began = furi_get_tick();
 vp_radio_hal_idle(app);
-if(vp_radio_hal_set_frequency(app, freq) == 0U) { furi_delay_tick(1U); return result; } // no lock: Q79, Q104
+if(vp_radio_hal_set_frequency(app, freq) == 0U) { furi_delay_tick(1U); return false; } // no lock: Q79, Q104
 vp_radio_hal_flush_rx(app);
 vp_radio_hal_rx(app);
-furi_delay_ms(RX_SETTLE_MS);
+const FuriHalCortexTimer valid = furi_hal_cortex_timer_get(valid_us); // 1600 in the scan, 1850 in a calibration, which compares neighbours
+const uint32_t tuned = furi_get_tick() - began;
+if(tuned < RSSI_SETTLE_TICKS) furi_delay_tick(RSSI_SETTLE_TICKS - tuned);
+while(!furi_hal_cortex_timer_is_expired(valid)) furi_delay_tick(1U);
 ```
+Until 2.4.0 this was `furi_delay_ms(1)`, which lasts one to two ticks: too short for a strong signal, whose first level was then the one of the frequency
+before. That did not matter while a window held 52 levels. Of five it does.
 
 **Verification & Debugging Loop**
 ```bash
 python3 -I - <<'EOF'
 c = open('law_enforcement_sniffer/platform/vp_radio.c', encoding='utf-8').read()
-c = c[c.index('WindowResult vp_radio_measure('):]
-order = [c.index(s) for s in ('vp_radio_hal_is_frequency_valid(', 'vp_radio_hal_idle(', 'vp_radio_hal_set_frequency(', 'vp_radio_hal_flush_rx(', 'vp_radio_hal_rx(', 'furi_delay_ms(RX_SETTLE_MS)', 'vp_radio_hal_get_rssi(')]
+c = c[c.index('static bool radio_listen('):]
+order = [c.index(s) for s in ('vp_radio_hal_is_frequency_valid(', 'vp_radio_hal_idle(', 'vp_radio_hal_set_frequency(', 'vp_radio_hal_flush_rx(', 'vp_radio_hal_rx(', 'RSSI_SETTLE_TICKS - tuned', 'vp_radio_hal_get_level(')]
 print('PASS' if order == sorted(order) else 'FAIL', 'guard, idle, tune, flush, receive, settle, sample')
 EOF
 ```
-The fake chip of the simulator ends the run when one of these calls comes in the wrong state.
+The fake chip of the simulator ends the run when one of these calls comes in the wrong state, and its level follows a tune as late as TI says. Scenario
+`late_tunes`: every tune begins somewhere in its tick, and no level may belong to the frequency before. Without the measured time 225 of a calibration did.
 
 ---
 
@@ -149,7 +165,8 @@ narrowest setting is 58.0 kHz. It still passes a 25 kHz channel with the error o
 
 **Code Solution**
 `MDMCFG4` = `0xF5` in the preset of both chips (Q87). A carrier next door is still heard a few dB weaker 25 kHz away, and an extremely strong one
-further out. The app treats that as one transmission and looks for its centre (Q88), and uses it to catch short presses (Q102).
+further out. The app treats that as one transmission and asks for its channel (Q88, Q103). The width has a good side too: tuned to the middle between two
+neighbours, the filter holds both of them whole (Q102).
 
 **Verification & Debugging Loop**
 ```bash
@@ -180,7 +197,7 @@ from a file the owner may edit.
 **Code Solution**
 One function tunes the radio, and it is the one that asks first. The list of the file is held to the 25 kHz grid when it is read (Q9).
 ```c
-if(!vp_radio_hal_is_frequency_valid(app, freq)) return result; // platform/vp_radio.c
+if(!vp_radio_hal_is_frequency_valid(app, freq)) return false; // platform/vp_radio.c
 ```
 
 **Verification & Debugging Loop**
@@ -196,8 +213,9 @@ python3 -I tests/probe_pure.py 'CHECK(vp_cc1101_frequency_valid(UPLINK_MIN) && v
 The uplinks lie 2 to 7 MHz below the band for which TI specifies the chip, and the firmware lets them through without a word.
 
 **Symptoms & Logs**
-Nothing fails. On a chip that does not lock there, TETRA mode would stay silent next to a handset. The app says it at every start:
-`UL pass: below CC1101 spec (387 MHz)`.
+Nothing fails. On a chip that does not lock there, TETRA mode stays silent next to a handset. The log has the only sign: `no PLL lock at 381012500 Hz` at the
+first such tune, and `Radio released, N tunes without a PLL lock` at the end. Up to 2.4.0 the app also wrote a warning at every start, on every Flipper;
+it told nobody anything about his own chip and is gone.
 
 **Root Cause**
 | Source | Range | Meaning |
@@ -214,7 +232,7 @@ about another unit.
 
 **Verification & Debugging Loop**
 ```bash
-grep -q "below CC1101 spec (387 MHz)" law_enforcement_sniffer/workers/vp_calibration.c && echo "PASS the start says it" || echo "FAIL the warning"
+grep -rq "tunes without a PLL lock" law_enforcement_sniffer/platform && echo "PASS the log counts them" || echo "FAIL the count"
 grep -q "KI-01" KNOWN_ISSUES.md && echo "PASS the limit is in KNOWN_ISSUES.md" || echo "FAIL the limit"
 ```
 To test a unit, compare the levels of two licensed transmitters at the same distance, one at 380–385 and one at 391–394 MHz. A flat "Noise UL" around
@@ -222,7 +240,7 @@ To test a unit, compare the levels of two licensed transmitters at the same dist
 
 ---
 
-### Q40. PMR446 in 6 ms per channel, and why not all sixteen at once
+### Q40. PMR446: four channels at a time, 6 ms each time
 **Problem**
 A tour of the sixteen PMR channels with 16 ms windows takes 304 ms, and a digital handset (27.5 ms bursts) is hard to confirm.
 
@@ -230,16 +248,19 @@ A tour of the sixteen PMR channels with 16 ms windows takes 304 ms, and a digita
 In a model with random starts, a digital handset is confirmed after 1.4 s on average with 16 ms windows, and one press of 3 s in ten is missed.
 
 **Root Cause**
-Three windows in a row must be above the threshold. Three of 16 ms do not fit into one burst of 27.5 ms, three of 6 ms do. Opening the filter to
-hear all the channels at once would cost 5 to 7 dB of sensitivity, lose the channel, and let one broadband disturber look like a handset.
+Three windows in a row must be above the threshold. Three of 16 ms do not fit into one burst of 27.5 ms, three of 6 ms do. And sixteen stops are many:
+the channels are 12.5 kHz apart, the filter is 58 kHz wide.
 
 **Code Solution**
-`PMR_WINDOW_MS` = 6. The tour takes about 144 ms; in the model an analogue handset alerts after 91 ms instead of 191, a digital one after 409 instead
-of 1,440, always within 3 s. A signal right at the threshold needs about 1 dB more than before, because six samples hold fewer peaks than sixteen.
+`PMR_WINDOW_MS` = 6 since 1.x, and since 2.5.0 four channels share one look (`PMR_LOOK_CHANNELS`): tuned to their middle, the outer two lie 18.75 kHz to
+the side, and the filter reaches 29. The noise is the one of a single channel, so nothing is lost. A tour takes 4 × 9 = 36 ms instead of 144.
+Opening the filter further, to hear all sixteen at once, would cost 5 to 7 dB of sensitivity and let one broadband disturber look like a handset.
+
+Which of the four it was is asked after the alert (Q103).
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'CHECK(PMR_WINDOW_MS >= 2U * MIN_HITS * SAMPLE_DELAY_MS && 3U * (PMR_WINDOW_MS + 3U) <= 27U); const DetectProfile p = vp_detect_profile(KindPmr, PMR_START); CHECK(p.window_ms == PMR_WINDOW_MS);' && echo "PASS: three PMR windows fit into one digital burst"
+python3 -I tests/probe_pure.py 'CHECK(PMR_WINDOW_MS >= 2U * MIN_HITS * SAMPLE_DELAY_MS && 3U * (PMR_WINDOW_MS + RSSI_SETTLE_TICKS) <= 27U); CHECK(PMR_LOOKS == 4U); for(uint32_t i = 0; i < PMR_LOOKS; i++) { const VpLook l = vp_look_pmr(i); for(uint32_t k = 0; k < l.count; k++) { const uint32_t f = vp_look_channel(&l, k).freq; const uint32_t off = (f > l.freq) ? f - l.freq : l.freq - f; CHECK(off <= 18750U); } }' && echo "PASS: three windows fit into one digital burst, four looks hold all sixteen channels"
 ```
 
 ---
@@ -345,12 +366,12 @@ some modules also switch their amplifier.
   data in `core/vp_cc1101.c`.
 * The probe starts with a read of VERSION and writes nothing to a bus that did not answer. Pin 7 is driven only once a module answered there.
 * The reset is proven: IOCFG0 must read `0x3F` afterwards. The preset is written and read back.
-* A level counts only when the status byte of the same read says RX. Everything else is `RSSI_NONE_DBM`, "not measured".
+* A level counts only when the status byte of the same read says RX. Everything else is the lowest level there is, which alerts nobody.
 * A module lost for good is replaced by the inner chip (Q66).
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'CHECK(vp_cc1101_version_valid(0x14U) && vp_cc1101_version_valid(0x04U) && !vp_cc1101_version_valid(0x00U) && !vp_cc1101_version_valid(0xFFU)); CHECK(vp_cc1101_rssi_dbm(0U) == -74.0f); CHECK(vp_cc1101_status_state(0x00U) != VpCc1101StateRx);' && echo "PASS: an empty bus is no chip, and its status is not RX"
+python3 -I tests/probe_pure.py 'CHECK(vp_cc1101_version_valid(0x14U) && vp_cc1101_version_valid(0x04U) && !vp_cc1101_version_valid(0x00U) && !vp_cc1101_version_valid(0xFFU)); CHECK(vp_level_dbm(0) == -74); CHECK(vp_cc1101_status_state(0x00U) != VpCc1101StateRx);' && echo "PASS: an empty bus is no chip, and its status is not RX"
 grep -q "vp_cc1101_status_state(status) != VpCc1101StateRx" law_enforcement_sniffer/platform/vp_radio_hal.c && echo "PASS a level needs the RX state" || echo "FAIL the RX state"
 ```
 When a module is not found, read the log from the top: the line about 5 V (Q65), then `answered on` (without it nothing answered: power, wires, the
@@ -358,7 +379,7 @@ chip-select pin), then the reset, then `register .. reads ..` (long wires).
 
 ---
 
-### Q49. CC1101 over SPI: six mistakes that compile, run and return a number
+### Q49. CC1101 over SPI: seven mistakes that compile, run and return a number
 **Problem**
 A second driver for the same chip is an invitation to repeat the classic mistakes.
 
@@ -367,20 +388,23 @@ A VERSION of `00` or `FF` is an empty bus, not a new revision. A level that is a
 
 **Root Cause**
 1. Registers 0x30–0x3D are commands when written and status when read **with** the burst bit. Without it, "read RSSI" is the command "receive".
-2. The level is two's complement in half decibels, minus 74.
+2. The level is two's complement in half decibels, minus 74. The app keeps the steps of the chip and turns them into dBm for the owner only.
 3. The first byte of every answer is the status: ready, state. Checking it costs nothing.
 4. After a reset the chip needs time until SO falls. Power-down is taken in IDLE only.
 5. The frequency word is `hz × 2^16 / 26 MHz`. With a 27 MHz crystal in mind the chip listens 4 % beside the channel.
 6. A preset is written pair by pair and must be read back: a loose wire changes bytes without an error.
+7. A wait that looks at the chip, then at the clock, and gives up is wrong by one look. Another thread may have had the processor all the while and the chip
+   may have been ready for long. When the time is up the chip is asked once more. Up to 2.4.0 a module could be taken for absent that way, for the whole session.
 
 **Code Solution**
 The arithmetic is in `core/vp_cc1101.c`, tested on the host; `platform/vp_cc1101_spi.c` only moves bytes, one function per complete access.
-`tests/check_cc1101_constants.py` compares every address, command, band and register with the firmware's own headers.
+`tests/check_cc1101_constants.py` compares every address, command, band and register with the firmware's own headers. Scenario `ext_processor_taken` takes
+the processor away for 12 ms while the module wakes up or calibrates.
 
 **Verification & Debugging Loop**
 ```bash
 set -o pipefail
-python3 -I tests/probe_pure.py 'uint8_t r[3]; CHECK(vp_cc1101_header_read_status(VP_CC1101_STATUS_RSSI) == 0xF4U && vp_cc1101_header_read(0x34U) == 0xB4U); CHECK(vp_cc1101_rssi_dbm(0x64U) == -24.0f && vp_cc1101_rssi_dbm(0xA0U) == -122.0f); CHECK(vp_cc1101_frequency_regs(390012500UL, r) == 390012298UL && r[0] == 0x0FU && r[1] == 0x00U && r[2] == 0x1FU);' && echo "PASS: headers, levels, frequency word"
+python3 -I tests/probe_pure.py 'uint8_t r[3]; CHECK(vp_cc1101_header_read_status(VP_CC1101_STATUS_RSSI) == 0xF4U && vp_cc1101_header_read(0x34U) == 0xB4U); CHECK(vp_level_dbm((int8_t)0x64) == -24 && vp_level_dbm((int8_t)0xA0U) == -122); CHECK(vp_cc1101_frequency_regs(390012500UL, r) == 390012298UL && r[0] == 0x0FU && r[1] == 0x00U && r[2] == 0x1FU);' && echo "PASS: headers, levels, frequency word"
 MOM="${MOM:-/root/Momentum-Firmware}"; [ -d "$MOM/lib/drivers" ] || { echo "SKIP (no Momentum checkout at $MOM)"; exit 0; }
 MOMENTUM_DIR="$MOM" python3 -I tests/check_cc1101_constants.py | tail -n 1
 ```
@@ -400,16 +424,20 @@ One threshold for a whole band. A channel with something steady on it (a spur, a
 confirm a steady source as readily as a handset. What tells them apart is change.
 
 **Code Solution**
-Every channel learns its resting level and is judged against the higher of the two: the threshold of the band, or 6 dB above its own rest.
+Every look learns its resting level and is judged against the higher of the two: the threshold of the band, or 6 dB above its own rest.
 ```c
-int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm); // Auto only
+int32_t vp_channel_threshold_dbm(const DetectState* state, ThresholdMode mode, int32_t band_high_dbm, int32_t margin_db); // Auto only
 ```
 The first window counts as rest unless it is more than 12 dB over the threshold; a level held for 20 s is adopted; nothing above −75 dBm ever is. A
 strong carrier that never goes away is the business of the watchdog: one alert, then silence after 12 s, until it has been gone for 3 s.
 
+The 6 dB were fixed until 2.4.0, and that made Sensitivity 15, 16 and 17 useless: they ask for 5, 4 and 3 dB over the noise, and the resting level of
+every channel is the noise. Now the margin follows the sensitivity down to 4 dB (`vp_baseline_margin_db()`); the rest of the way goes the judge of a
+whole frame, which needs no resting level at all (Q108).
+
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint32_t t = 0U; t < 60U; t++) { CHECK(vp_channel_threshold_dbm(&d, ThresholdAuto, -97) >= -97); vp_baseline_update(&d, (t & 1U) ? -88 : -89, -97, t * 1000U, BASELINE_ADOPT_MS); } const int32_t own = vp_channel_threshold_dbm(&d, ThresholdAuto, -97); CHECK(own >= -84 && own <= -81); CHECK(vp_channel_threshold_dbm(&d, ThresholdManual, -80) == -80);' && echo "PASS: the hump at -88 dBm is rest, a handset 15 dB over it still counts"
+python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint32_t t = 0U; t < 60U; t++) { CHECK(vp_channel_threshold_dbm(&d, ThresholdAuto, -97, 6) >= -97); vp_baseline_update(&d, (t & 1U) ? -88 : -89, -97, 6, t * 1000U, BASELINE_ADOPT_MS); } const int32_t own = vp_channel_threshold_dbm(&d, ThresholdAuto, -97, 6); CHECK(own >= -84 && own <= -81); CHECK(vp_channel_threshold_dbm(&d, ThresholdManual, -80, 6) == -80); CHECK(vp_baseline_margin_db(SENSITIVITY_DEFAULT) == 6 && vp_baseline_margin_db(15U) == 5 && vp_baseline_margin_db(17U) == 4);' && echo "PASS: the hump at -88 dBm is rest, a handset 15 dB over it still counts"
 ```
 
 ---
@@ -419,7 +447,7 @@ python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint
 On a new card there is nothing to watch, and nobody told the owner to press a key.
 
 **Symptoms & Logs**
-`v2.4.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s and
+`v2.5.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s (behind the list of the keys, Q110) and
 `Discovery added N uplinks, config saved`. With a list: `quick calibration`.
 
 **Root Cause**
@@ -528,13 +556,14 @@ The firmware calibrates in `furi_hal_subghz_set_frequency()` and never reads the
 errata SWRZ020).
 
 **Code Solution**
-`vp_radio_hal_set_frequency()` reads FSCAL1 after every tune, tries the other core once and returns 0 when neither locks. The channel keeps its state: a
-window that measured nothing neither raises an alert nor ends a transmission. The chip no longer calibrates a second time on its own
+`vp_radio_hal_set_frequency()` reads FSCAL1 after every tune, tries the other core once and returns 0 when neither locks. The look keeps its state: where
+nothing was measured, no alert is raised and no transmission ends. A look that missed one of its four turns counts as not heard at all, because a burst
+could hide in the hole. The chip no longer calibrates a second time on its own
 (MCSM0 = 0x08), so the calibration that is checked is the one it receives with.
 
 **Verification & Debugging Loop**
 ```bash
-grep -q "if(!window.tuned) break;" law_enforcement_sniffer/workers/vp_radio_worker.c && grep -q "VP_CC1101_FSCAL1_NO_LOCK" law_enforcement_sniffer/platform/vp_cc1101_spi.c && echo "PASS no lock, no verdict" || echo "FAIL the lock check"
+grep -q "if(heard->count == 0U) return;" law_enforcement_sniffer/workers/vp_radio_worker.c && grep -q "VP_CC1101_FSCAL1_NO_LOCK" law_enforcement_sniffer/platform/vp_cc1101_spi.c && echo "PASS no lock, no verdict" || echo "FAIL the lock check"
 ```
 Scenarios `ext_pll_no_lock`, `ext_pll_retry`, `ext_pll_lost_mid_activity`, `vco_fallback_internal`.
 
@@ -553,7 +582,7 @@ a dwell of 18 ms sees one TETRA burst in three (Q12); and the firmware calibrate
 
 **Code Solution**
 The registers went into the preset of both chips, 23 pairs, each explained in `core/vp_cc1101.c`: `MDMCFG4` 0xF5, `AGCCTRL2/1/0` 0x03 / 0x40 / 0x91,
-`TEST2/1` 0x81 / 0x35, `FIFOTHR` 0x47, `FSCAL3` 0xE9, `MCSM0` 0x08. The window stayed 60 ms (52 ms since 2.4.0, Q12) and the wait 1 ms, without a cache.
+`TEST2/1` 0x81 / 0x35, `FIFOTHR` 0x47, `FSCAL3` 0xE9, `MCSM0` 0x08. The scan listens for a whole frame (Q12), waits as long as DN505 says (Q18), and has no cache.
 
 **Verification & Debugging Loop**
 ```bash
@@ -575,87 +604,113 @@ ALERT TETRA UL 381412500 Hz, peak -63 dBm
 ```
 
 **Root Cause**
-The detector confirms channels. A strong handset is heard on the channels beside its own, and each of them falls silent between two bursts and confirms
-again. Nothing above the detector knew that all of this was one transmission.
+The detector confirms places on the dial. A strong handset is heard beside its own channel too, and each of those places falls silent between two
+bursts and confirms again. Nothing above the detector knew that all of this was one transmission.
 
 **Code Solution**
-`core/vp_txtrack.c` follows one transmission per band. Its first confirmation is the alert; before it goes out, the neighbours are measured and the
-strongest becomes the centre (`workers/vp_radio_tx.c`). Later confirmations say "Still active" in the report and nothing else. It ends 1.5 s after the
-last window above a threshold; what starts again next door within 1.2 s is its tail.
+`core/vp_txtrack.c` follows one transmission per band.
+* Its first confirmation is the alert. Which channel it is comes right after (Q103).
+* Whatever else confirms in the band while it lasts is no news: "Still active" in the report when the same look confirms again, nothing otherwise. A look
+  that hears it 3 dB louder moves the name there.
+* It is over when the look that confirmed it is quiet and nothing was heard in the band for 1.5 s. The end is told 1.2 s later, because people take a
+  breath: what comes meanwhile within 50 kHz goes on with the same transmission, what comes further away is another handset and a new alert.
+
+Until 2.4.0 the end was told at once and the 1.2 s only held back the alert. A pause of two seconds then gave one "Alert" and two "Activity ended"
+lines, and the times in the report did not add up.
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'VpTxTrack t; vp_tx_reset(&t); const VpTxSpans s = {TX_HANG_MS, TX_POST_GUARD_MS}; ChannelPick p = {.freq = 381387500UL, .kind = KindUplink}, q = {.freq = 381362500UL, .kind = KindUplink}; const VpTxWindow w = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -60}, side = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -63}; CHECK(vp_tx_window(&t, &p, &w, 100U, &s) == VpTxNew); CHECK(vp_tx_window(&t, &q, &side, 160U, &s) == VpTxNone);' && echo "PASS: the skirt of a handset is no second alert"
+python3 -I tests/probe_pure.py 'VpTxTrack t; vp_tx_reset(&t); VpTxSession e; const VpTxSpans s = {TX_HANG_MS, TX_POST_GUARD_MS}; ChannelPick p = {.freq = 381387500UL, .kind = KindUplink}, q = {.freq = 381362500UL, .kind = KindUplink}; const VpTxWindow w = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -60, .high_dbm = -90}, side = {.above = true, .confirmed = true, .repeat = false, .peak_dbm = -63, .high_dbm = -90}, quiet = {.above = false, .peak_dbm = -104, .high_dbm = -90}; CHECK(vp_tx_window(&t, &p, &w, 100U, &s, &e) == VpTxNew); CHECK(vp_tx_window(&t, &q, &side, 160U, &s, &e) == VpTxNone); CHECK(vp_tx_window(&t, &p, &quiet, 300U, &s, &e) == VpTxNone); CHECK(!vp_tx_expire(&t, VpTxLaneTetra, 160U + TX_HANG_MS + 100U, &s, &e)); CHECK(vp_tx_window(&t, &p, &w, 2200U, &s, &e) == VpTxNone); CHECK(vp_tx_window(&t, &p, &quiet, 2300U, &s, &e) == VpTxNone && vp_tx_expire(&t, VpTxLaneTetra, 2200U + TX_HANG_MS + TX_POST_GUARD_MS, &s, &e) && e.start_tick == 100U && e.last_seen_tick == 2200U);' && echo "PASS: the skirt is no second alert, a breath of two seconds no second transmission"
 ```
-Tuned in the simulator's model of a handset, not with a real one. If yours is announced twice, the spans are `TX_HANG_MS`, `TX_POST_GUARD_MS`, `TX_GUARD_HZ`,
-`TX_RECENTER_DB` and `TX_CENTER_DB` in `core/vp_config.h`.
+Tuned in the simulator's model of a handset, not with a real one. If yours is announced twice, the spans are `TX_HANG_MS`, `TX_POST_GUARD_MS`, `TX_GUARD_HZ` and
+`TX_RECENTER_DB` in `core/vp_config.h`. Scenarios `ptt_one_alert`, `pmr_splatter_centre`, `two_handsets`.
 
 ---
 
 ### Q102. A short press was missed although its channel was on the list
 **Problem**
-A handset keyed for one second next to the Flipper raised no alert about half of the time.
+A handset keyed for half a second next to the Flipper raised no alert almost half of the time.
 
 **Symptoms & Logs**
-Nothing in the log: no window saw the channel. A list of 34 uplinks has 31 side by side, as base stations use blocks of channels.
+Nothing in the log: nobody listened to the channel while it was used. A list of 34 uplinks has 31 side by side, as base stations use blocks of channels, and
+a tour took 1.9 s.
 
 **Root Cause**
-The 58 kHz filter hears a strong handset on the channels beside its own, so each press has three chances to be seen. The scan visited the list in
-order: the three channels were measured one after the other within 200 ms, then not again for a whole tour of 2 s. Three looks at the same moment
-are one look.
+One channel at a time, a whole frame for each. Most of that time was spent on the silence of the other three slots, and half of the filter's width on
+nothing: it is 58 kHz wide, a channel fills 24.3.
 
 **Code Solution**
+Two channels that stand side by side share one LOOK (`core/vp_look.h`): the radio is tuned to the middle between them and hears both whole, with the noise of
+one. And two looks share one frame, in turns (Q12). So a hand of two looks covers up to four channels in 57 ms:
 ```c
-// core/vp_channels.h: a tour takes three passes over the list, each over the channels of one residue of the grid index;
-// the PMR channels are taken in steps of 5
-#define UPLINK_PASSES 3U
-#define PMR_STRIDE    5U
+// core/vp_look.c: every other look first, then the ones between them
+(void)vp_look_uplink(list, (twice < looks) ? twice : ((twice - looks) | 1U), &out->look[i]);
 ```
-Every channel still gets one window per tour, and with the shorter window (Q12) a tour takes 1.85 s instead of 2.12 s. By calculation, for that list and
-a handset heard on the channels beside its own, a press of 1 s is caught always instead of 44 % of the time in TETRA mode and 40 % in HYBRID; the
-longest time without a look falls from 2.00 to 0.71 s and from 2.27 to 0.82 s. A weak handset, heard on one channel only, gains from the shorter
-window alone: a press of 1 s is caught in 45 % of the cases instead of 38 %, one of 2 s in 99 % instead of 85 % (TETRA mode).
+The order matters because a strong handset is heard in the look beside its own too. Visited one after the other, both would listen at the same moment and
+then not for a whole tour. Half a tour apart, they are two chances.
+
+| By calculation: 34 uplinks, 31 of them side by side | 2.4.0 | 2.5.0 |
+|---|---:|---:|
+| one tour | 1.87 s | 0.56 s |
+| a strong handset talks for 0.3 s: caught | 31 % | 63 % |
+| ... 0.5 s | 61 % | 96 % |
+| ... 1 s | 94 % | 100 % |
+| from the press to the alert, on average | 0.54 s | 0.30 s |
+
+The model takes the level of the noise from TI's DN505 and the functions of the app as they are. Nobody has counted presses with a stopwatch.
 
 **Verification & Debugging Loop**
 ```bash
 set -o pipefail
-python3 -I tests/probe_pure.py 'FrequencyList l; vp_frequency_list_clear(&l); for(uint32_t i = 0; i < 30U; i++) CHECK(vp_frequency_list_add(&l, UPLINK_MIN + (40U + i) * DOWNLINK_STEP)); Scheduler s; memset(&s, 0, sizeof s); uint32_t seen[30] = {0}; uint32_t last = 0; for(uint32_t n = 0; n < 30U; n++) { ChannelPick p; CHECK(vp_scheduler_next(&s, ModeMonitorUl, &l, &p)); seen[p.index]++; if(n > 0U) CHECK(p.freq > last + DOWNLINK_STEP || p.freq + DOWNLINK_STEP < last); last = p.freq; } for(uint32_t i = 0; i < 30U; i++) CHECK(seen[i] == 1U);' && echo "PASS: one window per channel and tour, never two neighbours in a row"
+python3 -I tests/probe_pure.py 'FrequencyList l; vp_frequency_list_clear(&l); for(uint32_t i = 0; i < 31U; i++) CHECK(vp_frequency_list_add(&l, UPLINK_MIN + (40U + i) * DOWNLINK_STEP)); for(uint32_t i = 0; i < 3U; i++) CHECK(vp_frequency_list_add(&l, UPLINK_MIN + (100U + 7U * i) * DOWNLINK_STEP)); CHECK(vp_look_uplink(&l, 999U, NULL) == 19U); Scheduler s; memset(&s, 0, sizeof s); uint32_t heard[CHANNEL_COUNT] = {0}; uint32_t before = 0U; for(uint32_t n = 0; n < 19U; n++) { VpHand h; CHECK(vp_scheduler_next(&s, ModeMonitorUl, &l, &h) && h.count == 2U); for(uint32_t k = 0; k < 2U; k++) { for(uint32_t c = 0; c < h.look[k].count; c++) heard[h.look[k].first + c]++; if(before != 0U) CHECK(h.look[k].freq > before + 2U * DOWNLINK_STEP || h.look[k].freq + DOWNLINK_STEP < before); before = h.look[k].freq; } } for(uint32_t i = 0; i < l.count; i++) CHECK(heard[l.uplink[i]] == 2U);' && echo "PASS: 34 channels are 19 looks, two tours in 19 frames, never two neighbours in a row"
 ```
 
 ---
 
-### Q103. The alert came half a second after the handset
+### Q103. The alert first, the channel afterwards
 **Problem**
-Between the moment a transmission was confirmed and its light and sound there was a wait that grew with a slow card.
+Between the moment a transmission was confirmed and its light and sound the app looked for the right channel, and that took longer the more surely it was
+done.
 
 **Symptoms & Logs**
-In the simulator, a one-channel list: 463 ms from the carrier to the alert. With a card that takes a second per write: more than 4 s.
+In the simulator, a one-channel list: 463 ms from the carrier to the alert in 2.3.0, 266 ms in 2.4.0. With a card that takes a second per write: more
+than 4 s in 2.3.0.
 
 **Root Cause**
-Before the alert, the app looks for the real channel among the neighbours (Q88). It measured the confirmed channel again although its window had
-just been taken, and every neighbour twice, to be sure not to miss the burst of a handset (one slot in four of a 57 ms frame). A window as long as the
-frame cannot miss it. Then the "Alert" line went to the session log first, and a full buffer means a write.
+The strongest of the neighbours was taken for the channel. But inside the filter they all sound alike: a carrier 25 kHz off the middle is as loud as one in
+the middle, so the answer was a matter of luck, and each neighbour cost a window. And the "Alert" line went to the session log before the lights, and
+a full buffer means a write.
 
 **Code Solution**
+The owner is told at once, with the frequency the radio was tuned to. Then the radio finds out which channel it was, the way a pair of scales does
+(`tx_locate()` in `workers/vp_radio_tx.c`): it listens on both sides of the channel it suspects, just far enough for the signal to sit on the edge of the filter.
+On the right channel both sides are equally loud, or equally silent. One channel off, one side hears it whole and the other not at all, and that
+is the direction to go.
 ```c
-// workers/vp_radio_tx.c: a second look only when another thread held the window up and a quarter of its samples is missing
-if(w.tuned && ((4U * w.samples) < (3U * full)) && !vp_window_above(w.peak_dbm, w.hits, high)) { ... }
-// the banner, the lights and the sound first, the line of the log last
-tx_alert(app, &center, peak, furi_get_tick());
-const bool logged = vp_radio_log_alert(&app->session_log, &center, true, peak, high);
+#define TX_SIDE_UL_HZ    37500UL // a TETRA channel is 24.3 kHz wide: a third of it is left inside
+#define TX_SIDE_PMR_HZ   31250UL // a PMR carrier is narrow: just outside
 ```
-Measured in the simulator now, the slowest of five presses: 266 ms, and 241 ms with the slow card. A melody the owner is listening to in the settings no longer delays the
-siren either: it is cut, and the siren follows about 0.12 s after the lights.
+A key that is released together with the alert leaves only the end of its last burst, and just the side that listens first can hear that: it looks like a
+handset one channel lower. When nobody is heard down there and that channel is not on the list, the radio goes back and asks once more. In a list
+of single channels that takes the wrong names of such presses from 13 in a hundred to almost none. Side by side in a long list they stay a
+matter of luck: the look that hears a handset first is often not its own, and there is no time left to walk (calculated).
+
+The banner follows within about 0.2 s. The "Alert" line of the report names one channel and one level for good, so it waits a second (`TX_NAMED_MS`), in
+which the scan comes round once more and may have heard it better.
+
+Measured in the simulator: 155 to 230 ms from the carrier to the alert with one channel in the list. A melody the owner is listening to in the settings
+does not delay the siren: it is cut, and the siren follows about 0.12 s after the lights.
 
 **Verification & Debugging Loop**
 ```bash
 python3 -I - <<'EOF'
 c = open('law_enforcement_sniffer/workers/vp_radio_tx.c', encoding='utf-8').read()
 f = c[c.index('void vp_radio_tx_window('):]
-print('PASS' if f.index('tx_alert(app, &center') < f.index('vp_radio_log_alert(&app->session_log, &center, true') else 'FAIL', 'the alert comes before the line of the log')
+print('PASS' if f.index('tx_alert(app, &pick') < f.index('vp_radio_log_ended(') < f.index('tx_locate(app, look)') else 'FAIL', 'the owner, then the report, then the channel')
 EOF
+python3 -I tests/probe_pure.py 'const VpLook l = {.freq = 381025000UL, .kind = KindUplink, .first = 40U, .count = 2U}; VpSearch s = vp_search_begin(&l); CHECK(s.channel == 40U && vp_search_step(&s, -200, -140, true, CHANNEL_COUNT) && s.channel == 41U && !vp_search_step(&s, -176, -180, true, CHANNEL_COUNT) && s.channel == 41U); s = vp_search_begin(&l); CHECK(vp_search_step(&s, -100, -200, true, CHANNEL_COUNT) && s.channel == 39U && vp_search_step(&s, -198, -199, false, CHANNEL_COUNT) && !vp_search_step(&s, -198, -199, true, CHANNEL_COUNT) && s.channel == 40U);' && echo "PASS: the search follows the louder side, stops when the scales are even, and asks once more after a step into silence"
 ```
-Scenarios `alert_latency`, `alert_before_card`, `siren_cuts_audition`; they print the times.
+Scenarios `alert_latency`, `alert_before_card`, `siren_cuts_audition`, `the_right_channel`; they print the times.
 
 ---
 
@@ -678,7 +733,7 @@ ever waiting. It runs at a higher priority than the firmware's timer service, an
 // platform/vp_radio.c
 if(vp_radio_hal_set_frequency(app, freq) == 0U) {
     furi_delay_tick(1U); // nothing was measured and nothing slept
-    return result;
+    return false;
 }
 ```
 1,335 tunes in the same 1.5 s, and the keys work.
@@ -688,7 +743,7 @@ if(vp_radio_hal_set_frequency(app, freq) == 0U) {
 python3 -I - <<'EOF'
 c = open('law_enforcement_sniffer/platform/vp_radio.c', encoding='utf-8').read()
 i = c.index('if(vp_radio_hal_set_frequency(app, freq) == 0U) {')
-print('PASS' if 'furi_delay_tick(1U);' in c[i:c.index('return result;', i)] else 'FAIL', 'a tune without a lock sleeps for a tick')
+print('PASS' if 'furi_delay_tick(1U);' in c[i:c.index('return false;', i)] else 'FAIL', 'a tune without a lock sleeps for a tick')
 EOF
 ```
 Scenario `no_lock_leaves_time`; it prints the number of tunes.
@@ -713,10 +768,10 @@ the way back their first confirmation looked like the repetition of an old one, 
 
 **Code Solution**
 ```c
-// workers/vp_radio_tx.c, vp_radio_tx_mode(): only a band the new mode does not scan is closed, and its channels start afresh
+// workers/vp_radio_tx.c, vp_radio_tx_mode(): only a band the new mode does not scan is closed, and its looks start afresh
 if(!vp_tx_lane_scanned(VpTxLaneTetra, mode)) {
     tx_finish_lane(app, VpTxLaneTetra);
-    vp_detect_unlatch(app->uplink_detect, MAX_FREQUENCIES); // the resting levels are kept
+    vp_detect_unlatch(app->uplink_detect, UPLINK_LOOKS_MAX); // the resting levels are kept
 }
 ```
 
@@ -725,6 +780,98 @@ if(!vp_tx_lane_scanned(VpTxLaneTetra, mode)) {
 python3 -I tests/probe_pure.py 'CHECK(vp_tx_lane_scanned(VpTxLaneTetra, ModeHybrid) && vp_tx_lane_scanned(VpTxLanePmr, ModeHybrid) && !vp_tx_lane_scanned(VpTxLanePmr, ModeMonitorUl) && !vp_tx_lane_scanned(VpTxLaneTetra, ModePmr));' && echo "PASS: Hybrid scans both bands, the others one"
 ```
 Scenario `mode_change_keeps_activity`.
+
+---
+
+### Q108. A handset too weak for the threshold: the frame is judged as a whole
+**Problem**
+A handset a street further on stays under the threshold, although on a graph of the levels its bursts are plain to see.
+
+**Symptoms & Logs**
+Nothing. At the default sensitivity the threshold lies 6 dB over the median of the peaks, that is 9 dB over the noise itself.
+
+**Root Cause**
+A single level says little. In a 58 kHz filter the noise jumps by 1.6 dB from one reading to the next and by 5 now and then, so a threshold for single
+levels has to stay far above it. But a handset is never a single level: twelve in a row, and silence before and after.
+
+**Code Solution**
+`vp_burst_in_frame()` in `core/vp_burst.c` takes the 57 levels of a frame as a ring, finds the ten in a row with the largest sum and compares their mean with the
+mean of the rest. Noise alone keeps the two within 1.5 dB of each other. So the frame is measured against itself: no floor is needed and no resting level,
+and a hum that never stops has no silence to stand out from.
+```c
+VpBurst vp_burst_in_frame(const int8_t* level, int32_t high_dbm, int32_t margin, uint32_t* at); // Clear, Faint or None; where the run begins
+```
+*Clear* means seven of the ten are over the threshold. *Faint* means the run stands out by the margin the owner chose (20 dB minus the sensitivity, never
+less than 3). Three frames in a row have to agree, and a burst has to come back in the same place: a handset keeps its slot (`vp_burst_same_slot()`).
+
+By calculation, one second of speech is caught at the default sensitivity from 6 dB over the noise on (2.4.0: from 10 to 12), at Sensitivity 17 from 2 to
+4 dB on. In 60 hours of plain noise there was no false alarm. In Manual the owner's number counts and nothing below it.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'int8_t l[FRAME_SAMPLES]; uint32_t at = 0; for(uint32_t i = 0; i < FRAME_SAMPLES; i++) l[i] = (int8_t)(((i >= 20U) && (i < 32U)) ? -52 : -66 - (int)(i & 1U)); const int32_t m = vp_burst_margin(false, SENSITIVITY_DEFAULT); CHECK(m == 12 && vp_level_dbm(-52) == -100); CHECK(vp_burst_in_frame(l, -90, m, &at) == VpBurstFaint && at >= 20U && at <= 22U); CHECK(vp_burst_in_frame(l, -90, 0, &at) == VpBurstNone); memset(l, -52, sizeof l); CHECK(vp_burst_in_frame(l, -90, m, &at) == VpBurstNone && at == BURST_STEADY); CHECK(vp_burst_same_slot(1000U, 1057U) && vp_burst_same_slot(1000U, 1170U) && !vp_burst_same_slot(1000U, 1028U));' && echo "PASS: 7 dB of contrast make a handset 10 dB under the threshold, a steady hum makes none"
+```
+Scenario `faint_handset`.
+
+---
+
+### Q109. The clicks of a motor passed for a handset
+**Problem**
+Next to a dimmer, a motor or a relay the radar alerted on one channel after another. After a while it went silent altogether.
+
+**Symptoms & Logs**
+Alerts with a duration of 0.0 s on channels all over the list, then `WATCHDOG muted (continuous carrier)`.
+
+**Root Cause**
+A click lasts a few milliseconds and is heard everywhere at once. Two loud levels were enough for a window (`MIN_HITS`), and with 25 clicks a second every
+window held some. The watchdog, which looks for carriers that never go away, saw one on each channel and muted them.
+
+**Code Solution**
+Three rules, each for its own reason:
+* *Loudness buys nothing.* In the judge of a frame a level counts at most a quarter more than the margin, so eight of the ten have to agree. A click of 4 ms
+  cannot make up a burst of 12.8, however loud it is.
+* *A first sight decides nothing.* Twenty levels in turns are enough to suspect something, never to announce it. Whatever is there calls for a whole
+  frame; that one, and the two after it, decide (`worker_visit()`).
+* *The watchdog hears only of what was confirmed.* A suspicion that does not hold is no carrier.
+
+By calculation with clicks 18 dB over the noise: at 25 a second 2.4.0 has a false alarm in every single minute, 2.5.0 none in six hours. If the clicks last up to 8 ms
+and come 40 times a second, Sensitivity 17 still falls for them in 3 minutes out of 120.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'int8_t l[FRAME_SAMPLES]; uint32_t at = 0; for(uint32_t i = 0; i < FRAME_SAMPLES; i++) l[i] = (int8_t)(((i >= 20U) && (i < 24U)) ? 20 : -66 - (int)(i & 1U)); CHECK(vp_level_dbm(20) == -64); CHECK(vp_burst_in_frame(l, -90, vp_burst_margin(false, SENSITIVITY_MAX), &at) == VpBurstNone);' && echo "PASS: 4 ms at -64 dBm are a click, at the highest sensitivity too"
+python3 -I tests/check_source_contracts.py | grep -c "first sight"
+```
+Scenario `clicks_are_no_handset`.
+
+---
+
+### Q112. One base station on three channels
+**Problem**
+A list made next to a base station held its two neighbours as well, and every tour visited them.
+
+**Symptoms & Logs**
+Three uplinks 25 kHz apart in `uplink.cfg` for one station; three "Base station" lines with nearly the same level.
+
+**Root Cause**
+The filter hears a carrier 25 kHz to either side of its middle, a little weaker. The discovery took every channel over the threshold for a station.
+
+**Code Solution**
+Only a channel that neither neighbour outshines is a station of its own:
+```c
+bool vp_peak_is_own(const int8_t* peaks, uint32_t count, uint32_t index); // core/vp_detect.c
+```
+Two stations side by side are both kept when they are equally loud; when one is louder, the uplink of the other lies inside the filter of its look anyway (Q102).
+A list from an earlier version keeps its extra channels until "Clear Uplink List" and a full calibration.
+
+A list that grows changes which channels share a look, so the state of every look starts afresh and a transmission that is being followed ends properly
+(`vp_radio_tx_new_looks()`).
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'const int8_t p[7] = {-101, -72, -70, -73, -100, -88, -88}; CHECK(!vp_peak_is_own(p, 7U, 1U) && vp_peak_is_own(p, 7U, 2U) && !vp_peak_is_own(p, 7U, 3U) && vp_peak_is_own(p, 7U, 5U) && vp_peak_is_own(p, 7U, 6U));' && echo "PASS: one station, one channel; two of the same level are two"
+```
+Scenarios `neighbour_smear`, `list_grows_live`.
 
 ---
 
@@ -749,25 +896,30 @@ the only table:
 
 | Key | Short | Long |
 |---|---|---|
-| Up / Down | previous / next mode | Down: Stealth |
-| Left / Right | less / more sensitive | Right: full calibration |
+| Up | previous mode | the list of the keys (Q110) |
+| Down | next mode | Stealth |
+| Left / Right | older / newer detection (Q111) | less / more sensitive, a step for every repeat |
 | OK | mute (three in a row: Stealth, Q97) | settings |
 | Back | full calibration | leave the app (Q98) |
 
 ```c
-// core/vp_keys.c: only Short and Long can carry an action
-if(press == VpPressShort) { switch(key) { case VpKeyUp: if(!busy) result.action = RadarActionModePrev; break; ... } }
-else if(press == VpPressLong) { switch(key) { case VpKeyRight: if(!busy) result.action = RadarActionCalibrateFull; break; case VpKeyDown: result.action = RadarActionStealthToggle; break; ... } }
-// Press, Release and Repeat: consumed, no action (a held key never repeats an action).
+// core/vp_keys.c: one row per key; Press and Release carry no action, Repeat only the sensitivity
+static const struct { uint8_t brief, held; } radar_keys[VpKeyBack] = {
+    [VpKeyUp] = {RadarActionModePrev, RadarActionShowKeys},
+    [VpKeyDown] = {RadarActionModeNext, RadarActionStealthToggle},
+    [VpKeyRight] = {RadarActionHitNewer, RadarActionLevelUp},
+    ...
 ```
-Up to 2.3.0 the pad was used the other way: Left / Right walked the modes and Up / Down set the sensitivity. The owner asked for the two
-pairs to change places; the held keys moved with them, so the whole map turned a quarter clockwise. While a calibration runs (`busy`) only OK
-short, Down long and Back long act: the radar cannot change the mode or the level in the middle of a measurement run, and a short Back is
-swallowed.
+The pad has been turned twice at the owner's wish. Until 2.3.0 Left / Right walked the modes. In 2.4.0 they took the sensitivity from Up / Down, in 2.5.0
+they got the detections, and the sensitivity went to the held keys, where it can run. While a calibration runs (`busy`) only the mute, Stealth, the list of the
+keys and leaving still work: the radar cannot change the mode or the level in the middle of a measurement run, and a short Back is swallowed.
+
+A page that covers the radar comes first: on the list of the keys any short press turns the page and does nothing else, on a detection OK and Back
+close it.
 
 **Verification & Debugging Loop**
-The program compiles the shipped `core/vp_keys.c` and checks the whole table: the map above, no action on Press / Release / Repeat, no key whose
-short and long press do the same thing, and nothing that would start or change a measurement while busy.
+The program compiles the shipped `core/vp_keys.c` and checks the whole table: the map above, no action on Press and Release, no key whose
+short and long press do the same thing, nothing that would start or change a measurement while busy, and no side effect on the list of the keys.
 ```bash
 set -o pipefail
 d=$(mktemp -d /tmp/vp-q5-XXXXXX); trap 'rm -rf "$d"' EXIT
@@ -777,22 +929,24 @@ cat > "$d/p.c" <<'CEOF'
 int main(void) {
     int bad = 0, n = 0;
     static const struct { VpKey key; RadarAction on_short, on_long; } map[] = {
-        {VpKeyUp, RadarActionModePrev, RadarActionNone}, {VpKeyDown, RadarActionModeNext, RadarActionStealthToggle},
-        {VpKeyLeft, RadarActionLevelDown, RadarActionNone}, {VpKeyRight, RadarActionLevelUp, RadarActionCalibrateFull},
+        {VpKeyUp, RadarActionModePrev, RadarActionShowKeys}, {VpKeyDown, RadarActionModeNext, RadarActionStealthToggle},
+        {VpKeyLeft, RadarActionHitOlder, RadarActionLevelDown}, {VpKeyRight, RadarActionHitNewer, RadarActionLevelUp},
         {VpKeyOk, RadarActionMuteToggle, RadarActionOpenSettings}, {VpKeyBack, RadarActionCalibrateFull, RadarActionNone},
     };
     for(size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
-        if(vp_radar_key(map[i].key, VpPressShort, false).action != map[i].on_short || vp_radar_key(map[i].key, VpPressLong, false).action != map[i].on_long) { bad++; printf("FAIL: the map of key %d\n", (int)map[i].key); }
-        n += 2;
+        if(vp_radar_key(map[i].key, VpPressShort, false, VpPageNone).action != map[i].on_short || vp_radar_key(map[i].key, VpPressLong, false, VpPageNone).action != map[i].on_long) { bad++; printf("FAIL: the map of key %d\n", (int)map[i].key); }
+        if(vp_radar_key(map[i].key, VpPressShort, false, VpPageKeys).action != RadarActionTurnPage) { bad++; printf("FAIL: key %d does more than turn the page\n", (int)map[i].key); }
+        n += 3;
     }
     for(int k = 0; k < VpKeyCount; k++) {
         for(int busy = 0; busy < 2; busy++) {
-            const RadarKeyResult press = vp_radar_key((VpKey)k, VpPressPress, busy), release = vp_radar_key((VpKey)k, VpPressRelease, busy), repeat = vp_radar_key((VpKey)k, VpPressRepeat, busy);
-            const RadarKeyResult s = vp_radar_key((VpKey)k, VpPressShort, busy), l = vp_radar_key((VpKey)k, VpPressLong, busy);
+            const RadarKeyResult press = vp_radar_key((VpKey)k, VpPressPress, busy, VpPageNone), release = vp_radar_key((VpKey)k, VpPressRelease, busy, VpPageNone), repeat = vp_radar_key((VpKey)k, VpPressRepeat, busy, VpPageNone);
+            const RadarKeyResult s = vp_radar_key((VpKey)k, VpPressShort, busy, VpPageNone), l = vp_radar_key((VpKey)k, VpPressLong, busy, VpPageNone);
+            const bool level = (repeat.action == RadarActionLevelUp) || (repeat.action == RadarActionLevelDown);
             n += 4;
-            if(press.action != RadarActionNone || release.action != RadarActionNone || repeat.action != RadarActionNone) { bad++; printf("FAIL: key %d acts on Press / Release / Repeat\n", k); }
+            if(press.action != RadarActionNone || release.action != RadarActionNone || (repeat.action != RadarActionNone && !(level && !busy))) { bad++; printf("FAIL: key %d acts on Press / Release / Repeat\n", k); }
             if(s.action != RadarActionNone && s.action == l.action) { bad++; printf("FAIL: key %d does the same on a short and on a long press\n", k); }
-            if(busy && (s.action == RadarActionLevelUp || s.action == RadarActionLevelDown || s.action == RadarActionModePrev || s.action == RadarActionModeNext || s.action == RadarActionCalibrateFull || l.action == RadarActionCalibrateFull || l.action == RadarActionOpenSettings)) { bad++; printf("FAIL: key %d changes something while busy\n", k); }
+            if(busy && (s.action == RadarActionModePrev || s.action == RadarActionModeNext || s.action == RadarActionCalibrateFull || l.action == RadarActionLevelUp || l.action == RadarActionLevelDown || l.action == RadarActionOpenSettings)) { bad++; printf("FAIL: key %d changes something while busy\n", k); }
         }
     }
     if(bad) return 1;
@@ -804,7 +958,65 @@ gcc -std=gnu2x -Wall -Wextra -Werror -I law_enforcement_sniffer "$d/p.c" law_enf
 grep -q 'case InputTypeRepeat:' law_enforcement_sniffer/platform/vp_input.c && grep -q 'case InputTypeRelease:' law_enforcement_sniffer/platform/vp_input.c && echo "PASS the translation layer names all five input types" || echo "FAIL input types"
 ```
 Host simulation: `radar_keys` (every direction key, short and held, idle and during a calibration), `pmr_hybrid`, `full_calibration`,
-`back_keys`. If a key does two things, look for a handler that reads `InputTypeRelease`.
+`back_keys`, `keys_page`. If a key does two things, look for a handler that reads `InputTypeRelease`.
+
+---
+
+### Q110. Nobody knew what the keys do
+**Problem**
+A user on GitHub had installed the app and asked for a "howto" in it: what are the keys for? The manual was two clicks away, on another screen.
+
+**Symptoms & Logs**
+None. Whoever does not know that OK can be held never finds the settings.
+
+**Root Cause**
+A radar with six keys, short, held and three times in a row, shows none of that.
+
+**Code Solution**
+The first start shows it: a page for the short presses, one for the long ones, five lines each, drawn while the calibration runs behind them
+(`radar_draw_keys()` in `ui/vp_radar_draw.c`). Any key turns the page and does nothing else, because whoever reads it does not know the keys yet.
+```c
+// app/vp_app.c: once, and the file says so before anything else is written
+app->keys_page = prefs->keys_page ? KeysFirstShort : KeysHidden;
+app->prefs.keys_page = false;
+app->prefs_save_request = prefs->keys_page;
+```
+* "Once" is a line of `settings.cfg`, `keys_page=off`. A file without that line comes from a version with other keys, so an update shows the list too.
+* It costs no memory when it is shown: the lines are a table of icons and text numbers, drawn from the model of the radar.
+* An alert closes any other page. This one stays until a key is pressed, because it does not come back by itself; light, vibration and siren work meanwhile.
+  Opened again with Up held, it makes room for an alert like the others.
+* An OK that turns a page does not count towards the three that switch Stealth (Q97).
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'VpPrefs p; const char* f = "VPS1\nmode=tetra\nsiren=high\n"; CHECK(vp_prefs_parse(f, strlen(f), &p).accepted == 2U && p.keys_page && p.mode == ModeMonitorUl); const char* g = "VPS1\nkeys_page=off\n"; CHECK(vp_prefs_parse(g, strlen(g), &p).accepted == 1U && !p.keys_page); CHECK(vp_keys_turn(KeysFirstShort) == KeysFirstLong && vp_keys_turn(KeysFirstLong) == KeysHidden && !vp_keys_yield(KeysFirstShort) && vp_keys_yield(KeysShort));' && echo "PASS: a file of 2.4 shows the list, keys_page=off does not; two pages, and an alert waits"
+```
+Scenarios `keys_page`, `pages_every_language`, `lang_first_start_en`.
+
+---
+
+### Q111. What came before the last hit
+**Problem**
+The radar shows one hit, the last one. Two handsets in a minute, and the first one was gone from the screen.
+
+**Symptoms & Logs**
+None; it stood in the report on the card, which nobody opens on the street.
+
+**Root Cause**
+The counters and the LAST bar were made for one glance.
+
+**Code Solution**
+`core/vp_history.c` keeps the last 16 transmissions in a ring of 260 bytes: channel, peak, time of day, duration. Left walks to the older ones, Right to the
+newer ones and back to the radar. One that is still on the air follows its channel and its peak, and gets its duration when it ends. Base stations
+are not in it: a calibration finds them, they are no event.
+
+The page goes away by itself after 8 s, with OK or Back, and at an alert.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'VpHistory h; memset(&h, 0, sizeof h); VpDateTime w; memset(&w, 0, sizeof w); for(uint32_t i = 0; i < 20U; i++) { vp_history_add(&h, VpHitTetraUl, 380012500U + i * 25000U, -70, &w); vp_history_end(&h, VpHitTetraUl, 1000U + i); } CHECK(vp_history_count(&h) == HISTORY_MAX && vp_history_at(&h, 1U)->lasted_ms == 1019U && vp_history_at(&h, HISTORY_MAX)->lasted_ms == 1004U && vp_history_at(&h, HISTORY_MAX + 1U) == NULL); CHECK(vp_history_step(0U, 5U, true) == 1U && vp_history_step(5U, 5U, true) == 5U && vp_history_step(1U, 5U, false) == 0U);' && echo "PASS: the last sixteen, the oldest is the end, Right leads back to the radar"
+```
+Scenario `hits_list`.
 
 ---
 
@@ -819,23 +1031,27 @@ ALERT TETRA UL 381012500 Hz, peak -64 dBm, SIREN
 ```
 
 **Root Cause**
-Three things have to agree: how strong, how recent, and what the owner allowed. The level that counts is the peak of the window that confirmed the
-transmission; the live number on the screen changes with every sample.
+Three things have to agree: how strong, how recent, and what the owner allowed. The level that counts is the peak of what was heard; the live number
+on the screen changes with every sample.
 
 **Code Solution**
 ```c
-siren = (style == AlertStyleFull) && (siren_level != SirenOff) &&   // not muted, not Stealth, a volume
+sound = (style == AlertStyleFull) && (siren_level != SirenOff) &&   // not muted, not Stealth, a volume
         vp_siren_due(vp_signal_is_extreme(peak_dbm), pause->sounded, now, pause->sound_tick, furi_ms_to_ticks(SIREN_COOLDOWN_MS));
 ```
 * −65 dBm or stronger counts as "right here". How many metres that is depends on the antenna, the handset and the street.
 * The pause is 31.3 s from the start of a siren: 1.2 s of sound, 0.1 s of slack, 30 s of silence. It is computed, because
   `notification_message()` returns before anything is played. Meanwhile an alert still gives light and vibration, at most one per 1.5 s.
 * Every band has its own pause (Q101). The clock may wrap: times are subtracted, never compared.
+* Until 2.4.0 only the first moment of a transmission was asked. A car that came round the corner talking, or a handset first heard in the look beside its
+  own, got no siren. Now a transmission that grows by 3 dB is asked again (`VpTxLouder`, `VpTxMoved`). The light and the vibration are not repeated for a
+  walkie-talkie: it gets the beep it did not have.
 
 **Verification & Debugging Loop**
 ```bash
 python3 -I tests/probe_pure.py 'CHECK(!vp_signal_is_extreme(-66) && vp_signal_is_extreme(-65)); const uint32_t c = SIREN_COOLDOWN_MS; CHECK(c == 31300U && vp_siren_due(true, false, 0U, 0U, c) && !vp_siren_due(true, true, c - 1U, 0U, c) && vp_siren_due(true, true, c, 0U, c) && !vp_siren_due(false, true, 2U * c, 0U, c)); CHECK(vp_siren_due(true, true, 10U, 0xFFFFFFFFU - (c - 11U), c)); CHECK(vp_alert_style(false, false) == AlertStyleFull && vp_alert_style(true, false) == AlertStyleSilent && vp_alert_style(true, true) == AlertStyleNone);' && echo "PASS: the level, the pause, mute and Stealth"
 ```
+Scenarios `siren_extreme`, `siren_when_close`.
 
 ---
 
@@ -968,7 +1184,7 @@ gone (`vp_sound_exit_beep()`), with mute and Stealth read before the threads sto
 
 **Verification & Debugging Loop**
 ```bash
-python3 -I tests/probe_pure.py 'RadarKeyResult r = vp_radar_key(VpKeyBack, VpPressShort, false); CHECK(r.action == RadarActionCalibrateFull && r.consumed); r = vp_radar_key(VpKeyBack, VpPressLong, false); CHECK(r.action == RadarActionNone && !r.consumed); r = vp_radar_key(VpKeyBack, VpPressShort, true); CHECK(r.action == RadarActionNone && r.consumed); r = vp_radar_key(VpKeyBack, VpPressLong, true); CHECK(!r.consumed);' && echo "PASS: short is taken, held is left to the dispatcher, also while busy"
+python3 -I tests/probe_pure.py 'RadarKeyResult r = vp_radar_key(VpKeyBack, VpPressShort, false, VpPageNone); CHECK(r.action == RadarActionCalibrateFull && r.consumed); r = vp_radar_key(VpKeyBack, VpPressLong, false, VpPageNone); CHECK(r.action == RadarActionNone && !r.consumed); r = vp_radar_key(VpKeyBack, VpPressShort, true, VpPageNone); CHECK(r.action == RadarActionNone && r.consumed); r = vp_radar_key(VpKeyBack, VpPressLong, true, VpPageHit); CHECK(!r.consumed); r = vp_radar_key(VpKeyBack, VpPressShort, false, VpPageHit); CHECK(r.action == RadarActionTurnPage && r.consumed);' && echo "PASS: short is taken, held is left to the dispatcher, also while busy"
 python3 -I - <<'EOF'
 c = open('law_enforcement_sniffer/app/vp_app.c', encoding='utf-8').read(); c = c[c.index('void vp_app_free('):]
 print('PASS' if c.index('vp_sound_deinit(app)') < c.index('vp_sound_exit_beep(') < c.index('view_dispatcher_remove_view(') else 'FAIL', 'the goodbye comes after the last sound and before the screens go')
@@ -1494,7 +1710,7 @@ of padding. And two long texts that the app only ever copies to the card were pa
 
 **Code Solution**
 * `FrequencyList` keeps the number of the channel; `vp_frequency_list_at()` turns it into Hz.
-* `DetectState` is 12 bytes and an assert keeps it there.
+* `DetectState` is 12 bytes and an assert keeps it there. Since 2.5.0 there is one per look instead of one per channel, 104 instead of 216.
 * The note of a report and the example melody are assets of the `.fap`: the firmware unpacks them to the card and the app copies them in steps of 128 bytes.
 
 **Verification & Debugging Loop**
@@ -1545,7 +1761,7 @@ The app worked, but did a good part of its work twice or for nothing. On a Flipp
 
 **Symptoms & Logs**
 Counted in the simulator, before and after: seven `mkdir` calls for one changed setting, one alert and one report write, now none; two passes over the
-folder for each key on "Custom File", now one; 150 locks per second on an idle radar, now 89; the GPS thread woken for each of 960 bytes a second, now
+folder for each key on "Custom File", now one; 150 locks per second on an idle radar, now 90; the GPS thread woken for each of 960 bytes a second, now
 about 30 times.
 
 **Root Cause**
@@ -1644,7 +1860,7 @@ A check is code and has bugs. The only proof that it works is to see it fail.
 | `check_stack_frames.py` | the deepest chain of the app's own calls, per thread, on the ARM objects | the firmware's part of the stack |
 | `run_static_analysis.py` | GCC's and clang's analysers | |
 | `run_simulation.py` | the whole app, unchanged, on a simulated Flipper, with ASan or TSan | the air, the piezo, a real card, the battery |
-| `run_mutation_controls.py` | 291 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
+| `run_mutation_controls.py` | 327 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
 | `check_docs.py`, `fill_doc_tokens.py` | the numbers in the documents against the logs of this source tree | whether the prose is true |
 | `run_kb_checks.py` | the last part of every entry here | the blocks marked `[manual]` |
 
@@ -1659,6 +1875,10 @@ python3 -I tests/check_architecture.py | tail -n 1
 MOMENTUM_DIR="${MOM:-/root/Momentum-Firmware}" MUT_ONLY=siren-threshold-exclusive python3 -I tests/run_mutation_controls.py fast | tail -n 1
 ```
 When a defect escapes, repair the tool and keep the row.
+
+A control also goes blind without a sound, when the code around it changes. After the new scan of 2.5.0 four scenarios no longer reached the situation
+their defect needs: a muted carrier that drops out for a second, clicks that go on after a handset has stopped, two tunes without a lock in a row, the
+fastest alert instead of the slowest. Only the complete run of the controls showed it, so run it after every change of the design, not just the new rows.
 
 ---
 
@@ -1678,27 +1898,29 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 
 | Layer | Files | Responsibility | Lines | Includes of the project |
 |---|---|---|---:|---|
-| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 397 | – |
+| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 436 | – |
 | 0 | `core/vp_util.h` `core/vp_util.c` | clamp, comparison of ticks across the wrap of the clock, numbers to text | 51 | – |
 | 0 | `core/vp_text.h` `core/vp_text.c` | UTF-8, Romanian letters to ASCII for the fonts, breaking a text into lines by its width | 218 | – |
-| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 450 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
-| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 327 | `core/vp_lang.h` |
+| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 456 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
+| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 343 | `core/vp_lang.h` |
 | 0 | `core/vp_about.h` `core/vp_about.c` | the About page: author, credit, biography, quotation | 270 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |
-| 0 | `core/vp_channels.h` `core/vp_channels.c` | the TETRA and PMR446 grids, the uplink list, the modes, the order in which the channels are visited | 295 | `core/vp_config.h` |
-| 0 | `core/vp_profile.h` `core/vp_profile.c` | how a channel is measured: length of the window, samples, confirmations | 40 | `core/vp_channels.h`, `core/vp_config.h` |
-| 0 | `core/vp_detect.h` `core/vp_detect.c` | dBm, thresholds, the state of one channel, its resting level, the median of a calibration, when the siren is due | 314 | `core/vp_config.h`, `core/vp_util.h` |
-| 0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | which confirmations belong to one transmission, one per band | 218 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_channels.h` `core/vp_channels.c` | the TETRA and PMR446 grids, the uplink list, the modes | 196 | `core/vp_config.h` |
+| 0 | `core/vp_look.h` `core/vp_look.c` | what one tuning covers, the order of the tour, the search for the channel of a transmission | 177 | `core/vp_channels.h`, `core/vp_config.h` |
+| 0 | `core/vp_burst.h` `core/vp_burst.c` | is there a transmission in these levels: the judge of a frame | 173 | `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_detect.h` `core/vp_detect.c` | thresholds, the state of one look, its resting level, the median of a calibration, when the siren is due | 318 | `core/vp_config.h`, `core/vp_util.h` |
+| 0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | which confirmations belong to one transmission, one per band | 232 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
 | 0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | a carrier that never goes away is silenced | 171 | `core/vp_config.h` |
 | 0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the counters of the radar and its last hit | 173 | `core/vp_channels.h`, `core/vp_util.h` |
+| 0 | `core/vp_history.h` `core/vp_history.c` | the last sixteen transmissions | 96 | `core/vp_datetime.h`, `core/vp_telemetry.h`, `core/vp_util.h` |
 | 0 | `core/vp_feedback.h` `core/vp_feedback.c` | the plan and the percent of a calibration, the rhythm of the sonar | 80 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h` |
 | 0 | `core/vp_present.h` `core/vp_present.c` | frequency and level for the screen | 40 | `core/vp_util.h` |
-| 0 | `core/vp_keys.h` `core/vp_keys.c` | what every key of the radar does, the three quick OK | 212 | – |
+| 0 | `core/vp_keys.h` `core/vp_keys.c` | what every key of the radar does, the pages of the list of the keys, the three quick OK | 238 | – |
 | 0 | `core/vp_siren.h` `core/vp_siren.c` | the built-in sounds as functions of time: siren, walkie-talkie, settings, goodbye | 174 | `core/vp_config.h` |
 | 0 | `core/vp_melody.h` `core/vp_melody.c` | the melody of a .csv: the format, its limits, the table of steps, the frame of a moment | 501 | `core/vp_config.h`, `core/vp_siren.h` |
-| 0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the notes of a .fmf turned into the same table | 336 | `core/vp_melody.h` |
-| 0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | the CC1101 in numbers: headers, status, frequency word, level, preset, oscillator core | 255 | – |
+| 0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the notes of a .fmf turned into the same table | 339 | `core/vp_melody.h` |
+| 0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | the CC1101 in numbers: headers, status, frequency word, level, preset, oscillator core | 247 | – |
 | 0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | the text of uplink.cfg | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
-| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 454 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
+| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 396 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
 | 0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the lines of a report, their header, the names of the files | 441 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |
 | 0 | `core/vp_datetime.h` `core/vp_datetime.c` | date and time, and whether the clock was ever set | 105 | `core/vp_config.h` |
 | 0 | `core/vp_nmea.h` `core/vp_nmea.c` | the sentences of a GPS | 293 | – |
@@ -1707,34 +1929,34 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 | 0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 26 rows of the settings, their labels and values | 531 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
 | 0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list, in pixels | 241 | `core/vp_settings_rows.h` |
 | 0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen | 41 | `core/vp_util.h` |
-| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 451 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
+| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 490 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_look.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
 | 1 | `platform/vp_input.h` `platform/vp_input.c` | the key events of the firmware as the ones of `core/` | 60 | `core/vp_keys.h` |
-| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 209 | `core/vp_detect.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 210 | `core/vp_detect.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_sound.h` `platform/vp_sound.c` | every sound, played by a timer of the firmware: who goes first, who gives way | 489 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card: browsing folders, trying, keeping | 448 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_datadir.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
-| 1 | `platform/vp_radio.h` `platform/vp_radio.c` | one measurement of one channel | 78 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_util.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
-| 1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | the Flipper's own CC1101 or a module on the header behind one interface: probe, tune, lock, failover | 462 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |
-| 1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | one complete access to a CC1101 over SPI per function | 181 | `core/vp_cc1101.h` |
+| 1 | `platform/vp_radio.h` `platform/vp_radio.c` | listening: the levels of one or two frequencies in turns, a window of a calibration | 110 | `core/vp_burst.h`, `core/vp_config.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | the Flipper's own CC1101 or a module on the header behind one interface: probe, tune, lock, failover | 461 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | one complete access to a CC1101 over SPI per function | 187 | `core/vp_cc1101.h` |
 | 1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the header, shared by the module and the GPS | 78 | `core/vp_cc1101.h` |
-| 1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: saved through a temporary file, recovered after a power cut | 288 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: saved through a temporary file, recovered after a power cut | 261 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_datadir.h` `platform/vp_datadir.c` | the folders of the app, made when a write needs them; the assets copied to the card | 74 | `core/vp_config.h` |
 | 1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the file of a report: buffer, writes, names; Clear Reports | 343 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
-| 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 83 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 80 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
 | 1 | `platform/vp_diag.h` `platform/vp_diag.c` | the crash record and the run trace on the card | 366 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h`, `platform/vp_datadir.h` |
 | 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 75 | `core/vp_about.h`, `core/vp_config.h` |
-| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: which channel next, what a window means, the wishes of the screens | 356 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_profile.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
-| 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a new transmission: its centre, its alert, its end | 231 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
+| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 366 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
+| 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a transmission: its alert, its channel, its end | 242 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
 | 2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio thread writes into the report | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
 | 2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | clearing the uplink list | 49 | `core/vp_config.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
-| 2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | the quick and the full calibration, the discovery of stations | 253 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |
+| 2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | the quick and the full calibration, the discovery of stations | 246 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |
 | 2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
-| 3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar: its keys, its refresh | 171 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |
+| 3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar: its keys, its refresh | 193 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |
 | 3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings: keys, choices, the About page | 428 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |
-| 3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar and of a calibration | 250 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |
+| 3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, of a calibration, of a detection, of the list of the keys | 326 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `law_enforcement_sniffer_icons.h`, `platform/vp_state.h`, `ui/vp_widgets.h` |
 | 3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings | 416 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `law_enforcement_sniffer_icons.h`, `ui/vp_widgets.h` |
 | 3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | switch, value, button, badge in one bit per pixel | 288 | `law_enforcement_sniffer_icons.h` |
-| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 292 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
-| 4 | `law_enforcement_sniffer.c` | the entry point | 143 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
+| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 291 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
+| 4 | `law_enforcement_sniffer.c` | the entry point | 145 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
 
 **Verification & Debugging Loop**
 ```bash
@@ -1827,7 +2049,7 @@ python3 -I tests/decode_fault.py --self-test | tail -n 1
 Two builds of the same version look the same, and the one with the fix is not the one on the card.
 
 **Symptoms & Logs**
-The About page and the log show `2.4.0.202612241844`: version, date and minute of the build.
+The About page and the log show `2.5.0.202612250430`: version, date and minute of the build.
 
 **Root Cause**
 Only the build knows when it runs. A stamp typed into a header is old at the next build, and `__TIME__` makes two builds of the same source differ.
@@ -1840,11 +2062,11 @@ stamp the same source gives the same file, byte for byte.
 ```bash
 python3 -I - <<'EOF'
 import os, re
-os.environ['VP_BUILD_STAMP'] = '202612241844'
+os.environ['VP_BUILD_STAMP'] = '202612250430'
 got = {}
 class T: EXTERNAL = 'x'
 exec(compile(open('law_enforcement_sniffer/application.fam', encoding='utf-8').read(), 'application.fam', 'exec'), {'App': lambda **k: got.update(k), 'FlipperAppType': T, '__name__': 'fam'})
-print('PASS' if ('VP_BUILD_STAMP', '202612241844') in [tuple(d) for d in got['cdefines']] else 'FAIL', 'the stamp of the environment reaches the compiler')
+print('PASS' if ('VP_BUILD_STAMP', '202612250430') in [tuple(d) for d in got['cdefines']] else 'FAIL', 'the stamp of the environment reaches the compiler')
 EOF
 ```
 
@@ -1866,7 +2088,8 @@ Ask the build, not the memory of the author:
 arm-none-eabi-nm --print-size --size-sort --radix=d law_enforcement_sniffer_d.elf | tail -n 30
 ```
 Then: texts to assets (Q99), pointers to offsets (Q77), sentences to codes (Q86), 64-bit divisions out (the library function alone is several hundred
-bytes).
+bytes). And code that says the same thing many times to a table: the settings were read by one chain of comparisons, written by another and checked by a
+third; one row per setting (`pref_rows[]` in `core/vp_prefs.c`) gave 892 bytes back in 2.5.0, room for the list of the keys and the detections.
 
 **Verification & Debugging Loop**
 ```bash

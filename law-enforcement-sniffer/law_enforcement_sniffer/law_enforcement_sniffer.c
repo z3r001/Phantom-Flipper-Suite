@@ -7,29 +7,31 @@
  * What it does (RSSI only: the CC1101 cannot demodulate TETRA pi/4-DQPSK, so the app measures RF energy per channel and never
  * knows who transmits or what is said)
  *   Three modes, in this order on the screen (UP / DOWN, no wrap; the screens call them Hybrid, TETRA, PMR):
- *   HYBRID     alternates one saved uplink with one PMR446 channel. The mode of the first start; later the radar starts in the
- *              mode it was left in.
- *   MONITOR_UL ("TETRA") visits the saved uplinks (a 52 ms window always holds a part of a handset's burst) and alerts on activity.
- *   PMR        visits the 16 PMR446 channels (446.00625 + n * 12.5 kHz).
- *   The visiting order keeps neighbours apart (core/vp_channels.h): a handset is heard on the channels beside its own too.
- *   Discovery: the full calibration (BACK short, RIGHT long, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 ..
+ *   HYBRID     the saved uplinks and PMR446 in turns. The mode of the first start; later the radar starts in the mode it was left in.
+ *   MONITOR_UL ("TETRA") listens to the saved uplinks and alerts on activity.
+ *   PMR        listens to the 16 PMR446 channels (446.00625 + n * 12.5 kHz).
+ *   How it listens (core/vp_look.h, core/vp_burst.h): one tuning covers two neighbouring uplinks, or four PMR channels, and two tunings
+ *   share one frame of TETRA in turns, so 34 uplinks take 0.6 s. A handset sends 12.8 ms of every 56.7: ten levels in a row that stand
+ *   out from the silence around them, three times, in the same slot, are a handset even when it is far under the threshold. Which of
+ *   the channels it was is asked after the alert (workers/vp_radio_tx.c).
+ *   Discovery: the full calibration (BACK short, or "Full Calibration") sweeps the TETRA downlink grid 390.0125 ..
  *   394.9875 MHz (ETSI variant A, 25 kHz, 200 channels); a carrier it confirms gets its uplink (downlink - 10 MHz) added to the
  *   saved list.
- *   Start-up: the saved list (/ext/apps_data/law_enforcement_sniffer/uplink.cfg; what version 1.x left in
- *   /ext/apps_data/vine_politia/ is moved there once) is loaded. With a list, a quick calibration measures the noise floor of
- *   each band first (AUTO threshold = noise floor + margin); without a usable list the start runs the full calibration instead,
+ *   Start-up: the saved list (/ext/apps_data/law_enforcement_sniffer/uplink.cfg) is loaded. With a list, a quick calibration measures
+ *   the noise floor of each band first (AUTO threshold = noise floor + margin); without a usable list the start runs the full calibration instead,
  *   so the stations are discovered and saved without a key.
  *
  * Alerts: TETRA = red / blue LED + vibration, PMR = green LED + vibration, muted = LED only, stealth = nothing (backlight
- *   off, no LED, no vibration). Hysteresis (3 dB) and a 3-window confirmation keep one noise spike from raising an alert.
- *   One transmission = one alert (core/vp_txtrack.c): the channels it lights and its TDMA / DTX gaps are no new alert. A
+ *   off, no LED, no vibration). Hysteresis (3 dB) and three verdicts in a row keep one noise spike from raising an alert.
+ *   One transmission = one alert (core/vp_txtrack.c): the looks it lights and its TDMA / DTX gaps are no new alert. A
  *   carrier that never goes away is muted by the watchdog (core/vp_watchdog.c).
  *   Sound: a transmission that peaks at -65 dBm or more (the transmitter is practically next to you) is also heard: TETRA with
- *   the siren (three rising whoops, 1.2 s, or the melody of Settings -> Custom), PMR with the roger beep. Each band then stays
- *   silent for 30 s, on its own: a walkie-talkie never costs the police siren its turn. Everything the speaker plays comes from
+ *   the siren (three rising whoops, 1.2 s, or the melody of Settings -> Custom), PMR with the roger beep, also when it began weaker
+ *   and came close. Each band then stays silent for 30 s, on its own: a walkie-talkie never costs the police siren its turn. Everything the speaker plays comes from
  *   platform/vp_sound.c; mute, stealth, the Siren Volume and the Flipper's own Stealth Mode are obeyed there.
  *   Telemetry: the radar counts the transmissions of the session per band (TDL, TUL and PMR) and keeps the last hit (band,
- *   frequency, RSSI) in its LAST bar until the next one; they start at zero with the session, and only then.
+ *   frequency, RSSI) in its LAST bar until the next one; they start at zero with the session, and only then. LEFT / RIGHT walk the
+ *   last 16 (core/vp_history.h): channel, peak, time of day, duration.
  *
  * Languages: fourteen, chosen on the settings row "Language" and kept in /ext/apps_data/law_enforcement_sniffer/settings.cfg
  *   with every other choice (written at the first start with the defaults). English and Romanian are built in, the others are
@@ -47,18 +49,20 @@
  *   heap only while it is on: the session log's buffer, the GPS, the run trace, a custom melody, a language pack, the About
  *   accordion. An external CC1101 takes nothing when none answers the probe (its 5 V and its pins are released at once).
  *
- * Start-up: the radar at once, while the quick calibration runs.
+ * Start-up: the radar at once, while the quick calibration runs. The first start of all, and the first one after an update, begin with
+ *   the list of the keys: a page for the short presses, one for the long ones, any key goes on.
  * Calibration sonar: during a calibration a short beep + vibration pulse repeats, faster as it progresses (900 ms -> 160 ms
  *   between pulses, 50 ms each): MUTE = vibration only, STEALTH = nothing.
  *
  * Keys (radar screen; core/vp_keys.c is the table)
  *   UP / DOWN    short: previous / next mode (HYBRID, MONITOR_UL, PMR; UP on the first and DOWN on the last do nothing);
- *                DOWN long: stealth on/off
- *   LEFT / RIGHT short: less / more sensitive (the manual threshold in MANUAL mode), instant; RIGHT long: full calibration
+ *                UP long: the list of the keys   DOWN long: stealth on/off
+ *   LEFT / RIGHT short: older / newer detection; the page closes by itself, with BACK, and at an alert
+ *                long and held: less / more sensitive (the manual threshold in MANUAL mode), step by step
  *   OK           short: mute on/off   three short: stealth on/off   long: settings
  *   BACK         short: full calibration (200 downlink + 200 uplink + 16 PMR channels, discovery; the saved uplink list is only
- *                extended)   long: leaves the app
- *   While a calibration runs only OK short, DOWN long and BACK long are accepted.
+ *                extended); on a page it only closes the page   long: leaves the app
+ *   While a calibration runs only OK short, UP long, DOWN long and BACK long are accepted.
  * Keys (settings screen: the app's own view, under a header with "n/N"; it opens and closes with a short beep)
  *   UP / DOWN    the previous / next row (a held key keeps moving and stops at the ends; a short press wraps around); through
  *                the open About accordion they scroll its text line by line
@@ -84,8 +88,8 @@
  *
  * Source tree (layer rule: a file may include only its own layer and the layers BELOW it; core/ includes nothing but the C
  * library). The prefix vp_ ("Vine Politia") is the internal name space of the code, not the name of the app.
- *   core/       L0  pure C, host unit-tested: vp_config.h vp_util vp_present vp_channels vp_detect vp_cfgtext
- *                   vp_profile vp_siren vp_melody vp_melody_fmf vp_keys vp_feedback vp_text vp_about vp_cc1101 vp_datetime
+ *   core/       L0  pure C, host unit-tested: vp_config.h vp_util vp_present vp_channels vp_look vp_burst vp_detect
+ *                   vp_cfgtext vp_siren vp_melody vp_melody_fmf vp_keys vp_feedback vp_text vp_about vp_cc1101 vp_datetime
  *                   vp_csvlog vp_nmea vp_safemode vp_trace vp_lang vp_lang_pack vp_settings_rows vp_settings_nav
  *                   vp_settings_text vp_prefs vp_telemetry vp_txtrack vp_watchdog
  *   platform/   L1  shared state and services: vp_state vp_alert vp_storage vp_datadir vp_radio vp_input vp_radio_hal
@@ -117,20 +121,18 @@
 int32_t law_enforcement_sniffer_app(void* p) {
     UNUSED(p);
 
-    // What version 1.x left in its own folder moves to the folder of today before anything reads it (once).
-    (void)vp_storage_migrate_legacy();
-    // Then the breadcrumb (platform/vp_diag.h): from here a crash is recorded, the start being an operation in flight. The staged
+    // First the breadcrumb (platform/vp_diag.h): from here a crash is recorded, the start being an operation in flight. The staged
     // log lines name it: after a reboot the last BOOT line that reached the log is the last stage that was completed.
     vp_diag_open();
     // The owner's switches (settings.cfg, read through a heap buffer), then the run trace when the debug trace is one of them
     // (off by default). Everything after this reaches the trace; vp_app_free() closes it as the last step of a clean end.
     VpPrefs prefs;
-    const bool prefs_found = vp_storage_load_prefs(&prefs);
+    vp_storage_load_prefs(&prefs);
     vp_diag_start_trace(prefs.debug_trace);
     VP_BOOT("00", "entry");
     VP_STACK("S00", "main entry");
     VP_BOOT("01", "before the application is allocated");
-    VineApp* app = vp_app_alloc(&prefs, prefs_found);
+    VineApp* app = vp_app_alloc(&prefs);
     VP_BOOT("99", "the application is allocated");
     VP_STACK("S01", "main after alloc");
     vp_app_run(app);

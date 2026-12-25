@@ -59,7 +59,7 @@ static void s_melody_example_fallback(void) {
 
     // the owner's own (broken) file under the name of the example: kept as it is at the next start
     melody_write("custom_melody.csv", "not a melody\n");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsound_type=custom\ncustom_file=custom_melody.csv\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsound_type=custom\ncustom_file=custom_melody.csv\n");
     sim_log_clear();
     app_start();
     CHECK(start_in_tetra(7000), "restart");
@@ -86,7 +86,7 @@ static void s_melody_custom(void) {
     melody_write("a_tone.csv", MELODY_HEADER "\n880,880,150,100\n");
     melody_write("c_bad.csv", MELODY_HEADER "\n880,880,4,100\n");
     melody_write("notes.txt", "not a melody");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsiren=mid\nsound_type=custom\ncustom_file=b_tone.csv\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsiren=mid\nsound_type=custom\ncustom_file=b_tone.csv\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
     CHECK(!file_exists(MELODY_DIR_REL "/custom_melody.csv"), "no example next to the owner's files");
@@ -201,7 +201,8 @@ static void s_melody_custom(void) {
     CHECK(file_exists(MELODY_DIR_REL "/a_tone.csv") && file_exists(MELODY_DIR_REL "/b_tone.csv") && file_exists(MELODY_DIR_REL "/c_bad.csv"),
           "the melodies stay on the card");
     app_start();
-    CHECK(start_in_tetra(9000) || wait_mode(ModeHybrid, 3000), "the app starts again");
+    close_first_page();
+    CHECK(wait_mode(ModeHybrid, 9000), "the app starts again");
     open_settings();
     m = melody_model();
     CHECK(!m.values.custom.on && !strcmp(m.values.custom.name, "a_tone.csv"), "after the reset: Custom Off, the first file shown ('%s')", m.values.custom.name);
@@ -213,7 +214,7 @@ static void s_melody_custom(void) {
 static void s_melody_missing(void) {
     write_cfg("VPL3\n381012500\n");
     melody_write("only.csv", MELODY_HEADER "\n700,700,100,100\n");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsound_type=custom\ncustom_file=gone.csv\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsound_type=custom\ncustom_file=gone.csv\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
     open_settings();

@@ -21,7 +21,8 @@ typedef enum {
 
 // `siren` is honored with the full style only: for TETRA it replaces the red / blue alert (the lights and
 // the vibration come from a notification sequence, the sound from platform/vp_sound.c, same start); for PMR it adds the roger beep.
-void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren);
+// `again`: the transmission was announced before and has come close since: PMR gets nothing but the beep it did not have.
+void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren, bool again);
 
 // One whoop of the siren at the chosen volume (the settings row calls it when the volume changes). Silent when
 // the alerts would be silent (mute, stealth) or the volume is Off (platform/vp_sound.c decides).

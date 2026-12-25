@@ -65,5 +65,5 @@ void vp_radio_hal_flush_rx(VineApp* app);
 // Starts receiving and waits until the chip is in RX.
 void vp_radio_hal_rx(VineApp* app);
 
-// The RSSI in dBm (half-dB steps). -127.0 when nothing could be measured.
-float vp_radio_hal_get_rssi(VineApp* app);
+// The RSSI in the chip's own steps (half a dB each, core/vp_burst.h). The lowest one when nothing could be measured.
+int8_t vp_radio_hal_get_level(VineApp* app);

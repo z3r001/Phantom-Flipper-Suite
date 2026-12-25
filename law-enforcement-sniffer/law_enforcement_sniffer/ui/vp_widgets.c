@@ -194,7 +194,7 @@ void vp_widget_header(Canvas* canvas, const char* title, const char* position) {
     canvas_set_font(canvas, FontPrimary);
     const int32_t title_w = (int32_t)canvas_string_width(canvas, title);
     int32_t title_left = (128 - title_w) / 2;
-    if(title_left + title_w + 3 > position_left) title_left = 3; // a long title moves left, it never runs under the position
+    if(title_left + title_w + 6 > position_left) title_left = 3; // a long title moves left, it never crowds the position
     canvas_draw_str(canvas, title_left, 10, title);
     canvas_set_color(canvas, ColorBlack);
     canvas_set_font(canvas, FontSecondary);

@@ -241,7 +241,7 @@ static void test_melody_names_prefs(void) {
     CHECK(pr.header_ok && pr.skipped == 4U && !q.custom_sound && q.custom_file[0] == '\0' && q.siren_level == SirenLow);
     static const char retired[] = "VPS1\ncustom=on\nsound_mode=wav\nwav_path=/ext/a.wav\nsound_type=custom\ncustom_file=x.csv\n";
     pr = vp_prefs_parse(retired, sizeof(retired) - 1U, &q);
-    CHECK(pr.skipped == 0U && q.custom_sound && strcmp(q.custom_file, "x.csv") == 0); /* the old keys stay dropped */
+    CHECK(pr.accepted == 2U && pr.skipped == 3U && q.custom_sound && strcmp(q.custom_file, "x.csv") == 0); /* the keys of the siren of 1.x mean nothing */
     /* an unterminated path is never written: the key stays, empty */
     memset(p.custom_file, 'a', sizeof(p.custom_file));
     n = vp_prefs_format(&p, buf, sizeof(buf));

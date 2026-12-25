@@ -117,14 +117,6 @@ static void test_cc1101(void) {
         }
     }
 
-    /* ---- RSSI: two's complement, 0.5 dB steps, offset 74 dB (the formula of furi_hal_subghz_get_rssi) ---- */
-    CHECK(fabsf(vp_cc1101_rssi_dbm(0x00U) - (-74.0f)) < 1e-6f && fabsf(vp_cc1101_rssi_dbm(0x01U) - (-73.5f)) < 1e-6f && fabsf(vp_cc1101_rssi_dbm(0x7FU) - (-10.5f)) < 1e-6f);
-    CHECK(fabsf(vp_cc1101_rssi_dbm(0x80U) - (-138.0f)) < 1e-6f && fabsf(vp_cc1101_rssi_dbm(0xFFU) - (-74.5f)) < 1e-6f && fabsf(vp_cc1101_rssi_dbm(0xE0U) - (-90.0f)) < 1e-6f);
-    for(unsigned raw = 0; raw <= 0xFFU; raw++) {
-        const int steps = (raw >= 128U) ? ((int)raw - 256) : (int)raw;
-        CHECK(fabsf(vp_cc1101_rssi_dbm((uint8_t)raw) - ((float)steps * 0.5f - 74.0f)) < 1e-6f);
-    }
-
     /* ---- the RSSI preset: layout of furi_hal_subghz_load_custom_preset(), one 25 kHz-class filter ---- */
     {   const uint8_t* p = vp_cc1101_rssi_preset();
         CHECK(p != NULL && p[2U * VP_CC1101_PRESET_PAIRS] == 0x00U && p[(2U * VP_CC1101_PRESET_PAIRS) + 1U] == 0x00U); /* the terminator */

@@ -11,6 +11,7 @@
  *     ...
  *     auto_scan=off
  *     auto_calibration=off
+ *     keys_page=off
  *     sound_type=builtin
  *     custom_file=sirens/ro/yelp.csv
  * A separate file, so that "Clear uplink list" (which deletes uplink.cfg) keeps the language, and a damaged uplink list keeps
@@ -21,9 +22,7 @@
  * later line of the same key wins; a key that is missing keeps its default. The magic line VPS1 is written first; a file without it
  * (deleted by hand) is read all the same, and a file of which no line is understood gives the defaults.
  * The live state is mirrored into these fields by vp_state_sync_prefs_locked and written by the radio worker after every change.
- * A settings.cfg of any earlier version loads as it is: the keys that mean nothing today (custom, custom_source, custom_start,
- * custom_end, siren_tone, sound_mode, wav_*, remember_mode) are read and dropped without a complaint, "saved_mode" is another name
- * of "mode", and saved_mode=custom reads as hybrid.
+ * A settings.cfg of any earlier version loads as it is: a key that means nothing today is a line that is skipped.
  * The custom melody: sound_type=builtin|custom and custom_file=<a path relative to MELODY_DIR that vp_melody_path_ok accepts> (up to
  * MELODY_DEPTH_MAX folders deep; an absolute path, "..", a wrong extension is a skipped line).
  */
@@ -40,7 +39,7 @@
 #include "core/vp_siren.h"
 
 #define PREFS_MAGIC_LINE "VPS1"
-#define PREFS_TEXT_MAX   1792U // the formatted file: the magic line, fifteen keys and their comments (the longest image is checked by the tests)
+#define PREFS_TEXT_MAX   1792U // the formatted file: the magic line, sixteen keys and their comments (the longest image is checked by the tests)
 
 // The automatic full scan (the calibration of BACK short): its period. The order is the order of the values of the row.
 typedef enum {
@@ -77,6 +76,7 @@ typedef struct {
     SirenLevel siren_level; // the volume of the siren
     VpAutoScan auto_scan; // the period of the automatic full scan
     VpAutoCal auto_calibration; // the period of the automatic quick calibration
+    bool keys_page; // the next start shows what the keys do: the first start of all, and the first one after an update from before 2.5
     bool custom_sound; // sound_type=custom: the siren plays the melody of custom_file (when it is valid); builtin otherwise
     char custom_file[MELODY_PATH_CHARS]; // the path of the chosen melody relative to MELODY_DIR ("" = none chosen yet: the first file)
 } VpPrefs;

@@ -47,27 +47,35 @@ void sim_tick_wrap_in(uint32_t ms) { __atomic_store_n(&sim_tick_base, (uint32_t)
 // Moves the tick counter forward by `ms` at once (the app sees the time pass, the test does not wait for it).
 void sim_tick_jump(uint32_t ms) { __atomic_add_fetch(&sim_tick_base, ms, __ATOMIC_SEQ_CST); }
 
-static void sim_sleep_ms(uint32_t ms) {
-    struct timespec ts = {.tv_sec = ms / 1000U, .tv_nsec = (long)(ms % 1000U) * 1000000L};
+static void sim_sleep_us(uint32_t us) {
+    struct timespec ts = {.tv_sec = us / 1000000U, .tv_nsec = (long)(us % 1000000U) * 1000L};
     while(nanosleep(&ts, &ts) == -1 && errno == EINTR) {}
 }
+// vTaskDelay(ticks) wakes ON the edge of a tick (1 ms on the Flipper): the first one that passes counts whole, so a loop of single ticks
+// keeps the pace of the clock and does not add up what the host needs to wake a thread.
+static __thread uint32_t slept = 0; // how often this thread has given the processor away
+static void sim_sleep_ticks(uint32_t ticks) {
+    slept++;
+    const uint64_t edge = mono_ms() + ticks;
+    const struct timespec ts = {.tv_sec = (time_t)(edge / 1000ULL), .tv_nsec = (long)(edge % 1000ULL) * 1000000L};
+    while(clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL) == EINTR) {}
+}
 // The firmware's furi_delay_ms() adds one tick (furi/core/kernel.c: `milliseconds += 1`, then vTaskDelay), so n ms last
-// between n and n + 1 ticks, and n + 1 ticks in a loop. The model sleeps n + 1 ms: a loop of furi_delay_ms(1) samples every 2 ms here
-// as on the device (it slept 1 ms before, and the simulation counted twice the samples the device takes).
+// between n and n + 1 ticks, and n + 1 ticks in a loop: furi_delay_ms(1) samples every 2 ms here as on the device.
 void furi_delay_ms(uint32_t ms) {
     if(ms == 0) {
         sched_yield();
         return;
     }
-    sim_sleep_ms(ms + 1U);
+    sim_sleep_ticks(ms + 1U);
 }
-// furi_delay_tick(): vTaskDelay(ticks), one tick = 1 ms on the Flipper; 0 = a yield.
+// furi_delay_tick(): 0 = a yield.
 void furi_delay_tick(uint32_t ticks) {
     if(ticks == 0) {
         sched_yield();
         return;
     }
-    sim_sleep_ms(ticks);
+    sim_sleep_ticks(ticks);
 }
 void furi_thread_yield(void) { sched_yield(); }
 
@@ -99,6 +107,7 @@ int sim_verbose = 0;
 char sim_log_text[65536];
 size_t sim_log_len = 0;
 int sim_log_errors = 0;
+char sim_log_last_error[120]; /* its text, for the message of a failed check */
 const char* sim_log_stall_needle = NULL;
 unsigned sim_log_stall_ms = 0U;
 void sim_log(int level, const char* tag, const char* fmt, ...) {
@@ -114,7 +123,7 @@ void sim_log(int level, const char* tag, const char* fmt, ...) {
     char line[300];
     va_list ap; va_start(ap, fmt); vsnprintf(line, sizeof line, f2, ap); va_end(ap);
     pthread_mutex_lock(&log_lock);
-    if(level == 0) sim_log_errors++;
+    if(level == 0) { sim_log_errors++; snprintf(sim_log_last_error, sizeof sim_log_last_error, "%s", line); }
     size_t l = strlen(line);
     if(sim_log_len + l + 8 < sizeof sim_log_text) {
         memcpy(sim_log_text + sim_log_len, line, l);
@@ -704,6 +713,7 @@ int sim_sd_missing = 0;
 uint64_t sim_sd_free = 4ULL << 30;
 long sim_report_write_budget = -1;
 int sim_report_write_delay_ms = 0; // a slow card: every write of the report takes this long
+int sim_write_delay_ms = 0; // ... every write of any file
 int sim_fail_report_sync = 0;
 int sim_fail_trace_write = 0, sim_fail_trace_sync = 0; // the run trace (trace.txt) alone fails: a write / a sync is refused
 volatile int sim_trace_writes = 0, sim_trace_syncs = 0, sim_trace_unsynced = 0, sim_trace_max_unsynced = 0; // lines written / synced; the most lines that were ever written and not yet synced
@@ -766,6 +776,7 @@ size_t storage_file_write(File* f, const void* buf, size_t n) {
     if(sim_fail_write) return 0;
     if(f->trace && sim_fail_trace_write) return 0;
     if(f->report && sim_report_write_delay_ms > 0) usleep((useconds_t)sim_report_write_delay_ms * 1000U);
+    if(sim_write_delay_ms > 0) usleep((useconds_t)sim_write_delay_ms * 1000U);
     if(f->report && sim_report_write_budget >= 0) { /* a card that fills up / is pulled in the middle of a report */
         if((long)n > sim_report_write_budget) { n = (size_t)sim_report_write_budget; sim_report_write_budget = 0; }
         else sim_report_write_budget -= (long)n;
@@ -865,19 +876,6 @@ bool storage_dir_close(File* f) {
     return true;
 }
 bool file_info_is_dir(const FileInfo* fileinfo) { return (fileinfo->flags & 1U) != 0U; }
-bool storage_dir_exists(Storage* s, const char* path) {
-    FileInfo info;
-    return (storage_common_stat(s, path, &info) == FSE_OK) && (info.flags & 1U);
-}
-// As storage_external_api.c: the source must exist, the destination must not (FSE_EXIST), then the rename.
-FS_Error storage_common_rename_safe(Storage* s, const char* a, const char* b) {
-    if(s != g_storage) SIM_FAIL("bad storage");
-    if(sim_fail_rename) return FSE_INTERNAL;
-    char pa[512], pb[512]; map_path(a, pa, sizeof pa); map_path(b, pb, sizeof pb);
-    if(access(pa, F_OK) != 0) return FSE_NOT_EXIST;
-    if(access(pb, F_OK) == 0) return FSE_EXIST;
-    return rename(pa, pb) == 0 ? FSE_OK : FSE_INTERNAL;
-}
 const char* storage_error_get_desc(FS_Error error) {
     switch(error) {
     case FSE_OK: return "OK";
@@ -910,14 +908,14 @@ FS_Error storage_common_rename(Storage* s, const char* a, const char* b) {
 // ============================================================================
 static pthread_mutex_t rf_lock = PTHREAD_MUTEX_INITIALIZER;
 SimCarrier sim_carriers[SIM_MAX_CARRIERS];
-double sim_noise_dbm = -104.0;
-uint32_t sim_rf_halfwidth_hz = 12500U;
-double sim_rf_skirt_db_per_khz = 0.0; /* the skirt of the receive filter / the overload of a close handset: the level falls this many dB per kHz off the carrier */
+double sim_noise_dbm = -104.0; /* the mean: one reading swings by 1.6 dB around it */
+double sim_rf_overload_db_per_khz = 0.0; /* a handset a few metres away overloads the front end: it is heard everywhere, this much weaker per kHz (0: it is not) */
 static enum { RADIO_SLEEP, RADIO_IDLE, RADIO_RX } radio_state = RADIO_SLEEP;
 static uint32_t radio_freq = 0;
 static bool radio_loaded = false;
-static uint32_t rng = 0xC0FFEEu;
-static uint32_t rnd32(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
+static uint32_t rng = 0xC0FFEEu; // used by the thread that owns the radio only
+static double rnd_unit(void) { rng = rng * 1664525u + 1013904223u; return ((double)(rng >> 8) + 0.5) / 16777216.0; }
+static double rnd_bell(void) { return sqrt(-2.0 * log(rnd_unit())) * cos(6.283185307179586 * rnd_unit()); }
 
 SimTune sim_tunes[SIM_MAX_TUNES];
 int sim_tune_count = 0;
@@ -971,13 +969,24 @@ terminated:
     for(int i = 0; i < 2 * pairs; i += 2) sim_int.regs[preset[i]] = preset[i + 1];
     radio_loaded = true; radio_state = RADIO_IDLE;
 }
-void furi_hal_subghz_idle(void) { if(!radio_loaded) SIM_FAIL("idle before preset load"); radio_state = RADIO_IDLE; }
+volatile bool sim_tunes_late = false;
+void furi_hal_subghz_idle(void) {
+    if(!radio_loaded) SIM_FAIL("idle before preset load");
+    static uint32_t phase_us = 0U;
+    phase_us = (phase_us + 370U) % 950U; // every part of a tick has its turn
+    while(sim_tunes_late && fmod(mono_ms_f(), 1.0) * 1000.0 < (double)phase_us) sim_sleep_us(20U);
+    radio_state = RADIO_IDLE;
+}
 void furi_hal_subghz_sleep(void) { radio_state = RADIO_SLEEP; }
 void furi_hal_subghz_flush_rx(void) { if(radio_state != RADIO_IDLE) SIM_FAIL("flush_rx outside IDLE"); }
-void furi_hal_subghz_rx(void) { if(radio_state != RADIO_IDLE) SIM_FAIL("rx() outside IDLE"); radio_state = RADIO_RX; }
+static double rx_since_ms = 0.0; // when the chip in use began to receive (only one of the two does)
+int sim_levels_early = 0; // levels taken before they were valid
+void furi_hal_subghz_rx(void) { if(radio_state != RADIO_IDLE) SIM_FAIL("rx() outside IDLE"); radio_state = RADIO_RX; rx_since_ms = mono_ms_f(); }
+#define PLL_CAL_US 720U // the calibration of the synthesizer (datasheet, table 34: 735 us at most)
 uint32_t furi_hal_subghz_set_frequency_and_path(uint32_t v) {
     if(radio_state != RADIO_IDLE) SIM_FAIL("set_frequency outside IDLE (state %d)", radio_state);
     if(!freq_valid(v)) SIM_FAIL("SubGhz: incorrect frequency %u (the real firmware furi_crash()es)", v);
+    sim_sleep_us(PLL_CAL_US);
     radio_freq = v;
     // The firmware's tune: FREQ, SCAL (the result in FSCAL1), the RF path. MCSM0.FS_AUTOCAL = 0: the next SRX does not calibrate.
     const uint8_t test0 = sim_int.regs[0x2E], fscal2 = sim_int.regs[0x24];
@@ -991,29 +1000,47 @@ uint32_t furi_hal_subghz_set_frequency_and_path(uint32_t v) {
     pthread_mutex_unlock(&rf_lock);
     return v;
 }
+// What the 58 kHz filter takes away from a transmission `off_khz` beside its middle: nothing up to 28 kHz, then its edge falls by 2.2 dB per
+// kHz, down to 45 dB. A TETRA carrier fills 24.3 kHz and a walkie-talkie about ten, so one on the edge is cut, not gone.
+static double filter_loss_db(double off_khz, double half_khz) {
+    if(off_khz + half_khz <= 28.0) return 0.0;
+    double passed = 0.0;
+    for(int i = 0; i < 16; i++) {
+        const double beyond = fabs(off_khz - half_khz + (half_khz * ((2.0 * i) + 1.0) / 16.0)) - 28.0;
+        passed += pow(10.0, ((beyond <= 0.0) ? 0.0 : -fmin(beyond * 2.2, 45.0)) / 10.0);
+    }
+    return -10.0 * log10(passed / 16.0);
+}
 // The level the radio measures on `freq` now, in CC1101 RSSI steps (0.5 dB, offset 74 dB), -128..127. Shared by the
 // internal chip (furi_hal_subghz_get_rssi) and the external chip model (RSSI status register), so both see one RF world.
+// One reading is the mean power of 138 us, eight independent complex samples (TI DN505, table 2: 58 kHz filter, FILTER_LENGTH 1). It is
+// valid 1.31 ms after the chip began to receive, later by 0.27 for every step of the gain a strong signal takes; until then the
+// register still shows the level of the channel before: an app that reads too early takes it for this one's.
 static int rf_level_steps(uint32_t freq) {
-    double level = sim_noise_dbm + ((double)(rnd32() % 1000) / 1000.0 - 0.5) * 5.0; // +-2.5 dB noise
-    double tms = mono_ms_f();
+    static int latched = -128;
+    const double now = mono_ms_f();
+    double power = 0.0; // of the transmissions, seen from the mean noise
     pthread_mutex_lock(&rf_lock);
     for(int i = 0; i < SIM_MAX_CARRIERS; i++) {
-        SimCarrier* c = &sim_carriers[i];
-        if(!c->active) continue;
-        if(c->until_ms > 0.0 && tms > c->until_ms) continue; // a finished transmission
-        if((uint32_t)labs((long)c->freq - (long)freq) > sim_rf_halfwidth_hz) continue; // receive filter
-        if(c->burst) {
-            double ph = fmod(tms, 56.667);
-            if(ph > 14.167) continue;
-        }
-        const double seen = c->dbm - sim_rf_skirt_db_per_khz * (double)labs((long)c->freq - (long)freq) / 1000.0;
-        if(seen > level) level = seen;
+        const SimCarrier* c = &sim_carriers[i];
+        const double air = now - 0.4; // the level follows the start and the end 0.4 ms late
+        if(!c->active || air < c->from_ms || (c->until_ms > 0.0 && air > c->until_ms)) continue; // off, not begun yet, or finished
+        if(c->period_ms > 0.0 && fmod(air, c->period_ms) >= c->on_ms) continue;
+        const double off_khz = (c->freq == 0U) ? 0.0 : fabs((double)c->freq - (double)freq) / 1000.0;
+        double loss = filter_loss_db(off_khz, (c->freq < 400000000U) ? 12.15 : 5.0);
+        if(sim_rf_overload_db_per_khz > 0.0) loss = fmin(loss, sim_rf_overload_db_per_khz * off_khz);
+        power += pow(10.0, ((double)c->dbm - loss - sim_noise_dbm) / 10.0);
     }
+    const double noise_dbm = sim_noise_dbm;
     pthread_mutex_unlock(&rf_lock);
-    double dec = round((level + 74.0) * 2.0);
-    if(dec > 127.0) dec = 127.0;
-    if(dec < -128.0) dec = -128.0;
-    return (int)dec;
+    const double amplitude = sqrt(2.0 * power);
+    double sum = 0.0;
+    for(int k = 0; k < 8; k++) { const double in = rnd_bell() + amplitude, quad = rnd_bell(); sum += (in * in) + (quad * quad); }
+    const double level = noise_dbm + (10.0 * log10(sum / 16.0));
+    const int gain_steps = (level > -60.0) ? 3 : (level > -75.0) ? 2 : (level > -90.0) ? 1 : 0;
+    if(now - rx_since_ms >= 1.31 + (0.27 * gain_steps)) latched = (int)fmax(-128.0, fmin(127.0, round((level + 74.0) * 2.0)));
+    else sim_levels_early++;
+    return latched;
 }
 float furi_hal_subghz_get_rssi(void) {
     __atomic_add_fetch(&sim_rssi_reads, 1, __ATOMIC_RELAXED);
@@ -1021,16 +1048,36 @@ float furi_hal_subghz_get_rssi(void) {
     if(sim_int.regs[0x25] == 0x3FU) { sim_int.rssi_reads_unlocked++; return -40.0f; } // no lock: the free-running VCO's level
     return (float)((double)rf_level_steps(radio_freq) / 2.0 - 74.0);
 }
-void sim_set_carrier(int slot, uint32_t freq, int dbm, bool burst, bool active) {
+static void set_carrier(int slot, SimCarrier carrier) {
     pthread_mutex_lock(&rf_lock);
-    sim_carriers[slot].freq = freq; sim_carriers[slot].dbm = dbm; sim_carriers[slot].burst = burst; sim_carriers[slot].active = active; sim_carriers[slot].until_ms = 0.0;
+    sim_carriers[slot] = carrier;
     pthread_mutex_unlock(&rf_lock);
 }
-void sim_transmit(int slot, uint32_t freq, int dbm, bool burst, double duration_ms) {
+// A handset sends 231 symbols in one slot of a frame of four (ETSI EN 300 392-2): 12.83 ms of every 56.67.
+#define HANDSET_ON_MS    12.833
+#define HANDSET_FRAME_MS (170.0 / 3.0)
+// It sends whole slots: the first burst is the one that begins after the key was pressed, the last one the one in which it was released.
+static double whole_bursts(double t_ms, bool end) {
+    const double phase = fmod(t_ms, HANDSET_FRAME_MS);
+    if(phase >= HANDSET_ON_MS) return t_ms; // between two bursts
+    return t_ms - phase + (end ? HANDSET_ON_MS : HANDSET_FRAME_MS);
+}
+void sim_set_carrier(int slot, uint32_t freq, int dbm, bool burst, bool active) {
+    const double now = mono_ms_f();
     pthread_mutex_lock(&rf_lock);
-    sim_carriers[slot].freq = freq; sim_carriers[slot].dbm = dbm; sim_carriers[slot].burst = burst; sim_carriers[slot].active = true;
-    sim_carriers[slot].until_ms = mono_ms_f() + duration_ms;
+    const bool talking = sim_carriers[slot].active && sim_carriers[slot].period_ms == HANDSET_FRAME_MS && sim_carriers[slot].until_ms == 0.0;
+    if(talking && !active) sim_carriers[slot].until_ms = whole_bursts(now, true);
     pthread_mutex_unlock(&rf_lock);
+    if(talking && !active) return;
+    set_carrier(slot, (SimCarrier){.freq = freq, .dbm = dbm, .on_ms = HANDSET_ON_MS, .period_ms = burst ? HANDSET_FRAME_MS : 0.0, .active = active, .from_ms = burst ? whole_bursts(now, false) : 0.0});
+}
+void sim_transmit(int slot, uint32_t freq, int dbm, bool burst, double duration_ms) {
+    const double now = mono_ms_f(), until = now + duration_ms;
+    set_carrier(slot, (SimCarrier){.freq = freq, .dbm = dbm, .on_ms = HANDSET_ON_MS, .period_ms = burst ? HANDSET_FRAME_MS : 0.0, .active = true,
+                                   .from_ms = burst ? whole_bursts(now, false) : 0.0, .until_ms = burst ? whole_bursts(until, true) : until});
+}
+void sim_set_clicks(int slot, int dbm, double on_ms, double period_ms, bool active) {
+    set_carrier(slot, (SimCarrier){.dbm = dbm, .on_ms = on_ms, .period_ms = period_ms, .active = active});
 }
 int sim_count_tunes_in(uint32_t lo_hz, uint32_t hi_hz) {
     pthread_mutex_lock(&rf_lock);
@@ -1043,7 +1090,7 @@ int sim_count_tunes_in(uint32_t lo_hz, uint32_t hi_hz) {
 int sim_radio_is_sleeping(void) { return radio_state == RADIO_SLEEP && sim_ext_sleeping_or_absent(); }
 void sim_radio_reset(void) {
     radio_state = RADIO_SLEEP; radio_loaded = false; sim_tune_count = 0; memset(sim_carriers, 0, sizeof sim_carriers);
-    sim_rf_halfwidth_hz = 12500U; sim_rf_skirt_db_per_khz = 0.0;
+    sim_rf_overload_db_per_khz = 0.0; sim_levels_early = 0; sim_tunes_late = false;
     memset(&sim_int, 0, sizeof sim_int); sim_int_reset_regs();
     sim_ext_reset();
 }

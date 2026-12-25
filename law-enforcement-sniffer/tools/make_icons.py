@@ -15,8 +15,7 @@ So every motif of the pack that the screens need is redrawn here at its real siz
 The rest have no motif in the pack and are drawn in the same style: the speaker with 0..3 waves (siren volume), the whoop and the
 waveform (siren tone), the bug (debug trace), the globe (RO / EN), the list, the
 Flipper with its internal antenna, the bin and the radar sweep of the buttons, and a 3 x 5 pixel lettering
-for the tags of the radar (UL, DL, DT, PMR, CU, LAST) and the unit dBm, and 3 x 5 pixel digits for the counters when the radar
-shows five of them (the Custom band on).
+for the tags of the radar (UL, DL, PMR, LAST) and the unit dBm. The k_* are the keys of the Flipper in the list of the keys.
 
 It also writes the simulator's stand-in for the header fbt generates (tests/sim/hdr/law_enforcement_sniffer_icons.h: one declaration per
 picture of images/), so the host build of the views knows every icon the real build knows.
@@ -459,6 +458,70 @@ ICONS: dict[str, list[str]] = {
     "t_pmr": lettering("PMR"),
     "t_last": lettering("LAST"),
     "t_dbm": lettering("dBm"),
+    # The keys in the list of the keys (the first start, UP held on the radar), 7 px high.
+    "k_updown": [
+        "...............",
+        "...#....#######",
+        "..###....#####.",
+        ".#####....###..",
+        "#######....#...",
+        "...............",
+        "...............",
+    ],
+    "k_up": [
+        "...........",
+        ".....#.....",
+        "....###....",
+        "...#####...",
+        "..#######..",
+        "...........",
+        "...........",
+    ],
+    "k_down": [
+        "...........",
+        "...........",
+        "..#######..",
+        "...#####...",
+        "....###....",
+        ".....#.....",
+        "...........",
+    ],
+    "k_sides": [
+        "...#...#...",
+        "..##...##..",
+        ".###...###.",
+        "####...####",
+        ".###...###.",
+        "..##...##..",
+        "...#...#...",
+    ],
+    "k_ok": [
+        ".###..#..#.",
+        "#...#.#.#..",
+        "#...#.##...",
+        "#...#.##...",
+        "#...#.#.#..",
+        ".###..#..#.",
+        "...........",
+    ],
+    "k_ok3": [
+        "###........###..#..#.",
+        "...#......#...#.#.#..",
+        ".##.......#...#.##...",
+        "...#.#.#..#...#.##...",
+        "...#..#...#...#.#.#..",
+        "###..#.#...###..#..#.",
+        ".....................",
+    ],
+    "k_back": [
+        "..#........",
+        ".##........",
+        "########...",
+        ".##.....#..",
+        "..#.....#..",
+        "........#..",
+        "...#####...",
+    ],
 }
 
 

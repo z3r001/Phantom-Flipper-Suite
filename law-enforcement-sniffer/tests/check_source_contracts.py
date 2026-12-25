@@ -205,7 +205,7 @@ def main() -> int:
         "records, locks and the app are released last, in this order",
     )
     # every view added to the dispatcher is removed, and the other way round
-    alloc_text = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
+    alloc_text = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs)")
     added = sorted(re.findall(r"view_dispatcher_add_view\(app->view_dispatcher, (ViewId\w+),", alloc_text))
     removed = re.findall(r"view_dispatcher_remove_view\(app->view_dispatcher, (ViewId\w+)\)", free_fn)
     require(sorted(added) == sorted(removed) and len(added) == 2, f"the two views added at the start (radar, settings) are the ones removed at the end ({added})")
@@ -246,10 +246,10 @@ def main() -> int:
             "the GPS (2.0) runs only with the dev board and outside safe mode; a start that is busy or hears no $GP / $GN sentence within "
             "GPS_NMEA_WAIT_MS is stopped (everything given back) and switched off")
     require("vp_nmea_gnss_talker(&gps->reader)" in FILES["workers/vp_gps.c"], "only $GP / $GN sentences count as a GPS that talks (2.0)")
-    require(outside_hal.count("vp_radio_hal_set_frequency(") == 1 and "vp_radio_hal_set_frequency(" in function_body("platform/vp_radio.c", "WindowResult vp_radio_measure"),
-            "exactly one caller tunes the radio: vp_radio_measure()")
+    require(outside_hal.count("vp_radio_hal_set_frequency(") == 1 and "vp_radio_hal_set_frequency(" in function_body("platform/vp_radio.c", "static bool radio_listen("),
+            "exactly one caller tunes the radio: radio_listen()")
     require(
-        "vp_radio_hal_is_frequency_valid" in function_body("platform/vp_radio.c", "WindowResult vp_radio_measure"),
+        "vp_radio_hal_is_frequency_valid" in function_body("platform/vp_radio.c", "static bool radio_listen("),
         "the tune is guarded by vp_radio_hal_is_frequency_valid()",
     )
     hal_valid = function_body("platform/vp_radio_hal.c", "bool vp_radio_hal_is_frequency_valid(")
@@ -277,8 +277,7 @@ def main() -> int:
         require(body.count("spi_open(") == 1 and body.count("spi_close(") == 1 and body.index("spi_open(") < body.index("spi_close("),
                 f"{signature.split()[-1].rstrip('(')}() closes the one chip access it opens")
     hal_callers = sorted(name for name, text in FILES.items() if name.endswith(".c") and re.search(r"\bvp_radio_hal_\w+\(", text) and name != "platform/vp_radio_hal.c")
-    require(hal_callers == ["platform/vp_radio.c", "workers/vp_radio_tx.c", "workers/vp_radio_worker.c"],
-            f"the radio HAL is called from vp_radio.c and the radio worker only (2.1: the centring of a transmission in vp_radio_tx.c, the same thread) ({hal_callers})")
+    require(hal_callers == ["platform/vp_radio.c", "workers/vp_radio_worker.c"], f"the radio HAL is called from vp_radio.c and the radio worker only ({hal_callers})")
     require(outside_hal.count("vp_radio_hal_init(") == 1 and outside_hal.count("vp_radio_hal_deinit(") == 1, "the HAL is initialized once and released once")
     worker_body = function_body("workers/vp_radio_worker.c", "int32_t vp_radio_worker(")
     init_at, loop_at, deinit_at = worker_body.find("worker_start_radio(app)"), worker_body.find("while("), worker_body.rfind("vp_radio_hal_deinit(")
@@ -341,7 +340,7 @@ def main() -> int:
             < fail_over.index("publish_radio(app, VpRadioInternal,") < fail_over.index("internal_bring_up();") and "ext_power_down(" not in fail_over,
             "the failover decides by the loss rule, gives the pins and the 5 V back (no strobe: the chip does not answer), then loads the internal chip")
     require("ext_alive()" not in hal_fn("void vp_radio_hal_idle(") and "ext_alive()" not in hal_fn("uint32_t vp_radio_hal_set_frequency(")
-            and "ext_alive()" in hal_fn("void vp_radio_hal_rx(") and "ext_alive()" in hal_fn("float vp_radio_hal_get_rssi("),
+            and "ext_alive()" in hal_fn("void vp_radio_hal_rx(") and "ext_alive()" in hal_fn("int8_t vp_radio_hal_get_level("),
             "only an RX status proves the module alive: a module without power answers zeros, which read 'ready, IDLE'")
     worker_fo = code(function_body("workers/vp_radio_worker.c", "static bool worker_fail_over(VineApp* app)"))
     require(worker_fo.index("vp_radio_hal_fail_over(app)") < worker_fo.index("vp_radio_log_failover(&app->session_log);") < worker_fo.index("worker_requeue_calibration(app, CalibrateQuick);")
@@ -391,18 +390,18 @@ def main() -> int:
     )
     # settings.cfg is written the same way, read the same way (the temporary copy only when the real file is unusable), and
     # only the radio worker writes it; main reads it once, before the first view exists (the list takes its labels from it)
-    prefs_load = function_body("platform/vp_storage.c", "bool vp_storage_load_prefs(VpPrefs* prefs)")
+    prefs_load = function_body("platform/vp_storage.c", "void vp_storage_load_prefs(VpPrefs* prefs)")
     require("storage_replace_file(storage, PREFS_TEMP_PATH, PREFS_FULL_PATH, buffer, length)" in function_body("platform/vp_storage.c", "bool vp_storage_save_prefs(")
             and prefs_load.index("storage_load_prefs_file(storage, PREFS_FULL_PATH") < prefs_load.index("storage_common_exists(storage, PREFS_TEMP_PATH)")
             and "storage_common_rename(storage, PREFS_TEMP_PATH, PREFS_FULL_PATH)" in prefs_load and "vp_prefs_default(prefs);" in prefs_load,
             "settings.cfg: tmp + rename, the temporary copy is recovered only when settings.cfg is unusable, the defaults otherwise")
     savers = sorted(n for n, t in FILES.items() if "vp_storage_save_prefs(" in code(t) and n not in ("platform/vp_storage.c", "platform/vp_storage.h"))
     loaders = sorted(n for n, t in FILES.items() if "vp_storage_load_prefs(" in code(t) and n not in ("platform/vp_storage.c", "platform/vp_storage.h"))
-    alloc_text = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
+    alloc_text = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs)")
     require(savers == ["workers/vp_radio_worker.c"] and loaders == ["law_enforcement_sniffer.c"] and code(FILES["law_enforcement_sniffer.c"]).count("vp_storage_load_prefs(") == 1
             and "app->prefs = *prefs;" in alloc_text and alloc_text.index("app->prefs = *prefs;") < alloc_text.index("vp_settings_alloc(app)")
-            and "app->prefs_save_request = !prefs_found;" in alloc_text,
-            f"settings.cfg is written by the radio worker only ({savers}), read once by the entry point (2.0: the debug trace is one of its switches) and handed to the app before the views ({loaders}); a first start writes it")
+            and "app->prefs_save_request = prefs->keys_page;" in alloc_text,
+            f"settings.cfg is written by the radio worker only ({savers}), read once by the entry point (2.0: the debug trace is one of its switches) and handed to the app before the views ({loaders}); a first start, and the first one after an update, write it")
     loop = function_body("workers/vp_radio_worker.c", "int32_t vp_radio_worker(void* context)")
     snap_fn = function_body("workers/vp_radio_worker.c", "static void worker_snapshot(")
     require("app->prefs_save_request = false;" in snap_fn and loop.index("if(snap.save_prefs) (void)vp_storage_save_prefs(&snap.prefs);") < loop.index("if(!snap.running) {"),
@@ -449,12 +448,15 @@ def main() -> int:
     require(all(n in sync_fn for n in ("app->mode", "app->threshold_mode", "app->sensitivity", "app->manual_threshold_dbm", "app->muted", "app->stealth", "app->siren_level", "app->prefs_save_request = true")),
             "2.1: the sync covers the mode, the threshold, the sensitivity, the manual level, mute, stealth and the siren volume")
     # since the tracker ignores the re-alerts of an active detector, the gate of the worker is defence in depth that the simulation
-    # can no longer tell apart: a muted carrier must stay out of the detector (above = above_raw && !muted) and the verdict must be returned.
+    # can no longer tell apart: a muted carrier must stay out of the detector and the verdict must be returned.
     wd_fn = function_body("workers/vp_radio_worker.c", "static bool worker_watchdog_muted(")
-    visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit_channel(")
-    require("return verdict.muted;" in wd_fn and "const bool above = above_raw && !muted;" in visit_fn
-            and "vp_detect_update(state, above, below_low" in visit_fn,
-            "2.1: a muted carrier (watchdog verdict) never reaches the detector, the alerts or the radar events")
+    visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit(")
+    require("return verdict.muted;" in wd_fn and "const bool above = !worker_watchdog_muted(app, look, state, there && (was_active || muted), now, peak) && there;" in visit_fn
+            and "vp_detect_update(state, above, peak < vp_threshold_low_dbm(high)" in visit_fn,
+            "2.1: a muted carrier (watchdog verdict) never reaches the detector, the alerts or the radar events; 2.5: the watchdog hears only of what was confirmed")
+    require(visit_fn.index("if((round == 0U) && there && !muted) {") < visit_fn.index("worker_watchdog_muted(") < visit_fn.index("vp_detect_update(")
+            and "if(!was_active) state->confirm = ((verdict == VpBurstClear) || (burst != 0U)) ? 1U : 0U;" in visit_fn,
+            "2.5: a first sight decides nothing alone (clicks look like a handset there): it calls for a whole frame and is at most the first confirmation")
     due_fn = function_body("workers/vp_radio_worker.c", "static bool worker_auto_due(")
     worker = code(FILES["workers/vp_radio_worker.c"])
     require(all(n in due_fn for n in ("period_ms", "VpTxLaneTetra", "VpTxLanePmr", "app->alert_active", "app->calibrating", "app->calibrate_request")) and
@@ -519,21 +521,16 @@ def main() -> int:
     )
 
     # ---- RF caveat is stated in the source ------------------------------------------------
+    require("387 MHz" in FILES["core/vp_config.h"], "the 380-385 MHz uplink caveat is commented")
     require(
-        "below CC1101 spec (387-464)" in FILES["app/vp_app.c"]
-        and "387 MHz" in FILES["core/vp_config.h"],
-        "the 380-385 MHz uplink caveat is logged and commented",
-    )
-    require(
-        "reception at 381 MHz is confirmed on the author's Flipper" in FILES["app/vp_app.c"]
-        and "reception at 381 MHz is confirmed on" in FILES["workers/vp_calibration.c"]
+        re.search(r"The author confirmed\s+// reception at 381 MHz on his Flipper", FILES["core/vp_config.h"]) is not None
         and not re.search(r"nu a fost confirmat|not been confirmed on a device|must be confirmed on a device", ALL),
         "the texts about 380-385 MHz carry the owner's result (reception at 381 MHz on his Flipper, 1.1) and no longer call it unconfirmed",
     )
 
     # ---- start-up (no splash screen): the radar is the first view, Back on it exits ------------------------------------
     require("SPLASH" not in ALL and "splash" not in code(ALL).lower(), "2.0: no splash screen is left in the sources")
-    alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
+    alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs)")
     attach = alloc_fn.index("view_dispatcher_attach_to_gui(")
     require(attach < alloc_fn.index("view_dispatcher_switch_to_view(app->view_dispatcher, ViewIdRadar)") and alloc_fn.count("view_dispatcher_switch_to_view(") == 1,
             "the first view shown is the radar, once the dispatcher is attached")
@@ -616,7 +613,7 @@ def main() -> int:
             and "sound_flipper_stealth()" in exit_beep and "furi_hal_rtc_is_flag_set(FuriHalRtcFlagStealthMode)" in sound_c,
             "the Flipper's own Stealth Mode silences the speaker of the app, the exit beep included")
     require(ALL.count("furi_hal_speaker_acquire(") == 2, "the sound timer and the exit beep (2.3, after the timer is gone) are the only ones that acquire the speaker (the sonar plays through the notification service)")
-    raise_fn = function_body("workers/vp_radio_tx.c", "static void tx_alert(")
+    raise_fn = function_body("workers/vp_radio_tx.c", "static bool tx_alert(")
     require("(style == AlertStyleFull)" in raise_fn and "(siren_level != SirenOff)" in raise_fn and "(pick->kind != KindPmr)" not in raise_fn,
             "2.3: the siren (TETRA) and the roger beep (PMR446) need the full style (not muted, not stealth) and a volume other than Off")
     play_body = function_body("platform/vp_alert.c", "void vp_alert_play(")
@@ -630,7 +627,8 @@ def main() -> int:
             "2.3: three short OK switch Stealth through the same action as DOWN long; the mute goes back to what it was; the card is written by the radio worker, never by the key handler")
     require("vp_siren_due(" in raise_fn and "vp_signal_is_extreme(peak_dbm)" in raise_fn and "furi_ms_to_ticks(SIREN_COOLDOWN_MS)" in raise_fn,
             "the siren decision is the pure rule; the pause after it is SIREN_COOLDOWN_MS (2.1: one classic sound, one length)")
-    require(raise_fn.index("ALERT_COOLDOWN_MS") < raise_fn.index("vp_siren_due("), "the siren is subject to the notification cooldown too (never queued behind another sequence)")
+    require(raise_fn.index("vp_siren_due(") < raise_fn.index("if(!sound && (louder || !vp_ticks_elapsed(now, pause->notify_tick, furi_ms_to_ticks(ALERT_COOLDOWN_MS)))) return false;"),
+            "2.5: a transmission close enough for the siren does not wait for the pause of the lights; one that has only come closer gets nothing but the sound it did not have")
     require(raise_fn.count("pause->sound_tick = now;") == 1 and raise_fn.count("pause->sounded = true;") == 1,
             "the siren start tick is recorded where the siren is started, once")
     require("VpAlertPause* pause = &app->alert_pause[(lane < VpTxLaneCount) ? lane : VpTxLaneTetra];" in raise_fn
@@ -639,26 +637,29 @@ def main() -> int:
     worker_fn = function_body("workers/vp_radio_worker.c", "int32_t vp_radio_worker(")
     require(re.search(r"app->alert_pause\[lane\] = \(VpAlertPause\)\{\.notify_tick = furi_get_tick\(\) - furi_ms_to_ticks\(ALERT_COOLDOWN_MS\), \.sound_tick = 0U, \.sounded = false\};", worker_fn) is not None,
             "the first alert of a band is never held back by a stale cooldown")
-    visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit_channel(")
-    require("peak_dbm = window.peak_dbm}" in visit_fn and "vp_radio_tx_window(app, pick, &verdict, high);" in visit_fn,
+    require(".peak_dbm = peak, .high_dbm = high};" in visit_fn and "vp_radio_tx_window(app, look, state, &window);" in visit_fn,
             "2.1: the peak of the window and the detector's verdict reach the transmission tracker, which decides the alert")
     tx_window_fn = function_body("workers/vp_radio_tx.c", "void vp_radio_tx_window(")
-    require("tx_alert(app, &center, peak, furi_get_tick());" in tx_window_fn and ALL.count("tx_alert(") == 2 and "vp_state_record_hit(app, center.kind, center.freq, peak, true);" in tx_window_fn
-            and tx_window_fn.index("vp_tx_move(") < tx_window_fn.index("vp_state_record_hit(") < tx_window_fn.index("tx_alert(") < tx_window_fn.index("vp_radio_log_alert("),
-            "one transmission = one alert: the new transmission is centred, its radar event is counted, the one alert is raised (nothing else raises one), and only then its \"Alert\" line goes to the log, which may write the card")
-    measure_fn = function_body("platform/vp_radio.c", "WindowResult vp_radio_measure(")
-    require(re.search(r"if\(vp_radio_hal_set_frequency\(app, freq\) == 0U\) \{[^}]*furi_delay_tick\(1U\);\s*return result;", measure_fn, flags=re.S) is not None,
+    tx_code = code(FILES["workers/vp_radio_tx.c"])
+    require("tx_alert(app, &pick, window->peak_dbm, !first);" in tx_window_fn and tx_code.count("tx_alert(") == 2 and "if(first) vp_state_record_hit(app, pick.kind, pick.freq, window->peak_dbm, true);" in tx_window_fn
+            and tx_window_fn.index("vp_state_record_hit(") < tx_window_fn.index("tx_alert(") < tx_window_fn.index("vp_radio_log_ended(") < tx_window_fn.index("tx_locate(") < tx_window_fn.index("vp_radio_log_alert("),
+            "one transmission = one alert: its radar event is counted and the one alert is raised (nothing else raises one); 2.5: the owner first, then the search for the channel and every line of the report, which may write the card")
+    require(tx_code.count("vp_radio_log_alert(&app->session_log, &s->center, true,") == 1 and tx_code.count("tx_log_alert(") == 3
+            and "tx_log_alert(app, ended);" in function_body("workers/vp_radio_tx.c", "static void tx_ended(") and "furi_ms_to_ticks(TX_NAMED_MS)" in function_body("workers/vp_radio_tx.c", "void vp_radio_tx_expire("),
+            "2.5: the \"Alert\" line is written once, TX_NAMED_MS after the alert or with the end of a shorter transmission")
+    measure_fn = function_body("platform/vp_radio.c", "static bool radio_listen(")
+    require(re.search(r"if\(vp_radio_hal_set_frequency\(app, freq\) == 0U\) \{[^}]*furi_delay_tick\(1U\);\s*return false;", measure_fn, flags=re.S) is not None,
             "a tune that was given up still sleeps for a tick: a radio without a lock must not starve the timer service (the long presses)")
 
     # ---- button map (core/vp_keys.c) ------------------------------------------------------------------
     radar_in = function_body("ui/vp_view_radar.c", "static bool radar_input_callback(")
-    require("vp_input_decode(event, &key, &press)" in radar_in and "vp_radar_key(key, press, busy)" in radar_in and "return result.consumed;" in radar_in,
+    require("vp_input_decode(event, &key, &press)" in radar_in and "vp_radar_key(key, press, busy, vp_state_page_locked(app))" in radar_in and "return result.consumed;" in radar_in,
             "the radar keys go through the pure table vp_radar_key() and its `consumed` verdict")
     require("InputKey" not in radar_in and "InputType" not in radar_in, "no Furi key constant in the radar input callback (the map lives in core/vp_keys.c)")
     require("RadarActionOpenSettings" in radar_in and "vp_settings_open(app)" in radar_in and radar_in.index("furi_mutex_release(app->state_lock);") < radar_in.index("vp_settings_open(app)"),
             "the settings are opened after the state lock is released")
     require("case RadarActionCalibrateFull:\n        app->calibrate_request = CalibrateFull;" in radar_in,
-            "Back short / Right long ask for the full calibration through the existing request (the radio worker runs it)")
+            "Back short asks for the full calibration through the existing request (the radio worker runs it)")
     require("RadarActionResetList" not in ALL and "vp_radio_files_reset_uplinks(app)" in FILES["workers/vp_radio_worker.c"],
             "Back short no longer clears the list; clearing stays a settings action")
     # the settings screen decodes its keys through the pure table too, and Back is never its own
@@ -673,7 +674,11 @@ def main() -> int:
     previous = function_body("ui/vp_view_settings.c", "static uint32_t settings_previous_callback(")
     require("return ViewIdRadar;" in previous, "Back on the settings returns to the radar")
     keys_c = FILES["core/vp_keys.c"]
-    require(re.search(r"if\(key == VpKeyBack\) \{.*?press == VpPressShort\) \{\s*if\(!busy\) result\.action = RadarActionCalibrateFull;", keys_c, flags=re.S) is not None,
+    first = "app->keys_page = prefs->keys_page ? KeysFirstShort : KeysHidden;"
+    require(first in alloc_fn and alloc_fn.index(first) < alloc_fn.index("app->prefs.keys_page = false;") < alloc_fn.index("app->prefs_save_request = prefs->keys_page;")
+            and "prefs->keys_page = true;" in FILES["core/vp_prefs.c"],
+            "2.5: a start whose settings.cfg does not say keys_page=off shows what the keys do, and has the file say so before anything else: once")
+    require(re.search(r"if\(key >= VpKeyBack\) \{.*?press == VpPressShort\) \{\s*if\(!busy\) result\.action = RadarActionCalibrateFull;", keys_c, flags=re.S) is not None,
             "the pure map starts the recalibration on Back short (2.3), never while busy; Back long is left to the dispatcher (exit)")
 
     # ---- calibration coverage and the sonar ---------------------------------------------------
@@ -681,7 +686,7 @@ def main() -> int:
             "the full calibration measures every channel of the downlink and the uplink grid (stride 1)")
     require("_Static_assert(CAL_FULL_DL_STRIDE == 1U && CAL_FULL_UL_STRIDE == 1U" in FILES["core/vp_config.h"],
             "the full coverage is also a compile-time assertion")
-    run_fn = function_body("workers/vp_calibration.c", "void vp_calibration_run(")
+    run_fn = function_body("workers/vp_calibration.c", "uint32_t vp_calibration_run(")
     require("full ? CAL_FULL_UL_GROUP : 1U" in run_fn and "MONITOR_WINDOW_MS / uplink_group, peaks, &count)" in run_fn
             and run_fn.index("MONITOR_WINDOW_MS / uplink_group") < run_fn.index("count = vp_peaks_group(peaks, count, uplink_group);")
             < run_fn.index("floors[KindUplink] = vp_noise_floor_from_peaks(peaks, count)"),
@@ -712,7 +717,6 @@ def main() -> int:
             "the published percentage never decreases")
     require("ALL.count(\"vp_alert_sonar_pulse(\")" not in ALL and ALL.count("vp_alert_sonar_pulse(") == 3,
             "the sonar pulse exists as the definition, the declaration and the single call")
-    require("below CC1101 spec" in cal or "387" in cal, "the CC1101 < 387 MHz limitation stays documented in the calibration code")
 
     # ---- the About screen, no Easter egg ---------------------------------------------------------
     for gone in ("SPECIAL_MESSAGE", "SPECIAL_MSG_MS", "special_active", "special_start_tick", "BY CIOCANUL LUI KAL1N", "vp_overlay_key",
@@ -848,7 +852,7 @@ def main() -> int:
             and "vp_radio_log_tick(&app->session_log);" in FILES["workers/vp_radio_worker.c"], "the waiting lines reach the card every CSVLOG_FLUSH_MS, a long calibration included")
     worker = FILES["workers/vp_radio_worker.c"]
     wd_fn = function_body("workers/vp_radio_worker.c", "static bool worker_watchdog_muted(")
-    require("const bool above = above_raw && !muted;" in code(worker) and "vp_radio_tx_muted(app, pick, &ended)" in wd_fn and "vp_tx_end_channel(" in FILES["workers/vp_radio_tx.c"],
+    require("vp_radio_tx_muted(app, look, &ended)" in wd_fn and "vp_tx_end_channel(" in FILES["workers/vp_radio_tx.c"],
             "a window of a muted carrier never reaches the session log: the worker drops it (above=false), and the mute ends the transmission it was (the tracker's own end finds none)")
     require(worker.index("vp_radio_log_end(&app->session_log);") < worker.index("vp_radio_hal_deinit(app);"), "the last line of the session is written when the radio worker ends")
     require("vp_state_set_csv_log(app, on);" in function_body("ui/vp_view_settings.c", "static void settings_apply(") and "prefs->csv_log = true;" in FILES["core/vp_prefs.c"],
@@ -866,6 +870,7 @@ def main() -> int:
     # a format, a unit or a name that is the same in both languages (the app, the systems, the sensor chips, the channel tags).
     neutral_ui = {"", "%d", "%lddBm", "%lu.%05lu", "%lu.%05lu MHz", "%lu.%05lu MHz  %ld dBm", "%s %d", "%s %ld dBm", "%s %lu", "%s %lu.%05lu", "%s %lu/%lu",
                   "%s %s", "%s %u", "%u%%  %s", "---", "--- (%s)", "CH", "DL", "PMR", "TETRA",
+                  " MHz", "%s%lu.%05lu%s", "%s %u-%u", "/%lu", "%u/%u", "%02u:%02u:%02u", "%s %lu%s%lu s", "PMR ", "PMR CH %lu", "TETRA ", "1/2", "2/2",  # 2.5: the looks, a detection, the pages of the keys
                   "UL", "MHz", "v", ".csv",  # the tag and the name of the Custom band, the unit of the editor, the extension the file browser shows
                   "SD!",  # the card refused the session log (the same word in every language)
                   "The rows of the settings screen must fit under the header",  # _Static_assert messages, never drawn
@@ -896,12 +901,12 @@ def main() -> int:
 
     # ---- crash diagnostics and safe mode ---------------------------------------------------------------------------------
     diag_c = FILES["platform/vp_diag.c"]
-    alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs, bool prefs_found)")
+    alloc_fn = function_body("app/vp_app.c", "VineApp* vp_app_alloc(const VpPrefs* prefs)")
     free_all = function_body("app/vp_app.c", "void vp_app_free(VineApp* app)")
     run_fn = function_body("app/vp_app.c", "void vp_app_run(VineApp* app)")
     entry_fn = function_body("law_enforcement_sniffer.c", "int32_t law_enforcement_sniffer_app(void* p)")
     require(alloc_fn.count("vp_diag_open") == 0 and entry_fn.count("vp_diag_open();") == 1 and entry_fn.index("vp_diag_open();") < entry_fn.index("vp_storage_load_prefs(&prefs)")
-            < entry_fn.index("vp_diag_start_trace(prefs.debug_trace);") < entry_fn.index('VP_BOOT("00"') < entry_fn.index("vp_app_alloc(&prefs, prefs_found)"),
+            < entry_fn.index("vp_diag_start_trace(prefs.debug_trace);") < entry_fn.index('VP_BOOT("00"') < entry_fn.index("vp_app_alloc(&prefs)"),
             "the breadcrumb is the FIRST call of the entry point (the read of settings.cfg is inside the recorded start); the run trace starts, when it is switched on, before the first stage line and before anything is allocated")
     require(alloc_fn.index('VP_BOOT("D"') < alloc_fn.index("vp_storage_load_config(") and alloc_fn.index("vp_storage_load_config(") < alloc_fn.index("furi_thread_alloc_ex("),
             "the stage lines of the allocation come in order: the diagnostics are consulted before the card is used for anything else and before a worker exists")
@@ -994,9 +999,9 @@ def main() -> int:
     # two guards of the external chip that the system tests can no longer see fail, because a later guard catches the same
     # defect (a failed tune returns before the flush; RX is entered only when the status byte says RX). They stay as defence in
     # depth, and these contracts keep them (mutation rows hal-rssi-state-unchecked, hal-flush-after-failed-idle).
-    rssi_fn = code(function_body("platform/vp_radio_hal.c", "float vp_radio_hal_get_rssi(VineApp* app)"))
+    rssi_fn = code(function_body("platform/vp_radio_hal.c", "int8_t vp_radio_hal_get_level(VineApp* app)"))
     flush_fn = code(function_body("platform/vp_radio_hal.c", "void vp_radio_hal_flush_rx(VineApp* app)"))
-    require("(vp_cc1101_status_state(status) != VpCc1101StateRx)" in rssi_fn and rssi_fn.index("vp_cc1101_status_state(status)") < rssi_fn.index("return vp_cc1101_rssi_dbm(raw);"),
+    require("(vp_cc1101_status_state(status) != VpCc1101StateRx)" in rssi_fn and rssi_fn.index("vp_cc1101_status_state(status)") < rssi_fn.index("return (int8_t)raw;"),
             "the RSSI of the external chip is taken only when its status byte says RX (a module that went away answers zeros: IDLE)")
     require(flush_fn.index("if(!hal.chip_idle) return;") < flush_fn.index("VP_CC1101_STROBE_SFRX"), "SFRX is sent only to a chip that is idle")
     print("PASS: all source-contract checks")

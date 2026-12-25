@@ -11,15 +11,16 @@
 extern const char VP_TAG[];
 #define TAG VP_TAG
 
-#define APP_VERSION "2.4.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
+#define APP_VERSION "2.5.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
 // The name of the app: Law Enforcement Sniffer everywhere (the launcher shows it too, application.fam), "Vine Poliția PRO" on the
 // Romanian screens (core/vp_lang.c).
 #define APP_NAME          "Law Enforcement Sniffer"
 #define APP_NAME_ASCII    "Law Enforcement Sniffer" // the name in the trace and the serial log (ASCII)
 #define APP_NAME_RO       "Vine Poli\u021Bia PRO" // the Romanian name (UTF-8: t-comma), for the session log
 // The build stamp: YYYYMMDDHHMM of the build, set by application.fam (the local time of the machine that builds, or
-// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.4.0.202612241509"), so two builds of one release are told apart. A build that gets no stamp (the host tests) shows twelve
-// zeros: never a date that could pass for a real build.
+// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.5.0.202612250430"),
+// so two builds of one release are told apart. A build that gets no stamp (the host tests) shows twelve zeros: never a date that could
+// pass for a real build.
 #ifndef VP_BUILD_STAMP
 #define VP_BUILD_STAMP 000000000000
 #endif
@@ -74,32 +75,28 @@ _Static_assert(
 #define NOISE_FLOOR_DEFAULT      (-100)
 #define NOISE_FLOOR_MIN          (-125)
 #define NOISE_FLOOR_MAX          (-55)
-#define DETECT_CONFIRM           3U // consecutive windows above threshold before an alert
+#define DETECT_CONFIRM           3U // verdicts in a row that make an alert: a first sight and two frames, or three frames after a faint one
+#define VISIT_ROUNDS             (DETECT_CONFIRM + 3U) // the longest stay on one look that cannot make up its mind
 #define DISCOVER_CONFIRM         2U // consecutive windows before a downlink is registered
 #define MIN_HITS                 2U // samples above threshold needed inside one window
 
-// ---- Dwell per channel ----
-// Uplink: a TETRA handset sends in one slot of four, 12.83 ms of every 56.67 ms, so TETRA_SILENCE_MS pass between two bursts. A window
-// longer than that always holds a part of one; it need not hold a whole frame, and every millisecond spared is spent on the next
-// channel. RSSI_LAG_MS is lost twice, when the window begins and when the burst does, and MIN_HITS samples must remain: 52 ms is the
-// shortest window that never misses (tests/test_tdma.inc tries every phase).
-// A downlink main carrier and an analog PMR carrier are continuous, so a short window is enough.
-// PMR: 6 ms = 6 samples at SAMPLE_DELAY_MS; MIN_HITS (2) leaves room for the first sample or two
-// to be stale after RX_SETTLE_MS. The short window also makes a DMR Tier I (TDMA) carrier
-// confirmable: it has a 60 ms frame with one burst of about 27.5 ms, and DETECT_CONFIRM
-// consecutive windows take 3 x (6 + hop overhead) = about 27 ms, which can sit inside one burst,
-// whereas 3 x 19 ms (16 ms windows) cannot (KB Q40). The PMR tour is 16 x (window + hop overhead).
+// ---- How long the radio listens ----
+// A TETRA handset sends in one slot of four, 12.83 ms of every 56.67 ms. A downlink carrier and an analog PMR carrier are continuous, so
+// a short window is enough for them; the one of PMR also makes a DMR Tier I carrier (27.5 ms of every 60) confirmable, because the
+// DETECT_CONFIRM windows in a row fit into one burst (KB Q40).
 #define SCAN_WINDOW_MS    16U
 #define PMR_WINDOW_MS     6U
-#define MONITOR_WINDOW_MS 52U
-#define TETRA_SILENCE_MS  44U // 56.67 - 12.83 ms, rounded up
-#define RSSI_LAG_MS       3U // how late the level follows a change: 1.3 to 2.1 ms in a 58 kHz filter (TI DN505), and a sample to spare
+#define MONITOR_WINDOW_MS 52U // an uplink in a calibration: longer than the silence between two bursts, so the peak of a window means the same everywhere
 #define SAMPLE_DELAY_MS   1U
-#define RX_SETTLE_MS      1U
 #define IDLE_POLL_MS      100U
-_Static_assert(
-    MONITOR_WINDOW_MS >= TETRA_SILENCE_MS + (2U * RSSI_LAG_MS) + (MIN_HITS * SAMPLE_DELAY_MS),
-    "The burst of a handset must not fit between two looks: a window outlasts the silence, the lag at both ends and MIN_HITS samples");
+// The level is valid 1.31 ms after the radio starts to receive, and 0.27 later for every step the gain has to take with a strong signal
+// (TI DN505, 58 kHz filter); until then it belongs to the frequency before. A tune takes about a millisecond, so the third tick after it
+// began finds a settled level. One that began late in its tick, because another thread had the processor, does not have that long: no
+// level is taken before the time below has passed. The calibration compares neighbours with each other and allows for a second step.
+#define RSSI_SETTLE_TICKS 3U
+#define RSSI_VALID_US     1600U
+#define RSSI_EXACT_US     1850U
+_Static_assert(RSSI_EXACT_US < (RSSI_SETTLE_TICKS - 1U) * 1000U, "A tune of a millisecond must find a settled level at the third tick, not at the fourth");
 _Static_assert(
     PMR_WINDOW_MS >= (2U * MIN_HITS * SAMPLE_DELAY_MS),
     "PMR window must hold at least 2 x MIN_HITS samples");
@@ -107,10 +104,40 @@ _Static_assert(
     PMR_WINDOW_MS <= SCAN_WINDOW_MS,
     "PMR carriers are continuous: the PMR window must not be longer than the scan window");
 
-// ---- the TDMA frame of TETRA ----
-// The centring of a transmission measures a whole frame on each grid neighbour (workers/vp_radio_tx.c): a one-slot burst cannot
-// hide in it.
+// ---- the frame of TETRA (core/vp_burst.h) ----
 #define TETRA_FRAME_MS 57U // 4 slots x 14.167 ms = 56.67 ms, rounded up
+#define TETRA_BURST_US 12833U // what a handset sends of its slot: 231 symbols
+#define FRAME_SAMPLES  TETRA_FRAME_MS
+// First sight: two frequencies take turns for a frame. A turn is the settling and TURN_SAMPLES levels, and it comes back after two of
+// them: the longest time without a level, from the last one of a turn to the first one of the next, and from the last one of the frame to
+// the first one of the frame that would follow, must be shorter than a burst. So no burst passes unheard, on either of the two, and a
+// frame serves twice as many channels as it would one after the other.
+#define TURNS        4U
+#define TURN_SAMPLES 5U
+#define TURN_TICKS   (RSSI_SETTLE_TICKS + TURN_SAMPLES - 1U) // the next tune begins with the tick of the last level
+#define TURN_GAP_MS  ((2U * TURN_TICKS) - (TURN_SAMPLES - 1U)) // between two turns of the same frequency
+#define TURNS_GAP_US ((170000U / 3U) - (1000U * ((2U * (TURNS - 1U) * TURN_TICKS) + (TURN_SAMPLES - 1U)))) // across the end of the frame, 56.67 ms
+_Static_assert((TURN_GAP_MS + (MIN_HITS - 1U)) * 1000U < TETRA_BURST_US, "A burst always covers MIN_HITS levels: the gap between two turns must be shorter");
+_Static_assert(TURNS_GAP_US + ((MIN_HITS - 1U) * 1000U) < TETRA_BURST_US, "... and so must the one across the end of the frame");
+_Static_assert((TURNS * 2U * TURN_TICKS) + 1U >= TETRA_FRAME_MS && (TURNS * 2U * TURN_TICKS) <= TETRA_FRAME_MS, "The turns fill one frame, no more and no less");
+_Static_assert(TURNS * TURN_SAMPLES <= FRAME_SAMPLES, "One buffer serves the turns and the frame");
+// Both numbers were tried against noise of the chip's own spread (1.6 dB from one level to the next): one quiet look in fifty is suspected.
+#define SUSPECT_OVER 4 // steps (2 dB): what a level must stand out before it counts
+#define SUSPECT_SUM  9 // steps (4.5 dB): what they must add up to
+// The frame that decides: BURST_RUN levels in a row are the burst (it lasts 12.8, the level follows its start within 1.4), BURST_SLOPE at
+// either end belong to neither side. BURST_SOLID of them must be over the threshold when it is the threshold that decides.
+#define BURST_RUN   10U
+#define BURST_SLOPE 2U
+#define BURST_SOLID 7U
+#define BURST_JITTER_MS 4U // how far the run may slide inside its burst from one frame to the next: 12.8 - 10, and a level to spare
+_Static_assert((BURST_RUN * 1000U) < TETRA_BURST_US - 1400U + 1000U, "The run must fit into what is left of a burst once the level has followed it");
+// A faint handset must stand out from its silence by the margin of the AUTO threshold (MARGIN_MAX_DB - sensitivity), at least by this:
+// the mean of ten levels of plain noise stays within 1.5 dB of its surroundings.
+#define FAINT_MARGIN_MIN_DB 3
+
+// ---- What one tuning covers (core/vp_look.h) ----
+#define PMR_LOOK_CHANNELS 4U // 4 x 12.5 kHz: the outer ones lie 18.75 kHz off the middle, the filter reaches 29
+_Static_assert((PMR_CHANNEL_COUNT % PMR_LOOK_CHANNELS) == 0U, "The looks cover the 16 channels exactly");
 
 // ---- Calibration: how many channels are sampled to estimate each band's noise floor ----
 #define CAL_QUICK_DL_STRIDE 10U // start-up: every 10th downlink channel (20): only the "Noise DL" row reads this floor
@@ -233,31 +260,42 @@ _Static_assert(SIREN_VOLUME_LOW_PERMILLE < SIREN_VOLUME_MID_PERMILLE && SIREN_VO
 // on many more, and a TETRA burst (one slot in four) or a DTX pause lets a channel drop under its threshold and confirm again in the
 // next frame. Without a tracker one press of a PTT would be a burst of alerts. Every band of the radar (TETRA UL, PMR)
 // follows ONE transmission at a time:
-//   - its first confirmation (DETECT_CONFIRM windows on one channel) is the alert: banner, LED / vibration, siren, one radar event and
-//     one "Alert" line; the grid neighbours are measured at once (a whole TETRA frame each) and the strongest one is its centre;
-//   - while it lasts, a confirmation on any other channel of the band, a channel that confirms again after a TDMA gap and a re-alert of
-//     the detector are no new alert: a re-alert of the centre is a "Still active" line, nothing else; a window TX_RECENTER_DB stronger
-//     than the centre moves the centre there (the LAST bar and the banner follow, nothing is counted);
-//   - it ends when the channel that confirmed it was measured quiet and no channel of the band has been above its threshold for
-//     TX_HANG_MS (a DTX pause, a TDMA gap or the revisit of the scan is not an end): one "Activity ended" line, its duration and peak;
-//   - a confirmation within TX_POST_GUARD_MS of that end and within TX_GUARD_HZ of its centre is its tail: the same transmission goes on.
+//   - its first confirmation (DETECT_CONFIRM windows on one look) is the alert: banner, LED / vibration, siren, one radar event. Then the
+//     radio finds out which channel it is (below), and one "Alert" line is written;
+//   - while it lasts, a confirmation on any other look of the band, a look that confirms again after a TDMA gap and a re-alert of
+//     the detector are no new alert: a re-alert of the look that confirmed it is a "Still active" line, nothing else; a look
+//     TX_RECENTER_DB louder than the centre moves the centre there (the LAST bar and the banner follow, nothing is counted);
+//   - it is over when the look that confirmed it was measured quiet and nothing was heard in the band for TX_HANG_MS (a DTX pause, a TDMA
+//     gap or the revisit of the scan is not an end). Its end waits TX_POST_GUARD_MS more, because people take a breath between two presses:
+//     what comes meanwhile within TX_GUARD_HZ of its centre goes on with it, what comes further away is another handset and a new alert;
+//   - one "Activity ended" line then, with its duration (up to the last thing that was heard) and its peak.
+// Right in front of a handset that overloads the radio, the look that hears it first may be any of them; the scan is back at the loudest
+// within a tour. So the "Alert" line, which names one channel and one level for good, is written TX_NAMED_MS after the alert.
 #define TX_HANG_MS       1500U
 #define TX_POST_GUARD_MS 1200U
 #define TX_GUARD_HZ      50000UL
-#define TX_RECENTER_DB   3 // a window of the scan this much stronger than the centre moves it (the scan's windows are not taken side by side)
-#define TX_CENTER_STEPS  3U // the centring of a new transmission walks at most this many channels towards the strongest neighbour
-#define TX_CENTER_DB     1 // the centring of a new transmission: its neighbours are measured side by side, the same way: 1 dB decides
+#define TX_RECENTER_DB   3 // a look of the scan this much louder than the centre moves it (the scan's looks are not taken side by side)
+#define TX_NAMED_MS      1000U
 _Static_assert(TX_HANG_MS > (3U * TETRA_FRAME_MS) && TX_HANG_MS >= 1000U, "A DTX pause (400 - 650 ms) and a few TDMA frames are no end");
-_Static_assert(TX_CENTER_DB >= 1 && TX_CENTER_DB < TX_RECENTER_DB, "Side by side 1 dB decides; across the scan it takes more");
+_Static_assert(TX_NAMED_MS < TX_HANG_MS && TX_NAMED_MS < REALERT_MS, "The \"Alert\" line comes before every other line of its transmission");
+// Which channel is it? Inside the filter all of them sound alike. So the radio listens on both sides of a channel, just far enough for its
+// signal to sit on the edge of the filter: when it is the right one, both sides are equally loud (or equally silent); one channel off,
+// one side hears the signal whole and the other nothing. The scale tips towards the transmitter, and the radio follows it.
+#define TX_SIDE_UL_HZ    37500UL // a TETRA channel is 24.3 kHz wide: a third of it is left inside
+#define TX_SIDE_PMR_HZ   31250UL // a PMR carrier is narrow: just outside
+#define TX_BALANCE       10 // quarters of a dB: the two sides count as equally loud (noise alone tips them by less)
+#define TX_GONE          16 // quarters of a dB: no louder than this over the silent side of the comparison before is silence too
+#define TX_CENTER_STEPS  4U // the longest walk; a transmitter further away is found by the scan (TX_RECENTER_DB)
 _Static_assert(TX_GUARD_HZ >= (2UL * PMR_STEP) && TX_GUARD_HZ >= DOWNLINK_STEP, "The guard covers what the receive filter lets through");
 
-// ---- the channel's own resting level ----
+// ---- the resting level of every look ----
 // The AUTO threshold of a band is one number (median floor of the band + margin). A source that is ALWAYS there on some
 // channels (measured on the owner's Flipper: a hump about 400 kHz wide around 381.45 MHz, -88 dBm, steady within 2 dB, above the
 // threshold in 20 windows of 21 on 17 adjacent channels) sits above it for ever and would alert as "TETRA uplink".
-// A handset is a CHANGE on a channel; a spur is the channel's normal state. Every monitored channel therefore tracks its own
-// resting level, and in AUTO its threshold is the higher of the band threshold and (resting level + BASELINE_MARGIN_DB).
-//   - the first window of a channel sets the level (what is there when monitoring starts is the background), unless it is more
+// A handset is a CHANGE; a spur is the normal state of its place. Every look (core/vp_look.h) therefore tracks its own resting level, and
+// in AUTO its threshold is the higher of the band threshold and (resting level + BASELINE_MARGIN_DB). An owner who asks for a margin
+// under that (Sensitivity 15 to 17) gets it here too, down to BASELINE_MARGIN_MIN_DB.
+//   - the first window sets the level (what is there when monitoring starts is the background), unless it is more
 //     than BASELINE_FIRST_SPAN_DB over the band threshold: a signal that strong at first sight is judged by the band threshold;
 //   - a window inside the margin moves the level 1 dB towards it (the level follows the typical value, not the extremes);
 //   - a window above the margin does not move it, unless the level stays put (within BASELINE_STEADY_BAND_DB) for
@@ -265,11 +303,12 @@ _Static_assert(TX_GUARD_HZ >= (2UL * PMR_STEP) && TX_GUARD_HZ >= DOWNLINK_STEP, 
 //   - the level never goes above BASELINE_MAX_DBM: a strong signal is never taken for background, however steady.
 // MANUAL threshold: untouched (the owner's number is absolute).
 #define BASELINE_MARGIN_DB      6
+#define BASELINE_MARGIN_MIN_DB  4
 #define BASELINE_STEADY_BAND_DB 3
 #define BASELINE_ADOPT_MS       20000U
 #define BASELINE_MAX_DBM        (-75)
 #define BASELINE_FIRST_SPAN_DB   12
-_Static_assert(BASELINE_MARGIN_DB > HYSTERESIS_DB, "The margin over the resting level must be wider than the hysteresis");
+_Static_assert(BASELINE_MARGIN_MIN_DB > HYSTERESIS_DB && BASELINE_MARGIN_MIN_DB <= BASELINE_MARGIN_DB, "The margin over the resting level must be wider than the hysteresis");
 _Static_assert(BASELINE_MAX_DBM < RSSI_EXTREME_THRESHOLD_DBM, "A signal that can sound the siren must never be adopted as background");
 
 // ---- the continuous carrier watchdog (core/vp_watchdog.c) ----
@@ -299,12 +338,12 @@ _Static_assert(WATCHDOG_ENTRIES >= 16U && WATCHDOG_ENTRIES <= 64U, "The table of
 _Static_assert(LAST_HIT_HOT_MS >= ALERT_BANNER_MS, "A fresh hit stays marked at least as long as its banner");
 
 
+// A detection opened with LEFT / RIGHT stays on the screen this long after the last of the two; an alert closes it at once.
+#define HIT_SHOWN_MS 8000U
+
 // ---- Persistence ----
 #define STORAGE_PARENT_PATH "/ext/apps_data"
 #define STORAGE_PATH        STORAGE_PARENT_PATH "/law_enforcement_sniffer"
-// The folder of version 1.x (appid vine_politia): renamed to STORAGE_PATH when STORAGE_PATH does not exist yet
-// (platform/vp_storage.c, vp_storage_migrate_legacy), never merged or overwritten.
-#define LEGACY_STORAGE_PATH STORAGE_PARENT_PATH "/vine_politia"
 #define CONFIG_FULL_PATH    STORAGE_PATH "/uplink.cfg"
 #define CONFIG_TEMP_PATH    STORAGE_PATH "/uplink.cfg.tmp"
 // The language and the other settings (core/vp_prefs.h): a file of their own, so clearing the uplink list keeps them.

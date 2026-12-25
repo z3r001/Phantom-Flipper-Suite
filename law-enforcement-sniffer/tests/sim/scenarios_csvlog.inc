@@ -342,7 +342,7 @@ static void s_csvlog_session_ro(void) {
 // ============================================================================
 static void s_csvlog_toggle(void) {
     set_rtc(2026, 11, 5, 14, 7, 9);
-    write_named(PREFS_REL, "VPS1\nlanguage=en\ncsv_log=off\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\ncsv_log=off\n");
     write_cfg("VPL3\n381012500\n");
     app_start();
     CHECK(start_in_tetra(9000), "start in TETRA");
@@ -392,6 +392,7 @@ static void s_csvlog_toggle(void) {
     sleep_ms(300);
     sim_set_carrier(2, 381012500, -70, false, true);
     CHECK(wait_notifs(TETRA_FULL, alerts + 2, 4000), "an alert with the log on again");
+    sleep_ms(400); // the radio looks for the channel after the alert
     sim_set_carrier(2, 381012500, -70, false, false);
     sleep_ms(3500); // the hang (TX_HANG_MS) and the guard pass: the activity has ended, its line is written
     app_quit_ms("csvlog_toggle", 3000U);

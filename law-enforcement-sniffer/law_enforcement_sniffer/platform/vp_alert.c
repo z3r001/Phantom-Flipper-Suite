@@ -92,7 +92,7 @@ static const NotificationSequence sequence_sonar_haptic = {
     NULL,
 };
 
-void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren) {
+void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren, bool again) {
     if(style == AlertStyleNone) return;
     const bool full = (style == AlertStyleFull);
 
@@ -100,7 +100,7 @@ void vp_alert_play(VineApp* app, ChannelKind kind, AlertStyle style, bool siren)
     // cannot share one conditional expression.
     if(kind == KindPmr) {
         if(full) {
-            notification_message(app->notifier, &sequence_alert_pmr_full);
+            if(!again) notification_message(app->notifier, &sequence_alert_pmr_full);
             if(siren) vp_sound_request(app, VpSoundRoger); // a strong PMR446 transmission ends the lights with the roger beep
         } else {
             notification_message(app->notifier, &sequence_alert_pmr_silent);

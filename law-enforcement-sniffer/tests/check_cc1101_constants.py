@@ -116,7 +116,11 @@ def main() -> int:
     rssi_fn = re.search(r"float furi_hal_subghz_get_rssi\(void\)\s*\{(.*?)\n\}", subghz, flags=re.S)
     check(rssi_fn is not None and "rssi_dec >= 128" in rssi_fn.group(1) and "((rssi - 256.0f) / 2.0f) - 74.0f" in rssi_fn.group(1)
           and "(rssi / 2.0f) - 74.0f" in rssi_fn.group(1), "the firmware's RSSI conversion changed")
-    check("steps / 2.0f) - 74.0f" in ours_c.replace("steps/2.0f", "steps / 2.0f"), "vp_cc1101.c: the RSSI conversion differs from the firmware's")
+    # ours is the same in whole dB, rounded half away from zero, without a float: (steps - 149) / 2, cut towards zero
+    burst = (APP / "core" / "vp_burst.c").read_text(encoding="utf-8")
+    ours = re.search(r"vp_clamp_i32\(\(\(int32_t\)steps - (\d+)\) / 2, RSSI_MIN_DBM, RSSI_MAX_DBM\)", burst)
+    check(ours is not None and all(int((steps - int(ours.group(1))) / 2) == -int(-((steps / 2) - 74) + 0.5) for steps in range(-128, 128) if (steps / 2) - 74 < 0),
+          "vp_burst.c: the RSSI conversion differs from the firmware's")
 
     # ---- bands ----
     valid = re.search(r"bool furi_hal_subghz_is_frequency_valid\(uint32_t value\)\s*\{(.*?)\n\}", subghz, flags=re.S)

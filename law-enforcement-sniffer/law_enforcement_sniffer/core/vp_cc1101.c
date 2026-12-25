@@ -77,11 +77,6 @@ bool vp_cc1101_vco_high(uint32_t hz) {
     return hz >= 861000000UL;
 }
 
-float vp_cc1101_rssi_dbm(uint8_t raw) {
-    const float steps = (raw >= 128U) ? ((float)raw - 256.0f) : (float)raw;
-    return (steps / 2.0f) - 74.0f;
-}
-
 // ============================================================================
 // CC1101 PRESET
 //

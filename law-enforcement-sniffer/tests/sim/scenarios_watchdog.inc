@@ -37,6 +37,11 @@ static void s_carrier_watchdog(void) {
     CHECK(wait_pill(43, 42, "1", 300), "a muted carrier moved the counter of the radar");
     { SimFrame f; CHECK(sim_get_frame(&f) && !sim_frame_has(&f, "TETRA 381") && sim_frame_has(&f, "381.01250 MHz"), "no banner, but the live level of the channel stays"); }
 
+    // it drops out for a second and a half and comes back: the detector has let go of it, the watchdog has not
+    sim_set_carrier(2, 381012500, -70, false, false); sleep_ms(1500);
+    sim_set_carrier(2, 381012500, -70, false, true); sleep_ms(1500);
+    CHECK(sim_count_notifications("red_255") == 1 && wait_pill(43, 42, "1", 300), "a muted carrier that drops out for a moment is still the muted one (%d LED alerts)", sim_count_notifications("red_255"));
+
     // 3 s without the carrier: released; a burst (a handset) on the same frequency is a new carrier and alerts
     sim_set_carrier(2, 381012500, -70, false, false);
     CHECK(wd_wait_log("WATCHDOG released", 6000), "gone for 3 s: the muted carrier must be released");

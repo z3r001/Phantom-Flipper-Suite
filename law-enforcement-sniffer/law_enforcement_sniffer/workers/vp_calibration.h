@@ -24,4 +24,5 @@ typedef struct {
     int8_t floors[KindCount]; // floors in force; replaced only when the whole run completes
 } CalibrationParams;
 
-void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full);
+// The worker has set `calibrating` with its snapshot, the run clears it. Returns how many uplinks the list grew by.
+uint32_t vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full);

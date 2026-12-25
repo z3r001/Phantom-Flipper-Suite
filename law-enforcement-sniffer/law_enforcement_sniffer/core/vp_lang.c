@@ -98,6 +98,15 @@
     X(VpStrBuildWeek, "saptamana", "week") \
     X(VpStrBuildNone, "Build: -", "Build: -") \
     X(VpStrRowResetSettings, "Reseteaza setarile", "Reset Settings") \
+    /* ---- the pages over the radar ---- */ \
+    X(VpStrKeysShort, "Apasare scurta", "Short press") \
+    X(VpStrKeysLong, "Apasare lunga", "Long press") \
+    X(VpStrKeys, "Lista de butoane", "List of keys") \
+    X(VpStrKeysSettings, "Setari", "Settings") \
+    X(VpStrKeysExit, "Iesire", "Exit") \
+    X(VpStrHits, "Detectii", "Detections") \
+    X(VpStrHitLasted, "Durata", "Lasted") \
+    X(VpStrHitOnAir, "In emisie", "On the air") \
 /* the end of the list */
 
 typedef struct {
@@ -211,17 +220,6 @@ const char* vp_language_name(VpLanguage language) {
 
 const char* vp_language_token(VpLanguage language) {
     return tokens[language_or_default(language)];
-}
-
-bool vp_language_from_token(const char* token, size_t length, VpLanguage* out) {
-    for(uint32_t language = 0; language < (uint32_t)VpLanguageCount; language++) {
-        const char* name = vp_language_token((VpLanguage)language);
-        if((strlen(name) == length) && (memcmp(name, token, length) == 0)) {
-            *out = (VpLanguage)language;
-            return true;
-        }
-    }
-    return false;
 }
 
 const char* vp_lang_mode(VpLanguage language, AppMode mode) {

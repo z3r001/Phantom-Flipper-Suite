@@ -180,7 +180,7 @@ static void s_ext_corrupt_register(void) {
     sim_ext_configure(true, 0);
     sim_ext.corrupt_reg = 0x10;
     radio_start();
-    CHECK(sim_log_contains("Ext CC1101: reg 10 = ") && sim_log_contains("Radio: internal CC1101"), "the readback failure must be logged");
+    CHECK(sim_log_contains("External CC1101: a register reads back wrong (10)") && sim_log_contains("Radio: internal CC1101"), "the readback failure must be logged");
     CHECK(sim_ext_stats.sres == 1 && sim_ext_stats.power_downs == 1 && sim_ext_stats.gdo0_callbacks == 0, "the module is reset, put to sleep, and its GDO0 never tested (resets %d, power-downs %d, edges %d)", sim_ext_stats.sres, sim_ext_stats.power_downs, sim_ext_stats.gdo0_callbacks);
     sim_set_carrier(0, 381012500, -72, true, true);
     CHECK(wait_notifs(TETRA_FULL, 1, 3000), "the internal chip must alert");
@@ -253,6 +253,7 @@ static void s_ext_dies_mid_run(void) {
     radio_start();
     sim_set_carrier(0, 381012500, -72, true, true);
     CHECK(wait_notifs(TETRA_FULL, 1, 3000), "the module must alert before it is lost");
+    sleep_ms(400);
     sim_set_carrier(0, 381012500, -72, true, false);
     sleep_ms(500);
     sim_ext_kill();
@@ -261,7 +262,7 @@ static void s_ext_dies_mid_run(void) {
     sim_set_carrier(1, 382512500, -60, true, true); // a strong carrier that a working radio would report
     sleep_ms(2500);
     CHECK(sim_count_notifications(TETRA_FULL) == alerts, "a lost module must not produce alerts (%d -> %d)", alerts, sim_count_notifications(TETRA_FULL));
-    CHECK(sim_log_contains("External CC1101: ") && sim_log_contains(" failed (no further access errors are logged)"), "the loss must be logged");
+    CHECK(sim_log_contains("External CC1101: ") && sim_log_contains(" failed (said once)"), "the loss must be logged");
     CHECK(sim_log_errors == 1, "the loss is logged once, not once per access (%d error lines)", sim_log_errors);
     CHECK(sim_current_view() == VIEW_RADAR && frame_mode(ModeMonitorUl), "the radar must stay alive");
     CHECK(!sim_log_contains("External CC1101 lost"), "a module silent for less than EXT_LOST_MS must be kept (1.1)");
@@ -285,7 +286,7 @@ static void s_ext_dies_mid_window(void) {
     while(sim_ext_stats.deaths_after_rssi == 0 && sim_now_ms() - t < 3000U) usleep(2000);
     CHECK(sim_ext_stats.deaths_after_rssi == 1, "the module did not die inside a window (%d)", sim_ext_stats.deaths_after_rssi);
     sleep_ms(1500);
-    CHECK(sim_log_contains("External CC1101: ") && sim_log_contains(" failed (no further access errors are logged)"), "the loss must be logged");
+    CHECK(sim_log_contains("External CC1101: ") && sim_log_contains(" failed (said once)"), "the loss must be logged");
     CHECK(sim_log_errors == 1, "the loss is logged once (%d error lines)", sim_log_errors);
     sim_ext_revive(); // a module that answers again is put to sleep at the exit (the scenario's own exit check wants that)
     sleep_ms(300);
@@ -364,6 +365,41 @@ static void s_ext_restart(void) {
     radio_pins_released("ext_restart (second run)");
 }
 
+// Another thread has the processor for 12 ms just while the module wakes up or its synthesizer calibrates. The time of the wait is over
+// then, but the module has long been ready: it is asked once more before it counts as lost.
+static void s_ext_processor_taken(void) {
+    sim_ext_configure(true, 0);
+    sim_ext_hiccups = 2;
+    radio_start();
+    CHECK(sim_ext_hiccups == 0 && sim_log_contains("Radio: external CC1101"), "the module is found although the processor was away while it woke up (%d left)", (int)sim_ext_hiccups);
+    for(int i = 0; i < 10; i++) { sim_ext_hiccups = 1; sleep_ms(120); CHECK(sim_ext_hiccups == 0, "the processor was taken away during a calibration"); }
+    CHECK(sim_log_errors == 0, "no access counts as failed: %s", sim_log_last_error);
+    radio_check_measures_on_module("ext_processor_taken");
+    app_quit("ext_processor_taken");
+    radio_pins_released("ext_processor_taken");
+}
+
+// Every tune begins at another moment of its tick, as when the screen is being drawn at the same time. The level of the frequency before must not
+// pass for the one of the next, not even with the gain two steps down (-70 dBm everywhere): a base station would bring its neighbour along.
+static void s_late_tunes(void) {
+    sim_tunes_late = true; sim_noise_dbm = -70.0;
+    app_start();
+    int early = 0;
+    CHECK(sim_wait_frame_text("CALIBRATING", 1500), "a start without a list calibrates everything");
+    while(frame_percent() < 90 && sim_now_ms() - app_started_ms < 20000U) { early = sim_levels_early; usleep(5000); }
+    CHECK(early == 0 && frame_percent() >= 90, "%d levels of the calibration belong to the channel before", early);
+    CHECK(wait_gone("CALIBRATING", 6000) && wait_mode(ModeHybrid, 1500), "start");
+    sim_noise_dbm = -104.0; sleep_ms(200); early = sim_levels_early;
+    sleep_ms(1500);
+    CHECK(sim_levels_early == early, "%d levels of the radar belong to the frequency before", sim_levels_early - early);
+    sim_set_carrier(0, 391012500, -62, false, true);
+    sim_tap(KBack);
+    CHECK(sim_wait_frame_text("CALIBRATING", 1500) && wait_gone("CALIBRATING", 20000), "BACK calibrates everything again");
+    char b[1024], want[256]; snprintf(want, sizeof want, "%s381012500\n", HDR);
+    CHECK(wait_cfg_contains("381012500", 2000) && read_cfg(b, sizeof b) && !strcmp(b, want), "one base station is one uplink:\n%s", b);
+    app_quit("late_tunes");
+}
+
 // A board that feeds the module from the 5 V of pin 1. Without OTG the module does not answer at all; the app switches the
 // 5 V on before the probe (as the firmware's Sub-GHz app does), keeps it on while the module measures and switches it off at the exit.
 static void s_ext_needs_5v(void) {
@@ -410,6 +446,7 @@ static void s_ext_lost_fails_over(void) {
     radio_start();
     sim_set_carrier(0, 381012500, -72, true, true);
     CHECK(wait_notifs(TETRA_FULL, 1, 3000), "the module must alert before it is lost");
+    sleep_ms(400);
     sim_set_carrier(0, 381012500, -72, true, false);
     sleep_ms(300);
     sim_log_clear();
@@ -432,6 +469,7 @@ static void s_ext_lost_fails_over(void) {
     const int alerts = sim_count_notifications(TETRA_FULL);
     sim_set_carrier(1, 382512500, -60, true, true);
     CHECK(wait_notifs(TETRA_FULL, alerts + 1, 5000), "the internal chip must alert after the failover");
+    sleep_ms(400); // the radio looks for the channel after the alert: the handset is still there
     CHECK(internal_rssi_reads() > internal_before + 20, "the internal chip must be the one that measures (%d reads)", internal_rssi_reads() - internal_before);
     sim_set_carrier(1, 382512500, -60, true, false);
     radio_check_antenna_row(VpRadioInternal);
@@ -512,13 +550,13 @@ static void s_ext_pll_lost_mid_activity(void) {
     sim_set_carrier(0, 381012500, -60, true, true);
     CHECK(wait_notifs(TETRA_FULL, 1, 3000), "the activity starts on the locked channel");
     sim_ext.pll_lock_min_hz = 387000000U; // from now on nothing below 387 MHz locks
-    CHECK(wait_log("no PLL lock at 381012500 Hz", 3000), "the channel is given up");
+    CHECK(wait_log("no PLL lock at 38", 3000), "the uplinks are given up (the first one may be a side of the channel: the search for it follows the alert)");
     sleep_ms(4000); // longer than an activity waits for its end
     sim_set_carrier(0, 381012500, -60, true, false);
     CHECK(sim_ext_stats.rssi_reads_unlocked == 0, "no RSSI read without a lock");
     app_quit_ms("ext_pll_lost_mid_activity", 3000U);
     if(log_load("ext_pll_lost_mid_activity", "2026-11-25_10-00-00.csv", "2026-11-25")) {
-        // The activity stays on through the blind windows (it would end 1.5 s after the last good window); its only end is the one of
+        // The activity stays on through the blind windows (it would end TX_HANG_MS + TX_POST_GUARD_MS after the last good window); its only end is the one of
         // the session's end (vp_radio_tx_finish), so it is written at least as long as the blind span after the alert (its duration is the span of the windows above a threshold).
         const int end = log_find(0, VpLogEnd, "381.012500");
         CHECK(log_count(VpLogAlert, "381.012500") == 1 && log_count(VpLogEnd, "381.012500") == 1 && end >= 0 && atof(g_log[end].f[COL_UPTIME]) - atof(g_log[log_find(0, VpLogAlert, "381.012500")].f[COL_UPTIME]) >= 3.0,

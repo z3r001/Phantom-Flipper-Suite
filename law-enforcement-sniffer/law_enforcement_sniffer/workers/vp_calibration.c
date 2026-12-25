@@ -20,9 +20,9 @@
 // (start-up) samples every CAL_QUICK_*_STRIDE-th channel; the full run measures all 200 downlink channels, all 200
 // uplink channels (a short look at each, four neighbours together: CAL_FULL_UL_GROUP) and all 16 PMR channels. The
 // uplink and PMR passes only estimate the noise floor: a peak in them is never counted as traffic. The full run also
-// discovers carriers: every downlink channel above the threshold derived from the fresh floor is measured again and the
-// confirmed ones are added to the uplink list. The list is never cleared by a calibration, only extended (the "Clear
-// uplink list" row is the way to empty it).
+// discovers base stations: a downlink channel above the threshold derived from the fresh floor, and not weaker than the
+// one beside it, is measured again, and a confirmed one is added to the uplink list. The list is never cleared by a
+// calibration, only extended (the "Clear uplink list" row is the way to empty it).
 //
 // The radio worker thread runs all of this: it owns the CC1101, the percent below is written under state_lock,
 // and the sonar pulses are queued between two measurements instead of sleeping, so the sampling cadence stays
@@ -64,9 +64,7 @@ static void calibration_progress(CalibrationRun* run, CalPhase phase, uint32_t d
 
 static void calibration_publish_channel(VineApp* app, ChannelKind kind, uint32_t index, uint32_t freq, int32_t rssi) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->current_kind = kind;
-    app->current_index = index;
-    app->current_frequency = freq;
+    app->current_look = (VpLook){.freq = freq, .kind = kind, .first = (uint8_t)index, .count = 1U, .place = (uint8_t)index};
     app->current_rssi_dbm = rssi;
     furi_mutex_release(app->state_lock);
 }
@@ -103,8 +101,9 @@ static bool calibration_collect_peaks(
 
 // Full calibration only (`peaks[i]` = downlink channel i): every channel above the
 // threshold derived from the freshly measured floor is measured again; the confirmed
-// ones are added to the uplink list. Returns false when the app was asked to quit,
-// otherwise true with `*added` = how many were added.
+// ones are added to the uplink list. The channels beside a base station hear it as well, but their
+// uplinks lie inside the filter when the radio listens on its own, so they would only make the tour
+// longer. Returns false when the app was asked to quit, otherwise true with `*added` = how many were added.
 static bool calibration_discover(
     CalibrationRun* run,
     const CalibrationParams* params,
@@ -117,13 +116,13 @@ static bool calibration_discover(
 
     uint32_t candidates = 0;
     for(uint32_t index = 0; index < count; index++) {
-        if(peaks[index] > high) candidates++;
+        if((peaks[index] > high) && vp_peak_is_own(peaks, count, index)) candidates++;
     }
 
     uint32_t visited = 0;
     *added = 0;
     for(uint32_t index = 0; index < count; index++) {
-        if(peaks[index] <= high) continue;
+        if((peaks[index] <= high) || !vp_peak_is_own(peaks, count, index)) continue;
         if(!vp_state_is_running(run->app)) return false;
 
         bool confirmed = true;
@@ -151,7 +150,7 @@ static bool calibration_discover(
     return true;
 }
 
-void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full) {
+uint32_t vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full) {
     CalibrationRun run = {.app = app, .percent = 0U, .last_pulse_tick = 0U, .pulsed = false};
     vp_calibration_plan(&run.plan, full);
 
@@ -162,11 +161,6 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
     uint32_t added = 0;
     bool completed = false;
 
-    furi_mutex_acquire(app->state_lock, FuriWaitForever);
-    app->calibrating = true;
-    app->calibrating_full = full; // the screen names the run: the noise floor alone, or the floor and the discovery
-    app->calibrate_percent = 0;
-    furi_mutex_release(app->state_lock);
     FURI_LOG_I(TAG, "Calibration (%s) started: %lu", full ? "full" : "quick", run.plan.total);
     calibration_sonar_poll(&run); // the first pulse tells the owner that the run has started
 
@@ -178,9 +172,6 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
             if(!calibration_discover(&run, params, floors[KindDownlink], peaks, count, &added)) break;
         }
 
-        // Short for the image size; reception at 381 MHz is confirmed on the author's Flipper
-        FURI_LOG_W(
-            TAG, "UL pass: below CC1101 spec (387 MHz)");
         const uint32_t uplink_group = full ? CAL_FULL_UL_GROUP : 1U;
         if(!calibration_collect_peaks(&run, CalPhaseUplink, KindUplink, full ? CAL_FULL_UL_STRIDE : CAL_QUICK_UL_STRIDE, MONITOR_WINDOW_MS / uplink_group, peaks, &count)) break;
         count = vp_peaks_group(peaks, count, uplink_group);
@@ -223,4 +214,5 @@ void vp_calibration_run(VineApp* app, const CalibrationParams* params, bool full
             floors[KindUplink],
             floors[KindPmr]);
     }
+    return added;
 }

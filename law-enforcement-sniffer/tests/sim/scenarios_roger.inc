@@ -48,9 +48,9 @@ static void s_ok_triple_stealth(void) {
     CHECK(sim_wait_frame_text("MUTE", 800) && !frame_has("STEALTH"), "slow presses are mute toggles (3 toggles: on), never Stealth");
     sim_tap(KOk);
     CHECK(wait_gone("MUTE", 800), "mute off again");
-    // another key in the middle ends the row: OK, OK, LEFT (less sensitive), OK is not a triple
+    // another key in the middle ends the row: OK, OK, LEFT (a page), OK is not a triple
     sleep_ms(600);
-    sim_tap(KOk); sleep_ms(100); sim_tap(KOk); sleep_ms(100); sim_tap(KLess); sleep_ms(100); sim_tap(KOk);
+    sim_tap(KOk); sleep_ms(100); sim_tap(KOk); sleep_ms(100); sim_tap(KOlder); sleep_ms(100); sim_tap(KOk);
     sleep_ms(400);
     CHECK(!frame_has("STEALTH"), "a key in between ends the sequence");
     app_quit("ok_triple_stealth");
@@ -130,7 +130,7 @@ static void s_roger_hybrid(void) {
 static void s_roger_custom(void) {
     write_cfg("VPL3\n381012500\n");
     melody_write("a_tone.csv", MELODY_HEADER "\n880,880,150,100\n");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsiren=mid\nsound_type=custom\ncustom_file=a_tone.csv\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsiren=mid\nsound_type=custom\ncustom_file=a_tone.csv\n");
     app_start();
     CHECK(wait_mode(ModeHybrid, 9000), "the start is in HYBRID");
     roger_alert_checks("Custom On");
@@ -169,7 +169,7 @@ static void roger_quiet_run(const char* what, const char* prefs, int taps_mute, 
 
 static void s_roger_muted(void) { roger_quiet_run("muted", NULL, 1, false, "green_255"); app_quit("roger_muted"); }
 static void s_roger_stealth(void) { roger_quiet_run("stealth (triple OK)", NULL, 0, true, NULL); app_quit("roger_stealth"); }
-static void s_roger_off(void) { roger_quiet_run("volume Off", "VPS1\nlanguage=en\nsiren=off\n", 0, false, "vibro_on,green_255"); app_quit("roger_off"); }
+static void s_roger_off(void) { roger_quiet_run("volume Off", "VPS1\nlanguage=en\nkeys_page=off\nsiren=off\n", 0, false, "vibro_on,green_255"); app_quit("roger_off"); }
 
 // ---- the exit beep: Back long leaves the app with a double 1800 Hz beep (platform/vp_sound.c vp_sound_exit_beep) ----
 static int exit_beep_starts(float hz) {
@@ -215,7 +215,7 @@ static void s_exit_beep_stealth(void) {
 
 static void s_exit_beep_off(void) {
     write_cfg("VPL3\n381012500\n");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsiren=off\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsiren=off\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
     app_quit("exit_beep_off");

@@ -15,6 +15,7 @@ static bool prefs_file_is_default(const char* b, VpLanguage language) {
     VpPrefs p;
     vp_prefs_default(&p);
     p.language = language;
+    p.keys_page = false; // whoever wrote the file has shown it
     char want[PREFS_TEXT_MAX];
     const size_t n = vp_prefs_format(&p, want, sizeof want);
     return (n > 0U) && !strcmp(b, want) && strstr(b, "\ncsv_log=on\n") && strstr(b, "\nauto_calibration=off\n") && strstr(b, "\nsound_type=builtin\n");
@@ -106,6 +107,7 @@ static void s_lang_first_start_en(void) {
     world_first_start();
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(g_lang == VpLanguageEn && !strcmp(mode_line(ModeHybrid), "Hybrid") && wait_mode(ModeHybrid, 7000), "the first start must speak English (1.2)");
     CHECK(frame_has("LIVE") && frame_has("THR") && frame_has("Sens 14"), "the radar rows in English");
     CHECK(sim_log_contains("Preferences: language en (defaults)"), "the defaults must be logged");
@@ -232,7 +234,7 @@ static void s_lang_radar_ro(void) {
     while(frame_has("CALIBRARE") && sim_now_ms() - t < 9000U) usleep(50000);
     CHECK(wait_mode(ModeHybrid, 1500), "the radar after the quick calibration");
     // the full calibration names the discovery
-    sim_hold(KHoldCalibrate, 3);
+    sim_tap(KBack);
     CHECK(sim_wait_frame_text("CALIBRARE", 800) && sim_wait_frame_text("zgomot + descoperire", 800), "the full calibration in Romanian");
     dump_frame("calibrating_full_ro");
     t = sim_now_ms();
@@ -254,16 +256,7 @@ static void s_lang_radar_ro(void) {
     sim_set_carrier(1, 381012500, -70, true, false);
     CHECK(go_mode(ModePmr, 800), "PMR");
     sim_set_carrier(2, 446056250, -65, false, true); // PMR channel 5, a steady handset
-    // The receive filter of the model (+-12.5 kHz) sees the handset on channels 4, 5 and 6, as a real CC1101 sees a strong one on
-    // its neighbours (PMR channels are 12.5 kHz apart); each of them alerts, and the banner names the one that alerted last. The
-    // three alerts come a few ms apart, so the banner of channel 5 alone may never reach a frame: any of the three is the banner.
-    bool pmr_banner = false;
-    for(uint32_t t0 = sim_now_ms(); !pmr_banner && sim_now_ms() - t0 < 8000U; sleep_ms(20)) {
-        SimFrame banner;
-        pmr_banner = sim_get_frame(&banner) &&
-                     (sim_frame_has(&banner, "PMR 446.04375") || sim_frame_has(&banner, "PMR 446.05625") || sim_frame_has(&banner, "PMR 446.06875"));
-    }
-    CHECK(pmr_banner, "the PMR banner (one of the three channels on which the filter of the model sees the handset)");
+    CHECK(sim_wait_frame_text("PMR 446.05625", 8000), "the PMR banner");
     sim_set_carrier(2, 446056250, -65, false, false);
     // an empty list in TETRA mode: "fara uplink-uri"
     CHECK(go_mode(ModeMonitorUl, 800), "back to TETRA");
@@ -281,6 +274,7 @@ static void s_prefs_damaged(void) {
     g_lang = VpLanguageEn;
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "a foreign settings.cfg: English (the default, 1.2)");
     CHECK(sim_log_contains("settings.cfg: 0 accepted, 2 skipped (no setting in it: ignored)") && sim_log_contains("Preferences: language en (defaults)"), "the ignored file must be logged");
     char kept[64] = "";
@@ -292,6 +286,7 @@ static void s_prefs_damaged(void) {
     g_lang = VpLanguageRo;
     sim_log_clear();
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "a damaged magic line: the language is read all the same");
     CHECK(sim_log_contains("settings.cfg: 1 accepted, 1 skipped") && sim_log_contains("Preferences: language ro (settings.cfg)"), "the partly understood file must be logged");
     app_quit("prefs_damaged (no magic)");
@@ -301,17 +296,19 @@ static void s_prefs_damaged(void) {
     g_lang = VpLanguageRo;
     sim_log_clear();
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "the recovered preferences: Romanian");
-    CHECK(sim_log_contains("settings.cfg unusable: recovered from settings.cfg.tmp (moved back to settings.cfg)") && sim_log_contains("Preferences: language ro (settings.cfg)"), "the recovery must be logged (2.1: the retired siren_tone key is read and dropped)");
+    CHECK(sim_log_contains("settings.cfg unusable: recovered from settings.cfg.tmp (moved back to settings.cfg)") && sim_log_contains("Preferences: language ro (settings.cfg)"), "the recovery must be logged");
     CHECK(file_exists(PREFS_REL) && !file_exists(PREFS_TMP_REL), "the temporary copy is moved back, not copied");
     app_quit("prefs_damaged (recovered)");
-    // a file written by hand: comments, CR LF, an unknown key, a wrong value -> what is understood is kept
+    // a file written by hand: comments, CR LF, keys that are none (any more), a wrong value -> what is understood is kept
     write_named(PREFS_REL, "# mine\r\nVPS1\r\nlanguage=xx\r\nsiren_tone = orga\r\nbacklight=on\r\ncustom=maybe\r\ncustom_end=440000000\r\n");
     g_lang = VpLanguageEn;
     sim_log_clear();
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "a wrong language: the default one");
-    CHECK(sim_log_contains("settings.cfg: 3 accepted, 2 skipped") && sim_log_contains("Preferences: language en (settings.cfg)"), "the partly understood file must be logged (2.1: the retired keys are accepted and dropped)");
+    CHECK(sim_log_contains("settings.cfg: 0 accepted, 5 skipped") && sim_log_contains("Preferences: language en (settings.cfg)"), "the file is a settings file without one line that counts");
     app_quit("prefs_damaged (by hand)");
     // Larger than PREFS_FILE_MAX: read up to its last whole line within it, never refused whole
     char big[PREFS_FILE_MAX + 64U]; memset(big, '#', sizeof big - 1U); big[sizeof big - 1U] = 0; memcpy(big, "VPS1\nlanguage=ro\n", 17U);
@@ -319,6 +316,7 @@ static void s_prefs_damaged(void) {
     g_lang = VpLanguageRo;
     sim_log_clear();
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000) && sim_log_contains("B, the first 17 read") && sim_log_contains("Preferences: language ro (settings.cfg)"),
           "an oversized settings.cfg is read up to its last whole line");
     app_quit("prefs_damaged (oversized)");
@@ -333,6 +331,7 @@ static void s_prefs_unusable_kept(void) {
     g_lang = VpLanguageEn;
     write_cfg("VPL3\n381012500\n");
     app_start();
+    close_first_page();
     CHECK(wait_mode(ModeHybrid, 7000), "the app starts with the defaults");
     CHECK(wait_prefs_has("VPS1", 3000), "the defaults are written as a new settings.cfg");
     static char got[5100];
@@ -350,7 +349,7 @@ static void s_prefs_save_fails(void) {
     open_settings();
     lang_apply(VpLanguageRo);
     g_lang = VpLanguageRo;
-    CHECK(wait_log("settings.cfg NOT saved: the choice holds until the app is left", 3000), "the failed save must be logged");
+    CHECK(wait_log("settings.cfg NOT saved: the choice ends with the app", 3000), "the failed save must be logged");
     close_settings();
     CHECK(wait_mode(ModeHybrid, 800) && !strcmp(mode_line(ModeHybrid), "Hibrid"), "the choice holds in the session");
     sim_fail_write = 0;

@@ -42,14 +42,34 @@ void vp_state_request_reports_clear(VineApp* app) {
 void vp_state_record_hit(VineApp* app, ChannelKind kind, uint32_t freq_hz, int32_t rssi_dbm, bool count) {
     const uint32_t now = furi_get_tick();
     const VpHitBand band = vp_hit_band(kind, freq_hz);
+    VpDateTime clock;
+    (void)vp_csvlog_clock(&clock); // a clock that was never set still tells one hit from the next
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     if(count) {
         (void)vp_telemetry_record(&app->telemetry, band, freq_hz, rssi_dbm, now);
+        vp_history_add(&app->history, band, freq_hz, rssi_dbm, &clock);
     } else {
         vp_telemetry_touch(&app->telemetry, band, freq_hz, rssi_dbm, now);
+        vp_history_follow(&app->history, band, freq_hz, rssi_dbm);
         if(app->alert_active && (app->alert_kind == kind)) app->alert_frequency = freq_hz; // the banner names the centre
     }
     furi_mutex_release(app->state_lock);
+}
+
+void vp_state_end_hit(VineApp* app, ChannelKind kind, uint32_t lasted_ms) {
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    vp_history_end(&app->history, vp_hit_band(kind, 0U), lasted_ms);
+    furi_mutex_release(app->state_lock);
+}
+
+VpPage vp_state_page_locked(const VineApp* app) {
+    if(app->keys_page != KeysHidden) return VpPageKeys;
+    return (app->hit_shown > 0U) ? VpPageHit : VpPageNone;
+}
+
+void vp_state_close_pages_locked(VineApp* app) {
+    app->keys_page = KeysHidden;
+    app->hit_shown = 0U;
 }
 
 // state_lock held: a switch of settings.cfg changed, the radio worker writes the file in its next pass.
@@ -160,9 +180,7 @@ void vp_state_take_snapshot(VineApp* app, UiSnapshot* snap) {
     snap->sensitivity = app->sensitivity;
     snap->manual_dbm = app->manual_threshold_dbm;
     memcpy(snap->floors, app->noise_floor_dbm, sizeof(snap->floors));
-    snap->kind = app->current_kind;
-    snap->index = app->current_index;
-    snap->frequency = app->current_frequency;
+    snap->look = app->current_look;
     snap->rssi_dbm = app->current_rssi_dbm;
     snap->muted = app->muted;
     snap->stealth = app->stealth;
@@ -179,6 +197,12 @@ void vp_state_take_snapshot(VineApp* app, UiSnapshot* snap) {
     snap->gps_satellites = app->gps_fix.satellites;
     snap->antenna = app->active_radio;
     snap->telemetry = app->telemetry;
+    snap->keys_page = app->keys_page;
+    snap->hit_shown = app->hit_shown;
+    snap->hit_count = (uint8_t)vp_history_count(&app->history);
+    const VpHit* hit = vp_history_at(&app->history, app->hit_shown);
+    memset(&snap->hit, 0, sizeof(snap->hit));
+    if(hit != NULL) snap->hit = *hit;
     snap->custom = app->custom;
     snap->custom.on = app->prefs.custom_sound;
     snap->auto_calibration = app->prefs.auto_calibration;

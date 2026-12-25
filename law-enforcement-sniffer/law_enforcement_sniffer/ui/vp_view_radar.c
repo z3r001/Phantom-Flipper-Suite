@@ -5,6 +5,7 @@
 
 #include "core/vp_config.h"
 #include "core/vp_detect.h"
+#include "core/vp_history.h"
 #include "core/vp_keys.h"
 #include "core/vp_telemetry.h"
 #include "core/vp_util.h"
@@ -50,6 +51,10 @@ void vp_radar_tick(VineApp* app) {
        vp_ticks_elapsed(now, app->alert_start_tick, furi_ms_to_ticks(ALERT_BANNER_MS))) {
         app->alert_active = false;
     }
+    // An alert is what the owner waits for: the pages make room for it, but for the list of the keys of the first start, which comes
+    // only once. A detection that was opened goes back to the radar by itself.
+    const bool old = (app->hit_shown > 0U) && vp_ticks_elapsed(now, app->hit_shown_tick, furi_ms_to_ticks(HIT_SHOWN_MS));
+    if((app->alert_active && vp_keys_yield(app->keys_page)) || old) vp_state_close_pages_locked(app);
     furi_mutex_release(app->state_lock);
 
     if(!app->settings_shown) radar_refresh(app);
@@ -81,15 +86,32 @@ static bool radar_input_callback(InputEvent* event, void* context) {
 
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     const bool busy = app->calibrating || (app->calibrate_request != CalibrateNone);
-    RadarKeyResult result = vp_radar_key(key, press, busy);
-    // The third short OK of a row switches Stealth instead of the mute (the mute goes back to what it was before the first).
+    RadarKeyResult result = vp_radar_key(key, press, busy, vp_state_page_locked(app));
+    // The third short OK of a row switches Stealth instead of the mute (the mute goes back to what it was before the first). An OK that
+    // turned a page is none of the three.
     bool restore_muted = false;
-    if(vp_ok_taps_step(&app->ok_taps, key, press, furi_get_tick(), furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS), app->muted, &restore_muted)) {
+    if(result.action == RadarActionTurnPage) {
+        app->ok_taps.count = 0U;
+    } else if(vp_ok_taps_step(&app->ok_taps, key, press, furi_get_tick(), furi_ms_to_ticks(OK_TRIPLE_WINDOW_MS), app->muted, &restore_muted)) {
         app->muted = restore_muted;
         result.action = RadarActionStealthToggle;
     }
 
+    const uint8_t hit_shown = app->hit_shown;
+    const KeysPage keys_page = app->keys_page;
+    if(result.action != RadarActionNone) vp_state_close_pages_locked(app); // whatever a key does, the owner is to see it
     switch(result.action) {
+    case RadarActionHitOlder:
+    case RadarActionHitNewer:
+        app->hit_shown = (uint8_t)vp_history_step(hit_shown, vp_history_count(&app->history), result.action == RadarActionHitOlder);
+        app->hit_shown_tick = furi_get_tick();
+        break;
+    case RadarActionShowKeys:
+        app->keys_page = (keys_page == KeysHidden) ? KeysShort : KeysHidden;
+        break;
+    case RadarActionTurnPage:
+        app->keys_page = vp_keys_turn(keys_page);
+        break;
     case RadarActionLevelUp:
     case RadarActionLevelDown: {
         const int32_t direction = (result.action == RadarActionLevelUp) ? 1 : -1;

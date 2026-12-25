@@ -23,7 +23,10 @@
 #include "core/vp_channels.h"
 #include "core/vp_config.h"
 #include "core/vp_detect.h"
+#include "core/vp_history.h"
+#include "core/vp_keys.h"
 #include "core/vp_lang.h"
+#include "core/vp_look.h"
 #include "core/vp_prefs.h"
 #include "core/vp_settings_rows.h"
 #include "core/vp_siren.h"
@@ -90,8 +93,8 @@ struct VineApp {
 
     // ---- radio worker private state (no lock: touched by the radio worker only) ----
     Scheduler scheduler;
-    DetectState uplink_detect[MAX_FREQUENCIES];
-    DetectState pmr_detect[PMR_CHANNEL_COUNT];
+    DetectState uplink_detect[UPLINK_LOOKS_MAX]; // by vp_look_slot()
+    DetectState pmr_detect[PMR_LOOKS];
     FreqWatchdog watchdog; // the carriers that never go away (core/vp_watchdog.h): a fixed table, no allocation
     VpTxTrack tx; // the transmissions the scan follows, one per band (core/vp_txtrack.h)
     VpAlertPause alert_pause[VpTxLaneCount];
@@ -122,9 +125,7 @@ struct VineApp {
     bool calibrating;
     bool calibrating_full; // the running calibration also discovers the stations (the calibration screen says which one runs)
     uint8_t calibrate_percent;
-    ChannelKind current_kind;
-    uint32_t current_index;
-    uint32_t current_frequency; // 0 = nothing measured yet
+    VpLook current_look; // what the radio listens to now; .freq 0 = nothing measured yet
     int32_t current_rssi_dbm;
     bool alert_active;
     uint32_t alert_start_tick;
@@ -134,6 +135,12 @@ struct VineApp {
     //      worker (vp_state_record_hit) for every alert of the detector and for every base station of a full calibration; cleared when
     //      the session starts (vp_app_alloc), never afterwards ----
     VpTelemetry telemetry;
+    // ---- the last transmissions (state_lock), and which page covers the radar: written by the radio worker (the list) and by the main
+    //      thread (the pages) ----
+    VpHistory history;
+    uint8_t hit_shown; // the transmission LEFT / RIGHT opened: 1 = the newest, 0 = none
+    uint32_t hit_shown_tick; // the last LEFT / RIGHT: the page closes HIT_SHOWN_MS later
+    KeysPage keys_page; // the list of the keys (UP held, and once by itself)
     bool csvlog_failed; // state_lock: the last write of the session log failed (the Settings row says so); radio worker writes
     // ---- the GPS (state_lock): written by the GPS thread (the fix of every GGA / RMC, the ticks) and by the main thread (busy,
     //      and the reset when the GPS starts or stops) ----
@@ -175,9 +182,7 @@ typedef struct {
     uint8_t sensitivity;
     int8_t manual_dbm;
     int8_t floors[KindCount];
-    ChannelKind kind;
-    uint32_t index;
-    uint32_t frequency;
+    VpLook look;
     int32_t rssi_dbm;
     bool muted;
     bool stealth;
@@ -195,6 +200,10 @@ typedef struct {
     bool dev_board; // the dev board answered at the start (the GPS row is locked without it)
     VpRadioSource antenna;
     VpTelemetry telemetry; // the counters and the last hit of the radar
+    KeysPage keys_page;
+    uint8_t hit_shown; // 0: no transmission of the list is shown
+    uint8_t hit_count; // how many the list holds
+    VpHit hit; // the one that is shown (all zeros while there is none)
     int32_t reports_cleared; // the count of the last Clear Reports while its button shows it, -1 otherwise
     VpAutoCal auto_calibration; // prefs.auto_calibration
     VpMelodyChoice custom; // the Custom rows (`on` = prefs.custom_sound)
@@ -216,6 +225,12 @@ void vp_state_set_language(VineApp* app, VpLanguage language);
 // `count`: a new event of the radar (a new transmission, a base station); false: the transmission that is on moved or is still on: the
 // LAST bar (and the banner of its alert) follow it, no counter moves.
 void vp_state_record_hit(VineApp* app, ChannelKind kind, uint32_t freq_hz, int32_t rssi_dbm, bool count);
+
+// The transmission of that band ended after `lasted_ms` (radio worker, takes state_lock).
+void vp_state_end_hit(VineApp* app, ChannelKind kind, uint32_t lasted_ms);
+// True while a page covers the radar; both are closed by vp_state_close_pages_locked (state_lock HELD by the caller).
+VpPage vp_state_page_locked(const VineApp* app);
+void vp_state_close_pages_locked(VineApp* app);
 
 // Reset Settings (main thread, takes state_lock): the app is to end and start again with settings.cfg deleted. Nothing is written
 // to settings.cfg from now on (a write queued or a choice changed while the app winds down is dropped).

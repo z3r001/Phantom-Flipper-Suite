@@ -1,6 +1,6 @@
 # Law Enforcement Sniffer: ghidul butoanelor și al setărilor
 
-**Versiunea 2.4.0**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
+**Versiunea 2.5.0**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
 
 Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Ghidul ia butoanele, sunetele și cele 26 de rânduri din Setări pe rând,
 în ordinea de pe ecran, cu valorile reale din program.
@@ -11,16 +11,31 @@ Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Ghidul ia
 
 | Buton | Apăsare scurtă | Ținut apăsat |
 |---|---|---|
-| **Sus / Jos** | modul anterior / următor: Hibrid, TETRA, PMR | **Jos**: Mod discret pornit / oprit |
-| **Stânga / Dreapta** | mai puțin / mai sensibil | **Dreapta**: calibrare completă |
+| **Sus** | modul anterior | lista de butoane |
+| **Jos** | modul următor | Mod discret pornit / oprit |
+| **Stânga / Dreapta** | detecția mai veche / mai nouă | mai puțin / mai sensibil, treaptă cu treaptă |
 | **OK** | mut pornit / oprit; de trei ori repede: Mod discret | deschide Setările |
 | **Back** | calibrare completă | ieși din aplicație |
 
-- Modurile se opresc la capete: Sus pe Hibrid și Jos pe PMR nu fac nimic.
-- La pragul Manual, Stânga / Dreapta mută pragul însuși, câte 1 dBm.
-- Cât rulează o calibrare răspund doar OK scurt, Jos ținut și Back ținut.
+- Modurile sunt trei: Hibrid, TETRA, PMR. Se opresc la capete: Sus pe Hibrid și Jos pe PMR nu fac nimic.
+- La pragul Manual, Stânga / Dreapta ținute mută pragul însuși, câte 1 dBm.
+- Cât rulează o calibrare răspund doar OK scurt și, ținute, Sus, Jos și Back.
 - „De trei ori repede” înseamnă cel mult 0,4 secunde între două apăsări. Primele două comută mutul, a treia îl pune la loc și comută
   Modul discret.
+
+### Prima pornire
+
+Nu trebuie să înveți tabelul: la prima pornire aplicația îl arată singură, pe două pagini scurte. Prima spune ce fac butoanele apăsate scurt,
+a doua ce fac ținute. Orice buton trece mai departe și nu face altceva. Între timp, în spate, radioul se calibrează.
+
+Lista vine de la sine o singură dată. Apare o dată și după actualizarea la 2.5, pentru că butoanele s-au schimbat. Ca s-o revezi, ține
+apăsat Sus.
+
+### Lista de detecții
+
+Stânga și Dreapta te plimbă prin ultimele 16 transmisii ale sesiunii: canalul, cât de tare s-a auzit, la ce oră și cât a durat. Dacă încă se
+vorbește, scrie „In emisie”. Te întorci la radar cu OK, cu Back, cu Dreapta de pe cea mai nouă sau dacă nu apeși nimic opt secunde. O alertă
+nouă închide lista singură.
 
 ## 2. Ce auzi și când
 
@@ -34,7 +49,7 @@ Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Ghidul ia
 | Bipuri care se îndesesc, cu vibrație | rulează o calibrare; ritmul spune cât mai e |
 | Două bipuri joase | fișierul arătat la *Fișier sunet* nu e o melodie validă |
 
-După o sirenă, banda TETRA tace 30 de secunde; după un bip de walkie-talkie, banda PMR tace 30 de secunde. Fiecare își numără pauza ei,
+Sunetul vine și mai târziu, dacă o transmisie care a început departe se apropie. După o sirenă, banda TETRA tace 30 de secunde; după un bip de walkie-talkie, banda PMR tace 30 de secunde. Fiecare își numără pauza ei,
 așa că un walkie-talkie nu mai ține sirena pe loc. Semnalele mai slabe se anunță doar cu LED și vibrație.
 
 Sirena, bipul de walkie-talkie, cele două bipuri ale Setărilor și cel de ieșire țin cont de **Alerte mute**, de **Mod discret** și de
@@ -70,13 +85,14 @@ Aplicația măsoară doar cât de tare e semnalul. Nu descifrează, nu ascultă,
 
 ### Radarul
 
-**1. Mod** (Hibrid / TETRA / PMR). Ce ascultă radarul. *Hibrid* trece pe rând de la un uplink salvat la un canal PMR; *TETRA* stă doar pe
+**1. Mod** (Hibrid / TETRA / PMR). Ce ascultă radarul. *Hibrid* trece pe rând de la uplinkurile salvate la canalele PMR; *TETRA* stă doar pe
 uplinkurile salvate; *PMR* doar pe cele 16 canale PMR446. Aplicația pornește în modul în care ai lăsat-o.
 
 **2. Prag** (Auto / Manual). *Auto* așază pragul deasupra zgomotului de fond din locul în care ești. *Manual* folosește o valoare fixă.
 
-**3. Sensibilitate** (+20 dB … +3 dB, implicit +6 dB). La pragul Auto: cu cât trebuie să treacă semnalul peste zgomot. +3 dB prinde și
-semnale slabe, dar și mai multe alarme false; +20 dB anunță aproape numai ce e lângă tine. Pe radar: Stânga / Dreapta.
+**3. Sensibilitate** (+20 dB … +3 dB, implicit +6 dB). La pragul Auto: cu cât trebuie să iasă semnalul din zgomot. +3 dB prinde și
+semnale slabe, dar și mai multe alarme false; +20 dB anunță aproape numai ce e lângă tine. O stație TETRA e recunoscută și sub pragul de pe
+ecran, după felul în care emite: rafale scurte, mereu în același loc. Pe radar: Stânga / Dreapta ținute.
 
 **4. Prag manual** (−90 … −60 dBm, implicit −80). La pragul Manual. −90 prinde mai mult, −60 doar emițătoare foarte apropiate.
 
@@ -115,9 +131,10 @@ La *Oprit* rămân LED-ul și vibrația.
 **13. Calibrare rapidă**. Măsoară zgomotul de fond al celor trei benzi, pe sărite (56 de canale), în vreo două secunde. Se face oricum la pornire.
 
 **14. Calibrare completă**. Măsoară toate canalele (200 downlink, 200 uplink, 16 PMR) și caută relee TETRA. Uplinkul fiecărui releu confirmat
-intră în lista pe care o urmărește radarul. Lista veche se păstrează. Pe radar: Back scurt sau Dreapta ținut.
+intră în lista pe care o urmărește radarul. Lista veche se păstrează. Pe radar: Back scurt.
 
-**15. Șterge lista uplink**. Golește lista de uplinkuri. Setările rămân.
+**15. Șterge lista uplink**. Golește lista de uplinkuri. Setările rămân. Până la 2.4, un releu aflat aproape intra în listă de trei ori, cu tot
+cu vecinii lui; șterge lista o dată și fă o calibrare completă, iar turul radarului se scurtează.
 
 **16. Șterge rapoartele**. Șterge toate fișierele `.csv` și `.tmp` din `reports/`, fără să mai întrebe. Pe buton apare câteva secunde câte au
 fost. Alte fișiere puse de tine acolo rămân.
@@ -137,7 +154,7 @@ nimic, se oprește singur.
 **20. Mod sigur**. Se pornește singur după o blocare: partea care rula atunci rămâne oprită. OK sau Stânga îl curăță. Nu poate fi pornit de
 mână.
 
-**21. Limba** (14 limbi). Stânga / Dreapta arată o limbă, OK o aplică. Prima pornire e în engleză.
+**21. Limba** (14 limbi). Stânga / Dreapta arată o limbă, OK o aplică. Prima pornire e în engleză, cu tot cu lista de butoane.
 
 **22. Resetează setările**. Un OK: aplicația se închide, șterge `settings.cfg` și pornește din nou cu valorile din fabrică. Lista de
 uplinkuri, rapoartele și melodiile rămân.
@@ -185,6 +202,8 @@ Totul e în `/ext/apps_data/law_enforcement_sniffer/`: `settings.cfg` (alegerile
 auto_calibration=20
 ```
 
+Cheia `keys_page` spune dacă la pornirea următoare apare lista de butoane: pune-o pe `on` și o mai vezi o dată.
+
 O linie greșită e sărită, restul se aplică. Dacă fișierul nu mai seamănă deloc cu unul de setări, aplicația îl păstrează ca
 `settings.cfg.bad` și pornește cu valorile din fabrică.
 
@@ -198,13 +217,17 @@ O linie greșită e sărită, restul se aplică. Dacă fișierul nu mai seamăn�
 | doar LED | OK scurt pe radar |
 | praguri bune când te muți cu mașina | Calibrare auto la 5 sau 20 de minute |
 | relee noi, fără să apeși nimic | Scan auto la 30, 60 sau 90 de minute |
+| să vezi ce s-a auzit mai devreme | Stânga pe radar |
+| să-ți amintești butoanele | ține apăsat Sus |
 | raport cu poziție | Jurnal CSV pe Da, GPS pe Da |
 
 ## 9. Limite, spuse drept
 
 - 380–385 MHz e sub domeniul în care producătorul garantează cipul radio (de la 387 MHz). Pe Flipperul autorului se recepționează; pe altul,
   poate nu.
-- Filtrul radioului aude și canalele vecine ale unui emițător foarte puternic. Aplicația caută mijlocul, dar poate greși cu un canal.
-- Sunetele, bipurile și butoanele au fost verificate pe un simulator, nu măsurate pe aparat.
+- Filtrul radioului aude două canale deodată. Aplicația întreabă imediat după alertă care din ele e, dar la un semnal foarte slab poate greși
+  cu un canal.
+- Radioul își schimbă frecvența mult mai des decât înainte, deci bateria ține puțin mai puțin. Cât anume nu s-a măsurat.
+- Sunetele, butoanele și scanarea au fost verificate pe un simulator și prin calcul, nu măsurate pe aparat.
 
 Mai multe în `KNOWN_ISSUES.md`.

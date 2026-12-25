@@ -119,7 +119,7 @@ static void log_set_ended(VpSessionLog* log, VpLogRow* row, const VpTxSession* t
 }
 
 void vp_radio_log_ended(VpSessionLog* log, const VpTxSession* tx) {
-    if(!log->on || !tx->logged) return;
+    if(!log->on || (tx->line != VpTxLineWritten)) return;
     VpLogRow row;
     log_start_row(log, &row, VpLogEnd);
     log_set_ended(log, &row, tx);
@@ -135,7 +135,7 @@ void vp_radio_log_watchdog(VpSessionLog* log, const ChannelPick* pick, WatchdogE
     row.rssi_dbm = peak_dbm;
     // A muted carrier is no activity any more: the transmission it was ends on this line (its duration and its peak); no separate
     // "Activity ended" line is written for it.
-    if((ended != NULL) && ended->logged) {
+    if((ended != NULL) && (ended->line == VpTxLineWritten)) {
         log_set_ended(log, &row, ended);
         if(peak_dbm > row.rssi_dbm) row.rssi_dbm = peak_dbm;
     }

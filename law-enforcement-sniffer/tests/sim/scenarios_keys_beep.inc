@@ -1,9 +1,9 @@
 // The direction keys of the radar, the beeps of the settings opening and closing, and who gives way to whom at the speaker.
 //
-// The other scenarios press the keys of the radar by what they mean (KModeNext, KMore ..); which key of the pad that is, is said here
-// and in tests/test_pure.c (test_keys) only.
+// The other scenarios press the keys of the radar by what they mean (KModeNext, KHoldMore ..); which key of the pad that is, is said here
+// and in tests/test_pure.c (test_keys) only. LEFT / RIGHT short are in scenarios_detect.inc.
 
-// ---- UP / DOWN walk the modes, LEFT / RIGHT set the detection level, DOWN long is Stealth, RIGHT long the full recalibration ----
+// ---- UP / DOWN walk the modes; held, LEFT / RIGHT set the detection level, DOWN is Stealth, UP the list of the keys ----
 static void s_radar_keys(void) {
     write_cfg("VPL3\n381012500\n");
     app_start();
@@ -14,24 +14,46 @@ static void s_radar_keys(void) {
     sim_tap(KUp); CHECK(wait_mode(ModeMonitorUl, 800), "UP: the previous mode (Tetra)");
     sim_tap(KUp); CHECK(wait_mode(ModeHybrid, 800), "UP: Hybrid");
     CHECK(frame_has("Sens 14"), "UP and DOWN leave the detection level alone");
-    sim_tap(KRight); CHECK(sim_wait_frame_text("Sens 15", 600), "RIGHT: more sensitive");
-    sim_tap(KLeft); CHECK(sim_wait_frame_text("Sens 14", 600), "LEFT: less sensitive");
-    sim_tap(KLeft); CHECK(sim_wait_frame_text("Sens 13", 600), "LEFT: less sensitive again");
-    CHECK(frame_mode(ModeHybrid), "LEFT and RIGHT leave the mode alone");
-    // held: DOWN is Stealth (and no mode change), UP and LEFT are nothing, RIGHT is the full recalibration (and no level change)
-    sim_hold(KDown, 3); CHECK(sim_wait_frame_text("STEALTH", 800) && frame_mode(ModeHybrid), "DOWN long: Stealth, the mode stays");
-    sim_hold(KDown, 0); CHECK(wait_gone("STEALTH", 800) && frame_mode(ModeHybrid), "DOWN long again: Stealth off");
-    sim_hold(KUp, 3); sim_hold(KLeft, 3); sleep_ms(300);
-    CHECK(frame_mode(ModeHybrid) && frame_has("Sens 13") && !frame_has("STEALTH") && !frame_has("CALIBRATING"), "UP long and LEFT long do nothing");
-    sim_hold(KRight, 3); CHECK(sim_wait_frame_text("CALIBRATING", 800) && sim_wait_frame_text("noise floor", 500), "RIGHT long: the full recalibration");
-    // while it runs only Stealth (and the mute) answer; its screen names neither, the backlight tells
+    // held: one step when the key counts as held, one more at every repeat, and it stops at the end of the range
+    sim_hold(KRight, 0); CHECK(sim_wait_frame_text("Sens 15", 600), "RIGHT held: more sensitive");
+    sim_hold(KLeft, 0); CHECK(sim_wait_frame_text("Sens 14", 600), "LEFT held: less sensitive");
+    sim_hold(KLeft, 4); CHECK(sim_wait_frame_text("Sens 9", 600), "LEFT held for longer: five steps");
+    sim_hold(KRight, 3); CHECK(sim_wait_frame_text("Sens 13", 600), "RIGHT held for longer: four steps");
+    CHECK(frame_mode(ModeHybrid) && !frame_has("CALIBRATING"), "LEFT and RIGHT leave the mode alone and calibrate nothing");
+    sim_hold(KDown, 3); CHECK(sim_wait_frame_text("STEALTH", 800) && frame_mode(ModeHybrid), "DOWN held: Stealth, the mode stays");
+    sim_hold(KDown, 0); CHECK(wait_gone("STEALTH", 800) && frame_mode(ModeHybrid), "DOWN held again: Stealth off");
+    sim_hold(KUp, 3); CHECK(sim_wait_frame_text("Short press", 800), "UP held: the list of the keys");
+    sim_hold(KUp, 0); CHECK(wait_mode(ModeHybrid, 800) && frame_has("Sens 13"), "UP held again: the radar as it was");
+    // while a calibration runs only Stealth, the mute and the list of the keys answer; its screen names neither of the first two, the
+    // backlight tells
+    sim_tap(KBack); CHECK(sim_wait_frame_text("CALIBRATING", 800) && sim_wait_frame_text("noise floor", 500), "BACK: the full recalibration");
     const int dark = sim_count_notifications_exact("display_backlight_off");
-    sim_tap(KDown); sim_tap(KRight); sim_hold(KDown, 0); sleep_ms(200);
-    CHECK(sim_count_notifications_exact("display_backlight_off") == dark + 1, "DOWN long: Stealth, also while a calibration runs");
+    sim_tap(KDown); sim_tap(KRight); sim_hold(KRight, 2); sim_hold(KDown, 0); sleep_ms(200);
+    CHECK(sim_count_notifications_exact("display_backlight_off") == dark + 1, "DOWN held: Stealth, also while a calibration runs");
     sim_hold(KDown, 0);
     CHECK(wait_gone("CALIBRATING", 60000), "the recalibration ends");
     CHECK(wait_mode(ModeHybrid, 1500) && frame_has("Sens 13"), "the keys pressed during it changed nothing");
     app_quit("radar_keys");
+}
+
+// BACK while settings.cfg still has to be written, on a slow card: the run begins only after the write. From the key to the end of the run
+// the screen says CALIBRATING, and a key pressed before the run has begun does not mean the radar.
+static void s_calibration_no_gap(void) {
+    write_cfg("VPL3\n381012500\n");
+    app_start();
+    CHECK(start_in_tetra(9000), "start");
+    sleep_ms(300);
+    sim_write_delay_ms = 600;
+    sim_hold(KHoldMore, 0); sim_tap(KBack); // the level is a line of settings.cfg: both wait for the next pass of the radio thread
+    CHECK(sim_wait_frame_text("CALIBRATING", 500), "the calibration screen at once");
+    sleep_ms(150);
+    sim_tap(KModeNext); sim_hold(KHoldMore, 1);
+    int radar = 0;
+    for(const uint32_t t = sim_now_ms(); sim_now_ms() - t < 1500U; usleep(5000)) { SimFrame f; if(sim_get_frame(&f) && !sim_frame_has(&f, "CALIBRATING")) radar++; }
+    CHECK(radar == 0, "the radar came back between the key and the run (%d frames)", radar);
+    sim_write_delay_ms = 0;
+    CHECK(wait_gone("CALIBRATING", 20000) && wait_mode(ModeMonitorUl, 1500) && frame_has("Sens 15"), "neither the mode nor the level has moved");
+    app_quit("calibration_no_gap");
 }
 
 // ---- the beeps of the settings ----
@@ -217,7 +239,7 @@ static void s_closed_from_outside(void) {
     write_cfg("VPL3\n381012500\n");
     melody_write("a.csv", MELODY_HEADER "\n880,880,100,100\n");
     melody_write("b.csv", MELODY_HEADER "\n990,990,100,100\n");
-    write_named(PREFS_REL, "VPS1\nlanguage=en\nsound_type=custom\ncustom_file=a.csv\n");
+    write_named(PREFS_REL, "VPS1\nlanguage=en\nkeys_page=off\nsound_type=custom\ncustom_file=a.csv\n");
     app_start();
     CHECK(start_in_tetra(7000), "start");
     open_settings();

@@ -165,30 +165,9 @@ static bool storage_load_prefs_file(Storage* storage, const char* path, char* bu
     return result.header_ok;
 }
 
-bool vp_storage_migrate_legacy(void) {
-    Storage* storage = furi_record_open(RECORD_STORAGE);
-    bool moved = false;
-    if(storage_dir_exists(storage, LEGACY_STORAGE_PATH)) {
-        if(storage_common_exists(storage, STORAGE_PATH)) {
-            FURI_LOG_W(TAG, "Both %s and %s exist: old one kept", LEGACY_STORAGE_PATH, STORAGE_PATH);
-        } else {
-            // rename_safe: refused when the new path exists (a folder made in between is never merged into)
-            const FS_Error error = storage_common_rename_safe(storage, LEGACY_STORAGE_PATH, STORAGE_PATH);
-            moved = (error == FSE_OK);
-            if(moved) {
-                FURI_LOG_I(TAG, "The data of 1.x was taken over: %s -> %s", LEGACY_STORAGE_PATH, STORAGE_PATH);
-            } else {
-                FURI_LOG_E(TAG, "1.x data not moved (%s): kept in %s", storage_error_get_desc(error), LEGACY_STORAGE_PATH);
-            }
-        }
-    }
-    furi_record_close(RECORD_STORAGE);
-    return moved;
-}
-
 // The same order as the uplink list: settings.cfg first, the temporary copy only when the real file is missing or unusable
 // (a save cut between the delete and the rename), moved back by a plain rename.
-bool vp_storage_load_prefs(VpPrefs* prefs) {
+void vp_storage_load_prefs(VpPrefs* prefs) {
     // On the heap, for the time of the read (512 B on the stack of the entry point would pass the frame budget of
     // tests/check_stack_frames.py); Furi's malloc never returns NULL.
     char* buffer = malloc(PREFS_FILE_MAX);
@@ -216,7 +195,6 @@ bool vp_storage_load_prefs(VpPrefs* prefs) {
         "Preferences: language %s (%s)",
         vp_language_token(prefs->language),
         ok ? "settings.cfg" : "defaults");
-    return ok;
 }
 
 bool vp_storage_save_prefs(const VpPrefs* prefs) {
@@ -232,7 +210,7 @@ bool vp_storage_save_prefs(const VpPrefs* prefs) {
     if(ok) {
         FURI_LOG_I(TAG, "settings.cfg saved: language %s", vp_language_token(prefs->language));
     } else {
-        FURI_LOG_E(TAG, "settings.cfg NOT saved: the choice holds until the app is left");
+        FURI_LOG_E(TAG, "settings.cfg NOT saved: the choice ends with the app");
     }
     return ok;
 }

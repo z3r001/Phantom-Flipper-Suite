@@ -5,10 +5,10 @@
 static unsigned baseline_run(DetectState* st, const int8_t* peaks, size_t count, int32_t band_high, uint32_t step_ticks, uint32_t* now) {
     unsigned alerts = 0U;
     for(size_t i = 0; i < count; i++) {
-        const int32_t high = vp_channel_threshold_dbm(st, ThresholdAuto, band_high);
+        const int32_t high = vp_channel_threshold_dbm(st, ThresholdAuto, band_high, BASELINE_MARGIN_DB);
         const int32_t low = vp_threshold_low_dbm(high);
         const bool above = vp_window_above(peaks[i], MIN_HITS, high);
-        vp_baseline_update(st, peaks[i], band_high, *now, 20000U);
+        vp_baseline_update(st, peaks[i], band_high, BASELINE_MARGIN_DB, *now, 20000U);
         if(vp_detect_update(st, above, peaks[i] < low, DETECT_CONFIRM, *now, 5000U) == DetectAlert) alerts++;
         *now += step_ticks;
     }
@@ -41,7 +41,7 @@ static void test_baseline(void) {
         static const int8_t quiet[] = {-106, -105, -107, -106, -104, -106};
         memset(&st, 0, sizeof st);
         CHECK(baseline_run(&st, quiet, sizeof quiet, band_high, 4500U, &now) == 0U);
-        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, band_high) == band_high);
+        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, band_high, BASELINE_MARGIN_DB) == band_high);
         static const int8_t weak[] = {-95, -94, -95}; /* 2 dB over the band threshold: an alert */
         CHECK(baseline_run(&st, weak, sizeof weak, band_high, 100U, &now) == 1U);
     }
@@ -71,28 +71,39 @@ static void test_baseline(void) {
         const unsigned alerts = baseline_run(&st, strong, sizeof strong, band_high, 4500U, &now); /* 3 minutes */
         CHECK(st.baseline_dbm == BASELINE_MAX_DBM);
         CHECK(alerts >= 15U);
-        CHECK(vp_signal_is_extreme(-60) && vp_channel_threshold_dbm(&st, ThresholdAuto, band_high) < RSSI_EXTREME_THRESHOLD_DBM);
+        CHECK(vp_signal_is_extreme(-60) && vp_channel_threshold_dbm(&st, ThresholdAuto, band_high, BASELINE_MARGIN_DB) < RSSI_EXTREME_THRESHOLD_DBM);
     }
-    /* MANUAL threshold and a channel without a level: the band threshold itself; NULL is harmless */
+    /* MANUAL threshold and a channel without a level: the band threshold itself */
     {
         memset(&st, 0, sizeof st);
-        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -90) == -90);
-        vp_baseline_update(&st, -80, -90, now, 20000U);
-        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -90) == -80 + BASELINE_MARGIN_DB);
+        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -90, BASELINE_MARGIN_DB) == -90);
+        vp_baseline_update(&st, -80, -90, BASELINE_MARGIN_DB, now, 20000U);
+        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -90, BASELINE_MARGIN_DB) == -80 + BASELINE_MARGIN_DB);
         /* far over the band threshold at first sight: not taken as background, the band threshold judges it */
         memset(&st, 0, sizeof st);
-        vp_baseline_update(&st, -72, -97, now, 20000U);
-        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -97) == -97);
-        CHECK(vp_channel_threshold_dbm(&st, ThresholdManual, -90) == -90);
-        CHECK(vp_channel_threshold_dbm(NULL, ThresholdAuto, -90) == -90);
-        vp_baseline_update(NULL, -80, -90, now, 20000U);
+        vp_baseline_update(&st, -72, -97, BASELINE_MARGIN_DB, now, 20000U);
+        CHECK(vp_channel_threshold_dbm(&st, ThresholdAuto, -97, BASELINE_MARGIN_DB) == -97);
+        CHECK(vp_channel_threshold_dbm(&st, ThresholdManual, -90, BASELINE_MARGIN_DB) == -90);
+    }
+    /* sensitivity 15 to 17 asks for less than the usual margin: it gets it over the resting level too (until 2.4 those three changed nothing) */
+    {
+        CHECK(vp_baseline_margin_db(0U) == 6 && vp_baseline_margin_db(14U) == 6 && vp_baseline_margin_db(15U) == 5 && vp_baseline_margin_db(16U) == 4 && vp_baseline_margin_db(17U) == 4);
+        for(uint32_t s = 0U; s < 256U; s++) CHECK(vp_baseline_margin_db((uint8_t)s) >= BASELINE_MARGIN_MIN_DB && vp_baseline_margin_db((uint8_t)s) <= BASELINE_MARGIN_DB);
+        for(uint32_t s = 13U; s <= 17U; s++) { /* a walkie-talkie that stands 5 dB over the resting level, for as long as it talks */
+            const int32_t margin = vp_baseline_margin_db((uint8_t)s), band = vp_threshold_high_dbm(ThresholdAuto, -105, (uint8_t)s, 0);
+            memset(&st, 0, sizeof st);
+            for(int i = 0; i < 9; i++) vp_baseline_update(&st, -105, band, margin, now, 20000U);
+            unsigned above = 0U;
+            for(int i = 0; i < 9; i++) { if(-100 > vp_channel_threshold_dbm(&st, ThresholdAuto, band, margin)) above++; vp_baseline_update(&st, -100, band, margin, now, 20000U); }
+            CHECK(above == ((s >= 16U) ? 9U : 0U));
+        }
     }
     /* the level never leaves the valid range and the tick wrap does not adopt early */
     {
         memset(&st, 0, sizeof st);
         uint32_t t = 0xFFFFF000U;
         for(unsigned i = 0; i < 5000U; i++) {
-            vp_baseline_update(&st, (int32_t)(rnd() % 400U) - 250, (int32_t)(rnd() % 200U) - 150, t, 20000U);
+            vp_baseline_update(&st, (int32_t)(rnd() % 400U) - 250, (int32_t)(rnd() % 200U) - 150, 4 + (int32_t)(rnd() % 3U), t, 20000U);
             t += (uint32_t)(rnd() % 3000U);
             CHECK(st.baseline_dbm >= RSSI_MIN_DBM && st.baseline_dbm <= BASELINE_MAX_DBM);
         }

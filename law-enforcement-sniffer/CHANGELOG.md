@@ -2,6 +2,40 @@
 
 Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 
+## 2.5.0 (2026-12-25)
+
+### New
+
+- The first start shows what the keys do: a page for the short presses, one for the long ones, in all fourteen languages. Any key goes on. It comes up by itself once, also after this update, because the keys have changed; hold Up to see it again. Asked for by a user on GitHub. (VP-285)
+- Left and Right walk through the last 16 transmissions of the session: channel, peak, time of day and how long each lasted. An alert, OK, Back or eight seconds without a key lead back to the radar. (VP-286)
+- The tour of the channels is three times as fast. Two channels that stand side by side in the list are heard at once, and two such pairs take turns within one frame of TETRA. For a list with 31 of 34 channels side by side that makes 0.6 s instead of 1.9, and a press of half a second by a strong handset is caught 96 times out of 100 instead of 61 (calculated). (VP-287)
+- Weak handsets are heard. The app no longer asks only how loud a channel is, it recognises the short burst of a handset by its shape, even far under the threshold. A handset 6 to 8 dB over the noise that talks for one second is always caught at the default sensitivity; until now it never was (calculated). (VP-288)
+- The alert comes sooner: about 0.2 s after the handset keys up instead of 0.27, in the simulator with one channel to watch, and 0.3 s instead of 0.54 with the list of 34 (calculated). (VP-289)
+- The channel is named more surely. Right after the alert the radio listens on both sides of the channel it suspects and follows the louder one. The line in the report is written a second after the alert, with the channel and the level known by then. (VP-290)
+- The siren and the beep of a walkie-talkie also come when a transmission that began far away comes close. Until now only its first moment counted. (VP-291)
+- The 16 PMR446 channels are heard four at a time, so a tour takes 36 ms instead of 144. (VP-292)
+
+### Fixed
+
+- Sensitivity 15, 16 and 17 changed nothing in Auto. They do now: 17 also hears handsets 2 to 4 dB over the noise, with the channel wrong by one now and then. (VP-293)
+- The clicks of a motor or a light switch could pass for a handset, or have a channel muted as a carrier that never goes away. A single look no longer decides, and loudness alone does not count. With 25 clicks a second the old version gave a false alarm every minute, the new one none in six hours (calculated). (VP-294)
+- A pause of two seconds between two presses gave one alert but two "Activity ended" lines in the report. One transmission now has one of each, and the breath belongs to it. (VP-295)
+- A base station close by was registered on the two channels beside its own too, which made every tour longer. For a list from an earlier version, Clear Uplink List and a full calibration tidy it up. (VP-296)
+- A key pressed right after Back, while the card was still being written, acted on the radar although a calibration was about to begin. It could change the mode behind the calibration screen. (VP-297)
+- An external CC1101 module could be taken for absent when the Flipper was busy with something else at the moment the module woke up. The app then measured with the inner radio for the whole session. The module is now asked once more before the app gives up. (VP-298)
+
+### Changed, and you will notice
+
+- Left and Right no longer set the sensitivity with a short press, they show the detections. Hold them for the sensitivity: it changes step by step while the key is down.
+- Holding Right no longer calibrates. A short Back does, as before.
+- What version 1.x left on the card is no longer taken over, and two words that only version 2.0 wrote into settings.cfg are skipped. Everything from 2.1 on is read as it is.
+
+### Next
+
+- Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+
+Source tree digest 60b647c854cf3eea7a5f1d7caccd8af4b72aaf9504251bf1092b662f323a1fe7. Release law_enforcement_sniffer.fap, 181,028 B, build 202612250606, SHA-256 b830199d4a9d2b55a05296efbcdb636125f32ec9fb698678cdc911eb1c726fb6. Checked on a computer only: 154 scenarios of the whole app in a simulator, 327 deliberate defects, all caught.
+
 ## 2.4.0 (2026-12-24)
 
 ### New

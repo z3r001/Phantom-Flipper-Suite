@@ -97,9 +97,9 @@ static void s_diag_crash_siren(void) {
     sim_set_carrier(0, 381012500, -60, true, true);
     CHECK(sim_wait_frame_text("TETRA 381.01250", 3000), "the alert must still be raised and shown");
     sleep_ms(1200);
-    CHECK(sim_log_contains("SOUND: the siren sound is off (safe mode after a crash)"), "the sound must say why it is silent");
+    CHECK(sim_log_contains("SOUND: siren off (safe mode after a crash)"), "the sound must say why it is silent");
     open_settings(); sleep_ms(200); close_settings(); sleep_ms(200);
-    CHECK(sim_log_count("SOUND: the siren sound is off (safe mode after a crash)") == 1, "one line per silent alert, none for the beeps of the settings");
+    CHECK(sim_log_count("SOUND: siren off (safe mode after a crash)") == 1, "one line per silent alert, none for the beeps of the settings");
     CHECK(spk_raw_events() == 0 && !sim_speaker_held && !sim_speaker_running, "the speaker must never be taken in safe mode, not even for a beep (%d events)", spk_raw_events());
     CHECK(sim_count_notifications(TETRA_FULL) + sim_count_notifications(SIREN_LIGHTS) >= 1, "the lights / vibration of the alert must still run");
     CHECK(wait_diag("VP1 a=00 q=08 l=08 c=1", 3000), "the crash must be recorded, nothing in flight");
@@ -364,7 +364,7 @@ static void trace_unwritable_case(const char* what, bool fail_write) {
     sim_fail_trace_sync = fail_write ? 0 : 1;
     sim_log_clear();
     radio_start();
-    CHECK(sim_log_contains("Trace: a write failed, the trace is off for the rest of this run"), "%s: the failure must be logged", what);
+    CHECK(sim_log_contains("Trace: a write failed, off for this run"), "%s: the failure must be logged", what);
     CHECK(!file_exists(TRACE_REL), "%s: a failed trace must not leave a trace.txt that would look like a crash", what);
     CHECK(sim_ext_accesses() > 0 && sim_log_contains("Radio: external CC1101"), "%s: the app runs normally (module accesses %d)", what, sim_ext_accesses());
     CHECK(wait_diag("VP1 a=00 q=00 l=00 c=0", 3000), "%s: the breadcrumb works without the trace", what);
@@ -484,7 +484,7 @@ static void s_safe_mode_reset(void) {
     // the siren is checked when it plays: it works again at once
     sim_set_carrier(0, 381012500, -60, true, true);
     CHECK(wait_notifs(SIREN_LIGHTS, 1, 3000) && wait_spk(4, 1, 3000), "the siren must sound again right after safe mode was cleared");
-    CHECK(!sim_log_contains("the siren sound is off (safe mode after a crash)"), "the siren must not be held back any more");
+    CHECK(!sim_log_contains("siren off (safe mode after a crash)"), "the siren must not be held back any more");
     sim_set_carrier(0, 381012500, -60, true, false);
     app_quit("safe_mode_reset (first run)");
     diag_expect("safe_mode_reset (after the first run)", "VP1 a=00 q=00 l=00 c=0");
