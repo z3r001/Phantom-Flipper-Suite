@@ -1,12 +1,12 @@
 # Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
 
-[![Release](https://img.shields.io/github/v/release/z3r001/Phantom-Flipper-Suite)](https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest)
+[![Version](https://img.shields.io/badge/version-2.5.0-brightgreen)](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap)
 [![License](https://img.shields.io/badge/license-Vine%20Poli%C8%9Bia%20PRO%201.0-blue)](LICENSE)
 [![Momentum API](https://img.shields.io/badge/Momentum-API%2087.1-orange)](https://github.com/Next-Flip/Momentum-Firmware)
 
 [![T.E.T.R.A. (Law Enforcement Sniffer) for Flipper Zero](docs/media/LES_social_banner_1920x1080.png)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/)
 
-<a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_02_radar_tetra_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) radar screen showing TETRA signal strength" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_01_calibration_full_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) calibration screen measuring the noise floor" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_04_settings_disclaimer_mode_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) settings screen showing the disclaimer and mode" width="32%"></a>
+<a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_02_radar_tetra_en_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) radar screen showing TETRA signal strength" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_01_calibration_full_en_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) calibration screen measuring the noise floor" width="32%"></a> <a href="https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/"><img src="docs/media/screen_09_buttons_short_en_framed.png" alt="T.E.T.R.A. (Law Enforcement Sniffer) first start: what every button does" width="32%"></a>
 
 Poster: [T.E.T.R.A. (Law Enforcement Sniffer) web poster (EN)](docs/media/LES_poster_web_vertical.png) · [Poster web T.E.T.R.A. (Law Enforcement Sniffer) (RO)](docs/media/VPP_poster_web_vertical.png)
 
@@ -34,12 +34,13 @@ T.E.T.R.A. (Law Enforcement Sniffer) is a Flipper Zero app (`.fap`) that measure
 It runs on the internal CC1101 or on an external CC1101 module.
 
 - **Bands:** TETRA uplink 380–385 MHz, TETRA downlink 390–395 MHz, PMR446 (446.00625–446.19375 MHz, 16 channels).
-- **Detection:** one press of a handset's PTT gives one alert, centred on the strongest channel; a continuous carrier is muted after 12 s.
+- **Detection:** a TETRA handset is recognised by its short bursts, even when it is weaker than the threshold. One press of its PTT gives one alert, with the
+  channel it was on; a continuous carrier is muted after 12 s.
 - **Alerts:** vibration, LED, an on-screen banner and, for a very strong signal, sound: a siren for TETRA (built-in or a melody of your own), a double beep
   for a walkie-talkie.
 - **Extras:** a CSV report on the SD card for every session with an alert (its first line asks an assistant to explain it in your language),
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
-- **Footprint:** a program image of 71,763 B (limit 74,000 B), two threads, a third one only while the GPS is on.
+- **Footprint:** a program image of 73,699 B (limit 74,000 B), two threads, a third one only while the GPS is on.
 
 ## Is it a police scanner?
 
@@ -49,14 +50,15 @@ that something nearby is transmitting. TETRA traffic is encrypted and digital; t
 
 ## Which Flipper Zero firmware does it need?
 
-**Momentum firmware**, API 87.1 (built and checked against Momentum commit `d3f89dfe`). The `.fap` imports 175 firmware functions,
+**Momentum firmware**, API 87.1 (built and checked against Momentum commit `d3f89dfe`). The `.fap` imports 172 firmware functions,
 all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unleashed, RogueMaster) are not tested.
 
 ## How do I install it?
 
-1. Download [`law_enforcement_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap) (version 2.4.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap.sha256)).
+1. Download [`law_enforcement_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap) (version 2.5.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap.sha256)).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC). It replaces the version you have; your settings stay.
-3. Start **Apps → Sub-GHz → Law Enforcement Sniffer**. The first start measures the noise floor of every band and looks for nearby base stations (about 7 s).
+3. Start **Apps → Sub-GHz → Law Enforcement Sniffer**. The first start shows what the buttons do, on two short pages;
+   behind them it measures the noise floor of every band and looks for nearby base stations (about 7 s).
 
 Build from source: [`law-enforcement-sniffer/README.md`](law-enforcement-sniffer/README.md#build).
 
@@ -64,10 +66,14 @@ Build from source: [`law-enforcement-sniffer/README.md`](law-enforcement-sniffer
 
 | Button | Short press | Held |
 |---|---|---|
-| **Up / Down** | previous / next mode: Hybrid, TETRA, PMR | **Down**: Stealth on / off |
-| **Left / Right** | less / more sensitive | **Right**: full calibration |
+| **Up / Down** | previous / next mode: Hybrid, TETRA, PMR | **Up**: this list, on the screen; **Down**: Stealth on / off |
+| **Left / Right** | older / newer detection | less / more sensitive |
 | **OK** | mute on / off; three times quickly: Stealth | settings |
 | **Back** | full calibration | leave the app |
+
+The app shows this table by itself at the first start, a page for the short presses and one for the long ones.
+
+<img src="docs/media/screen_09_buttons_short_en_framed.png" alt="What the buttons do with a short press" width="49%"> <img src="docs/media/screen_10_buttons_long_en_framed.png" alt="What the buttons do when they are held" width="49%">
 
 ## Can I use my own siren sound?
 
@@ -78,20 +84,23 @@ Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", o
 [`law-enforcement-sniffer/ghid/melodii_politie/`](law-enforcement-sniffer/ghid/melodii_politie/), 422 more in
 [`Police_Sound_Pack_Complet/`](law-enforcement-sniffer/ghid/Police_Sound_Pack_Complet/).
 
-## What is new in T.E.T.R.A. (Law Enforcement Sniffer) 2.4?
+## What is new in T.E.T.R.A. (Law Enforcement Sniffer) 2.5?
 
-- The settings open and close with a short beep.
-- The direction keys of the radar changed places: Up / Down walk through the modes, Left / Right set the sensitivity.
-- Alerts come sooner, and a short press is caught more often: neighbouring channels are no longer visited one after the other.
-- A walkie-talkie no longer silences the police siren for half a minute.
-- Fixed: a crash when the app was closed from a phone or a computer while a melody was shown in the settings.
+- The first start shows what the buttons do. It comes up once, also after the update; hold Up to see it again.
+- Left / Right walk through the last 16 detections: channel, level, time, duration. Held, they set the sensitivity.
+- The radar gets round its channels three times as fast, because it hears two neighbours at once, and it hears weaker handsets.
+- The clicks of a motor or a light switch no longer pass for a handset.
+- The channel is named more surely, and the siren also comes when a distant transmission comes close.
+- An external module is no longer missed because the Flipper was busy at the moment the module woke up.
+
+The gains in speed and range were calculated and simulated, not measured on a radio bench.
 
 Everything else is in the [changelog](law-enforcement-sniffer/CHANGELOG.md).
 
 ## How was it tested?
 
-On a computer, not on a radio bench: 4,290,739 checks of the logic, 143 scenarios of the whole app on a simulated Flipper (also with a
-detector of conflicts between threads), and 291 deliberate defects that the tests had to catch. What still needs a real Flipper is in
+On a computer, not on a radio bench: 4,888,572 checks of the logic, 154 scenarios of the whole app on a simulated Flipper (also with a
+detector of conflicts between threads), and 327 deliberate defects that the tests had to catch. What still needs a real Flipper is in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md). The uplink band 380–385 MHz lies below the range Texas Instruments
 specifies for the CC1101.
 
@@ -108,7 +117,8 @@ services; check your local law and use it at your own risk.
 radio **TETRA** (380–395 MHz) și **PMR446** după puterea semnalului (RSSI) și te avertizează prin vibrație, LED și sirenă. Nu
 decodează și nu emite. Interfață în 14 limbi, inclusiv română; sirena poate cânta melodii proprii din fișiere `.csv`.
 Interceptarea conținutului comunicațiilor este infracțiune; aplicația arată doar că un canal e ocupat. Nu o folosi ca să
-împiedici, eviți sau urmărești echipajele de poliție sau de urgență. Butoanele, sunetele și toate setările, pe rând:
+împiedici, eviți sau urmărești echipajele de poliție sau de urgență. La prima pornire aplicația îți arată ce face fiecare buton; pe larg, cu
+toate sunetele și setările:
 [`Ghid_setari.md`](law-enforcement-sniffer/ghid/Ghid_setari.md).
 
 ## Project documents

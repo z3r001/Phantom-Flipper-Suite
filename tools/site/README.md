@@ -23,6 +23,7 @@ Cele două site-uri stau pe **aceeași origine** (`https://z3r001.github.io`), a
 | `text_diff.py` | Diferența de text vizibil față de commitul curent | nu |
 | `serve.py` | Server local care imită GitHub Pages: două repo-uri, redirect `/dir` → `/dir/`, 404-urile corecte | nu |
 | `site.css` + `sync_css.py` | Foaia de stil unică, copiată identic în toate paginile | nu |
+| `frame_screens.py` + `frame_blank.png` | Nu verifică, desenează: pozele înrămate din `docs/media/`, din cadrele pe care le scoate `tools/manual/manual.py --screens` | nu |
 
 ## Comenzile de bază
 
@@ -42,3 +43,4 @@ Ambele trebuie să iasă verzi (`RESULT: 0 ERR, 0 WARN`) înainte de orice push.
 4. **TETRA vs T.E.T.R.A.**: standardul ETSI se scrie TETRA. Doar aplicația se numește „T.E.T.R.A. (Law Enforcement Sniffer)”. Verificatorul pică dacă standardul apare cu puncte.
 5. **Pagină nouă**: o adaugi în ambele limbi, cu `hreflang` reciproc și cu `canonical` = URL-ul public. O treci și în `docs/sitemap.xml` (cu `xhtml:link`), îi pui un singur `<h1>`, `<main id="main">`, linkul spre confidențialitate și butonul „Cookie settings” din subsol. Apoi rulezi verificatorul.
 6. **404**: în `docs/404.html` toate căile sunt absolute (`/Phantom-Flipper-Suite/...`), pentru că pagina e servită la orice adâncime.
+7. **Versiune nouă a aplicației**: `docs/download/law_enforcement_sniffer.fap` și `.sha256` se schimbă împreună cu `law-enforcement-sniffer/dist/BUILD_INFO.txt`. Pagina Releases nu se face singură: Actions → „Publish the release” → Run workflow (`.github/workflows/release.yml`), iar el se oprește dacă fișierele nu se potrivesc.
