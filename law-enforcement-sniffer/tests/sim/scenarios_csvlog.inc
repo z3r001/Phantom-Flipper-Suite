@@ -153,13 +153,13 @@ static bool log_load(const char* what, const char* name, const char* date) {
     if(!text) return false;
     bool ok = true;
     const int lang = (g_lang == VpLanguageEn) ? 1 : 0;
-    // The byte order mark, line 1 the note for an AI, line 2 the header in English (every language)
-    static const char note[] = CSVLOG_AI_NOTE;
+    // The byte order mark, line 1 the note, line 2 the header in English (every language)
+    static const char note[] = CSVLOG_NOTE;
     const size_t note_len = sizeof(note) - 1U;
     const size_t head = strlen(LOG_HEADER[1]);
     if(len < 3U + note_len + head || memcmp(text, "\xEF\xBB\xBF", 3) != 0 || memcmp(text + 3, note, note_len) != 0 ||
        memcmp(text + 3 + note_len, LOG_HEADER[1], head) != 0 || strstr(text, "Law Enforcement Sniffer") != NULL || strstr(text, "Momentum API") != NULL) {
-        CHECK(false, "%s: %s must start with the byte order mark, the note for an AI and the English header, and name neither the app nor the API", what, name);
+        CHECK(false, "%s: %s must start with the byte order mark, the note and the English header, and name neither the app nor the API", what, name);
         free(text);
         return false;
     }

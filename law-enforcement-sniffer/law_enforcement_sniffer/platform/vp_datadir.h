@@ -14,7 +14,7 @@
 #include <storage/storage.h>
 
 // The two assets copied to the card (assets/report/note.txt, assets/sounds/custom_melody.csv next to the sources).
-#define ASSET_REPORT_NOTE    APP_ASSETS_PATH("report/note.txt") // line 1 of a report: CSVLOG_AI_NOTE, byte for byte (tests/test_csvlog.inc)
+#define ASSET_REPORT_NOTE    APP_ASSETS_PATH("report/note.txt") // line 1 of a report: CSVLOG_NOTE, byte for byte (tests/test_csvlog.inc)
 #define ASSET_MELODY_EXAMPLE APP_ASSETS_PATH("sounds/custom_melody.csv") // the example melody (MELODY_EXAMPLE_NAME), a valid file
 
 // True when the folder exists after the call: created when it is not there.

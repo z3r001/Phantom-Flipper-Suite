@@ -360,7 +360,7 @@ static void test_lang_prefs(void) {
     CHECK(PREFS_FILE_MAX >= PREFS_TEXT_MAX);
 }
 
-/* The version that the screens, the logs and the report show is the release with the build stamp: "2.5.0.YYYYMMDDHHMM" */
+/* The version that the screens, the logs and the report show is the release with the build stamp: "2.5.1.YYYYMMDDHHMM" */
 static void test_lang_version(void) {
     const size_t release = strlen(APP_VERSION);
     CHECK(strlen(APP_VERSION_FULL) == release + 13U && !strncmp(APP_VERSION_FULL, APP_VERSION, release) && APP_VERSION_FULL[release] == '.');

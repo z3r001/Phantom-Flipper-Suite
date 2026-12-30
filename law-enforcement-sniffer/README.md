@@ -1,8 +1,8 @@
-# T.E.T.R.A. (Law Enforcement Sniffer) 2.5.0
+# T.E.T.R.A. (Law Enforcement Sniffer) 2.5.1
 
 Your Flipper Zero tells you when a TETRA handset or a PMR446 walkie-talkie keys up near you, by the strength of its signal.
 
-**Current version: 2.5.0** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **Law Enforcement Sniffer** in
+**Current version: 2.5.1** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **Law Enforcement Sniffer** in
 *Apps → Sub-GHz* · by Călin Cătălin Alexandru, *Ciocanul lui Călin*, [tulceni.ro](https://tulceni.ro)
 
 It watches the TETRA uplinks (380–385 MHz) of the base stations it finds around you and the 16 PMR446 channels, and answers with
@@ -123,8 +123,8 @@ Ready to copy: [`ghid/melodii_politie/`](ghid/melodii_politie/) (14 files) and
 
 ## Reports and GPS
 
-A session with at least one alert leaves a CSV file in `reports/`, named after its start. Line 1 is a note that asks an assistant to
-explain the file in your language, line 2 holds the column names, the events follow: calibrations, base stations, alerts with channel,
+A session with at least one alert leaves a CSV file in `reports/`, named after its start. Line 1 says how the file is to be
+explained: in your language, in plain words. Line 2 holds the column names, the events follow: calibrations, base stations, alerts with channel,
 level and margin, the end of each activity with its duration. A quiet session leaves no file. `SD!` next to the CSV Log switch means the
 card refused the last write.
 
@@ -187,7 +187,7 @@ strong handset, which is heard next door too, gets a second chance half a tour l
 **Which channel.** Inside the filter all channels sound alike. After the alert the radio listens on both sides of the channel it
 suspects, just far enough for the signal to sit on the edge of the filter; the louder side is the way to go.
 
-**Memory.** The program itself lives in RAM (73,699 B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
+**Memory.** The program itself lives in RAM (73,739 B; the limit is 74,000 B), so whatever is optional takes memory only while it is on.
 The pages of the keys and the list of detections take no memory of their own when they are shown.
 
 ## Compatibility
@@ -212,7 +212,7 @@ python3 -I tests/check_source_contracts.py          # rules a test cannot see fr
 python3 -I tests/run_simulation.py asan             # the whole app on a simulated Flipper (tsan, noprobe)
 python3 -I tests/run_mutation_controls.py fast      # deliberate defects the tests must catch (sim: the slow ones)
 python3 -I tests/check_stack_frames.py              # the stack of every thread, on the ARM objects
-python3 -I tests/verify_fap.py <file.fap> --expect-version 2.5.0
+python3 -I tests/verify_fap.py <file.fap> --expect-version 2.5.1
 ```
 
 `python3 -I tests/run_release_checks.py` runs the whole chain, one step at a time, and keeps the logs in `dist/verification/`.
@@ -232,18 +232,18 @@ Host computer only: the radio, the card, the speaker and the GPS are simulated. 
 | Architecture | 116 files, 318 project includes |
 | CC1101 constants against the firmware | 101 checks, 0 failures |
 | Firmware facts the app relies on | 1,362 checks, 0 failures |
-| Whole app, ASan + UBSan | 154 scenarios, 41,702 checks, 0 failures (about 28 min) |
-| Whole app, ThreadSanitizer | 154 scenarios, 42,257 checks, 0 failures |
-| Whole app, the module probe compiled out | 60 checks, 0 failures |
-| Deliberate defects | 327, all caught |
+| Whole app, ASan + UBSan | 154 scenarios, 42,188 checks, 0 failures (about 28 min) |
+| Whole app, ThreadSanitizer | 154 scenarios, 42,267 checks, 0 failures |
+| Whole app, the module probe compiled out | 62 checks, 0 failures |
+| Deliberate defects | 328, all caught |
 | Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 8 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
 | Largest stack frame | 400 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes |
-| Release `.fap` | `dist/law_enforcement_sniffer.fap`, 181,028 B, SHA-256 `b830199d4a9d2b55a05296efbcdb636125f32ec9fb698678cdc911eb1c726fb6` |
-| Version of the build | `2.5.0.202612250606` |
+| Release `.fap` | `dist/law_enforcement_sniffer.fap`, 181,072 B, SHA-256 `24f080c0e9aa80e21137cec4eeed56d791fd17af4e8a91c9a401a8dd9594e55c` |
+| Version of the build | `2.5.1.202612250914` |
 | A warning in the build | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2) |
 
-Source tree digest `60b647c854cf3eea7a5f1d7caccd8af4b72aaf9504251bf1092b662f323a1fe7` (171 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `c347674888f42c0d35e58fa8f302cae6a9d91f77aea8ea2a6881afc92d879a9b` (171 files of `law_enforcement_sniffer/`, listed in `dist/SOURCES.sha256`).
 
 ## Author and licence
 

@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer: knowledge base (v2.5.0)
+# Law Enforcement Sniffer: knowledge base (v2.5.1)
 
 What went wrong while the app was written and used, why, and what the code does about it today. Every entry has the same five parts:
 **Problem**, **Symptoms & Logs**, **Root Cause**, **Code Solution**, **Verification & Debugging Loop**. The commands of the last part run from the
@@ -447,7 +447,7 @@ python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint
 On a new card there is nothing to watch, and nobody told the owner to press a key.
 
 **Symptoms & Logs**
-`v2.5.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s (behind the list of the keys, Q110) and
+`v2.5.1 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s (behind the list of the keys, Q110) and
 `Discovery added N uplinks, config saved`. With a list: `quick calibration`.
 
 **Root Cause**
@@ -1860,7 +1860,7 @@ A check is code and has bugs. The only proof that it works is to see it fail.
 | `check_stack_frames.py` | the deepest chain of the app's own calls, per thread, on the ARM objects | the firmware's part of the stack |
 | `run_static_analysis.py` | GCC's and clang's analysers | |
 | `run_simulation.py` | the whole app, unchanged, on a simulated Flipper, with ASan or TSan | the air, the piezo, a real card, the battery |
-| `run_mutation_controls.py` | 327 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
+| `run_mutation_controls.py` | 328 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
 | `check_docs.py`, `fill_doc_tokens.py` | the numbers in the documents against the logs of this source tree | whether the prose is true |
 | `run_kb_checks.py` | the last part of every entry here | the blocks marked `[manual]` |
 
@@ -1944,7 +1944,7 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 | 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 80 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
 | 1 | `platform/vp_diag.h` `platform/vp_diag.c` | the crash record and the run trace on the card | 366 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h`, `platform/vp_datadir.h` |
 | 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 75 | `core/vp_about.h`, `core/vp_config.h` |
-| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 366 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
+| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 371 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
 | 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a transmission: its alert, its channel, its end | 242 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
 | 2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio thread writes into the report | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
 | 2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | clearing the uplink list | 49 | `core/vp_config.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
@@ -2049,7 +2049,7 @@ python3 -I tests/decode_fault.py --self-test | tail -n 1
 Two builds of the same version look the same, and the one with the fix is not the one on the card.
 
 **Symptoms & Logs**
-The About page and the log show `2.5.0.202612250430`: version, date and minute of the build.
+The About page and the log show `2.5.1.202612250430`: version, date and minute of the build.
 
 **Root Cause**
 Only the build knows when it runs. A stamp typed into a header is old at the next build, and `__TIME__` makes two builds of the same source differ.

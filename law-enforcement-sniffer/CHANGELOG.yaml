@@ -2,6 +2,30 @@ schema_version: "1.0"
 project: law_enforcement_sniffer
 versions:
 
+  - version: "2.5.1"
+    release_date: "2026-12-30"
+    added: []
+    fixed:
+      - id: VP-300
+        description: >-
+          With a motor or a light clicking nearby, a handset that keyed up a second time could stay unannounced: its press
+          passed for the one before it. Every press is told again.
+      - id: VP-299
+        description: >-
+          The first line of a report has a plain name now, INSTRUCTIONS, and says whose app wrote it. What it asks for is the
+          same: explain the file in the language of its reader, in plain words. A script that reads the reports skips it as
+          before, because the line begins with #.
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - >-
+        Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and
+        the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+    verification: >-
+      Source tree digest c347674888f42c0d35e58fa8f302cae6a9d91f77aea8ea2a6881afc92d879a9b. Release law_enforcement_sniffer.fap, 181,072 B, build 202612250914, SHA-256
+      24f080c0e9aa80e21137cec4eeed56d791fd17af4e8a91c9a401a8dd9594e55c. Checked on a computer only: 154 scenarios of the whole app in a simulator, 328 deliberate
+      defects, all caught.
+
   - version: "2.5.0"
     release_date: "2026-12-25"
     added:
@@ -210,7 +234,7 @@ versions:
           switches itself off when no module answers within three seconds.
       - id: VP-246
         description: >-
-          A report for every session with at least one alert, with a first line that tells an assistant how to explain it. A
+          A report for every session with at least one alert, with a first line that says how to explain it. A
           quiet session leaves no file.
       - id: VP-247
         description: >-

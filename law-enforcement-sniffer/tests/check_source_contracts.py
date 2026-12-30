@@ -137,7 +137,7 @@ def main() -> int:
     shown = [n for n, t in FILES.items() if re.search(r"\bAPP_VERSION\b(?!_FULL)", re.sub(r"//[^\n]*", "", t)) and n != "core/vp_config.h"]
     require(not shown and all("APP_VERSION_FULL" in FILES[n] for n in ("ui/vp_view_settings.c", "app/vp_app.c", "platform/vp_diag.c")),
             f"the About accordion, the start log and the trace show the stamped version, nothing shows the release alone ({shown})")
-    # the report names neither the app nor the firmware API (the owner's choice): its first line is the note for an AI
+    # the report names neither the app nor the firmware API (the owner's choice): its first line is the note
     require(all(w not in FILES["workers/vp_radio_log.c"] for w in ("APP_VERSION_FULL", "REPORT_FIRMWARE_API", "APP_NAME")),
             "2.2: the session log names neither the app, its version nor the firmware API")
     icon_name = ast.literal_eval(args["fap_icon"])
@@ -447,12 +447,11 @@ def main() -> int:
     sync_fn = function_body("platform/vp_state.c", "void vp_state_sync_prefs_locked(")
     require(all(n in sync_fn for n in ("app->mode", "app->threshold_mode", "app->sensitivity", "app->manual_threshold_dbm", "app->muted", "app->stealth", "app->siren_level", "app->prefs_save_request = true")),
             "2.1: the sync covers the mode, the threshold, the sensitivity, the manual level, mute, stealth and the siren volume")
-    # since the tracker ignores the re-alerts of an active detector, the gate of the worker is defence in depth that the simulation
-    # can no longer tell apart: a muted carrier must stay out of the detector and the verdict must be returned.
+    # a muted carrier must stay out of the detector, and the verdict must be returned
     wd_fn = function_body("workers/vp_radio_worker.c", "static bool worker_watchdog_muted(")
     visit_fn = function_body("workers/vp_radio_worker.c", "static void worker_visit(")
     require("return verdict.muted;" in wd_fn and "const bool above = !worker_watchdog_muted(app, look, state, there && (was_active || muted), now, peak) && there;" in visit_fn
-            and "vp_detect_update(state, above, peak < vp_threshold_low_dbm(high)" in visit_fn,
+            and "vp_detect_update(state, above, gone," in visit_fn,
             "2.1: a muted carrier (watchdog verdict) never reaches the detector, the alerts or the radar events; 2.5: the watchdog hears only of what was confirmed")
     require(visit_fn.index("if((round == 0U) && there && !muted) {") < visit_fn.index("worker_watchdog_muted(") < visit_fn.index("vp_detect_update(")
             and "if(!was_active) state->confirm = ((verdict == VpBurstClear) || (burst != 0U)) ? 1U : 0U;" in visit_fn,

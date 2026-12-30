@@ -2,6 +2,19 @@
 
 Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 
+## 2.5.1 (2026-12-30)
+
+### Fixed
+
+- With a motor or a light clicking nearby, a handset that keyed up a second time could stay unannounced: its press passed for the one before it. Every press is told again. (VP-300)
+- The first line of a report has a plain name now, INSTRUCTIONS, and says whose app wrote it. What it asks for is the same: explain the file in the language of its reader, in plain words. A script that reads the reports skips it as before, because the line begins with #. (VP-299)
+
+### Next
+
+- Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+
+Source tree digest c347674888f42c0d35e58fa8f302cae6a9d91f77aea8ea2a6881afc92d879a9b. Release law_enforcement_sniffer.fap, 181,072 B, build 202612250914, SHA-256 24f080c0e9aa80e21137cec4eeed56d791fd17af4e8a91c9a401a8dd9594e55c. Checked on a computer only: 154 scenarios of the whole app in a simulator, 328 deliberate defects, all caught.
+
 ## 2.5.0 (2026-12-25)
 
 ### New
@@ -85,7 +98,7 @@ Source tree digest 0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055
 - The Police Sound Pack, 422 melodies in folders. (VP-251)
 - A strong walkie-talkie is announced with a double beep, and three quick OK switch Stealth. (VP-259)
 - GPS: the position goes onto every line of the report. The row is locked without an external board, and the GPS switches itself off when no module answers within three seconds. (VP-219)
-- A report for every session with at least one alert, with a first line that tells an assistant how to explain it. A quiet session leaves no file. (VP-246)
+- A report for every session with at least one alert, with a first line that says how to explain it. A quiet session leaves no file. (VP-246)
 - Clear Reports deletes them from the settings. (VP-247)
 - Auto Scan repeats the full calibration every 30, 60 or 90 minutes, Auto Calibration the quick one every 5 to 180 minutes. (VP-237)
 - Every choice survives a restart. settings.cfg lists the valid values above each key and forgives an edit on a phone: capitals, notes, a byte order mark. (VP-243)

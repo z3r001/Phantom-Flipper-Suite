@@ -154,11 +154,16 @@ static void worker_visit(VineApp* app, const WorkerSnapshot* snap, const VpLook*
         } else {
             // A muted carrier (watchdog) is not a detection, whatever its level.
             const bool above = !worker_watchdog_muted(app, look, state, there && (was_active || muted), now, peak) && there;
-            const DetectEvent event =
-                vp_detect_update(state, above, peak < vp_threshold_low_dbm(high), DETECT_CONFIRM, now, furi_ms_to_ticks(REALERT_MS));
+            // A walkie-talkie holds its look until it falls under the low threshold. On an uplink most of a frame is silence even while
+            // somebody talks, so only what is there half of the time, a carrier between the two thresholds, holds one. The clicks of a
+            // motor must not, or the next press would pass for the one before it.
+            const uint32_t holds = (look->kind == KindPmr) ? 1U : (heard->count / 2U);
+            const bool gone = vp_level_hits(heard->level, heard->count, vp_threshold_low_dbm(high) - 1) < holds;
+            const DetectEvent event = vp_detect_update(state, above, gone, DETECT_CONFIRM, now, furi_ms_to_ticks(REALERT_MS));
             // The detector confirms looks, the tracker turns them into transmissions: one alert, one radar event and one "Alert" line per
             // transmission, whatever number of looks it lights and however often they confirm again (workers/vp_radio_tx.c).
-            const VpTxWindow window = {.above = above, .confirmed = (event == DetectAlert), .repeat = was_active, .peak_dbm = peak, .high_dbm = high};
+            // Only a confirmed look keeps a transmission alive: one frame that clicks have spoilt must not lengthen one that has ended.
+            const VpTxWindow window = {.above = above && state->active, .confirmed = (event == DetectAlert), .repeat = was_active, .peak_dbm = peak, .high_dbm = high};
             vp_radio_tx_window(app, look, state, &window);
             if(!vp_detect_wants_dwell(state, above, DETECT_CONFIRM)) return;
         }

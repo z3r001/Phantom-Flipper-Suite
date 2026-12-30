@@ -1,6 +1,6 @@
 # Law Enforcement Sniffer: ghidul butoanelor și al setărilor
 
-**Versiunea 2.5.0**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
+**Versiunea 2.5.1**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
 
 Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Ghidul ia butoanele, sunetele și cele 26 de rânduri din Setări pe rând,
 în ordinea de pe ecran, cu valorile reale din program.
@@ -141,8 +141,8 @@ fost. Alte fișiere puse de tine acolo rămân.
 
 ### Raportul, sistemul, limba
 
-**17. Jurnal CSV** (Da / Nu, implicit Da). Lasă pe card un raport pentru fiecare sesiune cu cel puțin o alertă. Prima linie e o notă care îi
-spune unui asistent cum să-ți explice raportul pe înțelesul tău; a doua are numele coloanelor. Dacă lângă întrerupător scrie `SD!`, cardul a
+**17. Jurnal CSV** (Da / Nu, implicit Da). Lasă pe card un raport pentru fiecare sesiune cu cel puțin o alertă. Prima linie spune cum se
+explică raportul: în limba ta, pe înțelesul oricui; a doua are numele coloanelor. Dacă lângă întrerupător scrie `SD!`, cardul a
 refuzat ultima scriere.
 
 **18. GPS** (Da / Nu, implicit Nu). Pune poziția pe fiecare linie din raport. Are nevoie de o placă externă cu modul GPS pe pinii 13 și 14; fără

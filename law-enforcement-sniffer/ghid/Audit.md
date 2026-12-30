@@ -1,4 +1,4 @@
-# Auditul versiunii 2.5.0
+# Auditul versiunii 2.5.1
 
 Law Enforcement Sniffer („Vine Poliția PRO”) · decembrie 2026 · Călin Cătălin Alexandru
 
@@ -40,6 +40,7 @@ Limite asumate de la început: totul rulează pe un calculator. Radioul, cardul,
 | F38 | P2 | `platform/vp_cc1101_spi.c` | Un modul extern putea trece drept lipsă. Dacă Flipperul avea altă treabă exact când modulul se trezea, timpul de așteptare trecea, iar aplicația nu mai întreba o dată. Rămânea pe radioul din interior toată sesiunea. | demonstrat, `ext_processor_taken` |
 | F39 | P3 | `platform/vp_radio.c` | Când schimbarea de frecvență începea târziu, primul nivel citit era încă al frecvenței dinainte. La calibrare, un releu își putea aduce vecinul în listă. | demonstrat, `late_tunes` |
 | F40 | P3 | `core/vp_look.c` | O apăsare terminată odată cu alerta putea primi numele canalului de dedesubt, deși acolo nu e niciun releu: sfârșitul ultimei rafale se auzea numai pe latura ascultată prima. | demonstrat, `alert_latency` |
+| F41 | P2 | `workers/vp_radio_worker.c` | Cu un motor sau un întrerupător care clicăie în apropiere, a doua apăsare a unei stații putea rămâne neanunțată: trecea drept prima. | demonstrat, `clicks_are_no_handset` |
 
 ### Viteză, auz, memorie
 
@@ -89,18 +90,18 @@ secundă și la sensibilitatea maximă, se mai păcălește în 3 minute din 120
 | Teste de logică (ASan, UBSan) | **PASS**, 4.888.572 de verificări |
 | Reguli de cod | **PASS**, 334 |
 | Straturi și dependențe | **PASS**, 116 de fișiere |
-| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, 154 de scenarii, 41.702 de verificări |
-| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, 42.257 de verificări |
+| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, 154 de scenarii, 42.188 de verificări |
+| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, 42.267 de verificări |
 | Aceeași, pe un modul extern (ambele cablări) | **PASS** |
-| Stricăciuni puse intenționat | **PASS**, toate cele 327 prinse |
+| Stricăciuni puse intenționat | **PASS**, toate cele 328 prinse |
 | Stivă, simboluri, constante, analiză statică | **PASS** |
-| Compilare | **PASS**, 181.028 B, imagine de 73.699 B din 74.000 |
+| Compilare | **PASS**, 181.072 B, imagine de 73.739 B din 74.000 |
 | Pe un Flipper real: recepție, sunet, vibrație, taste, baterie | **NEVERIFICAT**, cere aparatul |
 
 La prima rulare completă, patru dintre stricăciunile puse intenționat au trecut nevăzute: după schimbarea scanării, scenariile lor nu mai ajungeau în situația care le
 dă de gol. Au fost completate scenariile, nu scoase stricăciunile, și totul a fost rulat din nou.
 
-Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `60b647c854cf3eea7a5f1d7caccd8af4b72aaf9504251bf1092b662f323a1fe7`.
+Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `c347674888f42c0d35e58fa8f302cae6a9d91f77aea8ea2a6881afc92d879a9b`.
 
 ## 6. Ce rămâne
 

@@ -1,4 +1,4 @@
-# Law Enforcement Sniffer 2.5.0: known issues and limits
+# Law Enforcement Sniffer 2.5.1: known issues and limits
 
 What the app cannot do, what may surprise you, and what nobody has tried yet. Everything was run on a simulated Flipper and checked against
 the sources of the firmware (Momentum, API 87.1). The author's Flipper is the only real one it has been on, and nothing was measured on
@@ -64,7 +64,7 @@ Two presses may be at most 0.4 s apart. The mute flickers during the first two a
 ### KI-18: Back
 Held, it takes about half a second before the app leaves. A short press starts a full calibration, about 7 s in which nothing is watched; to stop one, hold Back.
 
-### KI-19: new in 2.5.0 and not yet seen on a Flipper
+### KI-19: new in 2.5 and not yet seen on a Flipper
 The list of the keys, the detections on Left / Right, the two channels in one look, the judge of a frame, the search for the channel and the siren that comes
 later were checked in the simulator and by calculation. So were the beeps of the settings from 2.4.0. The keys have changed again: Left / Right show the
 detections, held they set the sensitivity.
@@ -83,7 +83,7 @@ or switches itself off after 3 s. A board plugged in later is found at the next 
 
 ### KI-07: the program has a limit of 74,000 B
 It lives in RAM, so every byte of it is memory the app does not have. `tests/verify_fap.py` refuses more and warns below 2,000 B of room. With what it takes
-while it runs, 2.5.0 needs as much memory as 2.4.0, give or take 1 KB: the program grew by 1.9 KB, its working memory shrank by 1 KB (11 KB in the simulator).
+while it runs, 2.5 needs as much memory as 2.4, give or take 1 KB: the program grew by 2 KB, its working memory shrank by 1 KB (11 KB in the simulator).
 
 ### KI-08: languages
 Romanian and English are built in, twelve more are files the firmware unpacks to the card; a missing or damaged one shows English. The fonts have no letters

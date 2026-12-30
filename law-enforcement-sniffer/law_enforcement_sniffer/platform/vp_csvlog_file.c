@@ -74,7 +74,7 @@ static bool __attribute__((noinline)) csvlog_open(VpCsvLogFile* log, Storage* st
         snprintf(path, cap, "%s/%s", REPORT_DIR, log->name);
         if(!vp_data_file_open(storage, file, path, FSOM_CREATE_NEW, REPORT_DIR)) return false; // never another file
         const bool bom_ok = (storage_file_write(file, bom, sizeof(bom) - 1U) == (sizeof(bom) - 1U));
-        // Line 1 (CSVLOG_AI_NOTE) is copied from the app's assets, because in the image it would cost 1.4 KB of RAM; without the
+        // Line 1 (CSVLOG_NOTE) is copied from the app's assets, because in the image it would cost 1.4 KB of RAM; without the
         // asset (assets not unpacked) the report starts with the header.
         const uint32_t note_length = bom_ok ? vp_asset_copy(storage, ASSET_REPORT_NOTE, file, ASSET_NOTE_MAX) : 0U;
         if(bom_ok && (note_length == 0U)) FURI_LOG_W(TAG, "Report: no note (%s)", ASSET_REPORT_NOTE);

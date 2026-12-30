@@ -8,7 +8,7 @@
  * file stays open between two writes (a pulled card costs the lines of one write, never the file system). The file is created
  * only once the session had its first alert (vp_csvlog_file_arm): the lines before it (the start, the calibrations, the base
  * stations) wait in the buffer and reach the card with the alert; a session without an alert leaves no file (a full buffer before it
- * keeps the first lines and drops the later ones). The file starts with the byte order mark, CSVLOG_AI_NOTE and the header, under a
+ * keeps the first lines and drops the later ones). The file starts with the byte order mark, CSVLOG_NOTE and the header, under a
  * name no other file has (an existing file is never overwritten). A failed write loses the lines it carried, counts
  * them, and the next one tries again; a write that was cut short is cut back to the last whole line (no half line in the file).
  */
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t waiting; // lines in the buffer
     uint32_t last_write_tick;
     bool armed; // the session had an alert: the waiting lines may reach the card (before it nothing is written)
-    bool created; // the file of the session exists, with its BOM, the note for an AI and its header
+    bool created; // the file of the session exists, with its BOM, the note and its header
     uint32_t bytes; // its size as this session wrote it (a longer file holds the tail of a cut write: it is cut back)
     bool failed; // the last write failed
     VpLanguage language; // the language of the file (decided by its first write)

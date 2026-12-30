@@ -1,7 +1,7 @@
-version=2.5.0
-build_stamp=202612250606
-version_full=2.5.0.202612250606
-release_size=181028
-release_sha256=b830199d4a9d2b55a05296efbcdb636125f32ec9fb698678cdc911eb1c726fb6
+version=2.5.1
+build_stamp=202612250914
+version_full=2.5.1.202612250914
+release_size=181072
+release_sha256=24f080c0e9aa80e21137cec4eeed56d791fd17af4e8a91c9a401a8dd9594e55c
 build_status=the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes
 build_controls=an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2)

@@ -7,7 +7,7 @@
 #include "core/vp_config.h"
 
 // The texts of the log, UTF-8 (the file is read in a spreadsheet, never on the screen). [language] in the order of VpLanguage.
-// The header, in English in every language (line 2 of the file, under CSVLOG_AI_NOTE): the names a program or an AI expects.
+// The header, in English in every language (line 2 of the file, under CSVLOG_NOTE): the names a program expects.
 static const char* const header_names[CSVLOG_COLUMNS] = {
     "Date", "Time", "Uptime_s", "Event", "Band", "Channel", "Frequency_MHz", "RSSI_dBm", "Threshold_dBm", "Margin_dB", "Duration_s",
     "Radio", "Mode", "Latitude", "Longitude", "Satellites", "Detail",

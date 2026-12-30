@@ -51,12 +51,14 @@ static void s_clicks_are_no_handset(void) {
     sim_set_carrier(0, 381012500U, -72, true, false); sleep_ms(14000);
     CHECK(!sim_log_contains("WATCHDOG muted"), "the clicks were muted as a carrier");
     CHECK(sim_count_notifications(TETRA_FULL) == 1, "the clicks raised an alert (%d)", sim_count_notifications(TETRA_FULL));
+    // Faster ones, so that there is one in everything the radio hears: they must not hold the look either, or the next press passes for the last.
+    sim_set_clicks(1, -80, 4.0, 20.0, true);
     for(int i = 2; i <= 4; i++) {
         sim_set_carrier(0, 381012500U, -72, true, true);
-        CHECK(wait_notifs(TETRA_FULL, i, 4000), "press %d among the clicks is not heard", i);
+        CHECK(wait_notifs(TETRA_FULL, i, 7000), "press %d among the clicks is not heard", i);
         sim_set_carrier(0, 381012500U, -72, true, false); sleep_ms(4000);
     }
-    sim_set_clicks(1, -80, 4.0, 40.0, false);
+    sim_set_clicks(1, -80, 4.0, 20.0, false);
     app_quit("clicks_are_no_handset");
 }
 

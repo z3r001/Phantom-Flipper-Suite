@@ -11,14 +11,14 @@
 extern const char VP_TAG[];
 #define TAG VP_TAG
 
-#define APP_VERSION "2.5.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
+#define APP_VERSION "2.5.1" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
 // The name of the app: Law Enforcement Sniffer everywhere (the launcher shows it too, application.fam), "Vine Poliția PRO" on the
 // Romanian screens (core/vp_lang.c).
 #define APP_NAME          "Law Enforcement Sniffer"
 #define APP_NAME_ASCII    "Law Enforcement Sniffer" // the name in the trace and the serial log (ASCII)
 #define APP_NAME_RO       "Vine Poli\u021Bia PRO" // the Romanian name (UTF-8: t-comma), for the session log
 // The build stamp: YYYYMMDDHHMM of the build, set by application.fam (the local time of the machine that builds, or
-// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.5.0.202612250430"),
+// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.5.1.202612250430"),
 // so two builds of one release are told apart. A build that gets no stamp (the host tests) shows twelve zeros: never a date that could
 // pass for a real build.
 #ifndef VP_BUILD_STAMP
