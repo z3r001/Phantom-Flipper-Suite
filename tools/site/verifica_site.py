@@ -229,6 +229,11 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
         robots = meta(head, "name", "robots") or ""
         if "noindex" in robots:
             rep.E(where, "indexable page carries noindex")
+        # without it Google shows a thumbnail at most, and Discover needs the large one
+        if "max-image-preview:large" not in robots:
+            rep.E(where, "robots meta without max-image-preview:large")
+    if "://flipperzero.one" in s:
+        rep.E(where, "flipperzero.one redirects to flipper.net: link to the final address")
 
     # ---- structure
     h1 = len(re.findall(r"<h1[\s>]", s))
@@ -282,12 +287,9 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
                     for k in ("contentUrl", "thumbnailUrl"):
                         if x.get(k) and not origin.file_for(x[k]):
                             rep.E(where, f"VideoObject {k} does not exist: {x[k]}")
+                # Google dropped the FAQ result in May 2026; the answers stay on the page, once, as text
                 if x.get("@type") == "FAQPage":
-                    qs = [q.get("name", "") for q in x.get("mainEntity", [])]
-                    h2 = [unescape(re.sub(r"<[^>]+>", "", h)).strip() for h in re.findall(r"<h2[^>]*>(.*?)</h2>", s, re.S)]
-                    for q in qs:
-                        if q not in h2:
-                            rep.E(where, f"FAQ question not visible on the page as an <h2>: {q[:70]}")
+                    rep.E(where, "FAQPage markup: a second copy of the answers that no longer earns anything")
                 for v in x.values():
                     walk(v)
             elif isinstance(x, list):

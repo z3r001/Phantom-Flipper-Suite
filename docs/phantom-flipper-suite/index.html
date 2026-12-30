@@ -58,78 +58,6 @@
   ]
 }
   </script>
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is Phantom Flipper Suite?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, TETRA Sniffer, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: 4,935,631 logic checks and 157 scenarios of the whole app in a simulator."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Who is Phantom Flipper Suite for?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is Flipper Zero, and why does the app need Momentum firmware?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Flipper Zero is a portable multi-tool for hardware and radio work, with a Sub-GHz radio built in. Momentum is a community firmware for it. TETRA Sniffer is built for Momentum API 87.1, so it needs Momentum firmware to run."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What does TETRA Sniffer detect?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "TETRA Sniffer watches TETRA activity on the 380–395 MHz bands and all 16 PMR446 channels, by received signal strength alone. One press of a handset's PTT gives one alert, centred on the strongest channel. A carrier that never goes away is muted after 12 s."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is PMR446?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "PMR446 (Private Mobile Radio, 446 MHz) is a licence-free personal radio service in Europe, on 446.0–446.2 MHz. It has 16 analogue FM channels spaced 12.5 kHz apart, with a maximum power of 500 mW ERP and a built-in antenna. No licence, fee or call sign is needed."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do I install TETRA Sniffer?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Download the .fap (version 2.6.0), copy it to /ext/apps/Sub-GHz/ on the Flipper SD card, then start Apps, Sub-GHz, TETRA Sniffer. The first start shows what the buttons do and measures the noise floor of every band."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How was TETRA Sniffer verified?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "On a host computer, not a radio bench: 4,935,631 logic checks, 157 scenarios of the whole app in a simulator and 342 deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is 76,735 B of a 78,000 B limit, and all 176 firmware functions the app imports are checked against Momentum's api_symbols.csv."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What apps are in Phantom Flipper Suite?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Phantom Flipper Suite currently has one active app: TETRA Sniffer, a TETRA (380–395 MHz) and PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages and custom siren melodies with live audition."
-      }
-    }
-  ]
-}
-  </script>
   <style>
 /* Phantom Flipper Suite — unified design system (all pages, light + dark) */
 :root{
@@ -348,7 +276,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Receive-only embedded C applications for <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 76,735-byte program image.</p>
+      <p class="sub">Receive-only embedded C applications for <a href="https://flipper.net/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 76,735-byte program image.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Home</a>
         <a class="btn btn-primary" href="../tetra-sniffer/">Explore TETRA Sniffer</a>
@@ -358,7 +286,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </header>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../tetra-sniffer/">TETRA Sniffer</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits. Checked on a computer: 4,935,631 logic checks and 157 scenarios of the whole app in a simulator.</p>
+    <p>Phantom Flipper Suite is a set of receive-only Sub-GHz apps for Flipper Zero on Momentum firmware. Its main app, <a href="../tetra-sniffer/">TETRA Sniffer</a>, detects TETRA and PMR446 radio activity by signal strength (RSSI) and alerts with vibration, LED and a siren. It never decodes, records audio or transmits.</p>
 
     <h2>Who is Phantom Flipper Suite for?</h2>
     <p>Anyone with a Flipper Zero on Momentum firmware who wants to know when a TETRA or PMR446 radio transmits nearby. It fits radio amateurs, event organisers and security teams who need presence alerts, not audio. It is not a police scanner, and it never decodes traffic.</p>
@@ -367,7 +295,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 
     <h2>What is Flipper Zero, and why does the app need Momentum firmware?</h2>
     <p>Flipper Zero is a portable multi-tool for hardware and radio work, with a Sub-GHz radio built in. Momentum is a community firmware for it. TETRA Sniffer is built for Momentum API 87.1, so it needs Momentum firmware to run.</p>
-    <p>Flipper Zero is a portable multi-tool for hardware, radio and access systems. It has a Sub-GHz radio, NFC, RFID, infrared and GPIO pins, and it runs apps from a microSD card. The official site is <a href="https://flipperzero.one/" target="_blank" rel="noopener">flipperzero.one</a>, and the documentation is at <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
+    <p>Flipper Zero is a portable multi-tool for hardware, radio and access systems. It has a Sub-GHz radio, NFC, RFID, infrared and GPIO pins, and it runs apps from a microSD card. The official site is <a href="https://flipper.net/" target="_blank" rel="noopener">flipperzero.one</a>, and the documentation is at <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
     <p>Momentum is a community firmware for Flipper Zero, published at <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">github.com/Next-Flip/Momentum-Firmware</a>. TETRA Sniffer is built for Momentum API 87.1 and uses the Flipper's internal CC1101 radio chip — documented in the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">Texas Instruments CC1101 datasheet</a> — to measure received signal strength.</p>
 
     <h2>What does TETRA Sniffer detect?</h2>
@@ -389,7 +317,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <p><a class="btn btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download TETRA Sniffer 2.6.0 (.fap, 188 kB)</a></p>
 
     <h2>How was TETRA Sniffer verified?</h2>
-    <p>On a host computer, not a radio bench: 4,935,631 logic checks, 157 scenarios of the whole app in a simulator and 342 deliberate defects that the tests had to catch, plus a structural check of the .fap. The program image is 76,735 B of a 78,000 B limit, and all 176 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
+    <p>On a host computer, not a radio bench: 4,935,631 logic checks, 157 scenarios of the whole app in a simulator and 342 deliberate defects that the tests had to catch, plus a structural check of the .fap. All 176 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
     <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../tetra-sniffer/">TETRA Sniffer</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>

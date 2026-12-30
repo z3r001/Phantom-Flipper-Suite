@@ -60,79 +60,6 @@
   ]
 }
   </script>
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "inLanguage": "ro",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Ce este Phantom Flipper Suite?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Phantom Flipper Suite este un set de aplicații Sub-GHz, doar-recepție, pentru Flipper Zero cu firmware Momentum. Aplicația TETRA Sniffer (Vine Poliția) detectează activitatea TETRA și PMR446 după puterea semnalului (RSSI) și avertizează prin vibrație, LED și sirenă. Nu decodează, nu înregistrează audio și nu emite. Verificat pe calculator: 4.935.631 de verificări logice și 157 de scenarii ale întregii aplicații pe un simulator."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Pentru cine este Phantom Flipper Suite?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Oricine are un Flipper Zero cu firmware Momentum și vrea să știe când un radio TETRA sau PMR446 emite în apropiere. Se potrivește radioamatorilor, organizatorilor de evenimente și echipelor de securitate care au nevoie de alerte de prezență, nu de audio. Nu este un scanner de poliție și nu decodează niciodată traficul."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Ce este Flipper Zero și de ce are nevoie aplicația de firmware Momentum?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Flipper Zero este un dispozitiv portabil pentru lucru cu hardware și radio, cu radio Sub-GHz încorporat. Momentum este un firmware de comunitate pentru el. TETRA Sniffer (Vine Poliția) este construit pentru Momentum API 87.1, deci are nevoie de firmware Momentum ca să ruleze."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Ce detectează TETRA Sniffer (Vine Poliția)?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "TETRA Sniffer (Vine Poliția) urmărește activitatea TETRA pe benzile 380–395 MHz și toate cele 16 canale PMR446, doar după puterea semnalului recepționat. O apăsare a butonului PTT al unei stații dă o singură alertă, centrată pe cel mai puternic canal. O purtătoare care nu dispare niciodată este redusă la tăcere după 12 s."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Ce este PMR446?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "PMR446 (Private Mobile Radio, 446 MHz) este un serviciu radio personal fără licență în Europa, pe 446,0–446,2 MHz. Are 16 canale FM analogice la 12,5 kHz distanță, cu putere maximă de 500 mW ERP și antenă încorporată. Nu e nevoie de licență, taxă sau indicativ."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Cum instalez TETRA Sniffer (Vine Poliția)?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Descarcă fișierul .fap (versiunea 2.6.0), copiază-l în /ext/apps/Sub-GHz/ pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, TETRA Sniffer (Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Cum a fost verificat TETRA Sniffer (Vine Poliția)?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "4.935.631 de verificări logice, 157 de scenarii ale întregii aplicații pe un simulator și 342 de greșeli puse intenționat, pe care testele a trebuit să le prindă, plus o verificare structurală a fișierului .fap. Imaginea de program este de 76.735 B dintr-o limită de 78.000 B, iar cele 176 de funcții firmware importate sunt verificate cu api_symbols.csv de la Momentum."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Ce aplicații conține Phantom Flipper Suite?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Phantom Flipper Suite are în prezent o singură aplicație activă: TETRA Sniffer (Vine Poliția), detector TETRA (380–395 MHz) și PMR446 după RSSI, cu suport CC1101 extern pe SPI, jurnal GPS, 14 limbi și melodii de sirenă proprii, cu audiție live."
-      }
-    }
-  ]
-}
-  </script>
   <style>
 /* Phantom Flipper Suite — unified design system (all pages, light + dark) */
 :root{
@@ -351,7 +278,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Aplicații embedded C, doar-recepție, pentru <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> cu <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">firmware Momentum</a>: monitorizarea prezenței RF după RSSI, CC1101 intern sau extern, imagine de program de 76.735 de octeți.</p>
+      <p class="sub">Aplicații embedded C, doar-recepție, pentru <a href="https://flipper.net/" target="_blank" rel="noopener">Flipper Zero</a> cu <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">firmware Momentum</a>: monitorizarea prezenței RF după RSSI, CC1101 intern sau extern, imagine de program de 76.735 de octeți.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Acasă</a>
         <a class="btn btn-primary" href="../tetra-sniffer/">Explorează TETRA Sniffer (Vine Poliția)</a>
@@ -361,7 +288,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </header>
 
     <h2>Ce este Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite este un set de aplicații Sub-GHz, doar-recepție, pentru Flipper Zero cu firmware Momentum. Aplicația <a href="../tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a> detectează activitatea TETRA și PMR446 după puterea semnalului (RSSI) și avertizează prin vibrație, LED și sirenă. Nu decodează, nu înregistrează audio și nu emite. Verificat pe calculator: 4.935.631 de verificări logice și 157 de scenarii ale întregii aplicații pe un simulator.</p>
+    <p>Phantom Flipper Suite este un set de aplicații Sub-GHz, doar-recepție, pentru Flipper Zero cu firmware Momentum. Aplicația <a href="../tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a> detectează activitatea TETRA și PMR446 după puterea semnalului (RSSI) și avertizează prin vibrație, LED și sirenă. Nu decodează, nu înregistrează audio și nu emite.</p>
 
     <h2>Pentru cine este Phantom Flipper Suite?</h2>
     <p>Oricine are un Flipper Zero cu firmware Momentum și vrea să știe când un radio TETRA sau PMR446 emite în apropiere. Se potrivește radioamatorilor, organizatorilor de evenimente și echipelor de securitate care au nevoie de alerte de prezență, nu de audio. Nu este un scanner de poliție și nu decodează niciodată traficul.</p>
@@ -370,7 +297,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 
     <h2>Ce este Flipper Zero și de ce are nevoie aplicația de firmware Momentum?</h2>
     <p>Flipper Zero este un dispozitiv portabil pentru lucru cu hardware și radio, cu radio Sub-GHz încorporat. Momentum este un firmware de comunitate pentru el. TETRA Sniffer (Vine Poliția) este construit pentru Momentum API 87.1, deci are nevoie de firmware Momentum ca să ruleze.</p>
-    <p>Flipper Zero este un dispozitiv portabil pentru lucru cu hardware, radio și sisteme de acces. Are radio Sub-GHz, NFC, RFID, infraroșu și pini GPIO și rulează aplicații de pe un card microSD. Site-ul oficial este <a href="https://flipperzero.one/" target="_blank" rel="noopener">flipperzero.one</a>, iar documentația este la <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
+    <p>Flipper Zero este un dispozitiv portabil pentru lucru cu hardware, radio și sisteme de acces. Are radio Sub-GHz, NFC, RFID, infraroșu și pini GPIO și rulează aplicații de pe un card microSD. Site-ul oficial este <a href="https://flipper.net/" target="_blank" rel="noopener">flipperzero.one</a>, iar documentația este la <a href="https://docs.flipper.net/" target="_blank" rel="noopener">docs.flipper.net</a>.</p>
     <p>Momentum este un firmware de comunitate pentru Flipper Zero, publicat la <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">github.com/Next-Flip/Momentum-Firmware</a>. TETRA Sniffer (Vine Poliția) este construit pentru Momentum API 87.1 și folosește cipul radio CC1101 din Flipper — documentat în <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">fișa tehnică CC1101 de la Texas Instruments</a> — pentru a măsura puterea semnalului recepționat.</p>
 
     <h2>Ce detectează TETRA Sniffer (Vine Poliția)?</h2>

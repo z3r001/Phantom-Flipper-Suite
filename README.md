@@ -23,7 +23,7 @@ simulated Flipper, from what the app draws.
 
 | App | What it does | Firmware | Folder |
 |---|---|---|---|
-| **TETRA Sniffer** | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`tetra-sniffer/`](tetra-sniffer/) |
+| **TETRA Sniffer** | TETRA 380–395 MHz and PMR446 activity detector, RSSI only, alerts, session log, custom siren melodies | Momentum, API 87.1 | [`tetra-sniffer`](tetra-sniffer/README.md) |
 
 Website: [Phantom Flipper Suite category](https://z3r001.github.io/Phantom-Flipper-Suite/phantom-flipper-suite/), one category on the [personal landing page](https://z3r001.github.io/Phantom-Flipper-Suite/) of Călin Cătălin Alexandru.
 
@@ -42,11 +42,11 @@ It runs on the internal CC1101 or on an external CC1101 module.
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
 - **Footprint:** a program image of 76,735 B (limit 78,000 B), two threads, a third one only while the GPS is on.
 
-## Is it a police scanner?
+## Is it a police scanner or a radar detector?
 
-No. A scanner demodulates and plays audio; TETRA Sniffer only reads the received signal strength (RSSI) of each channel and tells you
+Neither. A scanner demodulates and plays audio; TETRA Sniffer only reads the received signal strength (RSSI) of each channel and tells you
 that something nearby is transmitting. TETRA traffic is encrypted and digital; this app does not try to decode it. It is closer to a
-**police radio detector** than to a scanner.
+**police radio detector** than to a scanner. Speed cameras and radar guns work on other frequencies, and it does not see them.
 
 ## Which Flipper Zero firmware does it need?
 
@@ -55,7 +55,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download [`tetra_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap) (version 2.6.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap.sha256)).
+1. Download [`tetra_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap) (version 2.6.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap.sha256)). The same file is on the [latest release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC). If you have `law_enforcement_sniffer.fap` there, the name up to 2.5, delete it; your settings and reports move by themselves.
 3. Start **Apps → Sub-GHz → TETRA Sniffer**. The first start shows what the buttons do, on two short pages;
    behind them it measures the noise floor of every band and looks for nearby base stations (about 7 s).
