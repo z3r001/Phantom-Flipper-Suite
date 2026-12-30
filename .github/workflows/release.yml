@@ -1,8 +1,8 @@
 name: Publish the release
 
 # Runs only when somebody starts it: Actions, "Publish the release", "Run workflow". Nothing is built here. It takes the .fap the site
-# serves, checks that it is the one dist/BUILD_INFO.txt describes and publishes it with its section of the changelog, so people
-# download the very bytes that were tested.
+# serves, checks that it is the one dist/BUILD_INFO.txt describes and publishes it with everything the changelog says since the last
+# release, so people download the very bytes that were tested and read what is new to them.
 on:
   workflow_dispatch:
     inputs:
@@ -43,11 +43,13 @@ jobs:
           set -euo pipefail
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::notice::the release v$VERSION exists already"; exit 0; fi
           site=https://z3r001.github.io/Phantom-Flipper-Suite
+          last=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName) || last=v0 # the one people have now
           {
             echo "Copy \`law_enforcement_sniffer.fap\` to \`/ext/apps/Sub-GHz/\` on the card of the Flipper, over the old one, and start **Apps → Sub-GHz → Law Enforcement Sniffer**. Your settings, melodies and reports stay. It needs Momentum firmware, API 87.1."
             echo
             echo "The manual: [English]($site/manual/law-enforcement-sniffer-manual-en.pdf) · [Română]($site/manual/law-enforcement-sniffer-manual-ro.pdf)"
-            awk -v title="## $VERSION " '/^## / { on = index($0, title) == 1; next } on' law-enforcement-sniffer/CHANGELOG.md
+            echo
+            awk -v first="## $VERSION " -v last="## ${last#v} " 'index($0, last) == 1 { exit } index($0, first) == 1 { on = 1 } on' law-enforcement-sniffer/CHANGELOG.md
           } > "$RUNNER_TEMP/notes.md"
           grep -q "^### " "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
           cd docs/download
