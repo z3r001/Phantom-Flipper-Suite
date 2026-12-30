@@ -1,0 +1,9 @@
+# Wail: slow rise and fall
+# TETRA Sniffer - custom melody (copy into /ext/apps_data/tetra_sniffer/sounds/)
+freq_hz,freq_end_hz,duration_ms,volume_pct
+650,1500,1300,90
+1500,650,1300,95
+650,1500,1300,90
+1500,650,1300,95
+650,1500,1300,90
+1500,650,1300,95

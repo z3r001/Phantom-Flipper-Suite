@@ -30,7 +30,7 @@ GTAG_CACHE = "/tmp/gtag_real.js"
 
 PAGES = ["/", "/ro/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/ro/",
          "/Phantom-Flipper-Suite/phantom-flipper-suite/", "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/",
-         "/Phantom-Flipper-Suite/law-enforcement-sniffer/", "/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/",
+         "/Phantom-Flipper-Suite/tetra-sniffer/", "/Phantom-Flipper-Suite/ro/tetra-sniffer/",
          "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/"]
 PROJECT_PAGES = [p for p in PAGES if p.startswith("/Phantom-Flipper-Suite/")]
 
@@ -108,7 +108,7 @@ async def fetch_real_gtag(browser) -> str | None:
 
 async def consent_tests(browser, base: str, gtag_src: str | None, R: Results, shots: str | None = None) -> None:
     home = base + "/Phantom-Flipper-Suite/"
-    app = base + "/Phantom-Flipper-Suite/law-enforcement-sniffer/"
+    app = base + "/Phantom-Flipper-Suite/tetra-sniffer/"
 
     # T1 first visit: nothing from Google, banner up, both buttons equal, first after the skip link
     pr = Probe()
@@ -119,7 +119,7 @@ async def consent_tests(browser, base: str, gtag_src: str | None, R: Results, sh
     R.ok("T1 banner visible on first visit", await page.locator("#pfs-consent").is_visible())
     if shots:
         await page.screenshot(path=os.path.join(shots, "banner_en_1280_light.png"))
-        for sch, w, path, nm in (("dark", 360, "/Phantom-Flipper-Suite/ro/", "banner_ro_360_dark.png"), ("light", 360, "/Phantom-Flipper-Suite/law-enforcement-sniffer/", "banner_en_360_light.png")):
+        for sch, w, path, nm in (("dark", 360, "/Phantom-Flipper-Suite/ro/", "banner_ro_360_dark.png"), ("light", 360, "/Phantom-Flipper-Suite/tetra-sniffer/", "banner_en_360_light.png")):
             c2 = await new_context(browser, Probe(), scheme=sch, width=w, height=780, gtag_src=gtag_src)
             p2 = await c2.new_page()
             await p2.goto(base + path, wait_until="networkidle")
@@ -225,7 +225,7 @@ async def consent_tests(browser, base: str, gtag_src: str | None, R: Results, sh
     pr = Probe()
     ctx = await new_context(browser, pr, gtag_src=gtag_src)
     page = await ctx.new_page()
-    await page.goto(base + "/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/", wait_until="networkidle")
+    await page.goto(base + "/Phantom-Flipper-Suite/ro/tetra-sniffer/", wait_until="networkidle")
     txt = await page.locator("#pfs-consent").inner_text()
     href = await page.locator("#pfs-consent a").get_attribute("href")
     resp = await ctx.request.get(href)
@@ -266,7 +266,7 @@ async def page_sweep(browser, base: str, gtag_src: str | None, R: Results, shots
                     await page.wait_for_timeout(300)
                     br = await page.evaluate("[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src)")
                     R.ok(f"S {path} {scheme}: no broken images", not br, ", ".join(br[:3]))
-                if shots and width in (360, 1280) and path in ("/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/law-enforcement-sniffer/", "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/", "/ro/"):
+                if shots and width in (360, 1280) and path in ("/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/tetra-sniffer/", "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/", "/ro/"):
                     name = (path.strip("/").replace("/", "_") or "root") + f"_{width}_{scheme}.png"
                     await page.evaluate("window.scrollTo(0,0)")
                     await page.screenshot(path=os.path.join(shots, name))

@@ -1,0 +1,323 @@
+{
+ "tree": "433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36",
+ "build": true,
+ "values": {
+  "TREE_DIGEST": "433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36",
+  "FILES": "122",
+  "CFILES": "61",
+  "TREE_FILES": "177",
+  "MODULE_ROWS": "| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 437 | – |\n| 0 | `core/vp_util.h` `core/vp_util.c` | clamp, comparison of ticks across the wrap of the clock, numbers to text | 51 | – |\n| 0 | `core/vp_text.h` `core/vp_text.c` | UTF-8, Romanian letters to ASCII for the fonts, breaking a text into lines by its width | 218 | – |\n| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 467 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |\n| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 353 | `core/vp_lang.h` |\n| 0 | `core/vp_about.h` `core/vp_about.c` | the About page: author, credit, biography, quotation | 270 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |\n| 0 | `core/vp_channels.h` `core/vp_channels.c` | the TETRA and PMR446 grids, the uplink list, the modes | 196 | `core/vp_config.h` |\n| 0 | `core/vp_look.h` `core/vp_look.c` | what one tuning covers, the order of the tour, the search for the channel of a transmission | 177 | `core/vp_channels.h`, `core/vp_config.h` |\n| 0 | `core/vp_burst.h` `core/vp_burst.c` | is there a transmission in these levels: the judge of a frame | 173 | `core/vp_config.h`, `core/vp_util.h` |\n| 0 | `core/vp_detect.h` `core/vp_detect.c` | thresholds, the state of one look, its resting level, the median of a calibration, when the siren is due | 318 | `core/vp_config.h`, `core/vp_util.h` |\n| 0 | `core/vp_txtrack.h` `core/vp_txtrack.c` | which confirmations belong to one transmission, one per band | 232 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| 0 | `core/vp_watchdog.h` `core/vp_watchdog.c` | a carrier that never goes away is silenced | 171 | `core/vp_config.h` |\n| 0 | `core/vp_telemetry.h` `core/vp_telemetry.c` | the counters of the radar and its last hit | 173 | `core/vp_channels.h`, `core/vp_util.h` |\n| 0 | `core/vp_history.h` `core/vp_history.c` | the last sixteen transmissions | 96 | `core/vp_datetime.h`, `core/vp_telemetry.h`, `core/vp_util.h` |\n| 0 | `core/vp_feedback.h` `core/vp_feedback.c` | the plan and the percent of a calibration, the rhythm of the sonar | 80 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h` |\n| 0 | `core/vp_present.h` `core/vp_present.c` | frequency and level for the screen | 40 | `core/vp_util.h` |\n| 0 | `core/vp_keys.h` `core/vp_keys.c` | what every key of the radar does, the pages of the list of the keys, the three quick OK | 238 | – |\n| 0 | `core/vp_siren.h` `core/vp_siren.c` | the built-in sounds as functions of time: siren, walkie-talkie, settings, goodbye | 174 | `core/vp_config.h` |\n| 0 | `core/vp_melody.h` `core/vp_melody.c` | the melody of a .csv: the format, its limits, the table of steps, the frame of a moment | 501 | `core/vp_config.h`, `core/vp_siren.h` |\n| 0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the notes of a .fmf turned into the same table | 339 | `core/vp_melody.h` |\n| 0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | the CC1101 in numbers: headers, status, frequency word, level, preset, oscillator core | 247 | – |\n| 0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | the text of uplink.cfg | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |\n| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 396 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |\n| 0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the lines of a report, their header, the names of the files | 441 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |\n| 0 | `core/vp_reader.h` `core/vp_reader.c` | a report in words, for the screen | 189 | `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_util.h` |\n| 0 | `core/vp_datetime.h` `core/vp_datetime.c` | date and time, and whether the clock was ever set | 105 | `core/vp_config.h` |\n| 0 | `core/vp_nmea.h` `core/vp_nmea.c` | the sentences of a GPS | 293 | – |\n| 0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash record: its line, what it switches off | 250 | `core/vp_util.h` |\n| 0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace | 73 | – |\n| 0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 27 rows of the settings, their labels and values | 544 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |\n| 0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list, in pixels | 245 | `core/vp_settings_rows.h` |\n| 0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen | 41 | `core/vp_util.h` |\n| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 490 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_look.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |\n| 1 | `platform/vp_input.h` `platform/vp_input.c` | the key events of the firmware as the ones of `core/` | 60 | `core/vp_keys.h` |\n| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 210 | `core/vp_detect.h`, `platform/vp_state.h` |\n| 1 | `platform/vp_sound.h` `platform/vp_sound.c` | every sound, played by a timer of the firmware: who goes first, who gives way | 489 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |\n| 1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card: browsing folders, trying, keeping | 448 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_datadir.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |\n| 1 | `platform/vp_radio.h` `platform/vp_radio.c` | listening: the levels of one or two frequencies in turns, a window of a calibration | 110 | `core/vp_burst.h`, `core/vp_config.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |\n| 1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | the Flipper's own CC1101 or a module on the header behind one interface: probe, tune, lock, failover | 461 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |\n| 1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | one complete access to a CC1101 over SPI per function | 187 | `core/vp_cc1101.h` |\n| 1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the header, shared by the module and the GPS | 78 | `core/vp_cc1101.h` |\n| 1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: saved through a temporary file, recovered after a power cut | 261 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_state.h` |\n| 1 | `platform/vp_datadir.h` `platform/vp_datadir.c` | the folders of the app, made when a write needs them; the assets copied to the card | 89 | `core/vp_config.h` |\n| 1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the file of a report: buffer, writes, names; Clear Reports | 345 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |\n| 1 | `platform/vp_reports.h` `platform/vp_reports.c` | the reports on the card: the next older or newer one, reading it | 97 | `core/vp_config.h`, `core/vp_reader.h`, `platform/vp_csvlog_file.h`, `platform/vp_datadir.h` |\n| 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 80 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |\n| 1 | `platform/vp_diag.h` `platform/vp_diag.c` | the crash record and the run trace on the card | 366 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h`, `platform/vp_datadir.h` |\n| 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 75 | `core/vp_about.h`, `core/vp_config.h` |\n| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 371 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |\n| 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a transmission: its alert, its channel, its end | 242 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |\n| 2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio thread writes into the report | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |\n| 2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | clearing the uplink list | 49 | `core/vp_config.h`, `platform/vp_state.h`, `platform/vp_storage.h` |\n| 2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | the quick and the full calibration, the discovery of stations | 246 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |\n| 2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |\n| 3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar: its keys, its refresh | 193 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |\n| 3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings: keys, choices | 377 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `ui/vp_settings_draw.h`, `ui/vp_settings_page.h` |\n| 3 | `ui/vp_settings_page.h` `ui/vp_settings_page.c` | the texts that open under a row of the settings: a report, the About page | 168 | `core/vp_config.h`, `core/vp_lang.h`, `core/vp_reader.h`, `core/vp_settings_nav.h`, `platform/vp_alert.h`, `platform/vp_reports.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |\n| 3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, of a calibration, of a detection, of the list of the keys | 326 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `platform/vp_state.h`, `tetra_sniffer_icons.h`, `ui/vp_widgets.h` |\n| 3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings | 422 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `platform/vp_reports.h`, `tetra_sniffer_icons.h`, `ui/vp_widgets.h` |\n| 3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | switch, value, button, badge in one bit per pixel | 288 | `tetra_sniffer_icons.h` |\n| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 291 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |\n| 4 | `tetra_sniffer.c` | the entry point | 147 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |",
+  "LOGIC_CHECKS": "4,935,631",
+  "ARCH_FILES": "122",
+  "ARCH_INCLUDES": "340",
+  "CONTRACTS": "337",
+  "CC1101_CHECKS": "101",
+  "CC_CHECKS": "101",
+  "FW_FACTS_CHECKS": "1,361",
+  "SCENARIOS": "157",
+  "ASAN_CHECKS": "47,413",
+  "TSAN_CHECKS": "47,366",
+  "NOPROBE_CHECKS": "68",
+  "SIM_MINUTES": "28",
+  "MUT_ROWS": "342",
+  "KB_ENTRIES": "67",
+  "CLANG_STATUS": "static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 8 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic",
+  "STACK_RESULTS": "| Root of the chain | Thread | Chain (own frames) | Limit | Stack left for the firmware's own calls |\n|---|---|---:|---:|---:|\n| `vp_view_radar.c:radar_draw_callback` | GUI thread | 184 B | 768 B | 1864 B of 2048 B |\n| `vp_view_settings.c:settings_draw_callback` | GUI thread | 528 B | 768 B | 1520 B of 2048 B |\n| `vp_view_radar.c:radar_input_callback` | dispatcher thread: a key | 552 B | 768 B | 3544 B of 4096 B |\n| `vp_view_settings.c:settings_input_callback` | dispatcher thread: a key | 720 B | 768 B | 3376 B of 4096 B |\n| `vp_app.c:app_tick_callback` | dispatcher thread: the 10 Hz tick | 512 B | 768 B | 3584 B of 4096 B |\n| `vp_settings_tick` | dispatcher thread: the settings model | 480 B | 768 B | 3616 B of 4096 B |\n| `vp_radar_tick` | dispatcher thread: the radar model | 208 B | 768 B | 3888 B of 4096 B |\n| `vp_radio_worker` | radio worker | 1840 B | 2048 B | 2256 B of 4096 B |\n| `vp_sound.c:sound_timer_callback` | timer service: the sound (2.0, platform/vp_sound.c) | 80 B | 512 B | 944 B of 1024 B |\n| `vp_gps.c:gps_worker` | GPS worker (2.0: GPS_THREAD_STACK) | 360 B | 512 B | 664 B of 1024 B |\n| `vp_gps_start` | main thread: the GPS starts | 280 B | 512 B | 3816 B of 4096 B |\n| `vp_gps_stop` | main thread: the GPS stops | 264 B | 512 B | 3832 B of 4096 B |\n| `tetra_sniffer_app` | main thread: the whole app entry | 672 B | 2048 B | 3424 B of 4096 B |\n| `vp_app_alloc` | main thread: allocation | 544 B | 1024 B | 3552 B of 4096 B |\n| `vp_app_free` | main thread: teardown | 352 B | 1024 B | 3744 B of 4096 B |\n| `vp_app_run` | main thread: start of the workers | 472 B | 512 B | 3624 B of 4096 B |\n| `vp_radar_alloc` | main thread: radar view allocation | 208 B | 512 B | 3888 B of 4096 B |\n| `vp_settings_alloc` | main thread: settings view allocation | 496 B | 512 B | 3600 B of 4096 B |",
+  "STACK_LINES": "  ```text\n  ok   vp_gps_start               chain  280 B  (limit 512, main thread: the GPS starts; margin 3816 B of 4096)\n  ok   vp_gps_stop                chain  264 B  (limit 512, main thread: the GPS stops; margin 3832 B of 4096)\n  ok   tetra_sniffer_app          chain  672 B  (limit 2048, main thread: the whole app entry; margin 3424 B of 4096)\n  ok   vp_app_alloc               chain  544 B  (limit 1024, main thread: allocation; margin 3552 B of 4096)\n  ok   vp_app_free                chain  352 B  (limit 1024, main thread: teardown; margin 3744 B of 4096)\n  ok   vp_app_run                 chain  472 B  (limit 512, main thread: start of the workers; margin 3624 B of 4096)\n  ok   vp_radar_alloc             chain  208 B  (limit 512, main thread: radar view allocation; margin 3888 B of 4096)\n  ok   vp_settings_alloc          chain  496 B  (limit 512, main thread: settings view allocation; margin 3600 B of 4096)\n  ```",
+  "STACK_LARGEST": "384 B (`vp_csvlog_file.c:csvlog_open.constprop.0`)",
+  "REL_SIZE": "188,004",
+  "REL_SHA": "9b4c422d22d099ee1a719014078c27eeb063a14a868554fce5252edfb1310ac3",
+  "BUILD_STATUS": "the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes",
+  "BUILD_CONTROLS": "an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2)",
+  "BUILD_STAMP": "202612301751",
+  "VERSION_FULL": "2.6.0.202612301751",
+  "REL_IMAGE": "76,735"
+ },
+ "places": [
+  {
+   "doc": "README.md",
+   "token": "REL_IMAGE",
+   "value": "76,735",
+   "before": "rogram itself lives in RAM (",
+   "after": " B; the limit is 78,000 B), "
+  },
+  {
+   "doc": "README.md",
+   "token": "LOGIC_CHECKS",
+   "value": "4,935,631",
+   "before": "Logic tests, ASan + UBSan | ",
+   "after": " checks, 0 failures |\n| Sour"
+  },
+  {
+   "doc": "README.md",
+   "token": "CONTRACTS",
+   "value": "337",
+   "before": "failures |\n| Source rules | ",
+   "after": " contracts |\n| Architecture "
+  },
+  {
+   "doc": "README.md",
+   "token": "ARCH_FILES",
+   "value": "122",
+   "before": "ontracts |\n| Architecture | ",
+   "after": " files, 340 project includes"
+  },
+  {
+   "doc": "README.md",
+   "token": "ARCH_INCLUDES",
+   "value": "340",
+   "before": "| Architecture | 122 files, ",
+   "after": " project includes |\n| CC1101"
+  },
+  {
+   "doc": "README.md",
+   "token": "CC1101_CHECKS",
+   "value": "101",
+   "before": "ants against the firmware | ",
+   "after": " checks, 0 failures |\n| Firm"
+  },
+  {
+   "doc": "README.md",
+   "token": "FW_FACTS_CHECKS",
+   "value": "1,361",
+   "before": "e facts the app relies on | ",
+   "after": " checks, 0 failures |\n| Whol"
+  },
+  {
+   "doc": "README.md",
+   "token": "SCENARIOS",
+   "value": "157",
+   "before": "| Whole app, ASan + UBSan | ",
+   "after": " scenarios, 47,413 checks, 0"
+  },
+  {
+   "doc": "README.md",
+   "token": "ASAN_CHECKS",
+   "value": "47,413",
+   "before": "an + UBSan | 157 scenarios, ",
+   "after": " checks, 0 failures (about 2"
+  },
+  {
+   "doc": "README.md",
+   "token": "SIM_MINUTES",
+   "value": "28",
+   "before": "3 checks, 0 failures (about ",
+   "after": " min) |\n| Whole app, ThreadS"
+  },
+  {
+   "doc": "README.md",
+   "token": "SCENARIOS",
+   "value": "157",
+   "before": "hole app, ThreadSanitizer | ",
+   "after": " scenarios, 47,366 checks, 0"
+  },
+  {
+   "doc": "README.md",
+   "token": "TSAN_CHECKS",
+   "value": "47,366",
+   "before": "dSanitizer | 157 scenarios, ",
+   "after": " checks, 0 failures |\n| Whol"
+  },
+  {
+   "doc": "README.md",
+   "token": "NOPROBE_CHECKS",
+   "value": "68",
+   "before": "module probe compiled out | ",
+   "after": " checks, 0 failures |\n| Deli"
+  },
+  {
+   "doc": "README.md",
+   "token": "MUT_ROWS",
+   "value": "342",
+   "before": "es |\n| Deliberate defects | ",
+   "after": ", all caught |\n| Static anal"
+  },
+  {
+   "doc": "README.md",
+   "token": "CLANG_STATUS",
+   "value": "static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 8 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic",
+   "before": "aught |\n| Static analysis | ",
+   "after": " |\n| Largest stack frame | 3"
+  },
+  {
+   "doc": "README.md",
+   "token": "STACK_LARGEST",
+   "value": "384 B (`vp_csvlog_file.c:csvlog_open.constprop.0`)",
+   "before": "c |\n| Largest stack frame | ",
+   "after": " |\n| Build | the build ended"
+  },
+  {
+   "doc": "README.md",
+   "token": "BUILD_STATUS",
+   "value": "the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes",
+   "before": "n.constprop.0`) |\n| Build | ",
+   "after": " |\n| Release `.fap` | `dist/"
+  },
+  {
+   "doc": "README.md",
+   "token": "REL_SIZE",
+   "value": "188,004",
+   "before": "| `dist/tetra_sniffer.fap`, ",
+   "after": " B, SHA-256 `9b4c422d22d099e"
+  },
+  {
+   "doc": "README.md",
+   "token": "REL_SHA",
+   "value": "9b4c422d22d099ee1a719014078c27eeb063a14a868554fce5252edfb1310ac3",
+   "before": "r.fap`, 188,004 B, SHA-256 `",
+   "after": "` |\n| Version of the build |"
+  },
+  {
+   "doc": "README.md",
+   "token": "VERSION_FULL",
+   "value": "2.6.0.202612301751",
+   "before": "|\n| Version of the build | `",
+   "after": "` |\n| A warning in the build"
+  },
+  {
+   "doc": "README.md",
+   "token": "BUILD_CONTROLS",
+   "value": "an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2)",
+   "before": "\n| A warning in the build | ",
+   "after": " |\n\nSource tree digest `433a"
+  },
+  {
+   "doc": "README.md",
+   "token": "TREE_DIGEST",
+   "value": "433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36",
+   "before": "e 2) |\n\nSource tree digest `",
+   "after": "` (177 files of `tetra_sniff"
+  },
+  {
+   "doc": "README.md",
+   "token": "TREE_FILES",
+   "value": "177",
+   "before": "c13564975e0c4173344deab36` (",
+   "after": " files of `tetra_sniffer/`, "
+  },
+  {
+   "doc": "KNOWLEDGE_BASE.md",
+   "token": "MUT_ROWS",
+   "value": "342",
+   "before": "run_mutation_controls.py` | ",
+   "after": " deliberate defects, one at "
+  },
+  {
+   "doc": "KNOWLEDGE_BASE.md",
+   "token": "MODULE_ROWS",
+   "block": "62283557502c87c662314133b301c7e68dea7a41fe4bc1ff5f230c963d72eb2b"
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "TREE_DIGEST",
+   "value": "433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36",
+   "before": ">-\n      Source tree digest ",
+   "after": ". Release tetra_sniffer.fap,"
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "REL_SIZE",
+   "value": "188,004",
+   "before": " Release tetra_sniffer.fap, ",
+   "after": " B, build 202612301751, SHA-"
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "BUILD_STAMP",
+   "value": "202612301751",
+   "before": "iffer.fap, 188,004 B, build ",
+   "after": ", SHA-256\n      9b4c422d22d0"
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "REL_SHA",
+   "value": "9b4c422d22d099ee1a719014078c27eeb063a14a868554fce5252edfb1310ac3",
+   "before": "202612301751, SHA-256\n      ",
+   "after": ". Checked on a computer only"
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "SCENARIOS",
+   "value": "157",
+   "before": "Checked on a computer only: ",
+   "after": " scenarios of the whole app "
+  },
+  {
+   "doc": "CHANGELOG.yaml",
+   "token": "MUT_ROWS",
+   "value": "342",
+   "before": "e whole app in a simulator, ",
+   "after": " deliberate\n      defects, a"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "LOGIC_CHECKS",
+   "value": "4.935.631",
+   "before": "ă (ASan, UBSan) | **PASS**, ",
+   "after": " de verificări |\n| Reguli de"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "CONTRACTS",
+   "value": "337",
+   "before": "| Reguli de cod | **PASS**, ",
+   "after": " |\n| Straturi și dependențe "
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "ARCH_FILES",
+   "value": "122",
+   "before": "i și dependențe | **PASS**, ",
+   "after": " de fișiere |\n| Aplicația în"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "SCENARIOS",
+   "value": "157",
+   "before": "r, ASan + UBSan | **PASS**, ",
+   "after": " de scenarii, 47.413 de veri"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "ASAN_CHECKS",
+   "value": "47.413",
+   "before": " **PASS**, 157 de scenarii, ",
+   "after": " de verificări |\n| Aceeași, "
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "TSAN_CHECKS",
+   "value": "47.366",
+   "before": "tre fire (TSan) | **PASS**, ",
+   "after": " de verificări |\n| Aceeași, "
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "MUT_ROWS",
+   "value": "342",
+   "before": "onat | **PASS**, toate cele ",
+   "after": " prinse |\n| Stivă, simboluri"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "REL_SIZE",
+   "value": "188.004",
+   "before": "* |\n| Compilare | **PASS**, ",
+   "after": " B, imagine de 76.735 B din "
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "REL_IMAGE",
+   "value": "76.735",
+   "before": "SS**, 188.004 B, imagine de ",
+   "after": " B din 78.000 |\n| Pe un Flip"
+  },
+  {
+   "doc": "ghid/Audit.md",
+   "token": "TREE_DIGEST",
+   "value": "433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36",
+   "before": "ele verificate au amprenta `",
+   "after": "`.\n\n## 6. Ce rămâne\n\n- De vă"
+  }
+ ]
+}

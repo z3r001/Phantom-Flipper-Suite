@@ -1,0 +1,690 @@
+schema_version: "1.0"
+project: law_enforcement_sniffer
+versions:
+
+  - version: "2.6.0"
+    release_date: "2026-12-30"
+    added:
+      - id: VP-301
+        description: >-
+          Read Reports, the first row of the settings, right under the disclaimer. OK opens the newest report of the card in
+          plain words: how many transmissions, when each one began, what it was, how long it lasted, how strong it was. Left
+          and Right go to the older and the newer reports, Up and Down scroll, Back closes it. In all fourteen languages, for
+          old reports too, no computer needed.
+      - id: VP-302
+        description: >-
+          The app has a new name, TETRA Sniffer. At its first start it brings over everything it kept under the old one:
+          settings, uplinks, melodies, reports.
+    fixed: []
+    breaking_changes:
+      - >-
+        The file is called tetra_sniffer.fap now and does not replace the old one. Delete law_enforcement_sniffer.fap from
+        apps/Sub-GHz, or the menu shows both.
+    deprecated: []
+    roadmap:
+      - >-
+        Read a report on a real Flipper, and listen there to the beeps, the walkie-talkie tone and a melody of your own
+        (KNOWN_ISSUES KI-12).
+    verification: >-
+      Source tree digest 433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36. Release tetra_sniffer.fap, 188,004 B, build 202612301751, SHA-256
+      9b4c422d22d099ee1a719014078c27eeb063a14a868554fce5252edfb1310ac3. Checked on a computer only: 157 scenarios of the whole app in a simulator, 342 deliberate
+      defects, all caught.
+
+  - version: "2.5.1"
+    release_date: "2026-12-30"
+    added: []
+    fixed:
+      - id: VP-300
+        description: >-
+          With a motor or a light clicking nearby, a handset that keyed up a second time could stay unannounced: its press
+          passed for the one before it. Every press is told again.
+      - id: VP-299
+        description: >-
+          The first line of a report has a plain name now, INSTRUCTIONS, and says whose app wrote it. What it asks for is the
+          same: explain the file in the language of its reader, in plain words. A script that reads the reports skips it as
+          before, because the line begins with #.
+    breaking_changes: []
+    deprecated: []
+    roadmap:
+      - >-
+        Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and
+        the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+    verification: >-
+      Source tree digest c347674888f42c0d35e58fa8f302cae6a9d91f77aea8ea2a6881afc92d879a9b. Release law_enforcement_sniffer.fap, 181,072 B, build 202612250914, SHA-256
+      24f080c0e9aa80e21137cec4eeed56d791fd17af4e8a91c9a401a8dd9594e55c. Checked on a computer only: 154 scenarios of the whole app in a simulator, 328 deliberate
+      defects, all caught.
+
+  - version: "2.5.0"
+    release_date: "2026-12-25"
+    added:
+      - id: VP-285
+        description: >-
+          The first start shows what the keys do: a page for the short presses, one for the long ones, in all fourteen
+          languages. Any key goes on. It comes up by itself once, also after this update, because the keys have changed;
+          hold Up to see it again. Asked for by a user on GitHub.
+      - id: VP-286
+        description: >-
+          Left and Right walk through the last 16 transmissions of the session: channel, peak, time of day and how long each
+          lasted. An alert, OK, Back or eight seconds without a key lead back to the radar.
+      - id: VP-287
+        description: >-
+          The tour of the channels is three times as fast. Two channels that stand side by side in the list are heard at
+          once, and two such pairs take turns within one frame of TETRA. For a list with 31 of 34 channels side by side that
+          makes 0.6 s instead of 1.9, and a press of half a second by a strong handset is caught 96 times out of 100 instead
+          of 61 (calculated).
+      - id: VP-288
+        description: >-
+          Weak handsets are heard. The app no longer asks only how loud a channel is, it recognises the short burst of a
+          handset by its shape, even far under the threshold. A handset 6 to 8 dB over the noise that talks for one second
+          is always caught at the default sensitivity; until now it never was (calculated).
+      - id: VP-289
+        description: >-
+          The alert comes sooner: about 0.2 s after the handset keys up instead of 0.27, in the simulator with one channel
+          to watch, and 0.3 s instead of 0.54 with the list of 34 (calculated).
+      - id: VP-290
+        description: >-
+          The channel is named more surely. Right after the alert the radio listens on both sides of the channel it suspects
+          and follows the louder one. The line in the report is written a second after the alert, with the channel and the
+          level known by then.
+      - id: VP-291
+        description: >-
+          The siren and the beep of a walkie-talkie also come when a transmission that began far away comes close. Until now
+          only its first moment counted.
+      - id: VP-292
+        description: >-
+          The 16 PMR446 channels are heard four at a time, so a tour takes 36 ms instead of 144.
+    fixed:
+      - id: VP-293
+        description: >-
+          Sensitivity 15, 16 and 17 changed nothing in Auto. They do now: 17 also hears handsets 2 to 4 dB over the noise,
+          with the channel wrong by one now and then.
+      - id: VP-294
+        description: >-
+          The clicks of a motor or a light switch could pass for a handset, or have a channel muted as a carrier that never
+          goes away. A single look no longer decides, and loudness alone does not count. With 25 clicks a second the old
+          version gave a false alarm every minute, the new one none in six hours (calculated).
+      - id: VP-295
+        description: >-
+          A pause of two seconds between two presses gave one alert but two "Activity ended" lines in the report. One
+          transmission now has one of each, and the breath belongs to it.
+      - id: VP-296
+        description: >-
+          A base station close by was registered on the two channels beside its own too, which made every tour longer. For a
+          list from an earlier version, Clear Uplink List and a full calibration tidy it up.
+      - id: VP-297
+        description: >-
+          A key pressed right after Back, while the card was still being written, acted on the radar although a calibration was
+          about to begin. It could change the mode behind the calibration screen.
+      - id: VP-298
+        description: >-
+          An external CC1101 module could be taken for absent when the Flipper was busy with something else at the moment the
+          module woke up. The app then measured with the inner radio for the whole session. The module is now asked once more
+          before the app gives up.
+    breaking_changes:
+      - >-
+        Left and Right no longer set the sensitivity with a short press, they show the detections. Hold them for the
+        sensitivity: it changes step by step while the key is down.
+      - >-
+        Holding Right no longer calibrates. A short Back does, as before.
+      - >-
+        What version 1.x left on the card is no longer taken over, and two words that only version 2.0 wrote into
+        settings.cfg are skipped. Everything from 2.1 on is read as it is.
+    deprecated: []
+    roadmap:
+      - >-
+        Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and
+        the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+    verification: >-
+      Source tree digest 60b647c854cf3eea7a5f1d7caccd8af4b72aaf9504251bf1092b662f323a1fe7. Release law_enforcement_sniffer.fap, 181,028 B, build 202612250606, SHA-256
+      b830199d4a9d2b55a05296efbcdb636125f32ec9fb698678cdc911eb1c726fb6. Checked on a computer only: 154 scenarios of the whole app in a simulator, 327 deliberate
+      defects, all caught.
+
+  - version: "2.4.0"
+    release_date: "2026-12-24"
+    added:
+      - id: VP-270
+        description: >-
+          The settings open with a short beep and close with a lower one. Both follow Siren Volume, stay silent with Mute
+          Alerts, Stealth or volume Off, and never play over an alert.
+      - id: VP-271
+        description: >-
+          A short press of a handset is caught more often. The app no longer visits neighbouring channels one after the other
+          but far apart, so a strong handset, which is also heard on the channels beside its own, gets several chances in one
+          tour. It also looks at each uplink for 52 ms instead of 60, the shortest look that cannot miss a handset, so a tour is
+          an eighth shorter. For a list with 31 of 34 channels side by side, a press of one second of a strong handset is caught
+          always instead of 44 % of the time in TETRA mode and 40 % in Hybrid; a weak one in 45 % instead of 38 % (calculated).
+      - id: VP-284
+        description: >-
+          A full calibration takes 7 seconds instead of 16, and so does the first start. Every channel is still measured, with a
+          shorter look at each uplink. The radar sees nothing while it runs, so this matters most with Auto Scan.
+      - id: VP-272
+        description: >-
+          The alert comes sooner: 266 ms after the handset keys up instead of 463, in the simulator with one channel to watch.
+          The line in the report is written after the alert, so a slow card no longer holds it up.
+      - id: VP-273
+        description: >-
+          A melody you are trying in the settings is cut when a siren is due. Until now the siren waited for its end, up to ten
+          seconds.
+      - id: VP-274
+        description: >-
+          Stealth Mode of the Flipper itself also silences the speaker of the app.
+      - id: VP-275
+        description: >-
+          The start is shorter. The quick calibration measures 56 channels instead of 86, and the radio no longer waits until
+          the melodies have been read.
+      - id: VP-276
+        description: >-
+          Less work for nothing: no look-ups of folders that exist, one pass over a folder for each key instead of two, no
+          refresh of the screen that is not shown, and a GPS that wakes the app 30 times a second instead of 960.
+      - id: VP-277
+        description: >-
+          The two PDF manuals were redone from the code, with the new keys and real screens. There is also a guide to the buttons
+          and the settings in Romanian (ghid/Ghid_setari.md), and README, the known issues and the knowledge base were written
+          anew.
+    fixed:
+      - id: VP-278
+        description: >-
+          A walkie-talkie next to you no longer silences the police siren for half a minute, nor the TETRA alert that comes
+          right after its own. Every band now has its own pauses.
+      - id: VP-279
+        description: >-
+          The app no longer crashes when it is closed from a phone, a computer or the command line while a melody is shown in
+          the settings and not yet kept.
+      - id: VP-280
+        description: >-
+          With a radio that cannot tune to any channel of its list, holding Back or OK did nothing and the app could not be
+          left. The keys answer again.
+      - id: VP-281
+        description: >-
+          Changing the mode in the middle of a transmission wrote its end into the report although it went on. And a handset
+          that was on the air when you came back to its band raised no alert.
+      - id: VP-282
+        description: >-
+          Clear Reports during a transmission left an "Activity ended" without its alert in the next report.
+      - id: VP-283
+        description: >-
+          Clear Uplink List on a card that refuses to delete the file changes nothing any more. Until now it kept the list but
+          ended the transmission being followed.
+    breaking_changes:
+      - >-
+        The direction keys of the radar changed places. Up / Down walk through the modes, Left / Right set the sensitivity. The
+        held keys moved with them: Down for Stealth (it was Right), Right for a full calibration (it was Up).
+      - >-
+        The app is always called law_enforcement_sniffer.fap. Its version is on the About page and in dist/BUILD_INFO.txt.
+      - >-
+        In the repository, docs_2_1/ is now ghid/.
+    deprecated: []
+    roadmap:
+      - >-
+        Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and measure a real handset against
+        the spans in KNOWN_ISSUES KI-12.
+    verification: >-
+      Source tree digest 0ac889e7fdaac89d97a4155d32db6a464389638ced58d5b29390a54daa055d99. Release law_enforcement_sniffer.fap, 173,700 B, build 202612241953, SHA-256
+      83dfb8b70c5600a995f79d631d9d03d4f63dcffbd55e667affc356379b4aba7f. Checked on a computer only: 143 scenarios of the whole app in a simulator, 291 deliberate
+      defects, all caught.
+
+  - version: "2.3.0"
+    release_date: "2026-12-09"
+    added:
+      - id: VP-230
+        description: >-
+          One press of the talk button is one alert, on the right channel. Before, a handset next to you gave twenty in three
+          seconds, on its neighbours too.
+      - id: VP-217
+        description: >-
+          After every tune the app checks that the radio locked on the frequency. A channel without a lock is left out instead
+          of showing the level of another one.
+      - id: VP-216
+        description: >-
+          The oscillator core of the CC1101 is chosen by TI's rule for each band.
+      - id: VP-218
+        description: >-
+          Registers for a narrow receive filter (SmartRF's values), the same for the inner radio and an external module.
+      - id: VP-238
+        description: >-
+          Your own siren: a table of tones in a .csv file on the card, tried and chosen in the settings. Whole folders can be
+          browsed.
+      - id: VP-253
+        description: >-
+          Songs of the Flipper's Music Player (.fmf) work as sirens too. What is longer than 10 seconds is cut there.
+      - id: VP-241
+        description: >-
+          Fourteen melodies ready to copy: sirens of several countries, Morse, jingles.
+      - id: VP-251
+        description: >-
+          The Police Sound Pack, 422 melodies in folders.
+      - id: VP-259
+        description: >-
+          A strong walkie-talkie is announced with a double beep, and three quick OK switch Stealth.
+      - id: VP-219
+        description: >-
+          GPS: the position goes onto every line of the report. The row is locked without an external board, and the GPS
+          switches itself off when no module answers within three seconds.
+      - id: VP-246
+        description: >-
+          A report for every session with at least one alert, with a first line that says how to explain it. A
+          quiet session leaves no file.
+      - id: VP-247
+        description: >-
+          Clear Reports deletes them from the settings.
+      - id: VP-237
+        description: >-
+          Auto Scan repeats the full calibration every 30, 60 or 90 minutes, Auto Calibration the quick one every 5 to 180
+          minutes.
+      - id: VP-243
+        description: >-
+          Every choice survives a restart. settings.cfg lists the valid values above each key and forgives an edit on a phone:
+          capitals, notes, a byte order mark.
+      - id: VP-249
+        description: >-
+          Reset Settings starts the app again with the defaults.
+      - id: VP-248
+        description: >-
+          26 settings in five groups, with a note about the board and the antenna at the top, and twelve more languages.
+      - id: VP-223
+        description: >-
+          Sounds are played by a timer of the firmware instead of a thread, which frees 2 KB.
+      - id: VP-224
+        description: >-
+          Short codes in trace.txt instead of sentences: 2 KB of program less.
+    fixed:
+      - id: VP-269
+        description: >-
+          The app holds 1.4 KB less memory while it runs, and the program itself is 1.6 KB smaller.
+    breaking_changes:
+      - >-
+        Back: a short press starts a full calibration, held it leaves the app, with two beeps. It was the other way round.
+      - >-
+        The first line of a report is a comment, the names of the columns are on the second one and always in English.
+      - >-
+        Gone at the author's request: the accelerometer and Shake to Mute, the splash screen, the Custom band, WAV sounds, the
+        separate data band, the Markdown report, the English About page.
+    deprecated: []
+    roadmap: []
+
+  - version: "1.1.0"
+    release_date: "2026-11-17"
+    added:
+      - id: VP-208
+        description: >-
+          The screens in Romanian and English, switched in the settings.
+      - id: VP-198
+        description: >-
+          An external module gets the 5 V of the header while the app uses it, and only when nobody else had switched them on.
+      - id: VP-199
+        description: >-
+          The antenna switch of an external module is held in its receive position.
+      - id: VP-200
+        description: >-
+          A module that is lost for good is replaced by the inner radio for the rest of the run.
+      - id: VP-201
+        description: >-
+          Safe mode after a crash can be cleared from the settings.
+      - id: VP-213
+        description: >-
+          The date and minute of the build follow the version number.
+    fixed:
+      - id: VP-206
+        description: >-
+          The texts about 380-385 MHz say what is known: received at 381 MHz on the author's Flipper, not guaranteed on another.
+    breaking_changes:
+      - >-
+        The report follows the language of the screens.
+      - >-
+        The list of settings has 23 rows.
+    deprecated: []
+    roadmap: []
+
+  - version: "1.0.0"
+    release_date: "2026-11-12"
+    added:
+      - id: VP-190
+        description: >-
+          Three modes in the order Hybrid, TETRA, PMR. The keys stop at both ends.
+      - id: VP-196
+        description: >-
+          A start without a saved list looks for the stations by itself.
+    fixed:
+      - id: VP-197
+        description: >-
+          The probe of the motion sensor could start while the radio was still being probed.
+    breaking_changes:
+      - >-
+        The separate scan mode is gone: the full calibration finds the stations.
+      - >-
+        The app starts in Hybrid.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.9.3"
+    release_date: "2026-11-12"
+    added:
+      - id: VP-186
+        description: >-
+          A switch for the debug trace in the settings.
+    fixed:
+      - id: VP-185
+        description: >-
+          Alerts that never stopped on channels with something steady on them. Every channel now learns its own resting level.
+    breaking_changes:
+      - >-
+        In Auto, a steady signal weaker than -75 dBm is no longer reported.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.9.2"
+    release_date: "2026-11-12"
+    added:
+      - id: VP-173
+        description: >-
+          The run trace: every step of the start is written to the card before it is taken, so the last line of a crashed run
+          names the culprit.
+      - id: VP-184
+        description: >-
+          The facts about the firmware that the app relies on are read from its sources by a check.
+    fixed:
+      - id: VP-180
+        description: >-
+          The crash at the start of 0.9.0 and 0.9.1. The firmware moves the rows of a settings list when it grows, and the app
+          kept pointers to the old ones.
+      - id: VP-182
+        description: >-
+          After a failed access the external module was taken for idle although it was not.
+    breaking_changes:
+      - >-
+        Up to three trace files appear next to the settings on the card.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.9.1"
+    release_date: "2026-11-11"
+    added:
+      - id: VP-161
+        description: >-
+          A crash record on the card. What was running when the app died stays switched off at the next start.
+      - id: VP-158
+        description: >-
+          The report as a Markdown document.
+      - id: VP-163
+        description: >-
+          Build switches that leave out the risky probes.
+    fixed:
+      - id: VP-170
+        description: >-
+          The motion sensor stayed awake when it stopped answering.
+    breaking_changes:
+      - >-
+        The report is a .md file, no longer a .csv.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.9.0"
+    release_date: "2026-11-08"
+    added:
+      - id: VP-144
+        description: >-
+          An external CC1101 on the header is found and used by itself.
+      - id: VP-145
+        description: >-
+          A module that disappears never produces a level.
+      - id: VP-136
+        description: >-
+          The calibration covers all three bands, with a progress bar and a sonar you can follow with the Flipper in your
+          pocket.
+      - id: VP-142
+        description: >-
+          A new siren, three rising whoops, with a volume of its own.
+      - id: VP-139
+        description: >-
+          The About page.
+      - id: VP-143
+        description: >-
+          A report of the session on the card.
+    fixed:
+      - id: VP-152
+        description: >-
+          The About page needed more stack than its thread has. Found before the release by a check that measures it.
+    breaking_changes:
+      - >-
+        OK held opens the settings (it was Down).
+      - >-
+        Left held no longer deletes the uplink list; there is a row for it in the settings.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.8.2"
+    release_date: "2026-10-18"
+    added:
+      - id: VP-129
+        description: >-
+          PMR446 is watched more than twice as fast: 6 ms per channel instead of 16.
+    fixed: []
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.8.1"
+    release_date: "2026-10-17"
+    added:
+      - id: VP-122
+        description: >-
+          The icon of the app, from the author's own artwork.
+    fixed:
+      - id: VP-126
+        description: >-
+          The version and the progress bar of the start screen were drawn black on black.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.8.0"
+    release_date: "2026-10-16"
+    added:
+      - id: VP-111
+        description: >-
+          The siren: a TETRA transmitter at -65 dBm or stronger sounds, then 30 seconds of silence.
+    fixed: []
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.7.0"
+    release_date: "2026-10-15"
+    added:
+      - id: VP-100
+        description: >-
+          One file of 2,305 lines became 34 in five layers. Nothing changed on the screen.
+      - id: VP-107
+        description: >-
+          Deliberate defects that every check has to catch.
+    fixed: []
+    breaking_changes:
+      - >-
+        The project is a folder now: copy it whole into applications_user/.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.6.1"
+    release_date: "2026-10-14"
+    added:
+      - id: VP-090
+        description: >-
+          A list of uplinks lost to a power cut in the middle of a save is recovered at the next start.
+    fixed:
+      - id: VP-095
+        description: >-
+          The documents promised that a save is atomic. On this firmware it is not, and now they say so.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.6.0"
+    release_date: "2026-10-12"
+    added:
+      - id: VP-064
+        description: >-
+          PMR446: the sixteen channels of the walkie-talkies, and a Hybrid mode that watches them together with TETRA.
+      - id: VP-067
+        description: >-
+          Thresholds that follow the background noise of the place, measured at every start.
+      - id: VP-069
+        description: >-
+          An alert needs three windows in a row, and a channel lets go only 3 dB below its threshold.
+      - id: VP-072
+        description: >-
+          A settings screen, and Stealth.
+      - id: VP-076
+        description: >-
+          The uplink list is a text file you can read and edit.
+      - id: VP-084
+        description: >-
+          The whole app runs on a computer, on a simulated Flipper, in every check.
+    fixed:
+      - id: VP-080
+        description: >-
+          Two paths could tune the radio to a frequency the firmware refuses with a crash.
+      - id: VP-081
+        description: >-
+          At the exit one thread could answer another that had already been freed.
+    breaking_changes:
+      - >-
+        New keys, a new meaning of the sensitivity, a new format of the uplink list.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.5.1"
+    release_date: "2026-10-11"
+    added: []
+    fixed:
+      - id: VP-061
+        description: >-
+          The icon of the app has the format Momentum expects.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.5.0"
+    release_date: "2026-10-10"
+    added:
+      - id: VP-052
+        description: >-
+          Files are written by a thread of their own.
+    fixed:
+      - id: VP-056
+        description: >-
+          The uplink list is written to a temporary file first, so a failed write leaves the old one alone.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.4.0"
+    release_date: "2026-10-04"
+    added:
+      - id: VP-042
+        description: >-
+          A banner with the frequency for every alert, at most one alert per 1.5 seconds.
+      - id: VP-043
+        description: >-
+          A receive filter of 58 kHz instead of 271.
+      - id: VP-044
+        description: >-
+          The threshold is on the screen next to the level.
+    fixed:
+      - id: VP-031
+        description: >-
+          The screen was never drawn.
+      - id: VP-032
+        description: >-
+          No key ever reached the app, and Back could not leave it.
+      - id: VP-035
+        description: >-
+          Nothing could ever be detected: all channels shared one average.
+      - id: VP-036
+        description: >-
+          Half of the short TETRA bursts were missed. A window now lasts longer than a TETRA frame.
+      - id: VP-040
+        description: >-
+          Frequencies were shown without their last digit.
+    breaking_changes:
+      - >-
+        The file of the uplink list has a new format.
+    deprecated: []
+    roadmap: []
+
+  - version: "0.3.2"
+    release_date: "2026-09-25"
+    added: []
+    fixed:
+      - id: VP-030
+        description: >-
+          One read of the uplink list was not protected against the other thread.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.3.1"
+    release_date: "2026-09-19"
+    added: []
+    fixed:
+      - id: VP-029
+        description: >-
+          The level was read before the receiver had settled.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.3.0"
+    release_date: "2026-09-17"
+    added:
+      - id: VP-027
+        description: >-
+          Registers of its own for the radio.
+    fixed:
+      - id: VP-028
+        description: >-
+          The TETRA grid was half a channel off: it runs from 390.0125 to 394.9875 MHz.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.2.1"
+    release_date: "2026-09-12"
+    added: []
+    fixed:
+      - id: VP-026
+        description: >-
+          Holding OK also switched the mute.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.2.0"
+    release_date: "2026-09-10"
+    added:
+      - id: VP-014
+        description: >-
+          The file of the uplink list carries a version.
+    fixed:
+      - id: VP-015
+        description: >-
+          Every alert froze the screen for a moment.
+      - id: VP-019
+        description: >-
+          A frequency outside the bands of the radio could crash the Flipper.
+    breaking_changes: []
+    deprecated: []
+    roadmap: []
+
+  - version: "0.1.0"
+    release_date: "2026-08-30"
+    added:
+      - id: VP-001
+        description: >-
+          First version: looks for TETRA base stations at 390-395 MHz and watches their uplinks 10 MHz below.
+      - id: VP-002
+        description: >-
+          The uplinks it found are kept on the card.
+    fixed: []
+    breaking_changes: []
+    deprecated: []
+    roadmap: []

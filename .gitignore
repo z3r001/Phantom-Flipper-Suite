@@ -1,11 +1,11 @@
 # Build outputs. The one .fap that is committed is the published one: the site serves it, so the download works without a release.
 *.fap
-!docs/download/law_enforcement_sniffer.fap
+!docs/download/tetra_sniffer.fap
 *.elf
 *.map
-law-enforcement-sniffer/dist/debug/
+tetra-sniffer/dist/debug/
 # Local run logs of the verification suite (kept: SUMMARY.txt)
-law-enforcement-sniffer/dist/verification/*.log
+tetra-sniffer/dist/verification/*.log
 # Local working files
 *_sursa_consolidata.txt
 COMENZI_TERMUX*.txt

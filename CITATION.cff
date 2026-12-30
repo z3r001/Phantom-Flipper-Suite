@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Phantom Flipper Suite: Law Enforcement Sniffer, a TETRA and PMR446 detector for Flipper Zero"
+title: "Phantom Flipper Suite: TETRA Sniffer, a TETRA and PMR446 detector for Flipper Zero"
 message: "If you use or refer to this software, please cite it as below."
 type: software
 authors:
@@ -20,6 +20,6 @@ keywords:
   - Sub-GHz
   - RSSI
   - radio detector
-version: "2.5.1"
+version: "2.6.0"
 date-released: "2026-12-30"
 license-url: "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE"

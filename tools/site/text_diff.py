@@ -13,9 +13,9 @@ import sys
 
 REPO = sys.argv[1]
 PAGES = ["docs/index.html", "docs/ro/index.html", "docs/phantom-flipper-suite/index.html",
-         "docs/ro/phantom-flipper-suite/index.html", "docs/law-enforcement-sniffer/index.html",
-         "docs/ro/law-enforcement-sniffer/index.html"]
-STD = re.compile(r"T\.E\.T\.R\.A\.(?! \(Law Enforcement Sniffer)")
+         "docs/ro/phantom-flipper-suite/index.html", "docs/tetra-sniffer/index.html",
+         "docs/ro/tetra-sniffer/index.html"]
+STD = re.compile(r"T\.E\.T\.R\.A\.(?! \(TETRA Sniffer)")
 
 
 def visible(src: str) -> list[str]:

@@ -24,7 +24,7 @@ Cele două site-uri stau pe **aceeași origine** (`https://z3r001.github.io`), a
 | `serve.py` | Server local care imită GitHub Pages: două repo-uri, redirect `/dir` → `/dir/`, 404-urile corecte | nu |
 | `site.css` + `sync_css.py` | Foaia de stil unică, copiată identic în toate paginile | nu |
 | `frame_screens.py` + `frame_blank.png` | Nu verifică, desenează: pozele înrămate din `docs/media/`, din cadrele pe care le scoate `tools/manual/manual.py --screens` | nu |
-| `film_screens.py` | Tot desenează: filmul de pe prima pagină, `docs/media/les_film_en.gif`. Pornește aplicația pe simulator și păstrează ce arată ecranul, din zecime în zecime de secundă | nu |
+| `film_screens.py` | Tot desenează: filmul de pe prima pagină, `docs/media/ts_film_en.gif`. Pornește aplicația pe simulator și păstrează ce arată ecranul, din zecime în zecime de secundă | nu |
 
 ## Comenzile de bază
 
@@ -41,7 +41,8 @@ Ambele trebuie să iasă verzi (`RESULT: 0 ERR, 0 WARN`) înainte de orice push.
 1. **Scriptul inline din `<head>`** (cel care citește `pfs-theme`) e permis de CSP prin hash-ul lui `sha256-…`. Dacă îi schimbi un singur caracter, browserul îl blochează și tema clipește la încărcare. Verificatorul îți tipărește hash-ul nou: îl pui în meta-ul CSP din **toate** paginile.
 2. **Stilul** se editează doar în `tools/site/site.css`, apoi rulezi `python3 tools/site/sync_css.py ../z3r001.github.io docs`. Dacă editezi un `<style>` direct în pagină, verificatorul pică cu „stylesheets drifted”.
 3. **Google Analytics** se încarcă numai din `docs/assets/site.js`, după Accept. Nu pune la loc snippetul `gtag.js` în HTML: e exact ce a reparat versiunea asta.
-4. **TETRA vs T.E.T.R.A.**: standardul ETSI se scrie TETRA. Doar aplicația se numește „T.E.T.R.A. (Law Enforcement Sniffer)”. Verificatorul pică dacă standardul apare cu puncte.
+4. **TETRA**: standardul ETSI se scrie TETRA, fără puncte. Aplicația se numește „TETRA Sniffer”. Verificatorul pică dacă standardul apare cu puncte.
+5. **Adresele vechi**: până la 2.5 aplicația s-a numit altfel. Cele două pagini din `law-enforcement-sniffer/` trimit la cele noi, iar `assets/site.js` face același lucru pe 404 pentru manuale și descărcări.
 5. **Pagină nouă**: o adaugi în ambele limbi, cu `hreflang` reciproc și cu `canonical` = URL-ul public. O treci și în `docs/sitemap.xml` (cu `xhtml:link`), îi pui un singur `<h1>`, `<main id="main">`, linkul spre confidențialitate și butonul „Cookie settings” din subsol. Apoi rulezi verificatorul.
 6. **404**: în `docs/404.html` toate căile sunt absolute (`/Phantom-Flipper-Suite/...`), pentru că pagina e servită la orice adâncime.
-7. **Versiune nouă a aplicației**: `docs/download/law_enforcement_sniffer.fap` și `.sha256` se schimbă împreună cu `law-enforcement-sniffer/dist/BUILD_INFO.txt`. Pagina Releases nu se face singură: Actions → „Publish the release” → Run workflow (`.github/workflows/release.yml`), iar el se oprește dacă fișierele nu se potrivesc.
+7. **Versiune nouă a aplicației**: `docs/download/tetra_sniffer.fap` și `.sha256` se schimbă împreună cu `tetra-sniffer/dist/BUILD_INFO.txt`. Pagina Releases nu se face singură: Actions → „Publish the release” → Run workflow (`.github/workflows/release.yml`), iar el se oprește dacă fișierele nu se potrivesc.

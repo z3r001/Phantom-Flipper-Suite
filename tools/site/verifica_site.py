@@ -28,7 +28,7 @@ PERSON_ID = SITE + "#person"
 GA_HOST = "www.googletagmanager.com"
 TITLE_MAX, TITLE_WARN = 60, 58          # user's SEO standard: <= 58 (seo-content-engine), hard stop at 60
 DESC_MIN, DESC_MAX, DESC_WARN = 50, 160, 145
-# Regression guard for the rebrand accident: the ETSI standard is "TETRA"; "T.E.T.R.A." is the app.
+# Regression guard: the ETSI standard is "TETRA", never with dots; the app is called TETRA Sniffer.
 STANDARD_MISNAMED = re.compile(r"T\.E\.T\.R\.A\.\s+(?:and|&amp;|&|or|și|sau|shi)\s+PMR446|T\.E\.T\.R\.A\.\s+\(Terrestrial|"
                                r"T\.E\.T\.R\.A\.\s+(?:stands for|înseamnă|uplink|downlink)|What is T\.E\.T\.R\.A\.,|Ce este T\.E\.T\.R\.A\. și")
 
@@ -106,6 +106,12 @@ def collect(origin: Origin) -> list[Page]:
                 rel = os.path.relpath(os.path.join(d, f), base)
                 p = Page(rel=rel.replace(os.sep, "/"), site=site, path=os.path.join(d, f), url=origin.url_for(site, rel))
                 p.src = open(p.path, encoding="utf-8").read()
+                if (moved := re.search(r'<meta http-equiv="refresh" content="0; url=([^"]+)">', p.src)):  # an old address: only its target counts
+                    target = moved.group(1)
+                    here = os.path.join(origin.project, target.split("/Phantom-Flipper-Suite/", 1)[-1], "index.html")
+                    if not os.path.isfile(here) or f'<link rel="canonical" href="{target}">' not in p.src:
+                        sys.exit(f"{p.path}: sends people to {target}, which is not a page of the site or not its canonical address")
+                    continue
                 p.is404 = f == "404.html" and os.path.dirname(rel) == ""
                 p.noindex = bool(re.search(r'<meta name="robots" content="[^"]*noindex', p.src))
                 pages.append(p)
@@ -192,7 +198,7 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
     elif len(desc) > DESC_WARN and not p.is404:
         rep.W(where, f"description {len(desc)} chars > {DESC_WARN}")
     if STANDARD_MISNAMED.search(s):
-        rep.E(where, "the radio standard is written 'T.E.T.R.A.': the ETSI standard is TETRA, only the app is T.E.T.R.A.")
+        rep.E(where, "the radio standard is written 'T.E.T.R.A.': the ETSI standard is TETRA")
 
     # ---- 404 pages: noindex, no canonical, every reference root-absolute (served at any depth)
     if p.is404:

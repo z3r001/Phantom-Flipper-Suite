@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Films the app for the front page: docs/media/les_film_en.gif.
+"""Films the app for the front page: docs/media/ts_film_en.gif.
 
     python3 tools/site/film_screens.py [--font FILE]      (needs MOMENTUM_DIR, two minutes)
 
@@ -18,11 +18,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(REPO / "law-enforcement-sniffer" / "tools" / "manual")]
+sys.path[:0] = [str(HERE), str(REPO / "tetra-sniffer" / "tools" / "manual")]
 import frame_screens  # noqa: E402
 import manual  # noqa: E402
 
-TARGET = REPO / "docs" / "media" / "les_film_en.gif"
+TARGET = REPO / "docs" / "media" / "ts_film_en.gif"
 WIDTH, HEIGHT, CAPTION = 760, 467, 58
 FONT = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 SCENES = {

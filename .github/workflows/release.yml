@@ -30,9 +30,9 @@ jobs:
       - name: Check the file and read its version
         run: |
           set -euo pipefail
-          (cd docs/download && sha256sum --check --strict law_enforcement_sniffer.fap.sha256)
-          info=law-enforcement-sniffer/dist/BUILD_INFO.txt
-          sum=$(sha256sum < docs/download/law_enforcement_sniffer.fap | cut -d' ' -f1)
+          (cd docs/download && sha256sum --check --strict tetra_sniffer.fap.sha256)
+          info=tetra-sniffer/dist/BUILD_INFO.txt
+          sum=$(sha256sum < docs/download/tetra_sniffer.fap | cut -d' ' -f1)
           grep -qxF "release_sha256=$sum" "$info" || { echo "::error::docs/download has another .fap than the one $info describes"; exit 1; }
           version=$(sed -n 's/^version=//p' "$info")
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::no version in $info"; exit 1; }
@@ -45,16 +45,16 @@ jobs:
           site=https://z3r001.github.io/Phantom-Flipper-Suite
           last=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName) || last=v0 # the one people have now
           {
-            echo "Copy \`law_enforcement_sniffer.fap\` to \`/ext/apps/Sub-GHz/\` on the card of the Flipper, over the old one, and start **Apps → Sub-GHz → Law Enforcement Sniffer**. Your settings, melodies and reports stay. It needs Momentum firmware, API 87.1."
+            echo "Copy \`tetra_sniffer.fap\` to \`/ext/apps/Sub-GHz/\` on the card of the Flipper and start **Apps → Sub-GHz → TETRA Sniffer**. Up to 2.5 the app was called Law Enforcement Sniffer: delete the old \`law_enforcement_sniffer.fap\`, or the menu shows both. Your settings, melodies and reports move by themselves at the first start. It needs Momentum firmware, API 87.1."
             echo
-            echo "The manual: [English]($site/manual/law-enforcement-sniffer-manual-en.pdf) · [Română]($site/manual/law-enforcement-sniffer-manual-ro.pdf)"
+            echo "The manual: [English]($site/manual/tetra-sniffer-manual-en.pdf) · [Română]($site/manual/tetra-sniffer-manual-ro.pdf)"
             echo
-            awk -v first="## $VERSION " -v last="## ${last#v} " 'index($0, last) == 1 { exit } index($0, first) == 1 { on = 1 } on' law-enforcement-sniffer/CHANGELOG.md
+            awk -v first="## $VERSION " -v last="## ${last#v} " 'index($0, last) == 1 { exit } index($0, first) == 1 { on = 1 } on' tetra-sniffer/CHANGELOG.md
           } > "$RUNNER_TEMP/notes.md"
           grep -q "^### " "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
           cd docs/download
-          gh release create "v$VERSION" law_enforcement_sniffer.fap law_enforcement_sniffer.fap.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Law Enforcement Sniffer $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release create "v$VERSION" tetra_sniffer.fap tetra_sniffer.fap.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TETRA Sniffer $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
 
       # The history was rewritten on 25 December 2026; the two tags still hold the commits from before. GitHub may keep this token from
       # moving a tag to a commit with other workflow files than main has: that costs a warning, not the release.

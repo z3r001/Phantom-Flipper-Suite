@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 PAGES = ["/", "/ro/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/phantom-flipper-suite/",
-         "/Phantom-Flipper-Suite/law-enforcement-sniffer/", "/Phantom-Flipper-Suite/ro/confidentialitate/", "/Phantom-Flipper-Suite/nope/"]
+         "/Phantom-Flipper-Suite/tetra-sniffer/", "/Phantom-Flipper-Suite/ro/confidentialitate/", "/Phantom-Flipper-Suite/nope/"]
 
 
 async def snap(out, root, project):

@@ -18,6 +18,8 @@ for base in sys.argv[1:]:
                 continue
             p = os.path.join(d, f)
             s = open(p, encoding="utf-8").read()
+            if 'http-equiv="refresh"' in s:
+                continue  # an old address that only sends people on
             new, n = re.subn(r"<style>\n.*?\n</style>", lambda m: "<style>\n" + css + "\n</style>", s, count=1, flags=re.S)
             if n != 1:
                 sys.exit(f"no <style> block in {p}")

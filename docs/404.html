@@ -95,6 +95,9 @@ main>h1{margin-top:6px}
 h2{font-size:1.7rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
 h3{font-size:1.3rem;margin:26px 0 8px}
 p,li,td{overflow-wrap:anywhere}
+p,li,figcaption,blockquote{text-wrap:pretty}
+main p,main li{max-width:39rem} /* some 75 letters a line; pictures and tables keep the whole width */
+h1,h2,h3{text-wrap:balance}
 
 /* buttons — one style everywhere */
 .top-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
@@ -109,12 +112,12 @@ main>header>.top-links{margin-bottom:26px}
 main .cta{margin:8px 10px 8px 0}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn-primary:hover{filter:brightness(1.08);transform:translateY(-2px)}
-.btn-ghost:hover,.cta:hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
+.btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
 .hero,figure img,video{
   width:100%;height:auto;display:block;border-radius:var(--radius);
-  border:1px solid var(--border);box-shadow:var(--shadow);
+  border:1px solid var(--border);
 }
 .hero{margin:0 auto 26px}
 figure{margin:26px 0}
@@ -124,7 +127,7 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
 .card{
   background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
-  display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;justify-content:space-between;
   transition:transform .2s ease,border-color .2s ease;
 }
 .card:hover{transform:translateY(-4px);border-color:var(--accent)}
@@ -133,13 +136,13 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card h3{margin:6px 0 8px;font-size:20px}
 .card p{color:var(--muted);font-size:.95rem;margin:0 0 18px}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
-.card-soon{opacity:.62;border-style:dashed}
+.card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
 
 /* author message */
 .author-message{
   border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);box-shadow:var(--shadow);
+  background:var(--card);
 }
 .author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
@@ -208,14 +211,14 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <h1>Page not found</h1>
       <p class="sub">This address does not exist on Phantom Flipper Suite. It may have moved, or the link has a typo.</p>
       <div class="top-links">
-        <a class="btn btn-primary" href="/Phantom-Flipper-Suite/law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>
+        <a class="btn btn-primary" href="/Phantom-Flipper-Suite/tetra-sniffer/">TETRA Sniffer</a>
         <a class="btn btn-ghost" href="/Phantom-Flipper-Suite/">Home</a>
       </div>
     </header>
     <section lang="ro" aria-labelledby="ro-404">
       <h2 id="ro-404">Pagina nu există</h2>
       <p>Adresa nu există pe Phantom Flipper Suite. Poate a fost mutată sau linkul are o greșeală.</p>
-      <p><a href="/Phantom-Flipper-Suite/ro/">Acasă (română)</a> · <a href="/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a> · <a href="/Phantom-Flipper-Suite/ro/phantom-flipper-suite/">Phantom Flipper Suite</a></p>
+      <p><a href="/Phantom-Flipper-Suite/ro/">Acasă (română)</a> · <a href="/Phantom-Flipper-Suite/ro/tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a> · <a href="/Phantom-Flipper-Suite/ro/phantom-flipper-suite/">Phantom Flipper Suite</a></p>
     </section>
     </main>
     <footer>

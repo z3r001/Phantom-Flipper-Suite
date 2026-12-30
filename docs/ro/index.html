@@ -23,7 +23,7 @@
   <meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) pentru Flipper Zero">
+  <meta property="og:image:alt" content="TETRA Sniffer (Vine Poliția) pentru Flipper Zero">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Călin Cătălin Alexandru — Arhitect de sisteme">
   <meta name="twitter:description" content="Arhitect de sisteme și programator autodidact din Tulcea, România. Rețele, securitate IT și radio. Proiect principal: Phantom Flipper Suite.">
@@ -86,7 +86,7 @@
           "name": "Ce este Phantom Flipper Suite?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) v2.5.1, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată."
+            "text": "Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este TETRA Sniffer (Vine Poliția) v2.6.0, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată."
           }
         }
       ]
@@ -178,6 +178,9 @@ main>h1{margin-top:6px}
 h2{font-size:1.7rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
 h3{font-size:1.3rem;margin:26px 0 8px}
 p,li,td{overflow-wrap:anywhere}
+p,li,figcaption,blockquote{text-wrap:pretty}
+main p,main li{max-width:39rem} /* some 75 letters a line; pictures and tables keep the whole width */
+h1,h2,h3{text-wrap:balance}
 
 /* buttons — one style everywhere */
 .top-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
@@ -192,12 +195,12 @@ main>header>.top-links{margin-bottom:26px}
 main .cta{margin:8px 10px 8px 0}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn-primary:hover{filter:brightness(1.08);transform:translateY(-2px)}
-.btn-ghost:hover,.cta:hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
+.btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
 .hero,figure img,video{
   width:100%;height:auto;display:block;border-radius:var(--radius);
-  border:1px solid var(--border);box-shadow:var(--shadow);
+  border:1px solid var(--border);
 }
 .hero{margin:0 auto 26px}
 figure{margin:26px 0}
@@ -207,7 +210,7 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
 .card{
   background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
-  display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;justify-content:space-between;
   transition:transform .2s ease,border-color .2s ease;
 }
 .card:hover{transform:translateY(-4px);border-color:var(--accent)}
@@ -216,13 +219,13 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card h3{margin:6px 0 8px;font-size:20px}
 .card p{color:var(--muted);font-size:.95rem;margin:0 0 18px}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
-.card-soon{opacity:.62;border-style:dashed}
+.card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
 
 /* author message */
 .author-message{
   border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);box-shadow:var(--shadow);
+  background:var(--card);
 }
 .author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
@@ -319,7 +322,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <h2>Cu ce se ocupă Călin Cătălin Alexandru?</h2>
     <p>Proiectez și construiesc sisteme de rețea, de securitate și radio și scriu eu însumi software-ul pentru ele. Lucrez de peste 20 de ani în rețele, securitate IT și frecvențe radio, în C, C++, Python, PHP și JavaScript. Lucrez de acasă, din Tulcea, România, și îmi public uneltele deschis.</p>
     <p>Backgroundul meu este infrastructura și radioul: am construit și am administrat rețele, am întărit sisteme și am lucrat cu echipamente radio mai bine de douăzeci de ani. Sunt autodidact — am învățat programarea construind lucruri și încă îmi construiesc singur uneltele pe care le folosesc zilnic.</p>
-    <p>Pe Flipper Zero scriu aplicații radio doar-recepție în C, pe firmware Momentum. T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), prima mea aplicație din Phantom Flipper Suite, măsoară puterea semnalului TETRA și PMR446 cu cipul CC1101; detectează, nu decodează niciodată și nu emite niciodată.</p>
+    <p>Pe Flipper Zero scriu aplicații radio doar-recepție în C, pe firmware Momentum. TETRA Sniffer (Vine Poliția), prima mea aplicație din Phantom Flipper Suite, măsoară puterea semnalului TETRA și PMR446 cu cipul CC1101; detectează, nu decodează niciodată și nu emite niciodată.</p>
 
     <h2>Ce proiecte construiește Călin?</h2>
     <p>Proiectele mele sunt grupate pe categorii. Prima categorie este Phantom Flipper Suite, un set de aplicații Flipper Zero — vor urma și alte categorii.</p>
@@ -328,11 +331,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
         <div>
           <span class="tag">Flipper Zero • Momentum API 87.1</span>
           <h3>Phantom Flipper Suite</h3>
-          <p>Aplicații Flipper Zero doar-recepție pentru firmware Momentum. Prima aplicație: T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția), detector de prezență radio TETRA și PMR446 după RSSI.</p>
+          <p>Aplicații Flipper Zero doar-recepție pentru firmware Momentum. Prima aplicație: TETRA Sniffer (Vine Poliția), detector de prezență radio TETRA și PMR446 după RSSI.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="./phantom-flipper-suite/">Deschide categoria</a>
-          <a class="btn btn-ghost" href="./law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>
+          <a class="btn btn-ghost" href="./tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a>
         </div>
       </article>
 
@@ -347,9 +350,9 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </div>
 
     <h2>Ce este Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) v2.5.1, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
-    <a href="./law-enforcement-sniffer/"><img class="hero" src="../media/VPP_social_banner_1920x1080.webp" srcset="../media/VPP_social_banner_960x540.webp 960w, ../media/VPP_social_banner_1920x1080.webp 1920w" sizes="(max-width: 960px) calc(100vw - 28px), 920px" alt="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) — detector doar-recepție TETRA și PMR446 pentru Flipper Zero, din Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
-    <p>Suita este construită pentru Flipper Zero cu firmware Momentum, iar fiecare aplicație din ea este doar-recepție prin design. Poți deschide <a href="./phantom-flipper-suite/">pagina categoriei</a> pentru a vedea toate aplicațiile sau poți merge direct la prima aplicație, <a href="./law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>, pentru manual, setări și pachetul de sunete.</p>
+    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este TETRA Sniffer (Vine Poliția) v2.6.0, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
+    <a href="./tetra-sniffer/"><img class="hero" src="../media/VPP_social_banner_1920x1080.webp" srcset="../media/VPP_social_banner_960x540.webp 960w, ../media/VPP_social_banner_1920x1080.webp 1920w" sizes="(max-width: 960px) calc(100vw - 28px), 920px" alt="TETRA Sniffer (Vine Poliția) — detector doar-recepție TETRA și PMR446 pentru Flipper Zero, din Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
+    <p>Suita este construită pentru Flipper Zero cu firmware Momentum, iar fiecare aplicație din ea este doar-recepție prin design. Poți deschide <a href="./phantom-flipper-suite/">pagina categoriei</a> pentru a vedea toate aplicațiile sau poți merge direct la prima aplicație, <a href="./tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a>, pentru manual, setări și pachetul de sunete.</p>
     <p>Aplicația arată un ecran tip radar cu puterea semnalului, alerte și un jurnal de sesiune și vine cu 26 de setări și un pachet de sunete pe care îl poți înlocui cu propriile melodii.</p>
 
     </main>

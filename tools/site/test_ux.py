@@ -23,8 +23,8 @@ from playwright.async_api import async_playwright  # noqa: E402
 
 CHROME = os.environ.get("CHROME_PATH", "/usr/bin/google-chrome")
 CTA_PAGES = ["/", "/ro/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/ro/", "/Phantom-Flipper-Suite/phantom-flipper-suite/",
-             "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/", "/Phantom-Flipper-Suite/law-enforcement-sniffer/",
-             "/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"]
+             "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/", "/Phantom-Flipper-Suite/tetra-sniffer/",
+             "/Phantom-Flipper-Suite/ro/tetra-sniffer/"]
 OBS = """window.__ev=[];window.__cls=0;
 new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.interactionId)window.__ev.push(e.duration)}}).observe({type:'event',durationThreshold:16,buffered:true});
 new PerformanceObserver(l=>{for(const e of l.getEntries()){if(!e.hadRecentInput)window.__cls+=e.value}}).observe({type:'layout-shift',buffered:true});"""
@@ -83,7 +83,7 @@ async def main_async(a) -> int:
             pg = await ctx.new_page()
             cdp = await ctx.new_cdp_session(pg)
             await cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
-            await pg.goto(base + "/Phantom-Flipper-Suite/law-enforcement-sniffer/", wait_until="networkidle")
+            await pg.goto(base + "/Phantom-Flipper-Suite/tetra-sniffer/", wait_until="networkidle")
             await pg.locator(".theme-toggle").click()
             await pg.locator(".theme-toggle").click()
             await pg.locator('#pfs-consent button[data-cc="denied"]').click()

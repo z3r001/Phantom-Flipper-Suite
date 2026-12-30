@@ -23,8 +23,8 @@ from playwright.async_api import async_playwright  # noqa: E402
 
 GOOGLE = ("googletagmanager.com", "google-analytics.com", "analytics.google.com", "doubleclick.net")
 PAGES = ["/", "/ro/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/ro/", "/Phantom-Flipper-Suite/phantom-flipper-suite/",
-         "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/", "/Phantom-Flipper-Suite/law-enforcement-sniffer/",
-         "/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/", "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/"]
+         "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/", "/Phantom-Flipper-Suite/tetra-sniffer/",
+         "/Phantom-Flipper-Suite/ro/tetra-sniffer/", "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/"]
 CSP_MARKERS = ("Content Security Policy", "Content-Security-Policy", "Refused to", "blocked the loading", "blocked an inline")
 
 

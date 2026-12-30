@@ -4,7 +4,7 @@
     python3 tools/site/frame_screens.py
 
 The frames are what the app itself draws, 128x64 dots, taken from the simulator by
-law-enforcement-sniffer/tools/manual/manual.py --screens. frame_blank.png is the display switched off: its soft gloss is
+tetra-sniffer/tools/manual/manual.py --screens. frame_blank.png is the display switched off: its soft gloss is
 in the picture, so a lit dot is only the orange below that gloss. Needs Pillow with WebP.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-FRAMES = REPO / "law-enforcement-sniffer" / "tools" / "manual" / "screens"
+FRAMES = REPO / "tetra-sniffer" / "tools" / "manual" / "screens"
 MEDIA = REPO / "docs" / "media"
 
 DOT = 8  # one dot of the Flipper, in pixels
@@ -39,6 +39,8 @@ PICTURES = {
     "keys_long_ro": "screen_10_buttons_long_ro_framed",
     "hit_en": "screen_11_detection_en_framed",
     "hit_ro": "screen_11_detection_ro_framed",
+    "report_en": "screen_12_report_en_framed",
+    "report_ro": "screen_12_report_ro_framed",
 }
 
 

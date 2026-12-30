@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwyOHFGEXBkxllWdnrU9FaewPNiMklokF13iarM5VZw=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
+<title>TETRA Sniffer: detector TETRA și PMR446, Flipper Zero</title>
+<meta name="description" content="Aplicație gratuită Flipper Zero pentru firmware Momentum: detectează activitatea TETRA și PMR446 după RSSI, cu alerte și sirene proprii.">
+<link rel="canonical" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/">
+<link rel="alternate" type="application/atom+xml" title="Phantom Flipper Suite Atom Feed" href="https://z3r001.github.io/Phantom-Flipper-Suite/atom.xml" />
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="alternate" hreflang="ro" href="https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/">
+<link rel="alternate" hreflang="en" href="https://z3r001.github.io/Phantom-Flipper-Suite/tetra-sniffer/">
+<link rel="alternate" hreflang="x-default" href="https://z3r001.github.io/Phantom-Flipper-Suite/tetra-sniffer/">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Călin Cătălin Alexandru">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:title" content="TETRA Sniffer: detector TETRA și PMR446, Flipper Zero">
+<meta property="og:description" content="Aplicație gratuită Flipper Zero pentru firmware Momentum: detectează activitatea TETRA și PMR446 după RSSI, cu alerte și sirene proprii.">
+<meta property="og:url" content="https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/">
+<meta property="og:site_name" content="Phantom Flipper Suite">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TETRA Sniffer: detector TETRA și PMR446, Flipper Zero">
+<meta name="twitter:description" content="Aplicație gratuită Flipper Zero pentru firmware Momentum: detectează activitatea TETRA și PMR446 după RSSI, cu alerte și sirene proprii.">
+<meta name="twitter:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+<meta property="og:image" content="https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="TETRA Sniffer (Vine Poliția) pentru Flipper Zero">
+<style>
+/* Phantom Flipper Suite — unified design system (all pages, light + dark) */
+:root{
+  /* type + spacing tokens: theme-independent, so they live once, above the colour sets.
+     Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
+     the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  color-scheme:light;
+  --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
+  --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
+  --text:#1b1917; --muted:#5d574e;
+  --accent:#c2410c; --accent-ink:#ffffff; --accent2:#006b98;
+  --code:#e2eaf1; --shadow:0 18px 45px rgba(80,55,20,.13);
+  --radius:16px; --radius-sm:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#090b10; --bg-glow-1:rgba(255,107,0,.16); --bg-glow-2:rgba(0,212,255,.12);
+    --surface:#0d1119; --card:#111622; --border:#22304a;
+    --text:#e9eef6; --muted:#9aa7bd;
+    --accent:#ff6b00; --accent-ink:#140a02; --accent2:#00d4ff;
+    --code:#171e2c; --shadow:0 22px 55px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#090b10; --bg-glow-1:rgba(255,107,0,.16); --bg-glow-2:rgba(0,212,255,.12);
+  --surface:#0d1119; --card:#111622; --border:#22304a;
+  --text:#e9eef6; --muted:#9aa7bd;
+  --accent:#ff6b00; --accent-ink:#140a02; --accent2:#00d4ff;
+  --code:#171e2c; --shadow:0 22px 55px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--text); line-height:1.65; overflow-x:hidden;
+  font-family:var(--font-sans);
+  background:
+    radial-gradient(900px 480px at 50% -120px,var(--bg-glow-1),transparent 65%),
+    radial-gradient(760px 420px at 92% 0,var(--bg-glow-2),transparent 60%),
+    var(--bg);
+}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 64px}
+main{display:block;font-size:17px}
+main:focus{outline:none}
+a{color:var(--accent2)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:6px}
+::selection{background:var(--accent);color:var(--accent-ink)}
+
+/* top bar: breadcrumb + language + theme — identical on every page */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  margin-bottom:28px;padding:10px 14px;border:1px solid var(--border);border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow);
+}
+.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
+.breadcrumb li{display:flex;align-items:center;gap:8px}
+.breadcrumb li+li::before{content:"/";opacity:.5}
+.breadcrumb a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
+.breadcrumb a:hover{color:var(--accent2);text-decoration:underline}
+.breadcrumb [aria-current="page"]{font-weight:700;color:var(--text)}
+.lang-switch,.theme-toggle{
+  display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  font:inherit;font-size:.92rem;font-weight:700;text-decoration:none;cursor:pointer;
+}
+.lang-switch{margin-left:auto}
+.lang-switch:hover,.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.flag-icon{flex:none;border-radius:3px}
+
+/* header / hero typography — identical everywhere */
+main>header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
+main>header h1{font-size:clamp(34px,6vw,56px)}
+main>header+h2{border-top:0;padding-top:0;margin-top:34px}
+.badge{display:block;color:var(--muted);font-size:1rem;font-weight:600;margin:0}
+h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 12px;text-align:center}
+main>h1{margin-top:6px}
+.sub,p.lead{color:var(--muted);max-width:680px;margin:0 auto 24px;font-size:1.06rem;text-align:center}
+h2{font-size:1.7rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
+h3{font-size:1.3rem;margin:26px 0 8px}
+p,li,td{overflow-wrap:anywhere}
+p,li,figcaption,blockquote{text-wrap:pretty}
+main p,main li{max-width:39rem} /* some 75 letters a line; pictures and tables keep the whole width */
+h1,h2,h3{text-wrap:balance}
+
+/* buttons — one style everywhere */
+.top-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.top-links .cta{margin:0}
+main>.top-links{margin:0 0 26px}
+main>header>.top-links{margin-bottom:26px}
+.btn,.cta{
+  display:inline-block;padding:11px 19px;border-radius:var(--radius-sm);text-decoration:none;
+  font-weight:700;font-size:.95rem;border:1px solid var(--border);color:var(--text);
+  background:var(--card);transition:transform .18s ease,border-color .18s ease,color .18s ease,filter .18s ease;
+}
+main .cta{margin:8px 10px 8px 0}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
+
+/* imagery */
+.hero,figure img,video{
+  width:100%;height:auto;display:block;border-radius:var(--radius);
+  border:1px solid var(--border);
+}
+.hero{margin:0 auto 26px}
+figure{margin:26px 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
+
+/* cards / bento grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  transition:transform .2s ease,border-color .2s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card img{width:100%;height:auto;border-radius:var(--radius-sm);margin-bottom:14px;border:1px solid var(--border)}
+.tag{font-size:11px;color:var(--accent2);font-weight:800;text-transform:uppercase;letter-spacing:.9px}
+.card h3{margin:6px 0 8px;font-size:20px}
+.card p{color:var(--muted);font-size:.95rem;margin:0 0 18px}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap}
+.card-soon{border-style:dashed;background:none}
+.card-soon:hover{transform:none;border-color:var(--border)}
+
+/* author message */
+.author-message{
+  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
+  background:var(--card);
+}
+.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
+
+/* tables, code, lists */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
+th,td{text-align:left;border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top}
+th{color:var(--accent2)}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere;word-break:break-word}
+td code,p code{color:var(--accent2);background:transparent;padding:0}
+ol,ul{padding-left:22px}
+
+/* footer — identical everywhere */
+footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.9rem}
+footer a{color:var(--accent2);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--space-6)}
+footer a:hover{text-decoration:underline}
+.footer-github{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.footer-github a{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+
+/* responsive */
+@media (max-width:640px){
+  .wrap{padding:22px 14px 48px}
+  .topbar{border-radius:22px;padding:12px}
+  .lang-switch{margin-left:0}
+  .btn,.cta{padding:10px 15px}
+  .grid{grid-template-columns:1fr}
+  h2{margin-top:34px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn,.cta,.card{transition:none}
+  .btn:hover,.cta:hover,.card:hover{transform:none}
+}
+
+/* skip link, visually hidden text, link-styled buttons */
+.skip-link{position:absolute;left:var(--space-3);top:-80px;z-index:60;padding:10px var(--space-4);border-radius:var(--radius-sm);background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+.skip-link:focus{top:var(--space-3)}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.linklike{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;min-height:var(--space-6)}
+.linklike:hover{text-decoration:underline}
+.linklike[hidden]{display:none}
+.footer-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-1) var(--space-5);margin-top:10px}
+
+/* cookie banner: fixed to the bottom, first in the DOM, both buttons equal on purpose */
+.cc{position:fixed;left:var(--space-3);right:var(--space-3);bottom:var(--space-3);z-index:50;max-width:720px;margin:0 auto;padding:var(--space-4) 18px;
+  background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.cc p{margin:0 0 10px;font-size:.95rem;line-height:1.5;text-align:left}
+.cc .cc-t{font-weight:800;margin-bottom:var(--space-1)}
+.cc .cc-state{color:var(--muted)}
+.cc-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cc-b button{flex:1 1 130px;min-height:var(--space-11);padding:10px var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--text);
+  background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.cc-b button:hover{border-color:var(--accent2);color:var(--accent2)}
+.cc-b a{display:inline-flex;align-items:center;min-height:var(--space-11);padding:0 6px}
+body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
+@media print{.cc,.skip-link,.theme-toggle{display:none}}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/#app",
+      "name": "TETRA Sniffer (Vine Poliția)",
+      "alternateName": "Vine Poliția",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Flipper Zero, firmware Momentum (API 87.1)",
+      "softwareVersion": "2.6.0",
+      "datePublished": "2026-11-25",
+      "dateModified": "2026-12-30",
+      "description": "Aplicație Flipper Zero doar-recepție care detectează activitatea radio TETRA (380–395 MHz) și PMR446 după RSSI și avertizează prin vibrație, LED și sirenă. Nu decodează și nu emite.",
+      "featureList": [
+        "Detectarea prezenței TETRA uplink 380–385 MHz și downlink 390–395 MHz",
+        "16 canale PMR446",
+        "O alertă per transmisie, cu canalul pe care a fost",
+        "Recunoaște o stație TETRA după rafalele ei scurte, și sub prag",
+        "Ultimele 16 detecții pe ecran: canal, nivel, oră, durată",
+        "Își arată singură butoanele la prima pornire",
+        "Alerte prin vibrație, LED, banner și sirenă",
+        "Melodii de sirenă proprii din fișiere CSV, audiate înainte de alegere",
+        "Jurnal CSV al sesiunii pe cardul SD, poziție GPS opțională",
+        "Își citește rapoartele pe ecranul Flipperului, în cuvinte simple",
+        "14 limbi de interfață",
+        "Radio CC1101 intern sau extern"
+      ],
+      "fileSize": "188 kB",
+      "downloadUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap",
+      "image": "https://z3r001.github.io/Phantom-Flipper-Suite/media/VPP_social_banner_1920x1080.png",
+      "screenshot": [
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_02_radar_tetra_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_09_buttons_short_ro_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_10_buttons_long_ro_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_11_detection_ro_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_12_report_ro_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_01_calibration_full_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_04_settings_disclaimer_mode_framed.webp",
+        "https://z3r001.github.io/Phantom-Flipper-Suite/media/screen_08_settings_sound_framed.webp"
+      ],
+      "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      },
+      "inLanguage": [
+        "ro",
+        "en"
+      ],
+      "author": {
+        "@type": "Person",
+        "@id": "https://z3r001.github.io/#person",
+        "name": "Călin Cătălin Alexandru",
+        "alternateName": "z3r001",
+        "url": "https://z3r001.github.io/",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Tulcea",
+          "addressCountry": "RO"
+        }
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/#source",
+      "name": "TETRA Sniffer (Vine Poliția) — cod sursă",
+      "codeRepository": "https://github.com/z3r001/Phantom-Flipper-Suite",
+      "programmingLanguage": "C",
+      "license": "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE",
+      "targetProduct": {
+        "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/#app"
+      },
+      "author": {
+        "@id": "https://z3r001.github.io/#person"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/#faq",
+      "inLanguage": "ro",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "De unde descarc manualul de utilizare?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Manualul de utilizare TETRA Sniffer (Vine Poliția) explică fiecare buton, toate cele 26 de setări și nota legală, în română și engleză, ca PDF. Descarcă-l din linkurile din această secțiune — fără cont sau înregistrare: Română (PDF) · English (PDF)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce face TETRA Sniffer (Vine Poliția) și ce îți trebuie?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA Sniffer (Vine Poliția) stă la pândă pe benzile TETRA și PMR446 și măsoară doar puterea semnalului (RSSI). Când un radio din apropiere emite, te avertizează prin banner, vibrație, LED și sirenă. Nu decodează, nu redă audio și nu emite. Îți trebuie un Flipper Zero cu firmware Momentum (API 87.1), un radio CC1101 și un card microSD."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce arată ecranul radar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pe ecranul radar, TETRA Sniffer (Vine Poliția) arată modul activ și starea, frecvența măsurată cu poziția ei în listă, o bară a puterii semnalului în dBm, pragul de alertă și sensibilitatea, contoarele de detecții pentru TDL, TUL și PMR, și LAST — ultima frecvență prinsă."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum controlezi TETRA Sniffer (Vine Poliția) din butoane?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aplicația își arată singură butoanele la prima pornire. SUS și JOS schimbă modul (Hibrid, TETRA, PMR). STÂNGA și DREAPTA te plimbă prin ultimele detecții și, ținute apăsat, schimbă sensibilitatea. OK pune alertele pe mut, comută modul discret cu trei apăsări rapide și deschide Setările când îl ții apăsat. ÎNAPOI pornește o calibrare completă sau, ținut apăsat, iese din aplicație."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum funcționează alertele și modul discret?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA Sniffer (Vine Poliția) ascultă, trebuie să recunoască transmisia de trei ori la rând, dă alerta, apoi află pe ce canal a fost și scrie în jurnalul CSV. O purtătoare continuă este redusă la tăcere după 12 secunde, iar modul discret (3 apăsări rapide pe OK) taie sunetul, vibrația, LED-ul și lumina ecranului, dar scanarea continuă."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Care sunt cele 27 de setări?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Meniul de Setări are 27 de opțiuni. Citește rapoarte e prima și arată rapoartele de pe card în cuvinte; celelalte stau în cinci grupe: Radar (mod, prag, sensibilitate, antenă, scan și calibrare automată), Alerte și sunet (mute, discret, volum sirenă, melodie proprie), Acțiuni (calibrări, ștergeri), Jurnal și sistem (jurnal CSV, GPS, limbă, resetare) și valori doar-citire plus Despre."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum folosești melodiile proprii pentru sirenă?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/tetra_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA cântă fiecare fișier înainte ca OK să îl aleagă. TETRA Sniffer (Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/tetra_sniffer/reports/. TETRA Sniffer (Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 76.735 B dintr-o limită de 78.000 B."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cipul CC1101 e făcut pentru 387–464 MHz, dar uplink-ul TETRA (380–385 MHz) stă sub banda garantată. TETRA Sniffer (Vine Poliția) alege nucleul VCO potrivit fiecărei frecvențe, setează frecvența exactă a canalului, verifică blocarea PLL citind registrul FSCAL1 și nu măsoară canalele care nu se blochează."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce este TETRA și de ce e greu de detectat?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA (Terrestrial Trunked Radio) este standardul digital ETSI pentru poliție și servicii de urgență, stabilit în 1995. Înghesuie patru canale de voce în fiecare purtătoare de 25 kHz, prin TDMA, iar uplink-ul (380–385 MHz) stă sub banda garantată a cipului CC1101, așa că cipul trebuie reacordat și blocarea lui verificată pe fiecare canal."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce este TETRA Sniffer (Vine Poliția) pentru Flipper Zero?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA Sniffer (Vine Poliția) este o aplicație Flipper Zero (.fap) din Phantom Flipper Suite care măsoară prezența radio, nu conținutul. Scanează banda downlink TETRA (390–395 MHz), învață uplink-urile pereche (380–385 MHz), verifică cele 16 canale PMR446 și avertizează când o stație din apropiere emite. Rulează pe CC1101 intern al Flipperului sau pe un modul CC1101 extern."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce este nou în TETRA Sniffer (Vine Poliția) 2.6?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aplicația se numește acum TETRA Sniffer; până la 2.5 a fost Law Enforcement Sniffer. Șterge fișierul .fap vechi; setările, melodiile și rapoartele se mută singure. Tot nou: Citește rapoarte, primul rând din Setări: rapoartele de pe card în cuvinte simple, chiar pe Flipper, în toate cele 14 limbi. Nou în 2.5: prima pornire arată ce fac butoanele. STÂNGA și DREAPTA te plimbă prin ultimele 16 detecții și, ținute, schimbă sensibilitatea. Radarul își face turul canalelor de trei ori mai repede, aude stații mai slabe, nu mai ia clicurile unui motor drept stație și spune mai sigur canalul. Sirena vine și când o transmisie de departe se apropie. Câștigurile sunt calculate și simulate, nu măsurate pe un banc radio."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Este TETRA Sniffer (Vine Poliția) un scanner de poliție?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nu. Un scanner demodulează și redă audio. TETRA Sniffer (Vine Poliția) citește doar puterea semnalului recepționat (RSSI) a fiecărui canal și îți spune că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu încearcă să îl decodeze. Este un detector radio de poliție, nu un scanner."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ce firmware Flipper Zero îi trebuie?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA Sniffer (Vine Poliția) are nevoie de firmware Momentum (API 87.1) — vezi repo-ul oficial Momentum firmware. Toate cele 176 de funcții firmware pe care aplicația le importă sunt verificate cu api_symbols.csv de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum îl instalez?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Descarcă TETRA Sniffer (Vine Poliția) 2.6.0 ca fișier .fap din proiectul Phantom Flipper Suite, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, TETRA Sniffer (Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Pot folosi propriul sunet de sirenă?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Da. Pune melodii .csv în /ext/apps_data/tetra_sniffer/sounds/, câte un pas pe linie (freq_hz,freq_end_hz,duration_ms,volume_pct). În Setări → Fișier propriu, STÂNGA / DREAPTA redau fiecare fișier pe loc (un fișier nevalid dă un bip jos de eroare), iar OK îl alege. Vezi „Cum folosești melodiile proprii pentru sirenă?” mai sus, pentru formatul complet, melodiile gata făcute și pachetul de sunete de descărcat."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Cum a fost testat?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Testat pe un calculator, nu pe un banc de probe radio: 4.935.631 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 157 de scenarii ale întregii aplicații pe un simulator, 342 de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului .fap. Ce mai are nevoie de hardware real este listat în KNOWN_ISSUES.md."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Este legal?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TETRA Sniffer (Vine Poliția) doar recepționează; nu demodulează, nu decodează, nu înregistrează și nu emite. Interceptarea conținutului comunicațiilor este infracțiune în România și în majoritatea țărilor. Nu folosi aplicația ca să împiedici, să eviți sau să urmărești echipaje de poliție sau de urgență; verifică legea locală."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Unde pot afla mai multe despre tehnologie?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tehnologia este publică: cipul radio CC1101, hardware-ul Flipper Zero și firmware-ul Momentum sunt toate documentate. Acestea sunt sursele pe care le-am folosit: fișa tehnică CC1101 de la Texas Instruments, documentația Flipper Zero, firmware-ul Momentum și site-ul Flipper Zero."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Acasă",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Phantom Flipper Suite",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/phantom-flipper-suite/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "TETRA Sniffer (Vine Poliția)",
+      "item": "https://z3r001.github.io/Phantom-Flipper-Suite/ro/tetra-sniffer/"
+    }
+  ]
+}
+  </script>
+<script>(function(){try{var t=localStorage.getItem("pfs-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Sari la conținut</a>
+<div class="wrap">
+    <header class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="../">Acasă</a></li><li><a href="../phantom-flipper-suite/">Phantom Flipper Suite</a></li><li><a href="./" aria-current="page">TETRA Sniffer (Vine Poliția)</a></li></ol></nav><a class="lang-switch" href="../../tetra-sniffer/" lang="en" hreflang="en"><svg class="flag-icon" width="30" height="20" viewBox="0 0 60 40" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/><rect width="60" height="40" fill="none" stroke="rgba(127,127,127,.55)"/></svg><span>English version</span></a><button class="theme-toggle" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></svg><span>Temă</span><span class="vh theme-state"></span></button></header>
+<main id="main">
+<h1>TETRA Sniffer (Vine Poliția): detector TETRA și PMR446 pentru Flipper Zero</h1>
+<p class="lead">TETRA Sniffer (Vine Poliția) este o aplicație gratuită, doar-recepție, pentru Flipper Zero cu firmware Momentum, din Phantom Flipper Suite. Te avertizează când un radio TETRA sau PMR446 emite în apropiere, doar după puterea semnalului.</p>
+<div class="top-links">
+<a class="cta btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Descarcă .fap (v2.6.0)</a>
+<a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/tetra-sniffer">Cod sursă</a>
+</div>
+<figure>
+<img src="../../media/screen_02_radar_tetra_framed.webp" alt="Ecranul radar TETRA Sniffer (Vine Poliția) pe Flipper Zero, cu puterea semnalului TETRA" width="760" height="467" fetchpriority="high">
+<figcaption>Radarul în modul TETRA: cele două uplinkuri pe care le aude chiar acum și cât de tare e semnalul.</figcaption>
+</figure>
+
+
+<h2>De unde descarc manualul de utilizare?</h2>
+<p>Manualul de utilizare TETRA Sniffer (Vine Poliția) explică fiecare buton, toate cele 26 de setări și nota legală, în română și engleză, ca PDF. Descarcă-l din linkurile din această secțiune — fără cont sau înregistrare:
+<a href="../../manual/tetra-sniffer-manual-ro.pdf">Română (PDF)</a> ·
+<a href="../../manual/tetra-sniffer-manual-en.pdf">English (PDF)</a>.</p>
+
+
+<h2>Ce face TETRA Sniffer (Vine Poliția) și ce îți trebuie?</h2>
+<p>TETRA Sniffer (Vine Poliția) stă la pândă pe benzile TETRA și PMR446 și măsoară doar puterea semnalului (RSSI). Când un radio din apropiere emite, te avertizează prin banner, vibrație, LED și sirenă. Nu decodează, nu redă audio și nu emite. Îți trebuie un Flipper Zero cu firmware Momentum (API 87.1), un radio CC1101 și un card microSD.</p>
+<p>Când cineva apasă pe butonul de emisie (PTT) prin apropiere, Flipperul te avertizează instant prin banner pe ecran, vibrație, LED și sirenă.</p>
+<ul>
+<li><strong>Acoperire:</strong> uplink TETRA (380–385 MHz), downlink TETRA (390–395 MHz) și toate cele 16 canale PMR446 (446,00625 – 446,19375 MHz, pas de 12,5 kHz).</li>
+<li><strong>14 limbi</strong> de interfață, direct din Setări (de la română la suedeză).</li>
+<li><strong>Ce îți trebuie:</strong> un Flipper Zero cu firmware Momentum (API 87.1); radioul CC1101 intern al Flipperului sau un modul extern CC1101 (Ebyte E07 sau AIO) pe pinii de sus; un card microSD pentru jurnalul de sesiune, melodii și setări.</li>
+</ul>
+<p><strong>Trei moduri:</strong> Hibrid — TETRA și PMR446, pe rând; TETRA — doar uplinkurile găsite; PMR — doar cele 16 canale de walkie-talkie. Prima pornire e în Hibrid, următoarele în modul în care ai lăsat aplicația. Folderul de date al TETRA Sniffer (Vine Poliția) este <code>/ext/apps_data/tetra_sniffer/</code> — aici, aplicația din Phantom Flipper Suite își ține setările, lista de frecvențe uplink, rapoartele CSV și melodiile tale. <strong>Sfat practic:</strong> de fiecare dată când schimbi antena sau te muți într-o zonă nouă, dă-i o calibrare completă (ÎNAPOI scurt pe radar).</p>
+
+<h2>Ce arată ecranul radar?</h2>
+<p>Pe ecranul radar, TETRA Sniffer (Vine Poliția) arată modul activ și starea, frecvența măsurată cu poziția ei în listă, o bară a puterii semnalului în dBm, pragul de alertă și sensibilitatea, contoarele de detecții pentru TDL, TUL și PMR, și LAST — ultima frecvență prinsă.</p>
+<ul>
+<li><strong>Sus stânga:</strong> modul activ (TETRA, PMR sau Hibrid) și starea (ACTIV când scanează).</li>
+<li><strong>Centru mare:</strong> frecvența pe care ascultă radioul în acel moment (în MHz) și locul ei în listă. UL 7/56 e al 7-lea canal din 56; UL 3-4/34 înseamnă doi vecini auziți deodată.</li>
+<li><strong>Bara de semnal:</strong> nivelul primit în dBm. Cu cât semnalul e mai puternic, cu atât bara se umple mai mult.</li>
+<li><strong>Prag și Sensibilitate:</strong> nivelul peste care un semnal devine alertă. În modul Auto, pragul urmărește singur zgomotul de fond. O stație TETRA e recunoscută și sub el, după rafalele ei scurte.</li>
+<li><strong>Contoare jos:</strong> numărul de detecții confirmate în sesiunea curentă pentru TDL (downlink TETRA), TUL (uplink TETRA) și PMR.</li>
+<li><strong>LAST:</strong> ultima frecvență prinsă, păstrată pe ecran până apare următoarea.</li>
+</ul>
+
+<h2>Cum controlezi TETRA Sniffer (Vine Poliția) din butoane?</h2>
+<p>Aplicația își arată singură butoanele la prima pornire. SUS și JOS schimbă modul (Hibrid, TETRA, PMR). STÂNGA și DREAPTA te plimbă prin ultimele detecții și, ținute apăsat, schimbă sensibilitatea. OK pune alertele pe mut, comută modul discret cu trei apăsări rapide și deschide Setările când îl ții apăsat. ÎNAPOI pornește o calibrare completă sau, ținut apăsat, iese din aplicație.</p>
+<p>Nu e nimic de învățat pe de rost: prima pornire arată o pagină pentru apăsările scurte și una pentru cele lungi, iar orice buton trece mai departe. Ca să le revezi, ține apăsat SUS.</p>
+<div class="grid">
+<figure>
+<img src="../../media/screen_09_buttons_short_ro_framed.webp" alt="Prima pornire TETRA Sniffer (Vine Poliția) pe Flipper Zero: ce face fiecare buton apăsat scurt" width="760" height="467" loading="lazy">
+<figcaption>Ce fac butoanele apăsate scurt.</figcaption>
+</figure>
+<figure>
+<img src="../../media/screen_10_buttons_long_ro_framed.webp" alt="Prima pornire TETRA Sniffer (Vine Poliția) pe Flipper Zero: ce face fiecare buton ținut apăsat" width="760" height="467" loading="lazy">
+<figcaption>Ce fac ținute apăsat.</figcaption>
+</figure>
+</div>
+<p><strong>Pe ecranul principal (Radar):</strong></p>
+<ul>
+<li><strong>SUS / JOS</strong> (scurt): modul anterior / următor. Modurile se opresc la capete.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (scurt): detecția mai veche / mai nouă. Ultimele 16 sunt acolo, fiecare cu canal, nivel, oră și durată.</li>
+<li><strong>STÂNGA / DREAPTA</strong> (ținute): mai puțin / mai sensibil, treaptă cu treaptă. La pragul Manual mută chiar pragul.</li>
+<li><strong>SUS</strong> (ținut): lista de butoane, pe ecran.</li>
+<li><strong>JOS</strong> (ținut): modul discret pornit sau oprit.</li>
+<li><strong>OK</strong> (scurt): alertele pe mut sau înapoi.</li>
+<li><strong>OK</strong> (trei apăsări rapide): modul discret pornit sau oprit.</li>
+<li><strong>OK</strong> (ținut): deschide Setările, cu un bip scurt. Un alt bip, mai jos, îți spune că ai ieșit din ele.</li>
+<li><strong>ÎNAPOI</strong> (scurt): calibrare completă, adică zgomotul de fond al fiecărei benzi și căutarea releelor.</li>
+<li><strong>ÎNAPOI</strong> (ținut): ieși din aplicație, cu un bip dublu (tace pe mut, în modul discret sau cu sirena oprită).</li>
+</ul>
+<p><strong>În meniul de Setări:</strong></p>
+<ul>
+<li><strong>SUS / JOS</strong>: te miști prin cele 27 de rânduri.</li>
+<li><strong>STÂNGA / DREAPTA</strong>: schimbi valoarea rândului.</li>
+<li><strong>OK</strong> (scurt): comuți Da/Nu sau pornești o acțiune (calibrare, ștergere, resetare).</li>
+<li><strong>OK</strong> (ținut, sau trei apăsări rapide) pe ultimul rând: deschizi sau închizi pagina Despre.</li>
+<li><strong>ÎNAPOI</strong>: te întorci la radar. Alegerile se păstrează singure, nu ai ce salva.</li>
+</ul>
+<p><strong>Pe rândul Fișier sunet:</strong></p>
+<ul>
+<li><strong>STÂNGA / DREAPTA</strong>: arată fișierul <code>.csv</code> sau <code>.fmf</code> anterior / următor și îl cântă pe loc.</li>
+<li><strong>OK</strong>: deschide folderul sau face din fișier sirena ta.</li>
+<li><strong>ÎNAPOI</strong>: urcă un folder; din <code>sounds/</code> te duce la radar.</li>
+</ul>
+
+<h2>Cum funcționează alertele și modul discret?</h2>
+<p>TETRA Sniffer (Vine Poliția) ascultă, trebuie să recunoască transmisia de trei ori la rând, dă alerta, apoi află pe ce canal a fost și scrie în jurnalul CSV. O purtătoare continuă este redusă la tăcere după 12 secunde, iar modul discret (3 apăsări rapide pe OK) taie sunetul, vibrația, LED-ul și lumina ecranului, dar scanarea continuă.</p>
+<p><strong>Cum lucrează:</strong> ascultă două canale vecine deodată → caută rafala scurtă a unei stații → o confirmă de trei ori → dă alerta → întreabă ce canal a fost → scrie în jurnalul CSV.</p>
+<figure>
+<img src="../../media/screen_11_detection_ro_framed.webp" alt="TETRA Sniffer (Vine Poliția) pe Flipper Zero: o detecție cu canalul, nivelul, ora și durata ei" width="760" height="467" loading="lazy">
+<figcaption>Una din ultimele 16 detecții, deschisă cu STÂNGA.</figcaption>
+</figure>
+<ul>
+<li><strong>Tipuri de alertă:</strong> banner pe ecran, vibrație și LED la fiecare detecție. Un semnal TETRA foarte puternic pornește și sirena (cea integrată sau melodia ta), o transmisie PMR446 puternică un bip dublu. Sunetul vine și mai târziu, când o transmisie care a început departe se apropie.</li>
+<li><strong>Purtătoare continuă:</strong> dacă un semnal stă blocat pe emisie fără oprire, TETRA Sniffer (Vine Poliția) îl pune pe mut după 12 secunde ca să nu te terorizeze și îl ascultă din nou după ce a tăcut 3 secunde.</li>
+<li><strong>Modul discret (Stealth):</strong> trei apăsări rapide pe OK sau JOS ținut, pe radar. Taie complet sunetul, vibrația, LED-ul și lumina ecranului, dar continuă să scaneze și să scrie jurnalul în liniște.</li>
+<li><strong>Alerte mute:</strong> taie sunetul și vibrația; ecranul și LED-ul rămân active.</li>
+<li><strong>Pauze:</strong> după o sirenă, banda TETRA tace 30 de secunde; după un bip dublu, banda PMR tace 30 de secunde. Fiecare își numără pauza ei, așa că un walkie-talkie nu mai ține sirena pe loc.</li>
+</ul>
+
+<h2>Care sunt cele 27 de setări?</h2>
+<p>Meniul de Setări are 27 de opțiuni. Citește rapoarte e prima și arată rapoartele de pe card în cuvinte; celelalte stau în cinci grupe: Radar (mod, prag, sensibilitate, antenă, scan și calibrare automată), Alerte și sunet (mute, discret, volum sirenă, melodie proprie), Acțiuni (calibrări, ștergeri), Jurnal și sistem (jurnal CSV, GPS, limbă, resetare) și valori doar-citire plus Despre.</p>
+<h3>Primul rând: Citește rapoarte</h3>
+<ol>
+<li><strong>Citește rapoarte:</strong> OK deschide cel mai nou raport de pe card, în cuvinte simple: câte transmisii, când a început fiecare, ce a fost, cât a durat, cât de puternic a fost semnalul. STÂNGA / DREAPTA trec la raportul mai vechi / mai nou, SUS / JOS derulează, Back închide. Nu-ți trebuie calculator.</li>
+</ol>
+<figure>
+<img src="../../media/screen_12_report_ro_framed.webp" alt="TETRA Sniffer (Vine Poliția) pe Flipper Zero: un raport în cuvinte, cu ora, canalul, durata și puterea fiecărei transmisii" width="760" height="467" loading="lazy">
+<figcaption>Un raport citit pe Flipper: Setări, primul rând, OK.</figcaption>
+</figure>
+<h3>Grupul 1: Radar</h3>
+<ol start="2">
+<li><strong>Mod:</strong> Hibrid / TETRA / PMR — ce benzi urmărește radioul.</li>
+<li><strong>Prag:</strong> Auto (urmărește dinamic zgomotul de fond) sau Manual (nivel fix).</li>
+<li><strong>Sensibilitate</strong> (folosită de pragul Auto): de la +20 la +3 dB peste zgomot. +3 dB prinde semnale mai slabe, dar și mai multe alarme false.</li>
+<li><strong>Prag manual</strong> (folosit de pragul Manual): între -90 dBm (sensibilitate maximă) și -60 dBm (doar semnale foarte apropiate).</li>
+<li><strong>Antena</strong> (doar citire): arată radioul activ — Internă sau Externă (trece singură pe cea internă dacă modulul nu mai răspunde).</li>
+<li><strong>Scan auto:</strong> repetă singur calibrarea completă și descoperirea canalelor la 30, 60 sau 90 min (Oprit implicit).</li>
+<li><strong>Calibrare auto:</strong> repetă singur calibrarea rapidă la 5, 20, 40, 60, 120 sau 180 min (Oprit implicit).</li>
+</ol>
+<h3>Grupul 2: Alerte și sunet</h3>
+<ol start="9">
+<li><strong>Alerte mute:</strong> Nu / Da — oprește sunetul și vibrația; ecranul și LED-ul rămân pornite.</li>
+<li><strong>Mod discret:</strong> Nu / Da — oprește sunetul, vibrația, LED-ul și lumina ecranului; scanarea și jurnalul continuă.</li>
+<li><strong>Volum sirenă:</strong> Oprit / Mic / Mediu / Mare.</li>
+<li><strong>Custom:</strong> Nu / Da — folosește melodia ta în locul sirenei integrate.</li>
+<li><strong>Fișier sunet:</strong> STÂNGA / DREAPTA cântă melodiile din <code>sounds/</code>, OK o alege.</li>
+</ol>
+<h3>Grupul 3: Acțiuni</h3>
+<ol start="14">
+<li><strong>Calibrare rapidă:</strong> măsoară zgomotul de fond al celor trei benzi pe 56 de canale, în vreo două secunde.</li>
+<li><strong>Calibrare completă:</strong> măsoară toate cele 416 canale și caută relee TETRA pe 390–395 MHz, în vreo 7 secunde. Uplinkul fiecărui releu confirmat intră în lista urmărită de radar.</li>
+<li><strong>Șterge lista uplink:</strong> uită uplinkurile găsite până acum.</li>
+<li><strong>Șterge rapoartele:</strong> șterge rapoartele CSV de pe card.</li>
+</ol>
+<h3>Grupul 4: Jurnal și sistem</h3>
+<ol start="18">
+<li><strong>Jurnal CSV:</strong> Da / Nu — salvează un raport detaliat pentru fiecare sesiune în care ai avut cel puțin o alertă.</li>
+<li><strong>GPS:</strong> Nu / Da — citește poziția și sateliții de pe un modul GPS extern (NMEA 0183 pe pinii USART 13 și 14, la 9600 baud).</li>
+<li><strong>Jurnal depanare:</strong> Nu / Da — salvează o urmă de diagnosticare pe card (ține-l pe Nu în utilizarea de zi cu zi).</li>
+<li><strong>Mod sigur:</strong> arată dacă aplicația a pornit în modul de protecție după un blocaj și îți permite să îl dezactivezi.</li>
+<li><strong>Limbă:</strong> comută interfața între cele 14 limbi (RO, EN, DA, DE, ES, FI, FR, HU, IT, NL, NO, PL, PT, SV).</li>
+<li><strong>Resetează setările:</strong> revine la setările din fabrică și repornește aplicația (păstrează lista uplink).</li>
+</ol>
+<h3>Grupul 5: Doar citire &amp; Despre</h3>
+<ul>
+<li><strong>24–26. Fond DL / UL / PMR:</strong> nivelul zgomotului de fond măsurat (în dBm) pe fiecare bandă.</li>
+<li><strong>27. De Ciocanul lui Călin:</strong> panoul Despre (se deschide cu OK ținut sau apăsat de trei ori repede). Arată versiunea, memoria liberă, starea radioului și autorul.</li>
+</ul>
+
+<h2>Cum folosești melodiile proprii pentru sirenă?</h2>
+<p>Pune fișiere de melodii .csv sau .fmf în /ext/apps_data/tetra_sniffer/sounds/ și alege unul în Setări, Fișier sunet, unde STÂNGA și DREAPTA cântă fiecare fișier înainte ca OK să îl aleagă. TETRA Sniffer (Vine Poliția) vine cu 14 melodii gata făcute, iar un pachet cu 460 de sunete se poate descărca.</p>
+<p>Pune fișierele <code>.csv</code> sau <code>.fmf</code> în <code>/ext/apps_data/tetra_sniffer/sounds/</code> (aplicația citește și subfoldere până la 3 niveluri adâncime). Formatul pentru fișierele <code>.csv</code> (un pas pe linie): <code>freq_hz,freq_end_hz,duration_ms,volume_pct</code></p>
+<p>Exemplu:</p>
+<pre><code>1000,1500,300,80
+1500,1000,300,80
+0,0,200,0</code></pre>
+<p>TETRA Sniffer (Vine Poliția) din Phantom Flipper Suite vine deja cu 14 melodii pregătite (tipare de sirenă din mai multe țări, „POLITIE” în Morse și jingle-uri originale). Un fișier greșit răspunde cu două bipuri joase, iar sirena aplicației rămâne în funcțiune.</p>
+<p><a class="cta" href="../../sounds/tetra-sniffer-sounds.zip">Descarcă pachetul de sunete (ZIP, 460 de fișiere, 198 KB)</a></p>
+<p>Pachetul de sunete conține 460 de fișiere (436 <code>.csv</code> + 22 <code>.fmf</code>): sirene de poliție, ambulanță/pompieri, alarme, walkie-talkie, mașini/claxoane, sonerii, radar/sonar/sci-fi, alerte, efecte de poliție, melodii românești, melodii internaționale și cod Morse.</p>
+
+<h2>Ce conține jurnalul de sesiune și care sunt specificațiile tehnice?</h2>
+<p>Fiecare sesiune cu cel puțin o alertă se salvează ca raport CSV în /ext/apps_data/tetra_sniffer/reports/. TETRA Sniffer (Vine Poliția) folosește un filtru de canal de 58 kHz, control automat al câștigului și verificare de blocare PLL, iar imaginea de program are 76.735 B dintr-o limită de 78.000 B.</p>
+<ul>
+<li><strong>Rapoarte CSV:</strong> se salvează în <code>/ext/apps_data/tetra_sniffer/reports/</code> sub forma <code>YYYY-MM-DD_HH-MM-SS.csv</code> (doar pentru sesiunile cu alerte). Prima linie a fișierului spune cum se explică datele: în limba ta, pe înțelesul oricui.</li>
+<li><strong>Hardware radio:</strong> folosește filtru de canal de 58 kHz, control automat al câștigului (AGC) și verificare de blocare PLL la fiecare schimbare de frecvență. Banda TETRA uplink (380–385 MHz) este sub intervalul oficial declarat de Texas Instruments pentru CC1101, dar funcționează practic pe hardware (valorile au fost validate prin simulator și verificări de cod, fără banc radio dedicat).</li>
+<li><strong>Cât ocupă în memorie:</strong> 76.735 B dintr-o limită de 78.000 B.</li>
+<li><strong>După o blocare:</strong> partea care rula atunci rămâne oprită. O pornești la loc din Setări, de pe rândul <em>Mod sigur</em>.</li>
+</ul>
+
+<h2>Cum calibrează aplicația cipul CC1101 pe 380–395 MHz?</h2>
+<p>Cipul CC1101 e făcut pentru 387–464 MHz, dar uplink-ul TETRA (380–385 MHz) stă sub banda garantată. TETRA Sniffer (Vine Poliția) alege nucleul VCO potrivit fiecărei frecvențe, setează frecvența exactă a canalului, verifică blocarea PLL citind registrul FSCAL1 și nu măsoară canalele care nu se blochează.</p>
+<p>Cipul <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a> din Flipper Zero e făcut de Texas Instruments pentru benzi de 300–348, 387–464 și 779–928 MHz. Uplink-ul TETRA, 380–385 MHz, stă sub banda 387–464 MHz pe care o garantează producătorul. Downlink-ul, 390–395 MHz, stă în ea, dar la margine. TETRA Sniffer (Vine Poliția) nu se mulțumește să-i spună cipului „ascultă acolo". Îl reglează și verifică de fiecare dată că a prins frecvența.</p>
+<h3>Ce face cipul în mod normal?</h3>
+<p>Pornește pe 433,92 MHz. Dacă îi ceri o frecvență din afara benzii, el o acceptă, dar oscilatorul lui poate rămâne neblocat pe ea. Atunci măsurătoarea arată un nivel fals, fără nicio avertizare.</p>
+<h3>Cum l-am făcut să asculte exact pe 380–385 MHz?</h3>
+<p>Pentru fiecare canal TETRA Sniffer (Vine Poliția) face patru lucruri, în ordine:</p>
+<ol>
+<li><strong>Alege nucleul oscilatorului (VCO).</strong> Regula TI spune ce nucleu se potrivește fiecărei benzi. Pe 380–385 și 390–395 MHz se păstrează setarea implicită, iar pe PMR446 (446 MHz) se forțează nucleul de frecvență înaltă. Alegerea se rescrie în cip doar când se schimbă banda.</li>
+<li><strong>Setează frecvența exactă</strong> a canalului și pornește recalibrarea sintetizatorului.</li>
+<li><strong>Verifică blocarea PLL.</strong> Citește registrul <code>FSCAL1</code> al cipului, iar valoarea <code>0x3F</code> înseamnă că nu s-a blocat.</li>
+<li><strong>Încearcă și nucleul celălalt</strong>, dacă primul nu a blocat. Pe cipul extern repetă recalibrarea de până la 3 ori. Dacă nici așa nu se blochează, canalul nu se măsoară deloc, ca să nu intre în radar un nivel greșit.</li>
+</ol>
+<h3>Cum e reglat cipul pentru detecție, nu doar pentru ascultare?</h3>
+<p>TETRA Sniffer (Vine Poliția) încarcă un preset de 23 de registre dedicat măsurării nivelului de semnal, același pe cipul intern și pe cel extern (Ebyte E07 sau AIO), ca ambele să citească la fel. Filtrul de canal e de aproximativ 58 kHz, valoare calculată din registrul <code>MDMCFG4</code> cu formula din fișa tehnică. Nu am măsurat-o pe hardware. Cipul e scos din modul de pachete și lăsat doar să măsoare RSSI.</p>
+<h3>Ce NU face?</h3>
+<p>TETRA Sniffer (Vine Poliția) nu decodează, nu decriptează și nu transmite. Ca orice aplicație din Phantom Flipper Suite, măsoară doar nivelul semnalului pe 200 de canale downlink, 200 uplink și 16 canale PMR446. TETRA Sniffer (Vine Poliția) nu a fost încă testată pe hardware real.</p>
+<p>TETRA Sniffer (Vine Poliția) face parte din <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, categoria de aplicații Flipper Zero.</p>
+
+<h2>Ce este TETRA și de ce e greu de detectat?</h2>
+<p>TETRA (Terrestrial Trunked Radio) este standardul digital ETSI pentru poliție și servicii de urgență, stabilit în 1995. Înghesuie patru canale de voce în fiecare purtătoare de 25 kHz, prin TDMA, iar uplink-ul (380–385 MHz) stă sub banda garantată a cipului CC1101, așa că cipul trebuie reacordat și blocarea lui verificată pe fiecare canal.</p>
+<p>TETRA înseamnă <a href="https://en.wikipedia.org/wiki/TETRA" target="_blank" rel="noopener">Terrestrial Trunked Radio</a>. ETSI, Institutul European de Standarde în Telecomunicații, a stabilit standardul în 1995 (EN 300 392). Este sistemul radio digital folosit de poliție, pompieri și ambulanță în cea mai mare parte a Europei. Fiecare purtătoare de 25 kHz ține patru canale de voce odată, prin TDMA — acces multiplu cu divizare în timp — cu patru sloturi de timp pe cadru. O bandă de 5 MHz ține 200 de canale.</p>
+<p>În Europa, serviciile de urgență folosesc două felii din banda 380–400 MHz: stațiile portabile emit pe 380–385 MHz (uplink), iar stațiile de bază răspund pe 390–395 MHz (downlink), la 10 MHz distanță. Din cauza acestei împărțiri e greu de detectat cu acest cip: uplink-ul stă sub banda 387–464 MHz garantată de Texas Instruments pentru <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>, iar downlink-ul stă la marginea ei. TETRA Sniffer (Vine Poliția) reacordează cipul pentru fiecare canal și verifică dacă oscilatorul s-a blocat înainte să aibă încredere în citire.</p>
+<blockquote>
+<p>„Indicatorul de putere a semnalului recepționat (RSSI) este o măsură a puterii RF la intrarea transceiverului." — Siri Johnsrud și Tarjei Aaberge, Texas Instruments, <a href="https://www.ti.com/lit/an/swra114/swra114.pdf" target="_blank" rel="noopener">Nota de design DN505 (SWRA114), RSSI Interpretation and Timing</a> (traducere din engleză)</p>
+</blockquote>
+<p>Cipul nu decodează niciodată semnalul — raportează doar cât de puternic e, iar TETRA Sniffer (Vine Poliția) transformă acest număr într-un punct pe radar. Aceasta este întreaga metodă de detecție: fără demodulare, fără audio, fără chei, doar nivelul de putere pe fiecare dintre cele 200 de canale downlink, cele 200 de canale uplink și cele 16 canale PMR446.</p>
+
+<h2>Ce este TETRA Sniffer (Vine Poliția) pentru Flipper Zero?</h2>
+<p>TETRA Sniffer (Vine Poliția) este o aplicație Flipper Zero (<code>.fap</code>) din Phantom Flipper Suite care măsoară <strong>prezența</strong> radio, nu conținutul. Scanează banda
+downlink TETRA (390–395 MHz), învață uplink-urile pereche (380–385 MHz), verifică cele 16 canale PMR446 și avertizează când o stație
+din apropiere emite. Rulează pe CC1101 intern al Flipperului sau pe un modul CC1101 extern.</p>
+<table>
+<tr><th>Benzi</th><td>Uplink TETRA 380–385 MHz · Downlink TETRA 390–395 MHz · PMR446, 16 canale</td></tr>
+<tr><th>Detectare</th><td>O apăsare a butonului PTT al unei stații dă o singură alertă, cu canalul pe care a fost; o purtătoare continuă este redusă la tăcere după 12 s</td></tr>
+<tr><th>Alerte</th><td>Vibrație, LED, banner; o sirenă la un semnal TETRA foarte puternic (încorporată sau melodia ta)</td></tr>
+<tr><th>Extra</th><td>Jurnal CSV al sesiunii pe cardul SD, poziție GPS opțională, 14 limbi, recalibrare automată la fiecare 30 / 60 / 90 min</td></tr>
+<tr><th>Firmware</th><td>Firmware Momentum (API 87.1)</td></tr>
+</table>
+
+<h2>Ce este nou în TETRA Sniffer (Vine Poliția) 2.6?</h2>
+<p>Aplicația se numește acum TETRA Sniffer; până la 2.5 a fost Law Enforcement Sniffer. Șterge fișierul .fap vechi; setările, melodiile și rapoartele se mută singure. Tot nou: Citește rapoarte, primul rând din Setări: rapoartele de pe card în cuvinte simple, chiar pe Flipper, în toate cele 14 limbi. Nou în 2.5: prima pornire arată ce fac butoanele. STÂNGA și DREAPTA te plimbă prin ultimele 16 detecții și, ținute, schimbă sensibilitatea. Radarul își face turul canalelor de trei ori mai repede, aude stații mai slabe, nu mai ia clicurile unui motor drept stație și spune mai sigur canalul. Sirena vine și când o transmisie de departe se apropie. Câștigurile sunt calculate și simulate, nu măsurate pe un banc radio.</p>
+
+<h2>Este TETRA Sniffer (Vine Poliția) un scanner de poliție?</h2>
+<p>Nu. Un scanner demodulează și redă audio. TETRA Sniffer (Vine Poliția) citește doar puterea semnalului recepționat (RSSI) a fiecărui canal și îți spune
+că ceva emite în apropiere. TETRA este digital și criptat; aplicația nu încearcă să îl decodeze. Este un
+<strong>detector radio de poliție</strong>, nu un scanner.</p>
+
+<h2>Ce firmware Flipper Zero îi trebuie?</h2>
+<p>TETRA Sniffer (Vine Poliția) are nevoie de <strong>firmware Momentum (API 87.1)</strong> — vezi <a href="https://github.com/Next-Flip/Momentum-Firmware">repo-ul oficial Momentum firmware</a>. Toate cele 176 de funcții firmware pe care aplicația le importă sunt verificate cu <code>api_symbols.csv</code> de la Momentum. Firmware-urile oficial, Unleashed și RogueMaster nu sunt testate.</p>
+
+<h2>Cum îl instalez?</h2>
+<p>Descarcă TETRA Sniffer (Vine Poliția) 2.6.0 ca fișier .fap din proiectul Phantom Flipper Suite, copiază-l în /ext/apps/Sub-GHz/ pe cardul SD, apoi pornește Apps, Sub-GHz, TETRA Sniffer (Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi.</p>
+<ol>
+<li>Descarcă <a href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap"><code>tetra_sniffer.fap</code></a> din <a href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">proiectul Phantom Flipper Suite</a> (versiunea 2.6.0).</li>
+<li>Copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD (qFlipper sau cardul într-un calculator).</li>
+<li>Pornește <strong>Apps → Sub-GHz → TETRA Sniffer (Vine Poliția)</strong>. La prima rulare, aplicația citește nivelul de referință al zgomotului de fond pentru fiecare bandă.</li>
+</ol>
+<figure>
+<img src="../../media/screen_01_calibration_full_framed.webp" alt="Ecranul de calibrare TETRA Sniffer (Vine Poliția) pe Flipper Zero, măsurarea zgomotului de fond" width="760" height="467" loading="lazy">
+<figcaption>La prima pornire, calibrarea completă măsoară zgomotul de fond al fiecărei benzi.</figcaption>
+</figure>
+
+<h2>Pot folosi propriul sunet de sirenă?</h2>
+<p>Da. Pune melodii <code>.csv</code> în <code>/ext/apps_data/tetra_sniffer/sounds/</code>, câte un pas pe linie (<code>freq_hz,freq_end_hz,duration_ms,volume_pct</code>). În <strong>Setări → Fișier propriu</strong>, STÂNGA / DREAPTA redau fiecare fișier pe loc (un fișier nevalid dă un bip jos de eroare), iar OK îl alege. Vezi „Cum folosești melodiile proprii pentru sirenă?” mai sus, pentru formatul complet, melodiile gata făcute și pachetul de sunete de descărcat.</p>
+<figure>
+<img src="../../media/screen_04_settings_disclaimer_mode_framed.webp" alt="Ecranul de setări TETRA Sniffer (Vine Poliția) pe Flipper Zero, avertisment și mod" width="760" height="467" loading="lazy">
+<figcaption>În Setări, primul rând conține avertismentul și modul de detecție.</figcaption>
+</figure>
+<figure>
+<img src="../../media/screen_08_settings_sound_framed.webp" alt="Ecranul de setări TETRA Sniffer (Vine Poliția) pe Flipper Zero, volumul sirenei și fișierul de sunet" width="760" height="467" loading="lazy">
+<figcaption>În Setări, rândul de sunet conține volumul sirenei și fișierul de sunet propriu.</figcaption>
+</figure>
+
+<h2>Cum a fost testat?</h2>
+<p>Testat pe un calculator, nu pe un banc de probe radio: 4.935.631 de verificări logice sub AddressSanitizer și UndefinedBehaviorSanitizer, 157 de scenarii ale întregii aplicații pe un simulator, 342 de greșeli puse intenționat, pe care testele a trebuit să le prindă, o verificare a stivei și una a fișierului <code>.fap</code>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
+
+<h2>Este legal?</h2>
+<p>TETRA Sniffer (Vine Poliția) doar recepționează; nu demodulează, nu decodează, nu înregistrează și nu emite. Interceptarea conținutului comunicațiilor este infracțiune în România și în majoritatea țărilor. Nu folosi aplicația ca să împiedici, să eviți sau să urmărești echipaje de poliție sau de urgență; verifică legea locală.</p>
+
+<h2>Unde pot afla mai multe despre tehnologie?</h2>
+<p>Tehnologia este publică: cipul radio CC1101, hardware-ul Flipper Zero și firmware-ul Momentum sunt toate documentate. Acestea sunt sursele pe care le-am folosit: fișa tehnică CC1101 de la Texas Instruments, documentația Flipper Zero, firmware-ul Momentum și site-ul Flipper Zero.</p>
+<ul>
+  <li><a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">Texas Instruments CC1101</a> — pagina produsului și fișa tehnică a cipului radio</li>
+  <li><a href="https://www.ti.com/lit/ds/symlink/cc1101.pdf" target="_blank" rel="noopener">Fișa tehnică CC1101 de la Texas Instruments (PDF)</a></li>
+  <li><a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> — site-ul oficial</li>
+  <li><a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Firmware Momentum</a> — firmware-ul de comunitate pentru care este construită aplicația</li>
+  <li><a href="https://docs.flipper.net/" target="_blank" rel="noopener">Documentația Flipper Zero</a> — docs.flipper.net</li>
+</ul>
+
+</main>
+<footer>
+<p>Autor: Călin Cătălin Alexandru (Ciocanul lui Călin, <a href="https://tulceni.ro">tulceni.ro</a>), Tulcea, România ·
+<a href="https://github.com/z3r001/Phantom-Flipper-Suite">GitHub</a> ·
+<a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/CHANGELOG.md">Jurnal de modificări</a> ·
+<a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE">Licență: copyleft necomercial (nu open source OSI, nu GPL)</a></p>
+<p class="footer-github"><a href="https://github.com/z3r001/Phantom-Flipper-Suite" target="_blank" rel="noopener noreferrer"><svg class="github-icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Depozit GitHub</span></a><span aria-hidden="true">·</span><span>Contact: c4talin+flipper [at] googlemail [dot] com</span></p>
+<nav class="footer-legal" aria-label="Informații legale"><a href="../../ro/confidentialitate/">Confidențialitate</a><button type="button" class="linklike" data-cc-open hidden>Setări cookie</button><a href="https://z3r001.github.io/ro/">Toate proiectele</a></nav>
+</footer>
+</div>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ from playwright.async_api import async_playwright  # noqa: E402
 GTAG = "/tmp/gtag_real.js"
 GOOGLE = ("googletagmanager.com", "google-analytics.com", "analytics.google.com", "doubleclick.net")
 PAGES = ["/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/ro/", "/Phantom-Flipper-Suite/phantom-flipper-suite/",
-         "/Phantom-Flipper-Suite/law-enforcement-sniffer/", "/Phantom-Flipper-Suite/ro/law-enforcement-sniffer/"]
+         "/Phantom-Flipper-Suite/tetra-sniffer/", "/Phantom-Flipper-Suite/ro/tetra-sniffer/"]
 
 
 async def weigh(browser, base: str, path: str) -> tuple[int, int, int]:

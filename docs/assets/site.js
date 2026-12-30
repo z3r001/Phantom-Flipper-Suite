@@ -14,6 +14,12 @@
  * (z3r001.github.io) => one decision for the root site and this project. Re-asked after 12 months or
  * when CONSENT_VERSION goes up (do that when the privacy page changes in substance).
  */
+/* Up to 2.5 the app had another name. A manual or a download under the old one ends on the 404 page, which loads this file. */
+(function () {
+  var now = location.pathname.replace(/law-enforcement-sniffer/g, "tetra-sniffer").replace(/law_enforcement_sniffer/g, "tetra_sniffer");
+  if (now !== location.pathname) location.replace(now);
+})();
+
 (function () {
   'use strict';
 
