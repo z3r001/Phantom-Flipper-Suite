@@ -276,8 +276,8 @@ class Manual:
         self.add(t("The buttons", "Butoanele"), """<h1>%s</h1><p class="lead">%s</p><div class="pad">%s</div><div class="note"><p>%s</p></div><ul class="small">%s</ul>
 <h2>%s</h2>%s""" % (
             t("The buttons", "Butoanele"), t("On the radar: one job for a press, another when you hold it.", "Pe radar: o treabă la apăsare, alta când îl ții apăsat."), pad,
-            t("<b>New in 2.5.0.</b> Left and Right walk through the detections; hold them for the sensitivity. Hold Up and the app itself shows what its buttons do.",
-              "<b>Nou în 2.5.0.</b> Stânga și Dreapta te plimbă prin detecții; ținute, schimbă sensibilitatea. Ții apăsat Sus și aplicația îți arată ea ce fac butoanele."),
+            t("<b>New in 2.5.</b> Left and Right walk through the detections; hold them for the sensitivity. Hold Up and the app itself shows what its buttons do.",
+              "<b>Nou în 2.5.</b> Stânga și Dreapta te plimbă prin detecții; ținute, schimbă sensibilitatea. Ții apăsat Sus și aplicația îți arată ea ce fac butoanele."),
             "".join("<li>%s</li>" % s for s in (
                 t("The detections are the last 16 transmissions. OK, Back, an alert or 8 seconds without a button close them.", "Detecțiile sunt ultimele 16 transmisii. OK, Back, o alertă sau 8 secunde fără nicio apăsare te duc înapoi la radar."),
                 t("With the Manual threshold, Left and Right held move the threshold itself, 1 dBm at a time.", "La pragul Manual, Stânga și Dreapta ținute mută pragul însuși, câte 1 dBm."),
@@ -411,7 +411,7 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
             "".join("<li>%s</li>" % s for s in (
                 t("A <code>.csv</code> file in <code>reports/</code>, named after the moment the session began.", "Un fișier <code>.csv</code> în <code>reports/</code>, cu data și ora la care a început sesiunea în nume."),
                 t("In it: calibrations, base stations, every alert with channel, level and margin over the noise, and how long each transmission lasted.", "În el: calibrările, releele, fiecare alertă cu canal, nivel și cât a trecut peste zgomot, și cât a ținut fiecare transmisie."),
-                t("Line 1 is a note that asks an assistant to explain the file to you in your language; the column names are on line 2.", "Linia 1 e o notă care îi cere unui asistent să-ți explice fișierul în limba ta; numele coloanelor sunt pe linia 2."))),
+                t("Line 1 says how the file is to be explained: in your language, in plain words. The column names are on line 2.", "Linia 1 spune cum se explică fișierul: în limba ta, pe înțelesul oricui. Numele coloanelor sunt pe linia 2."))),
             t("The GPS", "GPS-ul"),
             "".join("<li>%s</li>" % s for s in (
                 t("An NMEA module at 9600 baud (NEO-6M, NEO-M8N, ATGM336H) on pins 13 and 14 of an external board.", "Un modul NMEA la 9600 baud (NEO-6M, NEO-M8N, ATGM336H) pe pinii 13 și 14 ai unei plăci externe."),
@@ -479,10 +479,8 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
 
 
 # ------------------------------------------------------------------------------------------------ pictures and printing
-def take_screens() -> None:
-    """Runs the walk of screens.inc through the app on the simulator, in a copy of the tests, and keeps the frames as PNG."""
-    from PIL import Image
-
+def run_walk(names: tuple[str, ...], sources: tuple[str, ...], keep: Path) -> list[Path]:
+    """Runs the walks `names` of the files `sources` through the app on the simulator, in a copy of the tests, and leaves the frames they took in `keep`."""
     with tempfile.TemporaryDirectory(prefix="manual-screens-") as folder:
         copy = Path(folder)
         for name in ("law_enforcement_sniffer", "tests", "ghid"):
@@ -490,16 +488,25 @@ def take_screens() -> None:
         table = copy / "tests" / "sim" / "scenarios.c"
         text = table.read_text(encoding="utf-8")
         first = text.index('{"', text.index("static const Scenario"))
-        text = text[:first] + '{"manual_en", s_manual_en}, {"manual_ro", s_manual_ro}, ' + text[first:]
+        text = text[:first] + "".join('{"%s", s_%s}, ' % (name, name) for name in names) + text[first:]
         table.write_text(text, encoding="utf-8")
         with (copy / "tests" / "sim" / "scenarios_latency.inc").open("a", encoding="utf-8") as scenarios:
-            scenarios.write((HERE / "screens.inc").read_text(encoding="utf-8"))
+            scenarios.write("".join((HERE / source).read_text(encoding="utf-8") for source in sources))
         runner = copy / "tests" / "run_simulation.py"  # it stamps its builds with a date of its own; the About page shows the stamp
         runner.write_text(re.sub(r"VP_BUILD_STAMP=\d{12}", "VP_BUILD_STAMP=" + build_info()["build_stamp"], runner.read_text(encoding="utf-8")), encoding="utf-8")
-        env = dict(os.environ, SIM_SCENARIO="manual_en,manual_ro", SIM_FRAMES_DIR=str(copy / "frames"), SIM_MELODIES=str(copy / "ghid" / "melodii_politie"))
+        env = dict(os.environ, SIM_SCENARIO=",".join(names), SIM_FRAMES_DIR=str(copy / "frames"), SIM_MELODIES=str(copy / "ghid" / "melodii_politie"))
         subprocess.run([sys.executable, "-I", str(runner), "asan"], check=True, env=env)
-        frames = sorted((copy / "frames").rglob("manual_*.pbm"))
+        frames = [Path(shutil.copy(frame, keep)) for frame in sorted((copy / "frames").rglob("*.pbm"))]
         assert frames, "the simulator left no frame"
+        return frames
+
+
+def take_screens() -> None:
+    """The pictures of the manual, as PNG."""
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory(prefix="manual-frames-") as folder:
+        frames = [f for f in run_walk(("manual_en", "manual_ro"), ("screens.inc",), Path(folder)) if f.name.startswith("manual_")]
         for old in (HERE / "screens").glob("*.png"):
             old.unlink()
         (HERE / "screens").mkdir(exist_ok=True)
