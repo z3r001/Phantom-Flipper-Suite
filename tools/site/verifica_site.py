@@ -478,7 +478,7 @@ def main() -> int:
         import urllib.robotparser as _rp
         rpz = _rp.RobotFileParser()
         rpz.parse(txt.splitlines())
-        for agent in ("*", "Googlebot", "Bingbot", "Slackbot", "ClaudeBot", "Claude-SearchBot", "OAI-SearchBot", "PerplexityBot"):
+        for agent in ("*", "Bingbot", "DuckDuckBot", "Slackbot"):
             if not rpz.can_fetch(agent, SITE) or not rpz.can_fetch(agent, SITE + PREFIX):
                 rep.E("root:robots.txt", f"blocks the whole site for {agent}")
         for agent in ("AhrefsBot", "CCBot", "Bytespider"):

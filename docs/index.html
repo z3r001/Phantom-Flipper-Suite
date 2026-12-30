@@ -4,7 +4,7 @@
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwyOHFGEXBkxllWdnrU9FaewPNiMklokF13iarM5VZw=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
   <title>Călin Cătălin Alexandru — Systems Architect &amp; Developer</title>
   <meta name="description" content="Systems architect and self-taught developer from Tulcea, Romania. Networking, IT security and radio. Main project: Phantom Flipper Suite.">
@@ -83,7 +83,7 @@
           "name": "What is Phantom Flipper Suite?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is T.E.T.R.A. (Law Enforcement Sniffer) v2.5.0, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits."
+            "text": "Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is T.E.T.R.A. (Law Enforcement Sniffer) v2.5.1, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits."
           }
         }
       ]
@@ -100,11 +100,11 @@
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
-  --bg:#f6f3ec; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
-  --surface:#fffdf8; --card:#ffffff; --border:#e2dacb;
+  --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
+  --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
   --text:#1b1917; --muted:#5d574e;
   --accent:#c2410c; --accent-ink:#ffffff; --accent2:#006b98;
-  --code:#f0eadd; --shadow:0 18px 45px rgba(80,55,20,.13);
+  --code:#e2eaf1; --shadow:0 18px 45px rgba(80,55,20,.13);
   --radius:16px; --radius-sm:10px;
 }
 @media (prefers-color-scheme:dark){
@@ -168,15 +168,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-of
 main>header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
 main>header h1{font-size:clamp(34px,6vw,56px)}
 main>header+h2{border-top:0;padding-top:0;margin-top:34px}
-.badge{
-  display:inline-block;padding:5px 13px;border:1px solid var(--accent);color:var(--accent);
-  border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
-}
+.badge{display:block;color:var(--muted);font-size:1rem;font-weight:600;margin:0}
 h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 12px;text-align:center}
 main>h1{margin-top:6px}
 .sub,p.lead{color:var(--muted);max-width:680px;margin:0 auto 24px;font-size:1.06rem;text-align:center}
-h2{font-size:1.45rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
-h3{font-size:1.15rem;margin:26px 0 8px}
+h2{font-size:1.7rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
+h3{font-size:1.3rem;margin:26px 0 8px}
 p,li,td{overflow-wrap:anywhere}
 
 /* buttons — one style everywhere */
@@ -347,7 +344,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </div>
 
     <h2>What is Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is T.E.T.R.A. (Law Enforcement Sniffer) v2.5.0, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits.</p>
+    <p>Phantom Flipper Suite is my category of Flipper Zero applications for Momentum firmware. Its first app is T.E.T.R.A. (Law Enforcement Sniffer) v2.5.1, a receive-only detector that shows nearby TETRA and PMR446 radio activity by signal strength. It detects, it never decodes, and it never transmits.</p>
     <a href="./law-enforcement-sniffer/"><img class="hero" src="media/LES_social_banner_1920x1080.webp" srcset="media/LES_social_banner_960x540.webp 960w, media/LES_social_banner_1920x1080.webp 1920w" sizes="(max-width: 960px) calc(100vw - 28px), 920px" alt="T.E.T.R.A. (Law Enforcement Sniffer) — receive-only TETRA and PMR446 detector for Flipper Zero, from Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
     <p>The suite is built for Flipper Zero running Momentum firmware, and every app in it is receive-only by design. You can open the <a href="./phantom-flipper-suite/">category page</a> to see all the apps, or go straight to the first app, <a href="./law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer)</a>, for the manual, the settings and the sounds pack.</p>
     <p>The app shows a radar-style screen with signal strength, alerts and a session log, and it ships with 26 settings and a sounds pack you can replace with your own melodies.</p>

@@ -1,6 +1,6 @@
 # Phantom Flipper Suite: Sub-GHz Apps for Flipper Zero (Momentum Firmware)
 
-[![Version](https://img.shields.io/badge/version-2.5.0-brightgreen)](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap)
+[![Version](https://img.shields.io/badge/version-2.5.1-brightgreen)](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap)
 [![License](https://img.shields.io/badge/license-Vine%20Poli%C8%9Bia%20PRO%201.0-blue)](LICENSE)
 [![Momentum API](https://img.shields.io/badge/Momentum-API%2087.1-orange)](https://github.com/Next-Flip/Momentum-Firmware)
 
@@ -14,12 +14,12 @@ Poster: [T.E.T.R.A. (Law Enforcement Sniffer) web poster (EN)](docs/media/LES_po
 **T.E.T.R.A. (Law Enforcement Sniffer)**, watches TETRA and PMR446 radio activity by signal strength and warns with vibration, LED
 and a siren. It never decodes, records audio or transmits.
 
-## Presentation video
+## See it at work
 
-[![Presentation video, 10 s: click to play](docs/media/prezentare-black-flipper-play.jpg)](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video)
+<img src="docs/media/les_film_en.gif" alt="T.E.T.R.A. (Law Enforcement Sniffer) on Flipper Zero: first start, calibration, radar, an alert, the list of detections, the settings" width="760">
 
-Click the picture to play it on the [project website](https://z3r001.github.io/Phantom-Flipper-Suite/law-enforcement-sniffer/#video),
-or open the file: [`docs/media/prezentare-black-flipper.mp4`](docs/media/prezentare-black-flipper.mp4) (10 s, 1280×720, 2.6 MB).
+Sixteen seconds of the app itself: the first start, a calibration, the radar, an alert, what was heard before, the settings. Filmed on a
+simulated Flipper, from what the app draws.
 
 | App | What it does | Firmware | Folder |
 |---|---|---|---|
@@ -38,9 +38,9 @@ It runs on the internal CC1101 or on an external CC1101 module.
   channel it was on; a continuous carrier is muted after 12 s.
 - **Alerts:** vibration, LED, an on-screen banner and, for a very strong signal, sound: a siren for TETRA (built-in or a melody of your own), a double beep
   for a walkie-talkie.
-- **Extras:** a CSV report on the SD card for every session with an alert (its first line asks an assistant to explain it in your language),
+- **Extras:** a CSV report on the SD card for every session with an alert (its first line says how to explain it: in your language, in plain words),
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
-- **Footprint:** a program image of 73,699 B (limit 74,000 B), two threads, a third one only while the GPS is on.
+- **Footprint:** a program image of 73,739 B (limit 74,000 B), two threads, a third one only while the GPS is on.
 
 ## Is it a police scanner?
 
@@ -55,7 +55,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download [`law_enforcement_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap) (version 2.5.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap.sha256)).
+1. Download [`law_enforcement_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap) (version 2.5.1, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap.sha256)).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC). It replaces the version you have; your settings stay.
 3. Start **Apps → Sub-GHz → Law Enforcement Sniffer**. The first start shows what the buttons do, on two short pages;
    behind them it measures the noise floor of every band and looks for nearby base stations (about 7 s).
@@ -100,7 +100,7 @@ Everything else is in the [changelog](law-enforcement-sniffer/CHANGELOG.md).
 ## How was it tested?
 
 On a computer, not on a radio bench: 4,888,572 checks of the logic, 154 scenarios of the whole app on a simulated Flipper (also with a
-detector of conflicts between threads), and 327 deliberate defects that the tests had to catch. What still needs a real Flipper is in
+detector of conflicts between threads), and 328 deliberate defects that the tests had to catch. What still needs a real Flipper is in
 [`KNOWN_ISSUES.md`](law-enforcement-sniffer/KNOWN_ISSUES.md). The uplink band 380–385 MHz lies below the range Texas Instruments
 specifies for the CC1101.
 

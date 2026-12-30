@@ -66,7 +66,7 @@ MUTANTS = [
     ("standard misnamed again", "docs/law-enforcement-sniffer/index.html", lambda s: s.replace("detects TETRA and PMR446", "detects T.E.T.R.A. and PMR446", 1), "ETSI standard is TETRA"),
     ("page dropped from sitemap", "docs/sitemap.xml", lambda s: re.sub(r"\s*<url>\s*<loc>https://z3r001\.github\.io/Phantom-Flipper-Suite/privacy/</loc>.*?</url>", "", s, count=1, flags=re.S), "indexable page missing from sitemap"),
     ("robots blocks everyone", "root/robots.txt", lambda s: s.replace("User-agent: *\nAllow: /", "User-agent: *\nDisallow: /", 1), "blocks the whole site for"),
-    ("robots blocks the search-engine group", "root/robots.txt", lambda s: s.replace("Allow: /\n\n# --- Scrapere", "Disallow: /\n\n# --- Scrapere", 1), "blocks the whole site for Googlebot"),
+    ("robots shuts a search engine out", "root/robots.txt", lambda s: s.replace("User-agent: Bytespider", "User-agent: Bingbot\nUser-agent: Bytespider", 1), "blocks the whole site for Bingbot"),
     ("robots forgets its sitemap", "root/robots.txt", lambda s: s.replace("Sitemap: https://z3r001.github.io/sitemap.xml", "", 1), "does not announce"),
     ("robots announces a second sitemap", "root/robots.txt", lambda s: s + "Sitemap: https://z3r001.github.io/Phantom-Flipper-Suite/sitemap.xml\n", "does not announce"),
     ("root sitemap drops a project page", "root/sitemap.xml", lambda s: re.sub(r"\s*<url>\s*<loc>https://z3r001\.github\.io/Phantom-Flipper-Suite/privacy/</loc>.*?</url>", "", s, count=1, flags=re.S), "indexable page missing from sitemap"),

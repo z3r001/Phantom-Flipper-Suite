@@ -4,7 +4,7 @@
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwyOHFGEXBkxllWdnrU9FaewPNiMklokF13iarM5VZw=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.google.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
   <title>Phantom Flipper Suite — aplicații Flipper Zero RF</title>
   <meta name="description" content="Aplicații Flipper Zero pentru firmware Momentum. T.E.T.R.A. (Vine Poliția) detectează activitatea radio TETRA și PMR446 după RSSI.">
@@ -111,7 +111,7 @@
       "name": "Cum instalez T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Descarcă fișierul .fap (versiunea 2.5.0), copiază-l în /ext/apps/Sub-GHz/ pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi."
+        "text": "Descarcă fișierul .fap (versiunea 2.5.1), copiază-l în /ext/apps/Sub-GHz/ pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi."
       }
     },
     {
@@ -119,7 +119,7 @@
       "name": "Cum a fost verificat T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "4.888.572 de verificări logice, 154 de scenarii ale întregii aplicații pe un simulator și 327 de greșeli puse intenționat, pe care testele a trebuit să le prindă, plus o verificare structurală a fișierului .fap. Imaginea de program este de 73.699 B dintr-o limită de 74.000 B, iar cele 172 de funcții firmware importate sunt verificate cu api_symbols.csv de la Momentum."
+        "text": "4.888.572 de verificări logice, 154 de scenarii ale întregii aplicații pe un simulator și 328 de greșeli puse intenționat, pe care testele a trebuit să le prindă, plus o verificare structurală a fișierului .fap. Imaginea de program este de 73.739 B dintr-o limită de 74.000 B, iar cele 172 de funcții firmware importate sunt verificate cu api_symbols.csv de la Momentum."
       }
     },
     {
@@ -142,11 +142,11 @@
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
-  --bg:#f6f3ec; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
-  --surface:#fffdf8; --card:#ffffff; --border:#e2dacb;
+  --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
+  --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
   --text:#1b1917; --muted:#5d574e;
   --accent:#c2410c; --accent-ink:#ffffff; --accent2:#006b98;
-  --code:#f0eadd; --shadow:0 18px 45px rgba(80,55,20,.13);
+  --code:#e2eaf1; --shadow:0 18px 45px rgba(80,55,20,.13);
   --radius:16px; --radius-sm:10px;
 }
 @media (prefers-color-scheme:dark){
@@ -210,15 +210,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-of
 main>header{text-align:center;padding:20px 0 38px;border-bottom:1px solid var(--border);margin-bottom:8px}
 main>header h1{font-size:clamp(34px,6vw,56px)}
 main>header+h2{border-top:0;padding-top:0;margin-top:34px}
-.badge{
-  display:inline-block;padding:5px 13px;border:1px solid var(--accent);color:var(--accent);
-  border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
-}
+.badge{display:block;color:var(--muted);font-size:1rem;font-weight:600;margin:0}
 h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 12px;text-align:center}
 main>h1{margin-top:6px}
 .sub,p.lead{color:var(--muted);max-width:680px;margin:0 auto 24px;font-size:1.06rem;text-align:center}
-h2{font-size:1.45rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
-h3{font-size:1.15rem;margin:26px 0 8px}
+h2{font-size:1.7rem;line-height:1.25;margin:42px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
+h3{font-size:1.3rem;margin:26px 0 8px}
 p,li,td{overflow-wrap:anywhere}
 
 /* buttons — one style everywhere */
@@ -351,7 +348,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Aplicații embedded C, doar-recepție, pentru <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> cu <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">firmware Momentum</a>: monitorizarea prezenței RF după RSSI, CC1101 intern sau extern, imagine de program de 73.699 de octeți.</p>
+      <p class="sub">Aplicații embedded C, doar-recepție, pentru <a href="https://flipperzero.one/" target="_blank" rel="noopener">Flipper Zero</a> cu <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">firmware Momentum</a>: monitorizarea prezenței RF după RSSI, CC1101 intern sau extern, imagine de program de 73.739 de octeți.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Acasă</a>
         <a class="btn btn-primary" href="../law-enforcement-sniffer/">Explorează T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>
@@ -388,11 +385,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <p><a href="https://en.wikipedia.org/wiki/PMR446" target="_blank" rel="noopener">PMR446</a> a început în noiembrie 1998, când Decizia ERC (98)25 a rezervat banda 446,000–446,100 MHz pentru radiouri analogice fără licență. A pornit cu 8 canale analogice; în iulie 2015, Decizia ECC (15)05 le-a dublat la 16, deschizând și felia 446,1–446,2 MHz pentru uz analogic. Radiourile sunt stații portabile de rază scurtă — 500 mW, antenă fixă, doar pentru uz mobil — de aceea T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) le tratează ca bandă separată, cu alerte proprii și cu bipul ei dublu.</p>
 
     <h2>Cum instalez T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)?</h2>
-    <p>Descarcă fișierul .fap (versiunea 2.5.0), copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi.</p>
-    <p><a class="btn btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap">Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.5.0 (.fap, 181 kB)</a></p>
+    <p>Descarcă fișierul .fap (versiunea 2.5.1), copiază-l în <code>/ext/apps/Sub-GHz/</code> pe cardul SD al Flipperului, apoi pornește Apps, Sub-GHz, T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția). Prima pornire arată ce fac butoanele și măsoară zgomotul de fond al fiecărei benzi.</p>
+    <p><a class="btn btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap">Descarcă T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.5.1 (.fap, 181 kB)</a></p>
 
     <h2>Cum a fost verificat T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)?</h2>
-    <p>4.888.572 de verificări logice, 154 de scenarii ale întregii aplicații pe un simulator și 327 de greșeli puse intenționat, pe care testele a trebuit să le prindă, plus o verificare structurală a fișierului .fap. Imaginea de program este de 73.699 B dintr-o limită de 74.000 B, iar cele 172 de funcții firmware importate sunt verificate cu api_symbols.csv de la Momentum.</p>
+    <p>4.888.572 de verificări logice, 154 de scenarii ale întregii aplicații pe un simulator și 328 de greșeli puse intenționat, pe care testele a trebuit să le prindă, plus o verificare structurală a fișierului .fap. Imaginea de program este de 73.739 B dintr-o limită de 74.000 B, iar cele 172 de funcții firmware importate sunt verificate cu api_symbols.csv de la Momentum.</p>
     <p>Nicio cifră radio nu a fost măsurată pe banc: banda uplink TETRA, 380–385 MHz, se află sub intervalul specificat de Texas Instruments pentru <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. Ce mai are nevoie de hardware real este listat în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/KNOWN_ISSUES.md">problemele cunoscute</a>. Fiecare schimbare este listată în <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/law-enforcement-sniffer/CHANGELOG.md">jurnalul de modificări</a>, iar pagina completă a aplicației este la <a href="../law-enforcement-sniffer/">T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</a>.</p>
 
     <h2>Ce aplicații conține Phantom Flipper Suite?</h2>
@@ -401,13 +398,13 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <article class="card">
         <div>
           <img src="../../media/VPP_youtube_thumbnail_1280x720.webp" alt="T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția): ecranul radar în modul TETRA, cu eticheta Monitor pasiv de prezență RF, doar RX" loading="lazy" decoding="async" width="760" height="428">
-          <span class="tag">Activ • T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.5.0 • Copyleft necomercial</span>
+          <span class="tag">Activ • T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția) 2.5.1 • Copyleft necomercial</span>
           <h3>T.E.T.R.A. (Law Enforcement Sniffer / Vine Poliția)</h3>
           <p>Detector TETRA (380–395 MHz) și PMR446 după RSSI, cu suport CC1101 extern pe SPI, jurnal GPS, 14 limbi și melodii de sirenă proprii, cu audiție live.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="../law-enforcement-sniffer/">Deschide pagina aplicației</a>
-          <a class="btn btn-ghost" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap">Descarcă v2.5.0</a>
+          <a class="btn btn-ghost" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/law_enforcement_sniffer.fap">Descarcă v2.5.1</a>
         </div>
       </article>
 

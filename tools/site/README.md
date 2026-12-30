@@ -24,6 +24,7 @@ Cele două site-uri stau pe **aceeași origine** (`https://z3r001.github.io`), a
 | `serve.py` | Server local care imită GitHub Pages: două repo-uri, redirect `/dir` → `/dir/`, 404-urile corecte | nu |
 | `site.css` + `sync_css.py` | Foaia de stil unică, copiată identic în toate paginile | nu |
 | `frame_screens.py` + `frame_blank.png` | Nu verifică, desenează: pozele înrămate din `docs/media/`, din cadrele pe care le scoate `tools/manual/manual.py --screens` | nu |
+| `film_screens.py` | Tot desenează: filmul de pe prima pagină, `docs/media/les_film_en.gif`. Pornește aplicația pe simulator și păstrează ce arată ecranul, din zecime în zecime de secundă | nu |
 
 ## Comenzile de bază
 
