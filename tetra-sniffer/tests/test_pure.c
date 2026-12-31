@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -41,6 +42,7 @@ static uint32_t rnd(void) { rng_state = rng_state * 1664525u + 1013904223u; retu
 
 #include "test_csvlog.inc" /* the session log (CSV, RFC 4180) and the calendar rule of its dates */
 #include "test_reader.inc" /* a report of the card in words (Read Reports) */
+#include "test_sheet.inc" /* a report as a page for a phone, and the NFC tag that carries it */
 #include "test_nmea.inc" /* the NMEA sentences of the GPS */
 #include "core/vp_lang_pack.h"
 #include "test_langpack.inc" /* the language packs */
@@ -600,6 +602,8 @@ int main(void) {
     test_datetime_valid();
     test_csvlog();
     test_reader();
+    test_sheet();
+    test_tag();
     test_nmea();
     test_langpack();
     test_cc1101();

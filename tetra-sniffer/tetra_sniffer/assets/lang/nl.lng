@@ -76,3 +76,5 @@ reports_none=Geen rapport om te lezen.
 signal_strong=sterk signaal
 signal_medium=matig signaal
 signal_weak=zwak signaal
+row_nfc_report=NFC-rapport
+nfc_touch=Houd je telefoon hier

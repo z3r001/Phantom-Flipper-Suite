@@ -21,6 +21,7 @@
 #define READER_TEXT_MAX  1400U // the text of all of them in any language (checked by the tests)
 #define READER_PIECE     512U // a sector of the card
 #define READER_TITLE_MAX 32U // "25.12.2026 14:32"
+#define READER_PLACE_MAX 25U
 #define READER_STRONG_DBM (-65) // a level from here up is called strong
 #define READER_MEDIUM_DBM (-85) // ... and from here up medium
 
@@ -30,6 +31,7 @@ typedef struct {
     uint32_t start_s; // of the day, when it began (READER_NO_TIME without a clock)
     uint32_t seconds; // how long it was on the air
     int16_t peak_dbm;
+    char place[READER_PLACE_MAX]; // "44.4353908,26.1090535" as the report has it, "" without a GPS
 } VpReaderHit;
 #define READER_NO_TIME UINT32_MAX
 
@@ -51,6 +53,10 @@ void vp_reader_feed(VpReader* reader, const char* data, size_t len);
 // The text for the screen, newest first, ASCII, two lines per transmission. "" never: a report without one says so.
 // Returns its length; `cap` of READER_TEXT_MAX always holds it.
 size_t vp_reader_text(const VpReader* reader, VpLanguage language, char* out, size_t cap);
+
+// One transmission as a phone shows it (core/vp_sheet.h): an empty line in front, then "14:32:07 TETRA 381.2125 MHz", then how long and how
+// strong, in words and in dBm, then the position when there is one. Returns its length; 128 bytes always hold it.
+size_t vp_reader_hit(const VpReaderHit* hit, VpLanguage language, char* out, size_t cap);
 
 // "2026-12-25_14-32-07.csv" as "25.12.2026 14:32"; any other name without its ending, cut to `cap`.
 void vp_reader_title(const char* name, char* out, size_t cap);

@@ -95,6 +95,8 @@ static const uint16_t key_hashes[VpStrCount] = {
     [VpStrSignalStrong] = 0x8EC8U, // signal_strong
     [VpStrSignalMedium] = 0x1E6DU, // signal_medium
     [VpStrSignalWeak] = 0x94DEU, // signal_weak
+    [VpStrRowNfcReport] = 0x42B6U, // row_nfc_report
+    [VpStrNfcTouch] = 0x50E3U, // nfc_touch
 };
 
 #ifdef VP_HOST_TESTS
@@ -187,6 +189,8 @@ static const char* const keys[VpStrCount] = {
     [VpStrSignalStrong] = "signal_strong",
     [VpStrSignalMedium] = "signal_medium",
     [VpStrSignalWeak] = "signal_weak",
+    [VpStrRowNfcReport] = "row_nfc_report",
+    [VpStrNfcTouch] = "nfc_touch",
 };
 #endif
 

@@ -18,3 +18,6 @@ void vp_sysinfo_read(VpSysInfo* info);
 // Whether a block of `bytes` (plus HEAP_RESERVE_BYTES for the firmware) fits the largest free block of the heap now. Any
 // thread. `what` names the feature in the log line of a refusal.
 bool vp_heap_allows(size_t bytes, const char* what);
+
+// The largest size, from `least` to `most`, that vp_heap_allows() would grant now beside `beside` bytes (`least` when even that is too much).
+size_t vp_heap_room(size_t beside, size_t least, size_t most);

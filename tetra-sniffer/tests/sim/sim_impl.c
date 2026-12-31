@@ -1119,6 +1119,7 @@ int sim_count_tunes_in(uint32_t lo_hz, uint32_t hi_hz) {
     pthread_mutex_unlock(&rf_lock);
     return n;
 }
+#include "sim_nfc.inc" // a phone next to the Flipper
 #include "sim_ext_radio.inc"
 int sim_radio_is_sleeping(void) { return radio_state == RADIO_SLEEP && sim_ext_sleeping_or_absent(); }
 void sim_radio_reset(void) {

@@ -116,11 +116,14 @@ RESPONSIBILITY = {
     'core/vp_prefs': ('0', 'the text of settings.cfg, read with patience'),
     'core/vp_csvlog': ('0', 'the lines of a report, their header, the names of the files'),
     'core/vp_reader': ('0', 'a report in words, for the screen'),
+    'core/vp_sheet': ('0', 'a whole report as a page of text, the newest first'),
+    'core/vp_pack': ('0', 'a report file packed into a link, so that a phone gets it back byte for byte'),
+    'core/vp_tag': ('0', 'the NFC tag that carries it: its files, its answers'),
     'core/vp_datetime': ('0', 'date and time, and whether the clock was ever set'),
     'core/vp_nmea': ('0', 'the sentences of a GPS'),
     'core/vp_safemode': ('0', 'the crash record: its line, what it switches off'),
     'core/vp_trace': ('0', 'one line of the run trace'),
-    'core/vp_settings_rows': ('0', 'the 27 rows of the settings, their labels and values'),
+    'core/vp_settings_rows': ('0', 'the 28 rows of the settings, their labels and values'),
     'core/vp_settings_nav': ('0', 'the selection and the window of the settings list, in pixels'),
     'core/vp_settings_text': ('0', 'the numbers of the settings screen'),
     'platform/vp_state': ('1', '`VineApp`, the memory the threads share, and the copy the screens draw from'),
@@ -136,6 +139,7 @@ RESPONSIBILITY = {
     'platform/vp_datadir': ('1', 'the folders of the app, made when a write needs them; the assets copied to the card'),
     'platform/vp_csvlog_file': ('1', 'the file of a report: buffer, writes, names; Clear Reports'),
     'platform/vp_reports': ('1', 'the reports on the card: the next older or newer one, reading it'),
+    'platform/vp_nfc': ('1', 'the open report as an NFC tag, on the chip of the Flipper'),
     'platform/vp_lang_store': ('1', 'a language pack read from the card'),
     'platform/vp_diag': ('1', 'the crash record and the run trace on the card'),
     'platform/vp_sysinfo': ('1', 'free memory, firmware, size of the app'),
@@ -291,8 +295,8 @@ def compute(need_build: bool, strict: bool) -> dict[str, str]:
         if not lines or lines[0] != f"TREE {digest}" or any(line.startswith("FAIL") for line in lines):
             raise Problem("dist/verification/fap_verify_release.log is missing, stale or reports a failure")
         image = one(lines, r"^sections .*image=(\d+)$", "fap_verify_release")
-        if int(image.group(1)) > 78000:
-            raise Problem(f"the release image is {image.group(1)} B, over the limit of 78,000 B")
+        if int(image.group(1)) > 82000:
+            raise Problem(f"the release image is {image.group(1)} B, over the limit of 82,000 B")
         v["REL_IMAGE"] = fmt(int(image.group(1)))
     return v
 

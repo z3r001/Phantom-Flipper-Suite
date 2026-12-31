@@ -52,12 +52,14 @@ def ascii_text(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
 
 
-# ------------------------------------------------------------------------------------------------ the 27 rows of the settings
+# ------------------------------------------------------------------------------------------------ the 28 rows of the settings
 # id of the row in the code, (English, Romanian) name, (English, Romanian) values, (English, Romanian) explanation; a row without the
 # last two is explained together with the one above it
 ROWS = [
     ("ReadReports", ("Read Reports", "Citește rapoarte"), ("OK opens it", "OK îl deschide"),
      ("The reports on the card, in plain words.", "Rapoartele de pe card, în cuvinte.")),
+    ("NfcReport", ("NFC Report", "Raport NFC"), ("<b>On</b> · Off", "<b>Da</b> · Nu"),
+     ("A phone held to the open report gets its file.", "Telefonul lipit de Flipper primește raportul deschis.")),
     ("Mode", ("Mode", "Mod"), ("<b>Hybrid</b> · TETRA · PMR", "<b>Hibrid</b> · TETRA · PMR"),
      ("What the radar watches. The app starts in the mode you left it in.", "Ce urmărește radarul. Aplicația pornește în modul în care ai lăsat-o.")),
     ("Threshold", ("Threshold", "Prag"), ("<b>Auto</b> · Manual", "<b>Auto</b> · Manual"),
@@ -371,12 +373,12 @@ class Manual:
             return "<table class=\"rows\"><thead><tr><th></th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>" % (t("Row", "Rândul"), t("What it does", "Ce face"), t("Values", "Valori"), body)
 
         self.add(t("Settings: radar and sound", "Setări: radar și sunet"), """<h1>%s</h1><p class="lead">%s</p><div class="three">%s%s%s</div><h2>%s</h2>%s<h2>%s</h2>%s""" % (
-            t("Settings", "Setări"), t("Hold OK on the radar. There are 27 rows; a short beep tells you that you are in, a lower one that you are out. The factory value is in bold.",
-                                       "Ține apăsat OK pe radar. Sunt 27 de rânduri; un bip scurt îți spune că ai intrat, unul mai jos că ai ieșit. Valoarea din fabrică e îngroșată."),
-            self.screen("set_mode"), self.screen("report"), self.screen("set_file"), t("Reports and the radar", "Rapoartele și radarul"), rows(1, 8), t("Alerts and sound", "Alerte și sunet"), rows(9, 13)))
+            t("Settings", "Setări"), t("Hold OK on the radar. There are 28 rows; a short beep tells you that you are in, a lower one that you are out. The factory value is in bold.",
+                                       "Ține apăsat OK pe radar. Sunt 28 de rânduri; un bip scurt îți spune că ai intrat, unul mai jos că ai ieșit. Valoarea din fabrică e îngroșată."),
+            self.screen("set_mode"), self.screen("report"), self.screen("set_file"), t("Reports and the radar", "Rapoartele și radarul"), rows(1, 9), t("Alerts and sound", "Alerte și sunet"), rows(10, 14)))
         self.add(t("Settings: actions, log, system", "Setări: acțiuni, raport, sistem"), """<h1>%s</h1><div class="three" style="margin: 5mm 0 0">%s%s%s</div><h2>%s</h2>%s<h2>%s</h2>%s<h2>%s</h2>%s""" % (
             t("Settings, continued", "Setări, continuare"), self.screen("set_full"), self.screen("set_lang"), self.screen("about"),
-            t("Actions", "Acțiuni"), rows(14, 17), t("Report, system, language", "Raport, sistem, limbă"), rows(18, 23), t("To read", "De citit"), rows(24, 27)))
+            t("Actions", "Acțiuni"), rows(15, 18), t("Report, system, language", "Raport, sistem, limbă"), rows(19, 24), t("To read", "De citit"), rows(25, 28)))
 
     def siren(self) -> None:
         t = self.t
@@ -412,10 +414,12 @@ freq_hz,freq_end_hz,duration_ms,volume_pct
             t("The report", "Raportul"),
             "".join("<li>%s</li>" % s for s in (
                 t("A <code>.csv</code> file in <code>reports/</code>, named after the moment the session began.", "Un fișier <code>.csv</code> în <code>reports/</code>, cu data și ora la care a început sesiunea în nume."),
-                t("In it: calibrations, base stations, every alert with channel, level and margin over the noise, and how long each transmission lasted.", "În el: calibrările, releele, fiecare alertă cu canal, nivel și cât a trecut peste zgomot, și cât a ținut fiecare transmisie."),
-                t("Line 1 says how the file is to be explained: in your language, in plain words. The column names are on line 2.", "Linia 1 spune cum se explică fișierul: în limba ta, pe înțelesul oricui. Numele coloanelor sunt pe linia 2."),
-                t("No computer at hand? <b>Read Reports</b>, the first row of the settings, tells it on the Flipper: how many transmissions, when each began, how long and how strong. OK opens the newest, Left / Right go to the others, Back closes.",
-                  "N-ai calculator la îndemână? <b>Citește rapoarte</b>, primul rând din Setări, ți-l spune pe Flipper: câte transmisii, când a început fiecare, cât a ținut și cât de tare. OK îl deschide pe cel mai nou, Stânga / Dreapta trec la celelalte, Back închide."))),
+                t("In it: calibrations, base stations, every alert with channel and level, and how long it lasted.", "În el: calibrările, releele, fiecare alertă cu canal și nivel, și cât a ținut."),
+                t("Line 1 says how to explain the file, in plain words; line 2 names the columns.", "Linia 1 spune cum se explică fișierul, pe înțelesul oricui; linia 2 are numele coloanelor."),
+                t("<b>Read Reports</b>, the first row of the settings, tells it on the Flipper, in words. OK opens the newest, Left / Right go to the newer / older one, Back closes.",
+                  "<b>Citește rapoarte</b>, primul rând din Setări, ți-l spune pe Flipper, în cuvinte. OK îl deschide pe cel mai nou, Stânga / Dreapta trec la unul mai nou / mai vechi, Back închide."),
+                t("<b>On your phone</b>, by NFC: hold it to the Flipper while a report is open. It asks whether to save the file. Without internet, OK gives the plain text.",
+                  "<b>Pe telefon</b>, prin NFC: lipește-l de Flipper cât e deschis un raport. Te întreabă dacă salvezi fișierul. Fără internet, OK dă textul simplu."))),
             t("The GPS", "GPS-ul"),
             "".join("<li>%s</li>" % s for s in (
                 t("An NMEA module at 9600 baud (NEO-6M, NEO-M8N, ATGM336H) on pins 13 and 14 of an external board.", "Un modul NMEA la 9600 baud (NEO-6M, NEO-M8N, ATGM336H) pe pinii 13 și 14 ai unei plăci externe."),

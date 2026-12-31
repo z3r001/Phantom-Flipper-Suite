@@ -40,7 +40,7 @@ It runs on the internal CC1101 or on an external CC1101 module.
   for a walkie-talkie.
 - **Extras:** a CSV report on the SD card for every session with an alert, which you can also read on the Flipper itself, in plain words;
   optional GPS position, 14 interface languages, automatic full scan (30 / 60 / 90 min) and quick recalibration (5 to 180 min).
-- **Footprint:** a program image of 76,735 B (limit 78,000 B), two threads, a third one only while the GPS is on.
+- **Footprint:** a program image of 81,399 B (limit 82,000 B), two threads, a third one only while the GPS is on.
 
 ## Is it a police scanner or a radar detector?
 
@@ -55,7 +55,7 @@ all checked against Momentum's `api_symbols.csv`. Other firmwares (official, Unl
 
 ## How do I install it?
 
-1. Download [`tetra_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap) (version 2.6.0, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap.sha256)). The same file is on the [latest release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest).
+1. Download [`tetra_sniffer.fap`](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap) (version 2.6.1, SHA-256 [next to it](https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap.sha256)). The same file is on the [latest release](https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest).
 2. Copy it to `/ext/apps/Sub-GHz/` on the Flipper's SD card (qFlipper or the card in a PC). If you have `law_enforcement_sniffer.fap` there, the name up to 2.5, delete it; your settings and reports move by themselves.
 3. Start **Apps → Sub-GHz → TETRA Sniffer**. The first start shows what the buttons do, on two short pages;
    behind them it measures the noise floor of every band and looks for nearby base stations (about 7 s).
@@ -86,8 +86,15 @@ Fourteen ready melodies (siren patterns of several countries, Morse "POLITIE", o
 
 ## Can I read the reports without a computer?
 
-Yes, since 2.6. **Settings → Read Reports**, the first row: OK opens the newest report, Left / Right go to the older and newer ones, Up / Down
-scroll, Back closes it. It tells how many transmissions there were, when each one began, what it was, how long it lasted and how strong it was.
+Yes, since 2.6. **Settings → Read Reports**, the first row: OK opens the newest report over the whole screen, Left / Right go to the newer
+and older ones with a short vibration for each, Up / Down scroll, Back closes it. It shows the date, the name of the file, how many
+transmissions there were, when each one began, what it was, how long it lasted and how strong it was.
+
+## Can I get the report on my phone?
+
+Yes, since 2.6.1, by NFC. Open the report and hold your phone to the Flipper. The phone opens the report as a page, asks whether to save it,
+and stores the same `.csv` that is on the card. The report travels inside the link and the site never receives it. For a place without a
+network, OK on the open report puts its plain text on the tag instead. **NFC Report** in the settings switches this off.
 
 <img src="docs/media/screen_12_report_en_framed.png" alt="A report in plain words on the Flipper Zero screen: two detections, with time, channel, duration and strength" width="49%">
 
@@ -95,6 +102,7 @@ scroll, Back closes it. It tells how many transmissions there were, when each on
 
 - The app is called TETRA Sniffer now. Up to 2.5 it was Law Enforcement Sniffer; what it kept on the card moves to the new name at the first start.
 - Read Reports: the reports of the card in words, on the Flipper's own screen, in all fourteen languages.
+- 2.6.1: the open report goes to your phone by NFC, as a page and as the `.csv` file.
 
 And in 2.5:
 
@@ -111,8 +119,8 @@ Everything else is in the [changelog](tetra-sniffer/CHANGELOG.md).
 
 ## How was it tested?
 
-On a computer, not on a radio bench: 4,935,631 checks of the logic, 157 scenarios of the whole app on a simulated Flipper (also with a
-detector of conflicts between threads), and 342 deliberate defects that the tests had to catch. What still needs a real Flipper is in
+On a computer, not on a radio bench: 5,237,854 checks of the logic, 159 scenarios of the whole app on a simulated Flipper (also with a
+detector of conflicts between threads), and 359 deliberate defects that the tests had to catch. What still needs a real Flipper is in
 [`KNOWN_ISSUES.md`](tetra-sniffer/KNOWN_ISSUES.md). The uplink band 380–385 MHz lies below the range Texas Instruments
 specifies for the CC1101.
 

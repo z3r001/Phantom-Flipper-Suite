@@ -1,11 +1,16 @@
 #include "platform/vp_reports.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <storage/storage.h>
 #include <string.h>
 
 #include "core/vp_config.h"
+#include "core/vp_pack.h"
 #include "platform/vp_datadir.h"
+#include "platform/vp_sysinfo.h"
+
+#define PACK_SPARE 400U
 
 // Above 0 when the report `a` is newer than `b` ("" is older than any). The names begin with the date; a session without a clock is
 // named by a number, its time is unknown, so it comes after every dated one.
@@ -47,17 +52,64 @@ bool vp_reports_find(VpReportPlace* place, VpReportPick pick) {
     return true;
 }
 
-bool vp_reports_read(const char* name, VpReader* reader) {
+// The bytes of the report `name`, a sector at a time, for `take`.
+typedef void (*ReportsTake)(void* context, const char* data, size_t len);
+static bool reports_pass(const char* name, char* piece, ReportsTake take, void* context) {
     char path[sizeof(REPORT_DIR) + REPORT_NAME_CHARS + 1U];
     snprintf(path, sizeof(path), "%s/%s", REPORT_DIR, name);
-    vp_reader_begin(reader);
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
     const bool opened = storage_file_open(file, path, FSAM_READ, FSOM_OPEN_EXISTING);
     size_t got;
-    while(opened && ((got = storage_file_read(file, reader->piece, sizeof(reader->piece))) > 0U)) vp_reader_feed(reader, reader->piece, got);
+    while(opened && ((got = storage_file_read(file, piece, READER_PIECE)) > 0U)) take(context, piece, got);
     storage_file_close(file);
     storage_file_free(file);
     furi_record_close(RECORD_STORAGE);
     return opened;
+}
+
+typedef struct {
+    VpReader* reader;
+    VpSheet* sheet;
+} ReadContext;
+
+static void read_take(void* context, const char* data, size_t len) {
+    const ReadContext* read = context;
+    vp_reader_feed(read->reader, data, len);
+    if(read->sheet != NULL) vp_sheet_take(read->sheet, read->reader);
+}
+
+bool vp_reports_read(const char* name, VpReader* reader, VpSheet* sheet) {
+    ReadContext context = {.reader = reader, .sheet = sheet};
+    vp_reader_begin(reader);
+    return reports_pass(name, reader->piece, read_take, &context);
+}
+
+typedef struct {
+    VpPack pack;
+    char piece[READER_PIECE];
+} PackWork;
+
+static void pack_take(void* context, const char* data, size_t len) {
+    vp_pack_feed(context, data, len);
+}
+
+uint32_t vp_reports_pack(const char* name, char* out, uint32_t cap) {
+    if(!vp_heap_allows(sizeof(PackWork), "the NFC tag")) return 0U;
+    PackWork* work = malloc(sizeof(PackWork)); // for this call only
+    uint32_t skip = 0U;
+    vp_pack_begin(&work->pack, NULL, 0U, name, 0U, 0U); // how much is it?
+    bool read = reports_pass(name, work->piece, pack_take, &work->pack);
+    if(read && (work->pack.at > cap)) { // the oldest rows go; a little more than needed, the first one that stays has all its columns
+        vp_pack_begin(&work->pack, NULL, 0U, name, 0U, (work->pack.at - cap) + PACK_SPARE);
+        read = reports_pass(name, work->piece, pack_take, &work->pack);
+        skip = work->pack.fit;
+    }
+    if(read) {
+        vp_pack_begin(&work->pack, out, cap, name, skip, 0U);
+        read = reports_pass(name, work->piece, pack_take, &work->pack);
+    }
+    const uint32_t len = (read && (work->pack.at <= cap)) ? work->pack.at : 0U;
+    free(work);
+    return len;
 }

@@ -86,6 +86,12 @@ void vp_state_set_csv_log(VineApp* app, bool on) {
     furi_mutex_release(app->state_lock);
 }
 
+void vp_state_set_nfc_report(VineApp* app, bool on) {
+    furi_mutex_acquire(app->state_lock, FuriWaitForever);
+    state_set_switch(app, &app->prefs.nfc_report, on);
+    furi_mutex_release(app->state_lock);
+}
+
 void vp_state_set_debug_trace(VineApp* app, bool on) {
     furi_mutex_acquire(app->state_lock, FuriWaitForever);
     state_set_switch(app, &app->prefs.debug_trace, on);
@@ -190,6 +196,7 @@ void vp_state_take_snapshot(VineApp* app, UiSnapshot* snap) {
     snap->alert_kind = app->alert_kind;
     snap->alert_frequency = app->alert_frequency;
     snap->csv_log = app->prefs.csv_log;
+    snap->nfc_report = app->prefs.nfc_report;
     snap->csvlog_failed = app->csvlog_failed;
     snap->gps = app->prefs.gps;
     snap->dev_board = app->dev_board;

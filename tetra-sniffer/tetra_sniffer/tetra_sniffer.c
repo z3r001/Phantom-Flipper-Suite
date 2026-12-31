@@ -40,6 +40,8 @@
  * Session log: one CSV file per session in /ext/apps_data/tetra_sniffer/reports/, from its first alert on, written as
  *   the events happen (core/vp_csvlog.h, platform/vp_csvlog_file.h, workers/vp_radio_log.h); the settings row "CSV Log"
  *   switches it off.
+ * Reports: "Read Reports" shows them on the screen (core/vp_reader.h). The open one is an NFC tag too (platform/vp_nfc.h): a phone held to the
+ *   Flipper gets the file in a link, or its plain text; the settings row "NFC Report" switches the tag off.
  * About: the last row of the settings, "By Ciocanul lui Calin", is an accordion: OK long, or OK three times within 0.7 s, opens
  *   it under the row (Back or the same keys close it): the version and the build in words, the size of the .fap, the heap, the
  *   firmware and its API, the radio that measures, then the author (core/vp_about.c).
@@ -90,10 +92,10 @@
  * library). The prefix vp_ ("Vine Politia") is the internal name space of the code, not the name of the app.
  *   core/       L0  pure C, host unit-tested: vp_config.h vp_util vp_present vp_channels vp_look vp_burst vp_detect
  *                   vp_cfgtext vp_siren vp_melody vp_melody_fmf vp_keys vp_feedback vp_text vp_about vp_cc1101 vp_datetime
- *                   vp_csvlog vp_reader vp_nmea vp_safemode vp_trace vp_lang vp_lang_pack vp_settings_rows vp_settings_nav
+ *                   vp_csvlog vp_reader vp_sheet vp_pack vp_tag vp_nmea vp_safemode vp_trace vp_lang vp_lang_pack vp_settings_rows vp_settings_nav
  *                   vp_settings_text vp_prefs vp_telemetry vp_txtrack vp_watchdog
  *   platform/   L1  shared state and services: vp_state vp_alert vp_storage vp_datadir vp_radio vp_input vp_radio_hal
- *                   (+ vp_cc1101_spi) vp_csvlog_file vp_reports vp_diag vp_sysinfo vp_sound vp_melody_store vp_power vp_lang_store
+ *                   (+ vp_cc1101_spi) vp_csvlog_file vp_reports vp_nfc vp_diag vp_sysinfo vp_sound vp_melody_store vp_power vp_lang_store
  *   workers/    L2  the threads: vp_radio_worker (+ vp_calibration, vp_radio_files, vp_radio_log, vp_radio_tx) vp_gps
  *   ui/         L3  views: vp_view_radar (+ vp_radar_draw) vp_view_settings (+ vp_settings_draw, vp_settings_page)
  *                   and the 1-bit controls of vp_widgets

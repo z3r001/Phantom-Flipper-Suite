@@ -281,7 +281,7 @@ static void s_melody_folders(void) {
     sim_list_select(file_row);
     SimSettingsModel m = melody_model();
     // sounds/ itself: no "..", the folders first (a_empty, l1, Sirene RO; .hidden is not one), then root.csv: the file in use
-    CHECK(m.values.custom.kind == MelodyEntryFile && !strcmp(m.values.custom.name, "root.csv") && !m.values.custom.in_folder && m.values.custom.count == 4U &&
+    CHECK(m.values.custom.kind == MelodyEntryFile && !strcmp(m.values.custom.name, "root.csv") && m.values.custom.count == 4U &&
           m.values.custom.rank == 3U && !vp_settings_custom_browsing(&m.values), "sounds/: 3 folders and root.csv in use (count %u rank %u '%s')",
           m.values.custom.count, m.values.custom.rank, m.values.custom.name);
     sim_tap(KLeft); sleep_ms(200); sim_tap(KLeft); sleep_ms(200); sim_tap(KLeft); sleep_ms(200); // l1, a_empty, Sirene RO (the order of the bytes)
@@ -293,8 +293,8 @@ static void s_melody_folders(void) {
     const int pre_open = spk_events();
     sim_tap(KOk); sleep_ms(400);
     m = melody_model();
-    CHECK(m.values.custom.in_folder && m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, "rapid") && m.values.custom.count == 3U &&
-          m.values.custom.rank == 1U, "OK opens it: its first entry after '..' (in %d '%s' count %u rank %u)", m.values.custom.in_folder, m.values.custom.name, m.values.custom.count, m.values.custom.rank);
+    CHECK(m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, "rapid") && m.values.custom.count == 3U &&
+          m.values.custom.rank == 1U, "OK opens it: its first entry after '..' ('%s' count %u rank %u)", m.values.custom.name, m.values.custom.count, m.values.custom.rank);
     CHECK(spk_starts_at(pre_open, 1234U) == 0, "opening a folder is silent");
     const int pre_file = spk_events();
     sim_tap(KRight); sleep_ms(300);
@@ -303,7 +303,7 @@ static void s_melody_folders(void) {
           "RIGHT: 'yelp ro.csv', heard at once");
     sim_tap(KLeft); sleep_ms(200); sim_tap(KOk); sleep_ms(300); // into rapid/
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "deep.csv") && m.values.custom.valid && m.values.custom.count == 2U, "two folders deep: deep.csv ('%s')",
+    CHECK(!strcmp(m.values.custom.name, "deep.csv") && m.values.custom.valid && m.values.custom.count == 2U, "two folders deep: deep.csv ('%s')",
           m.values.custom.name);
     const int pre_ok = spk_events();
     sim_tap(KOk); sleep_ms(400);
@@ -314,7 +314,7 @@ static void s_melody_folders(void) {
     // Back goes up one folder at a time (the row shows the folder it came from), then leaves the screen as everywhere
     sim_tap(KBack); sleep_ms(300);
     m = melody_model();
-    CHECK(sim_current_view() == VIEW_SETTINGS && m.values.custom.in_folder && !strcmp(m.values.custom.name, "rapid") && m.values.custom.kind == MelodyEntryFolder &&
+    CHECK(sim_current_view() == VIEW_SETTINGS && !strcmp(m.values.custom.name, "rapid") && m.values.custom.kind == MelodyEntryFolder &&
           m.values.custom.count == 3U, "Back: up to 'Sirene RO', 'rapid' shown ('%s')", m.values.custom.name);
     sim_tap(KLeft); sleep_ms(200);
     m = melody_model();
@@ -323,18 +323,18 @@ static void s_melody_folders(void) {
         CHECK(!strcmp(note, ".. - OK/Back = up"), "the note of '..' ('%s')", note); }
     sim_tap(KOk); sleep_ms(300);
     m = melody_model();
-    CHECK(!m.values.custom.in_folder && !strcmp(m.values.custom.name, "Sirene RO") && m.values.custom.count == 4U, "OK on '..': sounds/, 'Sirene RO' shown");
+    CHECK(!strcmp(m.values.custom.name, "Sirene RO") && m.values.custom.count == 4U, "OK on '..': sounds/, 'Sirene RO' shown");
     // the depth: l1/l2/l3 is listed, l4 under it is not (MELODY_DEPTH_MAX)
     sim_tap(KRight); sleep_ms(200); sim_tap(KRight); sleep_ms(200); sim_tap(KOk); sleep_ms(300); // a_empty, l1, into l1
     sim_tap(KOk); sleep_ms(300); // l2
     sim_tap(KOk); sleep_ms(300); // l3: at3.csv only (l4 is too deep)
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "at3.csv") && m.values.custom.count == 2U, "three folders deep: at3.csv, l4 not listed ('%s' %u)",
+    CHECK(!strcmp(m.values.custom.name, "at3.csv") && m.values.custom.count == 2U, "three folders deep: at3.csv, l4 not listed ('%s' %u)",
           m.values.custom.name, m.values.custom.count);
     // leaving the row shows the file in use again, in its own folder
     sim_tap(KUp); sleep_ms(300);
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "deep.csv") && !vp_settings_custom_browsing(&m.values), "UP: the file in use again");
+    CHECK(!strcmp(m.values.custom.name, "deep.csv") && !vp_settings_custom_browsing(&m.values), "UP: the file in use again");
     close_settings();
     app_quit("melody_folders");
     // the next start opens the row in the folder of the file in use; its siren is that file
@@ -342,7 +342,7 @@ static void s_melody_folders(void) {
     CHECK(start_in_tetra(9000), "start again");
     open_settings();
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "deep.csv") && m.values.custom.active_valid && m.values.custom.on && m.values.custom.count == 2U,
+    CHECK(!strcmp(m.values.custom.name, "deep.csv") && m.values.custom.active_valid && m.values.custom.on && m.values.custom.count == 2U,
           "the row opens in the folder of settings.cfg ('%s')", m.values.custom.name);
     const int pre_siren = spk_events();
     level_walk(row_of_item(SettingsItemSiren), 3);
@@ -376,10 +376,10 @@ static void s_melody_long_paths(void) {
     CHECK(m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, a), "sounds/: the first folder");
     sim_tap(KOk); sleep_ms(300);
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, b), "level 2: the second folder");
+    CHECK(!strcmp(m.values.custom.name, b), "level 2: the second folder");
     sim_tap(KOk); sleep_ms(300);
     m = melody_model();
-    CHECK(m.values.custom.in_folder && m.values.custom.count == 2U && m.values.custom.kind == MelodyEntryFile && m.values.custom.valid &&
+    CHECK(m.values.custom.count == 2U && m.values.custom.kind == MelodyEntryFile && m.values.custom.valid &&
           !strcmp(m.values.custom.name, "fffffffffffffffffffffffffff.csv") && !m.values.custom.has_next,
           "level 3: '..' and the file of 31 characters, valid; the folder of 31 is not listed (count %u '%s')", m.values.custom.count, m.values.custom.name);
     sim_tap(KOk); sleep_ms(400); // the file of the longest path is kept (95 characters) and browsing ends
@@ -409,7 +409,7 @@ static void s_melody_pack(void) {
     CHECK(m.values.custom.kind == MelodyEntryFolder && !strcmp(m.values.custom.name, "Police_Sound_Pack_Complet") && m.values.custom.count == 1U, "sounds/: the pack, one folder");
     sim_tap(KOk); sleep_ms(400);
     m = melody_model();
-    CHECK(m.values.custom.in_folder && !strcmp(m.values.custom.name, "01_sirene_politie") && m.values.custom.count == 13U, "the pack: '..', 12 folders ('%s' %u)",
+    CHECK(!strcmp(m.values.custom.name, "01_sirene_politie") && m.values.custom.count == 13U, "the pack: '..', 12 folders ('%s' %u)",
           m.values.custom.name, m.values.custom.count);
     for(int i = 0; i < 11; i++) { sim_tap(KRight); sleep_ms(120); }
     m = melody_model();

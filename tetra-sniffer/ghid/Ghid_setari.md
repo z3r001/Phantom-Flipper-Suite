@@ -1,9 +1,9 @@
 # TETRA Sniffer: ghidul butoanelor și al setărilor
 
-**Versiunea 2.6.0**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
+**Versiunea 2.6.1**, pentru Flipper Zero cu firmware Momentum · **Călin Cătălin Alexandru**, „Ciocanul lui Călin” · [tulceni.ro](https://tulceni.ro)
 
 Pe ecranele în română aplicația se numește **Vine Poliția PRO**. Până la 2.5 fișierul ei era `law_enforcement_sniffer.fap`: șterge-l după ce pui
-`tetra_sniffer.fap`. Setările, melodiile și rapoartele se mută singure la prima pornire. Ghidul ia butoanele, sunetele și cele 27 de rânduri din Setări pe rând,
+`tetra_sniffer.fap`. Setările, melodiile și rapoartele se mută singure la prima pornire. Ghidul ia butoanele, sunetele și cele 28 de rânduri din Setări pe rând,
 în ordinea de pe ecran, cu valorile reale din program.
 
 ---
@@ -69,7 +69,7 @@ Intri ținând apăsat **OK** pe radar și ieși cu **Back**.
 | **OK ținut** | pe ultimul rând: deschide sau închide „De Ciocanul lui Călin” |
 | **Back** | închide secțiunea deschisă, urcă un folder la *Fișier sunet*, altfel te întoarce la radar |
 
-În colțul din dreapta sus scrie poziția ta, de exemplu `14/27`. Sus de tot, deasupra primului rând, stă avertismentul: aplicația merge cel
+În colțul din dreapta sus scrie poziția ta, de exemplu `14/28`. Sus de tot, deasupra primului rând, stă avertismentul: aplicația merge cel
 mai bine cu o placă de dezvoltare și o antenă externe.
 
 ## 4. Mic dicționar
@@ -86,11 +86,13 @@ Aplicația măsoară doar cât de tare e semnalul. Nu descifrează, nu ascultă,
 
 ### Primul rând
 
-**1. Citește rapoarte**. Citești rapoartele chiar pe Flipper, fără calculator. **OK** deschide cel mai nou raport, **Stânga / Dreapta** trec la cel mai
-vechi / mai nou, **Sus / Jos** derulează, **Back** închide. Sus scrie data și al câtelea e, apoi câte detecții au fost, apoi fiecare, cu cea mai nouă prima:
+**1. Citește rapoarte**. Citești rapoartele chiar pe Flipper, fără calculator. **OK** deschide direct cel mai nou raport, pe tot ecranul, **Stânga / Dreapta** trec la cel mai
+nou / mai vechi, **Sus / Jos** derulează, **Back** închide. La fiecare raport simți o vibrație scurtă; la capăt de listă, nimic.
+Sus scrie data și al câtelea e, sub ea numele fișierului, apoi câte detecții au fost, apoi fiecare, cu cea mai nouă prima:
 
 ```text
 25.12.2026 14:07 (1/12)
+2026-12-25_14-07-09
 Detectii: 2
 14:32 TETRA 381.2125
 12 s, semnal puternic
@@ -103,40 +105,48 @@ semnalului, nu o distanță.
 
 ### Radarul
 
-**2. Mod** (Hibrid / TETRA / PMR). Ce ascultă radarul. *Hibrid* trece pe rând de la uplinkurile salvate la canalele PMR; *TETRA* stă doar pe
+**2. Raport NFC** (Da / Nu, implicit Da). Cât timp e deschis un raport, Flipperul e și un tag NFC, iar în bara de sus scrie „Atinge cu telefonul”.
+Lipești telefonul de Flipper și raportul se deschide pe el, într-o pagină care te întreabă dacă îl salvezi. *Da, salvează* pune în telefon chiar fișierul
+`.csv` de pe card. Raportul stă în link, după `#`, iar partea aia browserul n-o trimite nicăieri: site-ul nu-l primește.
+
+Prima dată pagina are nevoie de internet, apoi se deschide și fără. Dacă nu ai deloc semnal, apasă **OK** pe raportul deschis: în bară apare `TXT` și telefonul
+primește textul simplu; pe iPhone îți trebuie pentru asta o aplicație de NFC. După ce telefonul a citit tot, Flipperul vibrează scurt și apare o bifă.
+Un raport foarte lung ajunge fără rândurile cele mai vechi, iar pagina spune câte lipsesc. Cât citește telefonul, o secundă sau două, radarul stă.
+
+**3. Mod** (Hibrid / TETRA / PMR). Ce ascultă radarul. *Hibrid* trece pe rând de la uplinkurile salvate la canalele PMR; *TETRA* stă doar pe
 uplinkurile salvate; *PMR* doar pe cele 16 canale PMR446. Aplicația pornește în modul în care ai lăsat-o.
 
-**3. Prag** (Auto / Manual). *Auto* așază pragul deasupra zgomotului de fond din locul în care ești. *Manual* folosește o valoare fixă.
+**4. Prag** (Auto / Manual). *Auto* așază pragul deasupra zgomotului de fond din locul în care ești. *Manual* folosește o valoare fixă.
 
-**4. Sensibilitate** (+20 dB … +3 dB, implicit +6 dB). La pragul Auto: cu cât trebuie să iasă semnalul din zgomot. +3 dB prinde și
+**5. Sensibilitate** (+20 dB … +3 dB, implicit +6 dB). La pragul Auto: cu cât trebuie să iasă semnalul din zgomot. +3 dB prinde și
 semnale slabe, dar și mai multe alarme false; +20 dB anunță aproape numai ce e lângă tine. O stație TETRA e recunoscută și sub pragul de pe
 ecran, după felul în care emite: rafale scurte, mereu în același loc. Pe radar: Stânga / Dreapta ținute.
 
-**5. Prag manual** (−90 … −60 dBm, implicit −80). La pragul Manual. −90 prinde mai mult, −60 doar emițătoare foarte apropiate.
+**6. Prag manual** (−90 … −60 dBm, implicit −80). La pragul Manual. −90 prinde mai mult, −60 doar emițătoare foarte apropiate.
 
-**6. Antenă** (doar de citit). Ce radio măsoară: *Internă*, cel din Flipper, sau *Externă*, un modul CC1101 pus pe pini. Aplicația îl găsește
+**7. Antenă** (doar de citit). Ce radio măsoară: *Internă*, cel din Flipper, sau *Externă*, un modul CC1101 pus pe pini. Aplicația îl găsește
 singură la pornire. Dacă modulul se desprinde, trece pe radioul intern și face o calibrare rapidă.
 
-**7. Scan auto** (Oprit / 30 / 60 / 90 minute, implicit Oprit). Repetă singură calibrarea completă. Durează vreo 7 secunde, timp în care
+**8. Scan auto** (Oprit / 30 / 60 / 90 minute, implicit Oprit). Repetă singură calibrarea completă. Durează vreo 7 secunde, timp în care
 radarul nu urmărește nimic. Nu pornește peste o transmisie sau peste o alertă: așteaptă prima clipă de liniște.
 
-**8. Calibrare auto** (Oprit / 5 / 20 / 40 / 60 / 120 / 180 minute, implicit Oprit). Repetă singură calibrarea rapidă, cam două secunde. Bună
+**9. Calibrare auto** (Oprit / 5 / 20 / 40 / 60 / 120 / 180 minute, implicit Oprit). Repetă singură calibrarea rapidă, cam două secunde. Bună
 când te muți dintr-un loc în altul: pragurile se așază după zgomotul de acolo. Lista de uplinkuri rămâne neatinsă.
 
 ### Alertele și sunetul
 
-**9. Alerte mute** (Da / Nu). *Da* lasă doar LED-ul. Pe radar: OK scurt.
+**10. Alerte mute** (Da / Nu). *Da* lasă doar LED-ul. Pe radar: OK scurt.
 
-**10. Mod discret** (Da / Nu). Fără LED, fără vibrație, fără sunet, cu lumina ecranului stinsă. Radarul urmărește mai departe și scrie
+**11. Mod discret** (Da / Nu). Fără LED, fără vibrație, fără sunet, cu lumina ecranului stinsă. Radarul urmărește mai departe și scrie
 raportul. Pe radar: Jos ținut sau OK de trei ori repede.
 
-**11. Volum sirenă** (Oprit / Mic / Mediu / Mare, implicit Mediu). Cât de tare se aud sirena, bipul de walkie-talkie și bipurile de la Setări și de la
+**12. Volum sirenă** (Oprit / Mic / Mediu / Mare, implicit Mediu). Cât de tare se aud sirena, bipul de walkie-talkie și bipurile de la Setări și de la
 ieșire. Când îl schimbi, auzi pe loc o probă.
 La *Oprit* rămân LED-ul și vibrația.
 
-**12. Custom** (Da / Nu, implicit Nu). Sirena cântă melodia aleasă la rândul următor.
+**13. Custom** (Da / Nu, implicit Nu). Sirena cântă melodia aleasă la rândul următor.
 
-**13. Fișier sunet**. Răsfoiești melodiile din `sounds/` și le asculți înainte să alegi:
+**14. Fișier sunet**. Răsfoiești melodiile din `sounds/` și le asculți înainte să alegi:
 
 - **Stânga / Dreapta** arată fișierul anterior / următor și îl cântă imediat. O apăsare nouă oprește ce cânta.
 - **OK** pe un folder îl deschide; pe `..` urcă un nivel; pe un fișier valid îl face sirena ta și pune *Custom* pe Da.
@@ -146,42 +156,42 @@ La *Oprit* rămân LED-ul și vibrația.
 
 ### Acțiunile
 
-**14. Calibrare rapidă**. Măsoară zgomotul de fond al celor trei benzi, pe sărite (56 de canale), în vreo două secunde. Se face oricum la pornire.
+**15. Calibrare rapidă**. Măsoară zgomotul de fond al celor trei benzi, pe sărite (56 de canale), în vreo două secunde. Se face oricum la pornire.
 
-**15. Calibrare completă**. Măsoară toate canalele (200 downlink, 200 uplink, 16 PMR) și caută relee TETRA. Uplinkul fiecărui releu confirmat
+**16. Calibrare completă**. Măsoară toate canalele (200 downlink, 200 uplink, 16 PMR) și caută relee TETRA. Uplinkul fiecărui releu confirmat
 intră în lista pe care o urmărește radarul. Lista veche se păstrează. Pe radar: Back scurt.
 
-**16. Șterge lista uplink**. Golește lista de uplinkuri. Setările rămân. Până la 2.4, un releu aflat aproape intra în listă de trei ori, cu tot
+**17. Șterge lista uplink**. Golește lista de uplinkuri. Setările rămân. Până la 2.4, un releu aflat aproape intra în listă de trei ori, cu tot
 cu vecinii lui; șterge lista o dată și fă o calibrare completă, iar turul radarului se scurtează.
 
-**17. Șterge rapoartele**. Șterge toate fișierele `.csv` și `.tmp` din `reports/`, fără să mai întrebe. Pe buton apare câteva secunde câte au
+**18. Șterge rapoartele**. Șterge toate fișierele `.csv` și `.tmp` din `reports/`, fără să mai întrebe. Pe buton apare câteva secunde câte au
 fost. Alte fișiere puse de tine acolo rămân.
 
 ### Raportul, sistemul, limba
 
-**18. Jurnal CSV** (Da / Nu, implicit Da). Lasă pe card un raport pentru fiecare sesiune cu cel puțin o alertă. Prima linie spune cum se
+**19. Jurnal CSV** (Da / Nu, implicit Da). Lasă pe card un raport pentru fiecare sesiune cu cel puțin o alertă. Prima linie spune cum se
 explică raportul: în limba ta, pe înțelesul oricui; a doua are numele coloanelor. Dacă lângă întrerupător scrie `SD!`, cardul a
 refuzat ultima scriere.
 
-**19. GPS** (Da / Nu, implicit Nu). Pune poziția pe fiecare linie din raport. Are nevoie de o placă externă cu modul GPS pe pinii 13 și 14; fără
+**20. GPS** (Da / Nu, implicit Nu). Pune poziția pe fiecare linie din raport. Are nevoie de o placă externă cu modul GPS pe pinii 13 și 14; fără
 ea rândul e blocat. Lângă întrerupător vezi `--` (nu se aude nimic), `...` (caută sateliți) sau câți sateliți are. Dacă în 3 secunde nu vine
 nimic, se oprește singur.
 
-**20. Jurnal depanare** (Da / Nu, implicit Nu). Un jurnal tehnic pe card, pentru când se caută o defecțiune.
+**21. Jurnal depanare** (Da / Nu, implicit Nu). Un jurnal tehnic pe card, pentru când se caută o defecțiune.
 
-**21. Mod sigur**. Se pornește singur după o blocare: partea care rula atunci rămâne oprită. OK sau Stânga îl curăță. Nu poate fi pornit de
+**22. Mod sigur**. Se pornește singur după o blocare: partea care rula atunci rămâne oprită. OK sau Stânga îl curăță. Nu poate fi pornit de
 mână.
 
-**22. Limba** (14 limbi). Stânga / Dreapta arată o limbă, OK o aplică. Prima pornire e în engleză, cu tot cu lista de butoane.
+**23. Limba** (14 limbi). Stânga / Dreapta arată o limbă, OK o aplică. Prima pornire e în engleză, cu tot cu lista de butoane.
 
-**23. Resetează setările**. Un OK: aplicația se închide, șterge `settings.cfg` și pornește din nou cu valorile din fabrică. Lista de
+**24. Resetează setările**. Un OK: aplicația se închide, șterge `settings.cfg` și pornește din nou cu valorile din fabrică. Lista de
 uplinkuri, rapoartele și melodiile rămân.
 
 ### De citit
 
-**24–26. Fond DL, Fond UL, Fond PMR**. Zgomotul de fond măsurat la ultima calibrare, în dBm.
+**25–27. Fond DL, Fond UL, Fond PMR**. Zgomotul de fond măsurat la ultima calibrare, în dBm.
 
-**27. De Ciocanul lui Călin**. OK ținut, sau OK de trei ori repede, deschide pagina: versiunea, mărimea fișierului, memoria, firmware-ul,
+**28. De Ciocanul lui Călin**. OK ținut, sau OK de trei ori repede, deschide pagina: versiunea, mărimea fișierului, memoria, firmware-ul,
 radioul și autorul.
 
 ## 6. Scrie-ți melodia

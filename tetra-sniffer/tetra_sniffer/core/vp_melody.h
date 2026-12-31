@@ -136,7 +136,6 @@ typedef struct {
     uint8_t count; // the entries counted (0 = none), at most MELODY_FITS_MAX
     uint8_t kind; // VpMelodyEntry of the shown entry
     bool browsing; // anything but the file in use is shown (another file, a folder, "..", another folder)
-    bool in_folder; // the folder shown is not sounds/ itself (".." is in it, Back goes up)
     char name[MELODY_NAME_CHARS]; // the shown entry: a file, a folder or ".." ("" when the folder is empty)
 } VpMelodyChoice;
 

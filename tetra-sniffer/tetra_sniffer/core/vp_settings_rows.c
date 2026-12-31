@@ -14,6 +14,7 @@ _Static_assert(SettingsItemCount <= 99, "The position indicator of the header ha
 static const VpStr row_labels[SettingsItemCount] = {
     [SettingsItemAbout] = VpStrRowAbout,
     [SettingsItemReadReports] = VpStrRowReadReports,
+    [SettingsItemNfcReport] = VpStrRowNfcReport,
     [SettingsItemMode] = VpStrRowMode,
     [SettingsItemAutoScan] = VpStrRowAutoScan,
     [SettingsItemAutoCal] = VpStrRowAutoCal,
@@ -45,6 +46,7 @@ static const VpStr row_labels[SettingsItemCount] = {
 static const SettingsKind row_kinds[SettingsItemCount] = {
     [SettingsItemAbout] = SettingsKindAbout,
     [SettingsItemReadReports] = SettingsKindAbout,
+    [SettingsItemNfcReport] = SettingsKindSwitch,
     [SettingsItemMode] = SettingsKindChoice,
     [SettingsItemAutoScan] = SettingsKindChoice,
     [SettingsItemAutoCal] = SettingsKindChoice,
@@ -151,6 +153,8 @@ uint8_t vp_settings_value_index(const SettingsValues* values, SettingsItem which
         return values->custom.on ? 1U : 0U;
     case SettingsItemCustomFile:
         return values->custom.has_prev ? 1U : 0U;
+    case SettingsItemNfcReport:
+        return values->nfc_report ? 1U : 0U;
     case SettingsItemCsvLog:
         return values->csv_log ? 1U : 0U;
     case SettingsItemGps:

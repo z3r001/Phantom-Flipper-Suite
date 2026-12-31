@@ -12,6 +12,8 @@
 #define COLUMN_FREQUENCY 6U
 #define COLUMN_RSSI      7U
 #define COLUMN_DURATION  10U
+#define COLUMN_LATITUDE  13U
+#define COLUMN_LONGITUDE 14U
 #define READER_PMR_MHZ   446U // from here up the app measures only PMR446, and its lines carry a channel
 
 void vp_reader_begin(VpReader* reader) {
@@ -36,18 +38,23 @@ static uint32_t reader_clock(const char* text) {
     return ((h < 24U) && (m < 60U) && (s < 60U)) ? ((h * 3600U) + (m * 60U) + s) : READER_NO_TIME;
 }
 
+// The digits, the point and the sign of a coordinate; anything else is no position.
+static bool reader_is_degrees(const char* text) {
+    return (text[0] != '\0') && (strspn(text, "0123456789.-") == strlen(text)) && (strlen(text) < (READER_PLACE_MAX / 2U));
+}
+
 // One whole line, NUL terminated. Only the last column is ever quoted, and the ones read here lie before it.
 static void reader_line(VpReader* reader) {
-    const char* field[COLUMN_DURATION + 1U];
+    const char* field[COLUMN_LONGITUDE + 1U];
     uint32_t columns = 0U;
     char* p = reader->line;
-    while(columns <= COLUMN_DURATION) {
+    while(columns <= COLUMN_LONGITUDE) {
         field[columns++] = p;
         p = strchr(p, ',');
         if(p == NULL) break;
         *p++ = '\0';
     }
-    if((columns <= COLUMN_DURATION) || (p == NULL)) return;
+    if((columns <= COLUMN_DURATION + 1U)) return; // the duration has a column behind it: the line is whole up to there
 
     uint32_t mhz, rest, seconds, level, channel;
     const char* at = field[COLUMN_FREQUENCY];
@@ -60,6 +67,10 @@ static void reader_line(VpReader* reader) {
 
     VpReaderHit* hit = &reader->hits[reader->count++ % READER_HITS];
     hit->hz100 = (mhz * 10000U) + rest;
+    hit->place[0] = '\0';
+    if((columns > COLUMN_LONGITUDE) && reader_is_degrees(field[COLUMN_LATITUDE]) && reader_is_degrees(field[COLUMN_LONGITUDE])) {
+        snprintf(hit->place, sizeof(hit->place), "%s,%s", field[COLUMN_LATITUDE], field[COLUMN_LONGITUDE]);
+    }
     at = field[COLUMN_CHANNEL];
     hit->channel = ((mhz >= READER_PMR_MHZ) && reader_digits(&at, 2U, &channel)) ? (uint8_t)channel : 0U;
     hit->seconds = (seconds > 0U) ? seconds : 1U; // under a second is still heard
@@ -94,6 +105,22 @@ void vp_reader_feed(VpReader* reader, const char* data, size_t len) {
         at += (size_t)n;                                               \
     } while(0)
 
+static VpStr reader_strength(int32_t peak_dbm) {
+    return (peak_dbm >= READER_STRONG_DBM) ? VpStrSignalStrong : (peak_dbm >= READER_MEDIUM_DBM) ? VpStrSignalMedium : VpStrSignalWeak;
+}
+
+size_t vp_reader_hit(const VpReaderHit* hit, VpLanguage language, char* out, size_t cap) {
+    size_t at = 0U;
+    READER_PUT("\n");
+    if(hit->start_s != READER_NO_TIME) READER_PUT("%02" PRIu32 ":%02" PRIu32 ":%02" PRIu32 " ", hit->start_s / 3600U, (hit->start_s / 60U) % 60U, hit->start_s % 60U);
+    if(hit->channel > 0U) READER_PUT("PMR CH %u, ", (unsigned)hit->channel);
+    READER_PUT("%s%" PRIu32 ".%04" PRIu32 " MHz\n", (hit->channel > 0U) ? "" : "TETRA ", hit->hz100 / 10000U, hit->hz100 % 10000U);
+    if(hit->seconds >= 60U) READER_PUT("%" PRIu32 " min ", hit->seconds / 60U);
+    READER_PUT("%" PRIu32 " s, %s, %d dBm\n", hit->seconds % 60U, vp_str(language, reader_strength(hit->peak_dbm)), (int)hit->peak_dbm);
+    if(hit->place[0] != '\0') READER_PUT("GPS %s\n", hit->place);
+    return at;
+}
+
 size_t vp_reader_text(const VpReader* reader, VpLanguage language, char* out, size_t cap) {
     size_t at = 0U;
     READER_PUT("%s: %" PRIu32, vp_str(language, VpStrHits), reader->count);
@@ -108,8 +135,7 @@ size_t vp_reader_text(const VpReader* reader, VpLanguage language, char* out, si
             READER_PUT("TETRA %" PRIu32 ".%04" PRIu32 "\n", hit->hz100 / 10000U, hit->hz100 % 10000U);
         }
         if(hit->seconds >= 60U) READER_PUT("%" PRIu32 " min ", hit->seconds / 60U);
-        const VpStr strength = (hit->peak_dbm >= READER_STRONG_DBM) ? VpStrSignalStrong : (hit->peak_dbm >= READER_MEDIUM_DBM) ? VpStrSignalMedium : VpStrSignalWeak;
-        READER_PUT("%" PRIu32 " s, %s", hit->seconds % 60U, vp_str(language, strength));
+        READER_PUT("%" PRIu32 " s, %s", hit->seconds % 60U, vp_str(language, reader_strength(hit->peak_dbm)));
     }
     if(reader->count > shown) READER_PUT("\n... +%" PRIu32, reader->count - shown);
     return at;

@@ -63,7 +63,7 @@ static void manual_walk(VpLanguage language, const char* tag) {
     write_log_dir_file("2026-12-25_18-04-11.csv",
         "2026-12-25,18:20:09,958.0,x,x,3,446.031250,-88,-95,7,125.4,Internal,Hybrid,,,,\r\n"
         "2026-12-25,18:32:19,1688.0,x,x,49,381.212500,-58,-96,38,12.3,Internal,Hybrid,,,,\r\n");
-    sim_list_select(row_of_item(SettingsItemReadReports)); sim_tap(KOk); sleep_ms(400); sim_tap(KDown); picture("report", tag, 300);
+    sim_list_select(row_of_item(SettingsItemReadReports)); sim_tap(KOk); sleep_ms(400); picture("report", tag, 300);
     sim_tap(KBack); sleep_ms(300);
     static const struct { SettingsItem item; const char* what; } rows[] = {
         {SettingsItemSensitivity, "set_sens"}, {SettingsItemCustomFile, "set_file"}, {SettingsItemSiren, "set_sound"}, {SettingsItemCalibrateFull, "set_full"}, {SettingsItemLanguage, "set_lang"},

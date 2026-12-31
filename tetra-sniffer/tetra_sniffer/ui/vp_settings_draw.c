@@ -41,6 +41,7 @@ _Static_assert(LIST_TOP + (int)SETTINGS_LINE_LAST_Y + (int)TEXT_BASE_DY == SCREE
 static const Icon* const row_icons[SettingsItemCount] = {
     [SettingsItemAbout] = &I_s_about,
     [SettingsItemReadReports] = &I_s_report,
+    [SettingsItemNfcReport] = &I_s_nfc,
     [SettingsItemMode] = &I_s_mode,
     [SettingsItemAutoScan] = &I_s_autoscan,
     [SettingsItemAutoCal] = &I_s_cal_quick, // the quick calibration, repeated
@@ -255,9 +256,6 @@ static void note_layout(Canvas* canvas, SettingsNote* note, VpLanguage language,
     NoteMeasure measure = {.canvas = canvas};
     canvas_set_font(canvas, FontSecondary);
     note->count = (uint8_t)vp_wrap_text(text, note_measure, &measure, width, note->lines, SETTINGS_SHORT_BLOCK_LINES);
-    size_t end = (note->count > 0U) ? ((size_t)note->lines[note->count - 1U].start + note->lines[note->count - 1U].len) : 0U;
-    while(text[end] == ' ') end++; // the spaces between two lines are dropped: anything else after the last line was cut
-    note->cut = text[end] != '\0';
     note->language = language;
     note->laid_out = true;
 }
@@ -336,6 +334,10 @@ void vp_settings_draw(Canvas* canvas, SettingsModel* model) {
             note_draw(canvas, &model->custom_note, model->custom_text, SETTINGS_NOTE_X, row_y[at] + SETTINGS_ROW_H, nav.top);
         }
     }
-    vp_widget_header(canvas, vp_str(values->language, VpStrSettingsTitle), settings_position(position, visible, text, sizeof(text)));
+    if((model->nfc != SettingsNfcOff) && (nav.selected == SettingsItemReadReports)) {
+        vp_widget_header_note(canvas, vp_str(values->language, VpStrNfcTouch), model->nfc_text ? "TXT" : "NFC", (model->nfc == SettingsNfcRead) ? &I_h_read : &I_h_nfc);
+    } else {
+        vp_widget_header(canvas, vp_str(values->language, VpStrSettingsTitle), settings_position(position, visible, text, sizeof(text)));
+    }
     vp_widget_scrollbar(canvas, SCROLL_TOP, SCROLL_H, nav.top, SETTINGS_WINDOW_H, total);
 }

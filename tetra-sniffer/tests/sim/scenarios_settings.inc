@@ -26,7 +26,7 @@ static void s_settings_view(void) {
     app_start();
     CHECK(wait_mode(ModeHybrid, 7000), "start");
     open_settings();
-    CHECK(wait_settings_header("1/27", 800), "the header: 'SETTINGS' and the position '1/27'");
+    CHECK(wait_settings_header("1/28", 800), "the header: 'SETTINGS' and the position '1/28'");
     SimFrame f; sleep_ms(120); CHECK(sim_get_frame(&f) && f.violations == 0, "the first page: %s", f.violation_text);
     dump_frame("settings_top");
     // The disclaimer is the head of the list (three lines, x 3), the first row (Read Reports) under it: one label at x 18,
@@ -40,12 +40,12 @@ static void s_settings_view(void) {
     bool thumb = false; for(int y = 13; y < 63; y++) if(f.px[y][125] && f.px[y][126] && f.px[y][127]) thumb = true;
     CHECK(thumb, "the scroll bar's thumb at x 125 .. 127");
     // DOWN short moves one row; a held DOWN moves and stops at the last row (no wrap); a short DOWN there wraps to the first
-    sim_tap(KDown); CHECK(wait_settings_header("2/27", 800), "DOWN: 2/27");
-    sim_hold(KDown, 40); CHECK(wait_settings_header("27/27", 1500), "a held DOWN stops at the last row (27/27)");
-    sleep_ms(100); CHECK(settings_position() == 26 && !strcmp(sim_list_label(26), "By Ciocanul lui Calin"), "2.1: the last row is the About accordion");
-    sim_tap(KDown); CHECK(wait_settings_header("1/27", 800), "a short DOWN on the last row wraps to the first");
-    sim_tap(KUp); CHECK(wait_settings_header("27/27", 800), "a short UP on the first row wraps to the last");
-    sim_hold(KUp, 40); CHECK(wait_settings_header("1/27", 1500), "a held UP stops at the first row");
+    sim_tap(KDown); CHECK(wait_settings_header("2/28", 800), "DOWN: 2/28");
+    sim_hold(KDown, 40); CHECK(wait_settings_header("28/28", 1500), "a held DOWN stops at the last row (28/28)");
+    sleep_ms(100); CHECK(settings_position() == 27 && !strcmp(sim_list_label(27), "By Ciocanul lui Calin"), "2.1: the last row is the About accordion");
+    sim_tap(KDown); CHECK(wait_settings_header("1/28", 800), "a short DOWN on the last row wraps to the first");
+    sim_tap(KUp); CHECK(wait_settings_header("28/28", 800), "a short UP on the first row wraps to the last");
+    sim_hold(KUp, 40); CHECK(wait_settings_header("1/28", 1500), "a held UP stops at the first row");
     // the window follows the selection: the selected row is always one of the three on the screen
     for(int pos = 0; pos < 22; pos++) {
         sim_list_select(pos);
@@ -273,7 +273,7 @@ static void s_about_accordion(void) {
     // OK long closes it; the list is the list again
     sim_hold(KOk, 2);
     CHECK(wait_accordion(false, 1000), "OK long closes the accordion");
-    CHECK(wait_settings_header("27/27", 800), "closed: About is the last row of 27");
+    CHECK(wait_settings_header("28/28", 800), "closed: About is the last row of 28");
     // OK long opens it, Back closes it (the settings stay), Back again returns to the radar
     sim_hold(KOk, 2); CHECK(wait_accordion(true, 1000), "OK long opens the accordion");
     sim_tap(KBack); CHECK(wait_accordion(false, 1000) && sim_current_view() == VIEW_SETTINGS, "Back closes the accordion and stays in the settings");
@@ -344,7 +344,7 @@ static void s_reset_settings(void) {
     CHECK(wait_mode(ModeHybrid, 7000), "start");
     CHECK(wait_file_contains(PREFS_REL, "\nlanguage=en\n", 3000), "the defaults are in settings.cfg at the first start");
     open_settings();
-    CHECK(sim_list_count() == 27 && row_of_item(SettingsItemResetSettings) == 22 && row_of_item(SettingsItemAbout) == 26, "2.2: Reset Settings (23/27) closes group 4");
+    CHECK(sim_list_count() == 28 && row_of_item(SettingsItemResetSettings) == 23 && row_of_item(SettingsItemAbout) == 27, "2.2: Reset Settings (24/28) closes group 4");
     // change a choice of every kind
     item_set(SettingsItemAutoScan, 2);
     item_set(SettingsItemAutoCal, 3);
@@ -407,7 +407,7 @@ static void s_clear_reports(void) {
     CHECK(wait_log_file(NAME_2026 ".csv", (int)CSVLOG_FLUSH_MS + 3000), "the alert created the report of this session");
     open_settings();
     const int row = row_of_item(SettingsItemClearReports);
-    CHECK(row == 16 && !strcmp(sim_list_label(row), "Clear Reports") && !strcmp(sim_list_text(row), ""), "Clear Reports (17/27), a button at rest");
+    CHECK(row == 17 && !strcmp(sim_list_label(row), "Clear Reports") && !strcmp(sim_list_text(row), ""), "Clear Reports (18/28), a button at rest");
     sim_list_select(row);
     sim_tap(KOk);
     CHECK(wait_item_text(SettingsItemClearReports, "4", 3000), "the button shows the reports deleted ('%s')", item_text(SettingsItemClearReports));

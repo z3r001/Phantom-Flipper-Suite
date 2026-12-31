@@ -29,8 +29,8 @@ static void s_gps_locked(void) {
         lang_apply(language); g_lang = language;
         sim_list_select(item_row(SettingsItemGps));
         sleep_ms(150);
-        SimSettingsModel m; CHECK(settings_model(&m) && m.gps_note.laid_out && m.gps_note.language == language && !m.gps_note.cut && m.blocks.gps_note >= 1U,
-                                  "%s: the note is laid out whole (%u lines, cut %d)", vp_language_token(language), (unsigned)m.blocks.gps_note, (int)m.gps_note.cut);
+        SimSettingsModel m; CHECK(settings_model(&m) && m.gps_note.laid_out && m.gps_note.language == language && note_whole(&m.gps_note, vp_str(language, VpStrGpsNote)) && m.blocks.gps_note >= 1U,
+                                  "%s: the note is laid out whole (%u lines)", vp_language_token(language), (unsigned)m.blocks.gps_note);
         CHECK(settings_wait_fit(vp_language_token(language)), "%s: the locked row fits", vp_language_token(language));
     }
     lang_apply(VpLanguageEn); g_lang = VpLanguageEn;
@@ -105,8 +105,8 @@ static void s_settings_head(void) {
         sim_list_select(0);
         sleep_ms(150);
         SimSettingsModel m; SimFrame f; char head[256];
-        CHECK(settings_model(&m) && m.head.laid_out && m.head.language == language && !m.head.cut && m.head.count >= 1U && m.head.count <= 3U &&
-              m.blocks.head == m.head.count, "%s: the disclaimer laid out whole (%u lines, cut %d)", vp_language_token(language), (unsigned)m.head.count, (int)m.head.cut);
+        CHECK(settings_model(&m) && m.head.laid_out && m.head.language == language && m.head.count >= 1U && m.head.count <= 3U &&
+              m.blocks.head == m.head.count, "%s: the disclaimer laid out whole (%u lines)", vp_language_token(language), (unsigned)m.head.count);
         CHECK(m.nav.selected == SettingsItemReadReports && m.nav.top == 0U, "%s: the first row selected, the window at the top (%u)", vp_language_token(language), (unsigned)m.nav.top);
         CHECK(sim_get_frame(&f) && f.violations == 0, "%s: %s", vp_language_token(language), f.violation_text);
         CHECK(head_drawn(&f, head, sizeof head) == (int)m.head.count && !strcmp(head, vp_str(language, VpStrDisclaimer)),
@@ -115,7 +115,7 @@ static void s_settings_head(void) {
         CHECK(settings_wait_fit(vp_language_token(language)), "%s: the screen fits", vp_language_token(language));
         // DOWN: the second row; UP: the head again; UP once more wraps to the last row; DOWN wraps back to the head
         sim_tap(KDown); sleep_ms(120);
-        CHECK(settings_model(&m) && m.nav.selected == SettingsItemMode, "%s: DOWN selects Mode, the second row", vp_language_token(language));
+        CHECK(settings_model(&m) && m.nav.selected == SettingsItemNfcReport, "%s: DOWN selects NFC Report, the second row", vp_language_token(language));
         sim_tap(KUp); sleep_ms(120);
         CHECK(settings_model(&m) && m.nav.selected == SettingsItemReadReports && m.nav.top == 0U, "%s: UP shows the head again", vp_language_token(language));
         sim_tap(KUp); sleep_ms(120);

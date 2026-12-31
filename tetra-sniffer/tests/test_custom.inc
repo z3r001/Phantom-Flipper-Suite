@@ -15,7 +15,7 @@ static SettingsValues custom_values(void) {
     memset(&v, 0, sizeof v);
     v.language = VpLanguageEn; v.language_pick = VpLanguageEn;
     v.mode = ModeHybrid; v.threshold_mode = ThresholdAuto; v.sensitivity = SENSITIVITY_MIN; v.manual_dbm = MANUAL_THRESHOLD_MIN;
-    v.siren_level = SirenLow; v.csv_log = true;
+    v.siren_level = SirenLow; v.csv_log = true; v.nfc_report = true;
     for(int k = 0; k < (int)KindCount; k++) v.floors[k] = -100;
     v.antenna = VpRadioInternal;
     return v;
@@ -89,11 +89,11 @@ static void test_telemetry(void) {
 
 /* ---- the rows of the settings screen: kind, order, values, texts ---- */
 static void test_custom_settings_rows(void) {
-    static const SettingsItem switches[] = {SettingsItemMute, SettingsItemStealth, SettingsItemCsvLog, SettingsItemGps, SettingsItemDebug, SettingsItemSafeMode};
+    static const SettingsItem switches[] = {SettingsItemNfcReport, SettingsItemMute, SettingsItemStealth, SettingsItemCsvLog, SettingsItemGps, SettingsItemDebug, SettingsItemSafeMode};
     static const SettingsItem actions[] = {SettingsItemCalibrateQuick, SettingsItemCalibrateFull, SettingsItemClearList, SettingsItemClearReports, SettingsItemResetSettings};
     int kinds[SettingsKindCount + 1] = {0};
     for(int a = 0; a < (int)SettingsItemCount; a++) kinds[vp_settings_kind((SettingsItem)a)]++;
-    CHECK(kinds[SettingsKindSwitch] == 7 && kinds[SettingsKindAction] == 5 && kinds[SettingsKindChoice] == 8 && kinds[SettingsKindLevel] == 3);
+    CHECK(kinds[SettingsKindSwitch] == 8 && kinds[SettingsKindAction] == 5 && kinds[SettingsKindChoice] == 8 && kinds[SettingsKindLevel] == 3);
     CHECK(kinds[SettingsKindAntenna] == 1 && kinds[SettingsKindLanguage] == 1 && kinds[SettingsKindAbout] == 2);
     CHECK(kinds[SettingsKindSwitch] + kinds[SettingsKindAction] + kinds[SettingsKindChoice] + kinds[SettingsKindLevel] + kinds[SettingsKindAntenna] + kinds[SettingsKindLanguage] + kinds[SettingsKindAbout] == (int)SettingsItemCount);
     for(size_t i = 0; i < sizeof switches / sizeof switches[0]; i++) CHECK(vp_settings_kind(switches[i]) == SettingsKindSwitch);
@@ -101,23 +101,23 @@ static void test_custom_settings_rows(void) {
     CHECK(vp_settings_kind(SettingsItemNoiseDl) == SettingsKindLevel && vp_settings_kind(SettingsItemNoiseUl) == SettingsKindLevel && vp_settings_kind(SettingsItemNoisePmr) == SettingsKindLevel);
     CHECK(vp_settings_kind(SettingsItemCount) == SettingsKindCount && vp_settings_kind((SettingsItem)-3) == SettingsKindCount);
 
-    /* Every row is always on the screen, in the order of the enum: 27 rows, Read Reports first, then five groups, About last */
+    /* Every row is always on the screen, in the order of the enum: 28 rows, Read Reports and its NFC switch first, then five groups, About last */
     SettingsItem rows[SettingsItemCount];
     SettingsValues v = custom_values();
-    CHECK(vp_settings_visible_rows(&v, rows) == 27U && SettingsItemCount == 27);
-    for(uint32_t i = 0; i < 27U; i++) CHECK(rows[i] == (SettingsItem)i && vp_settings_row_visible(&v, (SettingsItem)i));
+    CHECK(vp_settings_visible_rows(&v, rows) == 28U && SettingsItemCount == 28);
+    for(uint32_t i = 0; i < 28U; i++) CHECK(rows[i] == (SettingsItem)i && vp_settings_row_visible(&v, (SettingsItem)i));
     /* group 1, the radar */
-    CHECK(rows[0] == SettingsItemReadReports && rows[1] == SettingsItemMode && rows[2] == SettingsItemThreshold && rows[3] == SettingsItemSensitivity && rows[4] == SettingsItemManual);
-    CHECK(rows[5] == SettingsItemAntenna && rows[6] == SettingsItemAutoScan && rows[7] == SettingsItemAutoCal);
+    CHECK(rows[0] == SettingsItemReadReports && rows[1] == SettingsItemNfcReport && rows[2] == SettingsItemMode && rows[3] == SettingsItemThreshold && rows[4] == SettingsItemSensitivity && rows[5] == SettingsItemManual);
+    CHECK(rows[6] == SettingsItemAntenna && rows[7] == SettingsItemAutoScan && rows[8] == SettingsItemAutoCal);
     /* group 2, the alerts and the sound */
-    CHECK(rows[8] == SettingsItemMute && rows[9] == SettingsItemStealth && rows[10] == SettingsItemSiren && rows[11] == SettingsItemCustom && rows[12] == SettingsItemCustomFile);
+    CHECK(rows[9] == SettingsItemMute && rows[10] == SettingsItemStealth && rows[11] == SettingsItemSiren && rows[12] == SettingsItemCustom && rows[13] == SettingsItemCustomFile);
     /* group 3, the actions */
-    CHECK(rows[13] == SettingsItemCalibrateQuick && rows[14] == SettingsItemCalibrateFull && rows[15] == SettingsItemClearList && rows[16] == SettingsItemClearReports);
+    CHECK(rows[14] == SettingsItemCalibrateQuick && rows[15] == SettingsItemCalibrateFull && rows[16] == SettingsItemClearList && rows[17] == SettingsItemClearReports);
     /* group 4, the log, the system, the language */
-    CHECK(rows[17] == SettingsItemCsvLog && rows[18] == SettingsItemGps && rows[19] == SettingsItemDebug && rows[20] == SettingsItemSafeMode);
-    CHECK(rows[21] == SettingsItemLanguage && rows[22] == SettingsItemResetSettings);
+    CHECK(rows[18] == SettingsItemCsvLog && rows[19] == SettingsItemGps && rows[20] == SettingsItemDebug && rows[21] == SettingsItemSafeMode);
+    CHECK(rows[22] == SettingsItemLanguage && rows[23] == SettingsItemResetSettings);
     /* group 5, read-only */
-    CHECK(rows[23] == SettingsItemNoiseDl && rows[24] == SettingsItemNoiseUl && rows[25] == SettingsItemNoisePmr && rows[26] == SettingsItemAbout);
+    CHECK(rows[24] == SettingsItemNoiseDl && rows[25] == SettingsItemNoiseUl && rows[26] == SettingsItemNoisePmr && rows[27] == SettingsItemAbout);
     CHECK(!vp_settings_row_visible(&v, SettingsItemCount) && !vp_settings_row_visible(&v, (SettingsItem)-1));
     /* Reset Settings: an action (it restarts the app), no words on its button; Clear Reports shows its count for a moment */
     {   SettingsValues rv = custom_values();
@@ -328,31 +328,31 @@ static void test_custom_settings_nav(void) {
     SettingsBlocks closed = {.about = 0U};
     SettingsNav nav = {.selected = SettingsItemReadReports, .top = 0U};
     uint32_t visible = 0;
-    CHECK(vp_settings_nav_position(&nav, &off, &visible) == 0U && visible == 27U);
+    CHECK(vp_settings_nav_position(&nav, &off, &visible) == 0U && visible == 28U);
     CHECK(SETTINGS_WINDOW_H == 51U && SETTINGS_ROW_H == 17U && SETTINGS_LINE_H == 9U);
     /* DOWN: the window follows once the selection leaves it, a row at a time (17 px) */
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemNfcReport && nav.top == 0U);
     CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemMode && nav.top == 0U);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemThreshold && nav.top == 0U);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemSensitivity && nav.top == 17U);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemManual && nav.top == 34U);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemAntenna && nav.top == 51U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemThreshold && nav.top == 17U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemSensitivity && nav.top == 34U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemManual && nav.top == 51U);
     /* UP on the first row: a short press wraps to the last row (About), a held key stays */
     nav = (SettingsNav){.selected = SettingsItemReadReports, .top = 0U};
     CHECK(!vp_settings_nav_move(&nav, &off, &closed, -1, false) && nav.selected == SettingsItemReadReports && nav.top == 0U);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, -1, true) && nav.selected == SettingsItemAbout && nav.top == 26U * 17U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, -1, true) && nav.selected == SettingsItemAbout && nav.top == 27U * 17U + 17U - 51U);
     CHECK(!vp_settings_nav_move(&nav, &off, &closed, 1, false) && nav.selected == SettingsItemAbout);
     CHECK(vp_settings_nav_move(&nav, &off, &closed, 1, true) && nav.selected == SettingsItemReadReports && nav.top == 0U);
     /* an item out of range is drawn on the last row, and a top past the end is pulled back */
     nav = (SettingsNav){.selected = SettingsItemCount, .top = 3000U};
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 0, false) && nav.selected == SettingsItemAbout && nav.top == 26U * 17U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 0, false) && nav.selected == SettingsItemAbout && nav.top == 27U * 17U + 17U - 51U);
 
     /* the open accordion, 40 lines, at the END of the list: its row at the top of the window, DOWN scrolls the row away (17 px),
        then one line (9 px) at a time to the last stop, the end of the list, where the last five lines are on the screen. */
     SettingsBlocks open = {.about = 40U};
     uint32_t total = 0;
     (void)vp_settings_layout(&off, &open, NULL, NULL, &total);
-    CHECK(total == 27U * 17U + 40U * 9U);
-    const uint32_t about_y = 26U * 17U, block_y = about_y + 17U, end_top = total - 51U;
+    CHECK(total == 28U * 17U + 40U * 9U);
+    const uint32_t about_y = 27U * 17U, block_y = about_y + 17U, end_top = total - 51U;
     nav = (SettingsNav){.selected = SettingsItemAbout, .top = (uint16_t)about_y};                       /* as the accordion opens */
     CHECK(vp_settings_nav_move(&nav, &off, &open, 1, true) && nav.selected == SettingsItemAbout && nav.top == block_y);
     uint32_t presses = 0;
@@ -366,29 +366,29 @@ static void test_custom_settings_nav(void) {
     CHECK(vp_settings_nav_move(&nav, &off, &open, 1, true) && nav.selected == SettingsItemReadReports && nav.top == 0U);           /* short: wraps to the first row */
     CHECK(vp_settings_nav_move(&nav, &off, &open, -1, true) && nav.selected == SettingsItemAbout && nav.top == about_y + 17U - 51U); /* and back: the row, the block under it */
     nav.top = (uint16_t)end_top;
-    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemAbout && nav.top == 765U);
-    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemAbout && nav.top == 756U);
+    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemAbout && nav.top == 782U);
+    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemAbout && nav.top == 773U);
     nav.top = (uint16_t)block_y;
     CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemAbout && nav.top == about_y);
-    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemNoisePmr && nav.top == 25U * 17U);   /* UP from the row: the row above */
+    CHECK(vp_settings_nav_move(&nav, &off, &open, -1, false) && nav.selected == SettingsItemNoisePmr && nav.top == 26U * 17U);   /* UP from the row: the row above */
     /* a window between two stops (a language with other line breaks) goes to the stop above it; closed, back to the row */
-    nav = (SettingsNav){.selected = SettingsItemAbout, .top = 463U};
-    CHECK(vp_settings_nav_move(&nav, &off, &open, 0, false) && nav.top == 459U);
+    nav = (SettingsNav){.selected = SettingsItemAbout, .top = 480U};
+    CHECK(vp_settings_nav_move(&nav, &off, &open, 0, false) && nav.top == 476U);
     nav.top = 3000U;
     CHECK(vp_settings_nav_move(&nav, &off, &open, 0, false) && nav.top == end_top);
-    CHECK(vp_settings_nav_move(&nav, &off, &closed, 0, false) && nav.selected == SettingsItemAbout && nav.top == 26U * 17U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &off, &closed, 0, false) && nav.selected == SettingsItemAbout && nav.top == 27U * 17U + 17U - 51U);
     /* a short block (at most three lines: whole under its row) is passed like a gap: DOWN wraps to the first row at once */
     CHECK(SETTINGS_SHORT_BLOCK_LINES == 3U && SETTINGS_BLOCK_SCREEN_LINES == 5U && SETTINGS_LINE_LAST_Y == 43U);
     for(uint8_t lines = 1U; lines <= SETTINGS_SHORT_BLOCK_LINES; lines++) {
         const SettingsBlocks small = {.about = lines};
-        nav = (SettingsNav){.selected = SettingsItemAbout, .top = 26U * 17U + 17U - 51U};
+        nav = (SettingsNav){.selected = SettingsItemAbout, .top = 27U * 17U + 17U - 51U};
         CHECK(vp_settings_nav_move(&nav, &off, &small, 1, true) && nav.selected == SettingsItemReadReports && nav.top == 0U);
         CHECK(vp_settings_nav_move(&nav, &off, &small, -1, true) && nav.selected == SettingsItemAbout && custom_nav_sane(&nav, &off, &small));
     }
     /* four and five lines: one stop (the end of the list, all the lines on the screen), then the first row; six: two stops */
     for(uint8_t lines = 4U; lines <= 6U; lines++) {
         const SettingsBlocks b = {.about = lines};
-        const uint32_t end = 26U * 17U + 17U + (uint32_t)lines * 9U - 51U;
+        const uint32_t end = 27U * 17U + 17U + (uint32_t)lines * 9U - 51U;
         nav = (SettingsNav){.selected = SettingsItemAbout, .top = (uint16_t)about_y};
         CHECK(vp_settings_nav_move(&nav, &off, &b, 1, true) && nav.selected == SettingsItemAbout);
         if(lines == 6U) { CHECK(nav.top == block_y); CHECK(vp_settings_nav_move(&nav, &off, &b, 1, true) && nav.selected == SettingsItemAbout); }
@@ -419,17 +419,17 @@ static void test_custom_settings_head(void) {
     uint32_t total = 0;
     /* three lines: the head and the first row (Read Reports) whole at the top of the window (27 + 17 = 44 <= 51) */
     const SettingsBlocks three = {.head = 3U};
-    CHECK(vp_settings_layout(&v, &three, rows, y, &total) == 27U && rows[0] == SettingsItemReadReports && y[0] == 27U && y[1] == 44U && total == 27U + 27U * 17U);
+    CHECK(vp_settings_layout(&v, &three, rows, y, &total) == 28U && rows[0] == SettingsItemReadReports && y[0] == 27U && y[1] == 44U && total == 27U + 28U * 17U);
     SettingsNav nav = {.selected = SettingsItemReadReports, .top = 0U};
     CHECK(!vp_settings_nav_move(&nav, &v, &three, 0, false) && nav.top == 0U);                              /* the screen opens on it */
-    CHECK(vp_settings_nav_move(&nav, &v, &three, 1, true) && nav.selected == SettingsItemMode && nav.top == 44U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &v, &three, 1, true) && nav.selected == SettingsItemNfcReport && nav.top == 44U + 17U - 51U);
     CHECK(vp_settings_nav_move(&nav, &v, &three, -1, true) && nav.selected == SettingsItemReadReports && nav.top == 0U); /* back: the head again */
     CHECK(vp_settings_nav_move(&nav, &v, &three, -1, true) && nav.selected == SettingsItemAbout && nav.top == total - 51U);
     CHECK(vp_settings_nav_move(&nav, &v, &three, 1, true) && nav.selected == SettingsItemReadReports && nav.top == 0U);  /* the wrap shows it */
     CHECK(!vp_settings_nav_move(&nav, &v, &three, -1, false) && nav.top == 0U);                             /* held: stays */
     /* the accordion open at the end of the list: its row at the top, the block's first line ... and UP the row above */
     const SettingsBlocks open = {.head = 3U, .about = 40U};
-    const uint32_t about_y = 27U + 26U * 17U;
+    const uint32_t about_y = 27U + 27U * 17U;
     nav = (SettingsNav){.selected = SettingsItemAbout, .top = (uint16_t)about_y};
     CHECK(vp_settings_nav_move(&nav, &v, &open, 1, false) && nav.selected == SettingsItemAbout && nav.top == about_y + 17U);
     CHECK(vp_settings_nav_move(&nav, &v, &open, 1, false) && nav.selected == SettingsItemAbout && nav.top == about_y + 26U);
@@ -442,28 +442,28 @@ static void test_custom_settings_head(void) {
     const SettingsBlocks four = {.head = 4U};
     nav = (SettingsNav){.selected = SettingsItemReadReports, .top = 0U};
     CHECK(vp_settings_nav_move(&nav, &v, &four, 0, false) && nav.top == 9U);
-    CHECK(vp_settings_nav_move(&nav, &v, &four, 1, true) && nav.selected == SettingsItemMode && nav.top == 53U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &v, &four, 1, true) && nav.selected == SettingsItemNfcReport && nav.top == 53U + 17U - 51U);
     CHECK(vp_settings_nav_move(&nav, &v, &four, -1, true) && nav.selected == SettingsItemReadReports && nav.top == 9U);
-    /* the text under Read Reports: a short one is whole on the screen with its row, a long one opens with the row at the top and is
-       read line by line; a report counted late (short first, then its real length) keeps its row at the top */
+    /* the text under Read Reports: a short one is whole on the screen with its row, a long one opens with its first line at the top
+       and is read line by line; a report is counted late (one screen first, then its real length) */
     for(uint8_t head = 0; head < 6U; head++) for(uint8_t lines = 1U; lines <= SETTINGS_BLOCK_LINES_MAX; lines++) {
-        const SettingsBlocks waiting = {.head = head, .report = SETTINGS_SHORT_BLOCK_LINES}, counted = {.head = head, .report = lines};
+        const SettingsBlocks waiting = {.head = head, .report = SETTINGS_BLOCK_SCREEN_LINES}, counted = {.head = head, .report = lines};
         const uint32_t row_y = (uint32_t)head * SETTINGS_LINE_H;
-        nav = (SettingsNav){.selected = SettingsItemReadReports, .top = (uint16_t)row_y};
-        CHECK(!vp_settings_nav_move(&nav, &v, &waiting, 0, false) && nav.top == row_y);
+        nav = (SettingsNav){.selected = SettingsItemReadReports, .top = (uint16_t)(row_y + SETTINGS_ROW_H)};
+        CHECK(!vp_settings_nav_move(&nav, &v, &waiting, 0, false) && nav.top == row_y + SETTINGS_ROW_H);
         (void)vp_settings_nav_move(&nav, &v, &counted, 0, false);
-        CHECK(custom_nav_sane(&nav, &v, &counted) && nav.top <= row_y);
-        if(lines > SETTINGS_SHORT_BLOCK_LINES) CHECK(nav.top == row_y);
+        CHECK(custom_nav_sane(&nav, &v, &counted));
+        if(lines > SETTINGS_SHORT_BLOCK_LINES) CHECK(nav.top == row_y + SETTINGS_ROW_H);
         else CHECK(row_y + SETTINGS_ROW_H + (lines - 1U) * SETTINGS_LINE_H - nav.top <= SETTINGS_LINE_LAST_Y);
         uint32_t downs = 0;
         while(nav.selected == SettingsItemReadReports && downs < 200U) { CHECK(vp_settings_nav_move(&nav, &v, &counted, 1, true)); downs++; }
-        CHECK(nav.selected == SettingsItemMode && downs == ((lines > SETTINGS_SHORT_BLOCK_LINES) ? 2U + ((lines > SETTINGS_BLOCK_SCREEN_LINES) ? lines - SETTINGS_BLOCK_SCREEN_LINES : 0U) : 1U));
+        CHECK(nav.selected == SettingsItemNfcReport && downs == ((lines > SETTINGS_SHORT_BLOCK_LINES) ? 1U + ((lines > SETTINGS_BLOCK_SCREEN_LINES) ? lines - SETTINGS_BLOCK_SCREEN_LINES : 0U) : 1U));
     }
     /* no head yet (the first frame has not laid it out): the list as before */
     const SettingsBlocks none = {.head = 0U};
     nav = (SettingsNav){.selected = SettingsItemReadReports, .top = 0U};
     CHECK(!vp_settings_nav_move(&nav, &v, &none, 0, false) && nav.top == 0U);
-    CHECK(vp_settings_nav_move(&nav, &v, &none, 1, true) && nav.selected == SettingsItemMode && nav.top == 0U);
+    CHECK(vp_settings_nav_move(&nav, &v, &none, 1, true) && nav.selected == SettingsItemNfcReport && nav.top == 0U);
 }
 
 /* ---- the GPS row: its switch, the readout by it, the note under it ---- */
@@ -509,13 +509,13 @@ static void test_custom_settings_gps(void) {
     SettingsItem rows[SettingsItemCount];
     uint16_t y[SettingsItemCount];
     uint32_t total = 0;
-    CHECK(vp_settings_layout(&v, &note, rows, y, &total) == 27U && rows[18] == SettingsItemGps && y[18] == 18U * 17U && y[19] == 19U * 17U + 18U && total == 27U * 17U + 18U);
+    CHECK(vp_settings_layout(&v, &note, rows, y, &total) == 28U && rows[19] == SettingsItemGps && y[19] == 19U * 17U && y[20] == 20U * 17U + 18U && total == 28U * 17U + 18U);
     CHECK(vp_settings_block_lines(&note, SettingsItemGps) == 2U && vp_settings_block_lines(&note, SettingsItemCsvLog) == 0U && vp_settings_block_lines(NULL, SettingsItemGps) == 0U);
-    SettingsNav nav = {.selected = SettingsItemCsvLog, .top = 17U * 17U + 17U - 51U};
-    CHECK(vp_settings_nav_move(&nav, &v, &note, 1, true) && nav.selected == SettingsItemGps && nav.top == 18U * 17U + 17U - 51U);
-    CHECK(vp_settings_nav_move(&nav, &v, &note, 1, true) && nav.selected == SettingsItemDebug && nav.top == 19U * 17U + 18U + 17U - 51U);
-    CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemGps && nav.top == 18U * 17U);  /* the row and its note on the screen */
-    CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemCsvLog && nav.top == 17U * 17U);
+    SettingsNav nav = {.selected = SettingsItemCsvLog, .top = 18U * 17U + 17U - 51U};
+    CHECK(vp_settings_nav_move(&nav, &v, &note, 1, true) && nav.selected == SettingsItemGps && nav.top == 19U * 17U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &v, &note, 1, true) && nav.selected == SettingsItemDebug && nav.top == 20U * 17U + 18U + 17U - 51U);
+    CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemGps && nav.top == 19U * 17U);  /* the row and its note on the screen */
+    CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemCsvLog && nav.top == 18U * 17U);
     /* the last row with the note above it: the window ends with the list */
     nav = (SettingsNav){.selected = SettingsItemReadReports, .top = 0U};
     CHECK(vp_settings_nav_move(&nav, &v, &note, -1, true) && nav.selected == SettingsItemAbout && nav.top == total - 51U);
@@ -609,18 +609,18 @@ static void test_custom_about_accordion(void) {
         AboutBlockContact, AboutBlockContact, AboutBlockContact, AboutBlockRule, AboutBlockContact, AboutBlockContact, AboutBlockContact, AboutBlockRule,
         AboutBlockHeading, AboutBlockBody, AboutBlockHeading, AboutBlockBody, AboutBlockRule, AboutBlockQuote, AboutBlockSource};
     static const struct { const char* lines[19]; } want[VP_LANGUAGE_BUILTIN] = {
-        [VpLanguageRo] = {{"Versiune: 2.6.0.202612021639", "Build: miercuri, 2 decembrie 2026, ora 16:39, saptamana 49", "Fisierul aplicatiei: 142,1 KB",
+        [VpLanguageRo] = {{"Versiune: 2.6.1.202612021639", "Build: miercuri, 2 decembrie 2026, ora 16:39, saptamana 49", "Fisierul aplicatiei: 142,1 KB",
             "Memorie: 41,2 KB libera din 186,4 KB", "Minimul de memorie libera: 38,0 KB", "Firmware: mntm-012, API 87.1", "Radio: CC1101 intern", "",
             "Calin Catalin Alexandru", "E-mail: c4talin+flipper\n@googlemail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
-        [VpLanguageEn] = {{"Version: 2.6.0.202612021639", "Build: Wednesday, 2 December 2026, at 16:39, week 49", "App file: 142.1 KB",
+        [VpLanguageEn] = {{"Version: 2.6.1.202612021639", "Build: Wednesday, 2 December 2026, at 16:39, week 49", "App file: 142.1 KB",
             "Heap: 41.2 KB free of 186.4 KB", "Lowest free heap: 38.0 KB", "Firmware: mntm-012, API 87.1", "Radio: internal CC1101", "",
             "Calin Catalin Alexandru", "E-mail: c4talin+flipper\n@googlemail.com", "Web: tulceni.ro", "", "DESPRE MINE", NULL, "STATUS", NULL, "",
             "\"Toate razboaiele se bazeaza pe inselaciune.\"", "Sun Tzu, Arta razboiului, cap. I (adaptare)"}},
     };
     char folded[400];
     for(int lang = 0; lang < (int)VP_LANGUAGE_BUILTIN; lang++) {
-        const size_t n = vp_about_accordion_text((VpLanguage)lang, &info, "2.6.0.202612021639", "202612021639", &a);
+        const size_t n = vp_about_accordion_text((VpLanguage)lang, &info, "2.6.1.202612021639", "202612021639", &a);
         CHECK(n == 19U && a.count == 19U);
         for(size_t b = 0; b < n && b < 19U; b++) {
             CHECK(a.kind[b] == (uint8_t)kinds[b]);
@@ -653,14 +653,14 @@ static void test_custom_about_accordion(void) {
     /* a fact the Flipper did not give is said to be unknown, never invented; without the heap, no lowest heap either */
     VpSysInfo none;
     memset(&none, 0, sizeof none);
-    CHECK(vp_about_accordion_text(VpLanguageEn, &none, "2.6.0.202612021639", "000000000000", &a) == 18U);
+    CHECK(vp_about_accordion_text(VpLanguageEn, &none, "2.6.1.202612021639", "000000000000", &a) == 18U);
     CHECK(!strcmp(custom_about_text(&a, 1), "Build: -") && !strcmp(custom_about_text(&a, 2), "App file: unknown") && !strcmp(custom_about_text(&a, 3), "Heap: unknown"));
     CHECK(!strcmp(custom_about_text(&a, 4), "Firmware: unknown") && !strcmp(custom_about_text(&a, 5), "Radio: internal CC1101"));
     /* a language out of range shows the English texts */
     CHECK(vp_about_accordion_text((VpLanguage)99, &info, APP_VERSION_FULL, APP_BUILD_STAMP, &a) == 19U && !strncmp(custom_about_text(&a, 0), "Version:", 8U));
     /* the version of this build is the one written */
     (void)vp_about_accordion_text(VpLanguageEn, &info, APP_VERSION_FULL, APP_BUILD_STAMP, &a);
-    CHECK(!strncmp(custom_about_text(&a, 0), "Version: 2.6.0.", 15U) && strlen(custom_about_text(&a, 0)) == strlen("Version: 2.6.0.202612021639"));
+    CHECK(!strncmp(custom_about_text(&a, 0), "Version: 2.6.1.", 15U) && strlen(custom_about_text(&a, 0)) == strlen("Version: 2.6.1.202612021639"));
     /* kilobytes: one decimal, rounded, the decimal mark of the language; a buffer too small gives "" */
     static const struct { uint32_t bytes; const char* en; const char* ro; } kb[] = {
         {0U, "0.0 KB", "0,0 KB"}, {51U, "0.0 KB", "0,0 KB"}, {52U, "0.1 KB", "0,1 KB"}, {1023U, "1.0 KB", "1,0 KB"}, {1024U, "1.0 KB", "1,0 KB"},

@@ -476,9 +476,43 @@ MUTATIONS = [
     ("reports-half-files", ("sim", "reports_read"), "tetra_sniffer/platform/vp_reports.c", " || ((name[len - 1U] | 0x20) == 'p')", "",
      "a file being written (.tmp) is offered as a report"),
     ("reports-newer-is-newest", ("sim", "reports_read"), "tetra_sniffer/platform/vp_reports.c", "((pick == VpReportNewer) ? (against < 0) : (against > 0))", "(against > 0)",
-     "RIGHT jumps to the newest report instead of the next one"),
+     "LEFT jumps to the newest report instead of the next one"),
     ("reports-row-behind-head", ("sim", "reports_read"), "tetra_sniffer/core/vp_settings_nav.c", "((under <= SETTINGS_SHORT_BLOCK_LINES) ? (under * SETTINGS_LINE_H) : 0U)", "0U",
      "a short report stays hidden under the disclaimer"),
+    ("reports-direction", ("sim", "reports_read"), "tetra_sniffer/ui/vp_view_settings.c", "(effect.index == 0U) ? VpReportNewer : VpReportOlder", "(effect.index == 0U) ? VpReportOlder : VpReportNewer",
+     "LEFT goes back in time and RIGHT forward, against the numbers on the screen (1/12 = the newest)"),
+    ("reports-no-vibration", ("sim", "reports_read"), "tetra_sniffer/ui/vp_settings_page.c", "    if(found) vp_alert_vibrate_once(app);", "    if(!found) vp_alert_vibrate_once(app);",
+     "a report comes onto the screen without the short vibration"),
+    ("reports-no-file-name", ("sim", "reports_read"), "tetra_sniffer/ui/vp_settings_page.c", "if(strncmp(title, place.name, (size_t)stem) != 0) used", "if(false) used",
+     "the name of the file is missing under the date"),
+    ("reports-closed-row-dead", ("sim", "reports_read"), "tetra_sniffer/ui/vp_settings_page.c", "(accordion->item != SettingsItemReadReports)) pick = VpReportNewest;", "(accordion->item != SettingsItemReadReports)) { if(pick != VpReportNewest) return; }",
+     "LEFT and RIGHT do nothing until OK has opened a report"),
+    ("reports-opens-on-the-list", ("sim", "reports_read"), "tetra_sniffer/ui/vp_settings_page.c", "(uint16_t)(y[0] + SETTINGS_ROW_H)", "y[0]",
+     "a report opens with the row of the list on top, two of its lines below the screen"),
+    ("nfc-read-past-end", "logic", "tetra_sniffer/core/vp_tag.c", "    if(want > size - offset) want = size - offset;\n", "",
+     "a reader that asks for more than is left gets bytes from outside the file"),
+    ("nfc-long-answer", "logic", "tetra_sniffer/core/vp_tag.c", "if((want == 0U) || (want > TAG_READ_MAX)) want = TAG_READ_MAX;", "if(want == 0U) want = TAG_READ_MAX;",
+     "an answer longer than the frame: the firmware stops the Flipper"),
+    ("nfc-no-application", "logic", "tetra_sniffer/core/vp_tag.c", "if((tag->selected == TagNothing) || ((file != FILE_CC)", "if(((file != FILE_CC)",
+     "a file is given before the application was selected"),
+    ("nfc-page-oldest-first", "logic", "tetra_sniffer/core/vp_sheet.c", "        sheet->kept--;\n", "        sheet->kept -= 2U;\n",
+     "the number of transmissions that are left out of the text is wrong"),
+    ("nfc-pack-wrong-row", "report_page", "tetra_sniffer/core/vp_pack.c", "    memcpy(pack->last, pack->line, sizeof(pack->last));\n", "    if(pack->skip == 0U) memcpy(pack->last, pack->line, sizeof(pack->last));\n",
+     "a shortened report comes back with the columns of another row"),
+    ("nfc-pack-comma", "report_page", "tetra_sniffer/core/vp_pack.c", "strchr(\"-._:()/\", c)", "strchr(\"-._:()/,\", c)",
+     "a comma inside a column is taken for the next column"),
+    ("nfc-left-on", ("sim", "nfc_report"), "tetra_sniffer/ui/vp_settings_page.c", "void vp_settings_page_close(VineApp* app) {\n    vp_nfc_stop(app->nfc);\n    app->nfc = NULL;\n", "void vp_settings_page_close(VineApp* app) {\n",
+     "the tag stays on after its report was closed"),
+    ("nfc-switch-ignored", ("sim", "nfc_report"), "tetra_sniffer/ui/vp_settings_page.c", "found && model->values.nfc_report", "found",
+     "NFC Report: Off changes nothing"),
+    ("nfc-radio-goes-on", ("sim", "nfc_report"), "tetra_sniffer/workers/vp_radio_worker.c", "        if(snap.rest) {", "        if(false) {",
+     "the radio measures next to the field of a phone"),
+    ("nfc-read-too-early", ("sim", "nfc_report"), "tetra_sniffer/core/vp_tag.c", "(offset + want == size)", "(offset + want > 2U)",
+     "a phone taken away in the middle passes for one that has read the report"),
+    ("nfc-taken-chip", ("sim", "nfc_report"), "tetra_sniffer/platform/vp_nfc.c", "    if(furi_hal_nfc_is_hal_ready() != FuriHalNfcErrorNone) return NULL; // nfc_alloc() would stop the Flipper\n", "",
+     "a chip that another program holds stops the Flipper"),
+    ("nfc-greedy", ("sim", "heap_low"), "tetra_sniffer/platform/vp_nfc.c", "NFC_HEAP_OVERHEAD + NFC_HEAP_SPARE;", "NFC_HEAP_OVERHEAD;",
+     "the tag takes the memory the session log needs"),
     ("reports-old-language", ("sim", "reports_read"), "tetra_sniffer/ui/vp_view_settings.c", "    if(vp_settings_page_item(app) == SettingsItemReadReports) vp_settings_page_close(app); // its text is in the old language\n", "",
      "an open report keeps the words of the language before"),
     ("reports-cleared-still-open", ("sim", "reports_read"), "tetra_sniffer/ui/vp_view_settings.c", "        if(vp_settings_page_item(app) == SettingsItemReadReports) vp_settings_page_close(app); // the report it shows is about to go\n", "",
@@ -845,6 +879,8 @@ def command_for(tool, work: Path, env: dict[str, str]) -> tuple[list[str], dict[
         return py + ["tests/check_cc1101_constants.py"], env
     if tool == "fwfacts":
         return py + ["tests/check_firmware_facts.py"], env
+    if tool == "report_page":
+        return py + ["tests/check_report_page.py"], dict(env, REPORT_PAGE=str(ROOT.parent / "docs" / "report" / "report.js"))
     if tool == "stack":
         return py + ["tests/check_stack_frames.py"], env
     kind, scenario = tool

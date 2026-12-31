@@ -121,7 +121,22 @@ static void s_heap_low(void) {
     CHECK(wait_accordion(true, 1500), "the accordion opens");
     sim_hold(KOk, 0);
     CHECK(wait_accordion(false, 1500), "and closes");
+    // a report opens, there is none yet: OK closes the line that says so
     sim_list_select(0); sim_tap(KOk); CHECK(report_open(true, 1500), "a report opens"); sim_tap(KOk); CHECK(report_open(false, 1500), "and closes");
+    // its NFC tag takes what the others can spare: a small one, none at all, and the largest
+    {   char* text = malloc(600U * 128U); size_t used = (size_t)sprintf(text, "# a note\r\nDate,Time\r\n");
+        for(int i = 0; i < 600; i++) used += (size_t)sprintf(text + used, "2026-12-30,%02d:%02d:%02d,%d.0,x,x,41,381.%02d2500,-%d,-90,20,5.0,Internal,Hybrid,,,,\r\n", 8 + i / 3600, (i / 60) % 60, i % 60, i, i % 100, 60 + i % 30);
+        write_log_dir_file("2026-12-30_08-00-00.csv", text); free(text); }
+    static const struct { size_t block; int least, most; } heaps[] = {{30000U, 9000, 10600}, {20000U, -1, -1}, {80000U, 11000, (int)NFC_TEXT_MAX + 100}};
+    for(size_t i = 0; i < sizeof heaps / sizeof heaps[0]; i++) {
+        sim_heap_max_block = heaps[i].block;
+        sim_tap(KOk); CHECK(report_open(true, 1500) && sim_wait_frame_text("30.12.2026 08:00 (1/1)", 3000), "the report opens with %zu bytes", heaps[i].block);
+        sleep_ms(500);
+        char got[40000]; const int n = sim_phone_reads(got, sizeof got, -1);
+        CHECK(n >= heaps[i].least && n <= heaps[i].most, "a tag of %d bytes with a block of %zu", n, heaps[i].block);
+        NOTE("a free block of %zu: a tag of %d bytes, the app holds %ld", heaps[i].block, n, sim_heap_live());
+        sim_tap(KBack); CHECK(report_open(false, 1500), "closed");
+    }
     close_settings();
     app_quit_ms("heap_low", 3000U);
 }

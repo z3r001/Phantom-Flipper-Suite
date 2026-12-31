@@ -36,6 +36,7 @@
     X(VpStrRowCalibrateFull, "Calibrare completa", "Full Calibration") /* the noise floor and the discovery of the stations */ \
     X(VpStrRowClearList, "Sterge lista uplink", "Clear Uplink List") \
     X(VpStrRowReadReports, "Citeste rapoarte", "Read Reports") \
+    X(VpStrRowNfcReport, "Raport NFC", "NFC Report") \
     X(VpStrRowClearReports, "Sterge rapoartele", "Clear Reports") \
     X(VpStrRowCsvLog, "Jurnal CSV", "CSV Log") \
     /* "Fond" = "zgomot de fond" (the noise floor): "Zgomot PMR" (64 px) would overrun the level control that begins at x 72 */ \
@@ -112,6 +113,7 @@
     X(VpStrSignalStrong, "semnal puternic", "strong signal") \
     X(VpStrSignalMedium, "semnal mediu", "medium signal") \
     X(VpStrSignalWeak, "semnal slab", "weak signal") \
+    X(VpStrNfcTouch, "Atinge cu telefonul", "Tap with your phone") \
 /* the end of the list */
 
 typedef struct {

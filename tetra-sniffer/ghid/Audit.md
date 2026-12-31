@@ -1,4 +1,4 @@
-# Auditul versiunii 2.6.0
+# Auditul versiunii 2.6.1
 
 TETRA Sniffer („Vine Poliția PRO”) · decembrie 2026 · Călin Cătălin Alexandru
 
@@ -69,6 +69,8 @@ secundă și la sensibilitatea maximă, se mai păcălește în 3 minute din 120
   cere memorie când e pe ecran.
 - **Detecțiile pe Stânga / Dreapta**: ultimele 16 transmisii, cu canal, putere, oră și durată. Modurile rămân pe Sus / Jos.
 - **Numele nou**, TETRA Sniffer (2.6): prima pornire mută folderul cu setări, uplinkuri, melodii și rapoarte. Dacă cardul refuză, cel vechi rămâne întreg: `old_name`.
+- **Raportul pe telefon** (2.6.1): cât e deschis un raport, Flipperul e un tag NFC de tip 4 care ține chiar fișierul CSV, împachetat într-un link. Pagina îl desface în telefon și îl
+  salvează. Radioul tace doar cât telefonul pune întrebări. Programul a crescut cu 4,5 KB, iar limita a urcat la 82.000 B.
 - **Citește rapoarte** (2.6): primul rând din Setări. Fișierul CSV de pe card devine text: câte detecții, când, ce, cât a durat, cât de tare s-a auzit. Se citește
   bucată cu bucată, așa că un raport lung nu cere mai multă memorie decât unul scurt: vreo 4 KB cât se deschide, apoi 2,4. Programul a crescut cu 3 KB, iar limita lui a
   urcat de la 74.000 la 78.000 B.
@@ -85,6 +87,7 @@ secundă și la sensibilitatea maximă, se mai păcălește în 3 minute din 120
 | sfârșitul spus mai târziu | două stații diferite lipite într-una | ce vine de pe alt canal după 1,5 s e o transmisie nouă; `two_handsets` |
 | tabelul setărilor | un fișier vechi citit altfel | toate combinațiile scrise și citite înapoi; fișiere de la 1.1 la 2.4; `settings_persist` |
 | lista de butoane | apare de fiecare dată sau acoperă o alertă | `keys_page`: prima pornire, actualizarea, a doua pornire, alerta din timpul citirii |
+| raportul dat telefonului prin NFC | fișierul ajunge altfel decât e pe card; un cititor cere mai mult decât are tag-ul; radioul și cipul NFC se încurcă | fișierul refăcut de pagină e comparat bit cu bit; întrebări la întâmplare către tag; `nfc_report`, `heap_low` |
 | raportul citit pe ecran | se citește un fișier stricat, uriaș sau scris chiar atunci | fișiere cu zgomot, 1.500 de transmisii, un raport al sesiunii în curs: `test_reader.inc`, `reports_read` |
 | programul mai mare | nu mai încape în memorie | limita e verificată la fiecare compilare; memoria de lucru a scăzut cu 1 KB |
 
@@ -92,21 +95,21 @@ secundă și la sensibilitatea maximă, se mai păcălește în 3 minute din 120
 
 | Ce | Rezultat |
 |---|---|
-| Teste de logică (ASan, UBSan) | **PASS**, 4.935.631 de verificări |
-| Reguli de cod | **PASS**, 337 |
-| Straturi și dependențe | **PASS**, 122 de fișiere |
-| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, 157 de scenarii, 47.413 de verificări |
-| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, 47.366 de verificări |
+| Teste de logică (ASan, UBSan) | **PASS**, 5.237.854 de verificări |
+| Reguli de cod | **PASS**, 339 |
+| Straturi și dependențe | **PASS**, 130 de fișiere |
+| Aplicația întreagă pe simulator, ASan + UBSan | **PASS**, 159 de scenarii, 50.814 de verificări |
+| Aceeași, cu detector de conflicte între fire (TSan) | **PASS**, 51.127 de verificări |
 | Aceeași, pe un modul extern (ambele cablări) | **PASS** |
-| Stricăciuni puse intenționat | **PASS**, toate cele 342 prinse |
+| Stricăciuni puse intenționat | **PASS**, toate cele 359 prinse |
 | Stivă, simboluri, constante, analiză statică | **PASS** |
-| Compilare | **PASS**, 188.004 B, imagine de 76.735 B din 78.000 |
-| Pe un Flipper real: recepție, sunet, vibrație, taste, baterie | **NEVERIFICAT**, cere aparatul |
+| Compilare | **PASS**, 198.812 B, imagine de 81.399 B din 82.000 |
+| Pe un Flipper real: recepție, sunet, vibrație, taste, baterie | **NEVERIFICAT**, cere aparatul. Văzute pe unul la 2.6.0: pornirea și mutarea setărilor sub numele nou |
 
 La prima rulare completă, patru dintre stricăciunile puse intenționat au trecut nevăzute: după schimbarea scanării, scenariile lor nu mai ajungeau în situația care le
 dă de gol. Au fost completate scenariile, nu scoase stricăciunile, și totul a fost rulat din nou.
 
-Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36`.
+Comanda care le rulează pe toate: `python3 -I tests/run_release_checks.py`. Sursele verificate au amprenta `e3950abf2e416bd8b67d0ad1febd6e0bdda78db94df01e7cc6cf9c7910355550`.
 
 ## 6. Ce rămâne
 

@@ -72,6 +72,7 @@ typedef enum {
     VpStrRowCalibrateFull,
     VpStrRowClearList,
     VpStrRowReadReports, // the first row: a report of the card, in words
+    VpStrRowNfcReport, // under it: an open report is an NFC tag too
     VpStrRowClearReports, // OK deletes every report of reports/
     VpStrRowCsvLog, // the session log on the card
     VpStrRowNoiseDl,
@@ -112,7 +113,7 @@ typedef enum {
     VpStrCalFloorDiscovery, // a full calibration
     // ---- the About accordion (core/vp_about.c): the disclaimer first, then the facts of the build and of the Flipper ----
     VpStrDisclaimer, // "Disclaimer: Works best with an external dev board and external antenna."
-    VpStrInfoVersion, // "Version: 2.6.0.202612250430"
+    VpStrInfoVersion, // "Version: 2.6.1.202612250430"
     VpStrInfoAppFile, // "App file: 136.4 KB" (the .fap on the card)
     VpStrInfoHeap, // "Heap: 41.2 KB free of 186.4 KB"
     VpStrInfoFree,
@@ -148,6 +149,7 @@ typedef enum {
     VpStrSignalStrong,
     VpStrSignalMedium,
     VpStrSignalWeak,
+    VpStrNfcTouch, // in the bar over an open report: it is an NFC tag
     VpStrCount,
 } VpStr;
 

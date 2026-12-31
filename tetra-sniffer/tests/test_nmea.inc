@@ -21,21 +21,19 @@ static void test_nmea_sentences(void) {
     /* the classic GGA of the NMEA references: 48 deg 07.038' N, 11 deg 31.000' E, a GPS fix, 8 satellites */
     memset(&fix, 0, sizeof fix);
     CHECK(nmea_parse_str("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47", &fix) == VpNmeaGga);
-    CHECK(fix.valid && fix.lat_e7 == 481173000 && fix.lon_e7 == 115166667 && fix.satellites == 8U && fix.quality == 1U);
-    CHECK(fix.has_time && fix.hour == 12U && fix.minute == 35U && fix.second == 19U && !fix.has_date);
-    /* RMC: status A, the date (21st century), several systems (GN), Bucharest */
+    CHECK(fix.valid && fix.lat_e7 == 481173000 && fix.lon_e7 == 115166667 && fix.satellites == 8U);
+    /* RMC: status A, several systems (GN), Bucharest */
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GNRMC,190512.00,A,4426.12345,N,02606.54321,E,0.123,,241126,,,A"), &fix) == VpNmeaRmc);
-    CHECK(fix.valid && fix.lat_e7 == 444353908 && fix.lon_e7 == 261090535 && fix.has_date && fix.year == 2026U && fix.month == 11U && fix.day == 24U);
-    CHECK(fix.hour == 19U && fix.minute == 5U && fix.second == 12U && fix.satellites == 8U);   /* RMC keeps the satellites of the last GGA */
+    CHECK(fix.valid && fix.lat_e7 == 444353908 && fix.lon_e7 == 261090535 && fix.satellites == 8U);   /* RMC keeps the satellites of the last GGA */
     /* RMC V and GGA quality 0: no fix (the position fields may be empty) */
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GPRMC,190513.00,V,,,,,,,241126,,,N"), &fix) == VpNmeaRmc && !fix.valid);
-    CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GPGGA,190514.00,,,,,0,03,99.99,,,,,,"), &fix) == VpNmeaGga && !fix.valid && fix.satellites == 3U && fix.quality == 0U);
+    CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GPGGA,190514.00,,,,,0,03,99.99,,,,,,"), &fix) == VpNmeaGga && !fix.valid && fix.satellites == 3U);
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GPGGA,190515.00,,,,,0,,,,,,,,"), &fix) == VpNmeaGga && fix.satellites == 0U);
     /* the south and the west are negative; GLONASS, Galileo and BeiDou talkers; a DGPS fix */
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GLGGA,000000,3345.600,S,07038.400,W,2,12,0.7,520.0,M,30.0,M,,"), &fix) == VpNmeaGga);
-    CHECK(fix.valid && fix.lat_e7 == -337600000 && fix.lon_e7 == -706400000 && fix.quality == 2U && fix.satellites == 12U);
+    CHECK(fix.valid && fix.lat_e7 == -337600000 && fix.lon_e7 == -706400000 && fix.satellites == 12U);
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GAGGA,235959,0000.000,N,00000.000,E,1,04,1.0,0,M,0,M,,"), &fix) == VpNmeaGga && fix.lat_e7 == 0 && fix.lon_e7 == 0);
-    CHECK(nmea_parse_str(nmea_make(s, sizeof s, "BDRMC,120000,A,0130.000,N,10351.000,E,,,010127,,"), &fix) == VpNmeaRmc && fix.year == 2027U && fix.lat_e7 == 15000000);
+    CHECK(nmea_parse_str(nmea_make(s, sizeof s, "BDRMC,120000,A,0130.000,N,10351.000,E,,,010127,,"), &fix) == VpNmeaRmc && fix.lat_e7 == 15000000);
     /* the extremes: 90 N and 180 E exactly are taken, a hair past them and 60 minutes are not */
     CHECK(nmea_parse_str(nmea_make(s, sizeof s, "GPGGA,000000,9000.000,N,18000.000,W,1,05,1,0,M,0,M,,"), &fix) == VpNmeaGga && fix.lat_e7 == 900000000 && fix.lon_e7 == -1800000000);
     static const char* const bad_positions[] = {"GPGGA,000000,9000.001,N,00000.000,E,1,05,1,0,M,0,M,,", "GPGGA,000000,9100.000,N,00000.000,E,1,05,1,0,M,0,M,,",
@@ -56,7 +54,7 @@ static void test_nmea_sentences(void) {
     CHECK(nmea_parse_str("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,", &fix) == VpNmeaBad);
     CHECK(nmea_parse_str("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*4", &fix) == VpNmeaBad);
     CHECK(nmea_parse_str("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47", &fix) == VpNmeaBad);
-    CHECK(nmea_parse_str("$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6a", &fix) == VpNmeaRmc && fix.year == 2094U); /* lowercase hex */
+    CHECK(nmea_parse_str("$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6a", &fix) == VpNmeaRmc && fix.valid && fix.lat_e7 == 481173000); /* lowercase hex */
     {   char ctl[64]; nmea_make(ctl, sizeof ctl, "GPGGA,1\x01,2"); CHECK(nmea_parse_str(ctl, &fix) == VpNmeaBad); }
     CHECK(nmea_parse_str("$*00", &fix) == VpNmeaBad && nmea_parse_str("", &fix) == VpNmeaBad && vp_nmea_parse("$GPGGA*47", 0U, &fix) == VpNmeaBad);
     /* other sentences and a maker's own: recognised, ignored */

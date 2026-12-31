@@ -19,9 +19,6 @@
 
 #define VP_CONTROL_H 11 // the height of every control
 
-// The width a segmented pill holding `text` takes, its shadow included.
-int32_t vp_widget_pill_width(Canvas* canvas, const char* text);
-
 // A Classic iOS switch, 22 x 11. Off: an outline with the knob on the left. On: filled black with a white knob on the right.
 int32_t vp_widget_switch(Canvas* canvas, int32_t right, int32_t top, bool on);
 
@@ -63,6 +60,9 @@ void vp_widget_counter(Canvas* canvas, int32_t left, int32_t top, int32_t width,
 
 // The black header bar (y 0 .. 11, rounded): `title` centred in white (FontPrimary), `position` right aligned in white.
 void vp_widget_header(Canvas* canvas, const char* title, const char* position);
+
+// The same bar with a sentence in it: `text` on the left, `tag` and a picture 9 px wide on the right.
+void vp_widget_header_note(Canvas* canvas, const char* text, const char* tag, const Icon* icon);
 
 // A thin scroll bar on the right edge (x 125 .. 127) from `top`, `height` high: `visible` of `total` rows from `first`.
 void vp_widget_scrollbar(Canvas* canvas, int32_t top, int32_t height, uint32_t first, uint32_t visible, uint32_t total);

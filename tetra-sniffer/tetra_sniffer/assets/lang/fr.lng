@@ -76,3 +76,5 @@ reports_none=Aucun rapport a lire.
 signal_strong=signal fort
 signal_medium=signal moyen
 signal_weak=signal faible
+row_nfc_report=Rapport NFC
+nfc_touch=Posez le telephone

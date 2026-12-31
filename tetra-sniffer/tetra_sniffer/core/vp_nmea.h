@@ -7,8 +7,9 @@
  * per sentence: "$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47\r\n". The reader collects the bytes of a line
  * (VpNmeaReader, NMEA_LINE_MAX bytes: a longer line is skipped whole) and parses two sentences, from any talker (GP = GPS,
  * GN = several systems, GL = GLONASS, GA = Galileo, BD / GB = BeiDou):
- *   GGA  time, latitude, longitude, the quality of the fix (0 = none), the satellites in use
- *   RMC  time, status (A = valid, V = not), latitude, longitude, date
+ *   GGA  latitude, longitude, the quality of the fix (0 = none), the satellites in use
+ *   RMC  status (A = valid, V = not), latitude, longitude
+ * Their time and date are left alone: the reports take both from the clock of the Flipper.
  * A sentence counts only with its checksum ("*hh", the XOR of the characters between "$" and "*") right: a byte lost on the
  * wire spoils the sentence, never the position. The position is kept in integers, degrees * 10^7 (about 1 cm), converted from
  * "ddmm.mmmmm" without floating point; a latitude past 90 degrees, a longitude past 180, 60 minutes or more are refused.
@@ -28,15 +29,6 @@ typedef struct {
     int32_t lat_e7; // degrees * 10^7, north positive
     int32_t lon_e7; // degrees * 10^7, east positive
     uint8_t satellites; // in use (GGA); 0 until a GGA says it
-    uint8_t quality; // GGA: 0 none, 1 GPS, 2 DGPS, 4 / 5 RTK, 6 estimated ...
-    bool has_time; // UTC of the last sentence that carried it
-    uint8_t hour;
-    uint8_t minute;
-    uint8_t second;
-    bool has_date; // RMC
-    uint16_t year;
-    uint8_t month;
-    uint8_t day;
 } VpGpsFix;
 
 // What the GPS row of the settings says (platform/vp_state.c decides it from the state of the GPS thread and the ages).

@@ -15,7 +15,7 @@ static void s_lang_packs(void) {
     CHECK(!strcmp(item_text(SettingsItemLanguage), "Deutsch") && frame_has("SETTINGS") && !frame_has("EINSTELLUNGEN"), "Deutsch shown, not applied");
     {   SimFrame f; CHECK(sim_get_frame(&f) && f.violations == 0, "the Language row with a language not applied: %s", f.violation_text); dump_frame("lang_pick_de"); }
     sim_tap(KOk);
-    CHECK(wait_log("Language pack de: 76 texts, 0 lines refused", 2000), "the German pack is read");
+    CHECK(wait_log("Language pack de: 78 texts, 0 lines refused", 2000), "the German pack is read");
     g_lang = VpLanguageDe;
     CHECK(sim_wait_frame_text("EINSTELLUNGEN", 1000) && !strcmp(item_text(SettingsItemMode), "Hybrid") && !strcmp(sim_list_label(item_row(SettingsItemMode)), "Modus"),
           "the screen in German at once");
@@ -32,7 +32,7 @@ static void s_lang_packs(void) {
     // the next start comes in German, the pack read before the screens
     sim_log_clear();
     app_start();
-    CHECK(sim_log_contains("Language pack de: 76 texts"), "the pack at the start");
+    CHECK(sim_log_contains("Language pack de: 78 texts"), "the pack at the start");
     CHECK(wait_mode(ModeHybrid, 7000), "start in German");
     open_settings();
     lang_check_labels("Deutsch after the restart");
@@ -63,7 +63,6 @@ static void s_lang_packs(void) {
 }
 
 // ---- the owner's two easter eggs: a short beep when Romanian is applied, a short vibration when the About accordion opens ----
-#define SINGLE_VIBRO "vibro_on,delay_100,vibro_off"
 static int beeps_at(int from, float hz) { int n = 0; for(int i = from; i < spk_events(); i++) if(spk_log[i].op == 0 && spk_log[i].freq == hz) n++; return n; }
 static void s_easter_eggs(void) {
     write_cfg("VPL3\n381012500\n");

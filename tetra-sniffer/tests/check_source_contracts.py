@@ -25,9 +25,6 @@ ALL = "\n".join(FILES.values())
 MANIFEST = (APP / "application.fam").read_text(encoding="utf-8")
 
 
-TABLE_RULE_TEXT = "|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|---|\\n"
-
-
 def require(condition: bool, message: str) -> None:
     if not condition:
         print(f"FAIL: {message}", file=sys.stderr)
@@ -481,7 +478,9 @@ def main() -> int:
             "2.6: the app is TETRA Sniffer (tetra_sniffer); the old name is only the folder the first start moves, before anything else reads the card")
     # ---- memory: Furi's malloc never returns NULL, and every use is accounted for ------
     require(
-        len(re.findall(r"=\s*malloc\(", ALL)) == 14
+        len(re.findall(r"=\s*malloc\(", ALL)) == 16
+        and code(FILES["platform/vp_reports.c"]).count("free(work);") == 1
+        and code(FILES["platform/vp_nfc.c"]).count("free(nfc);") == 1 and code(FILES["ui/vp_settings_page.c"]).count("vp_nfc_stop(app->nfc);") == 4
         and "free(reader);" in FILES["ui/vp_settings_page.c"]
         and "free(names);" in code(FILES["platform/vp_csvlog_file.c"])
         and code(FILES["platform/vp_melody_store.c"]).count("Work* work = work_alloc();") == 5 and code(FILES["platform/vp_melody_store.c"]).count("free(work);") == 7
@@ -489,10 +488,10 @@ def main() -> int:
         and "out of memory" in FILES["platform/vp_storage.c"]
         and "free(accordion);" in FILES["ui/vp_settings_page.c"]
         and code(FILES["workers/vp_gps.c"]).count("malloc(") == 1 and code(FILES["workers/vp_gps.c"]).count("free(gps);") == 2,
-        "fourteen malloc() calls (2.6: the reader of a report, freed by the call that read it; 2.2: the names of one batch of Clear Reports, freed by the same call; the work block of one key of the Custom File row, freed by the same call; config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the text of About or of a report "
+        "sixteen malloc() calls (2.6.1: the NFC tag of the open report, freed by its stop; the packing of its file, freed by the same call; 2.6: the reader of a report, freed by the call that read it; 2.2: the names of one batch of Clear Reports, freed by the same call; the work block of one key of the Custom File row, freed by the same call; config buffer x2, VineApp; 2.0: the buffer of the session log, the read buffer of settings.cfg, the text of About or of a report "
         "while it is open, the GPS while it is on (freed by its stop and by a start the busy USART refused), the language pack in use; the write buffer of "
         "settings.cfg; 2.1: no Custom band, no CSV import, no WAV player any more; the custom melody: the file buffer and the parsed melody), "
-        "documented as non-NULL by Furi (a fifteenth needs a decision)",
+        "documented as non-NULL by Furi (a seventeenth needs a decision)",
     )
     # the custom melody: the heap is asked first; the sound timer and the draw callback never touch the card; the melody block is
     # freed only where no timer callback can read it (the reap after furi_timer_flush, a set while no melody session plays, the exit)
@@ -516,6 +515,8 @@ def main() -> int:
         ("ui/vp_settings_page.c", "static void about_open(", "SettingsAccordion* accordion = page_alloc("),
         ("ui/vp_settings_page.c", "void vp_settings_page_report(", "VpReader* reader = malloc("),
         ("workers/vp_gps.c", "VpGps* vp_gps_start(VineApp* app)", "VpGps* gps = malloc("),
+        ("platform/vp_reports.c", "uint32_t vp_reports_pack(", "PackWork* work = malloc("),
+        ("platform/vp_nfc.c", "VpNfc* vp_nfc_prepare(VpLanguage language)", "VpNfc* nfc = malloc("),
         ("platform/vp_csvlog_file.c", "bool vp_csvlog_file_add(", "log->buffer = malloc("),
     ):
         body = function_body(name, signature)
@@ -601,8 +602,8 @@ def main() -> int:
     require("if(language == VpLanguageRo) vp_alert_confirm_beep(app);" in lang_apply_fn and FILES["ui/vp_view_settings.c"].count("vp_alert_confirm_beep(") == 2
             and "if(!quiet) vp_alert_confirm_beep(app);" in run_body and "app->muted || app->stealth" in run_body  # Clear Reports confirms, unless muted or stealthy
             and "vp_alert_vibrate_once(app);" in function_body("ui/vp_settings_page.c", "static void about_open(")
-            and FILES["ui/vp_settings_page.c"].count("vp_alert_vibrate_once(") == 1 and "vp_alert_vibrate_once(" not in FILES["ui/vp_view_settings.c"] and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
-            "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes)")
+            and FILES["ui/vp_settings_page.c"].count("vp_alert_vibrate_once(") == 3 and "if(found) vp_alert_vibrate_once(app);" in function_body("ui/vp_settings_page.c", "void vp_settings_page_report(") and "vp_alert_vibrate_once(" not in FILES["ui/vp_view_settings.c"] and "&sequence_single_vibro" in function_body("platform/vp_alert.c", "void vp_alert_vibrate_once("),
+            "2.0, the owner's easter eggs: a beep when Romanian is applied (only then), one vibration when the About accordion opens (never when it closes); 2.6.1: and one for every report that comes onto the screen")
     # the settings beep first of all, before anything touches the card; not at the teardown, when the lock of the sound is already freed
     open_view_fn = code(function_body("ui/vp_view_settings.c", "void vp_settings_open(VineApp* app)"))
     leave_view_fn = code(function_body("ui/vp_view_settings.c", "static void settings_exit_callback(void* context)"))
@@ -737,11 +738,11 @@ def main() -> int:
             "2.0: the About screen is gone (no view, no files, no keys): its content is the accordion of the settings' first row")
     enum_text = rows_h[rows_h.index("    SettingsItemReadReports = 0,"):rows_h.index("} SettingsItem;")]
     enum_order = [m.group(1) for m in re.finditer(r"^    SettingsItem(\w+?)(?: = 0)?,", enum_text, re.M)]
-    want_order = ["ReadReports", "Mode", "Threshold", "Sensitivity", "Manual", "Antenna", "AutoScan", "AutoCal", "Mute", "Stealth", "Siren", "Custom", "CustomFile",
+    want_order = ["ReadReports", "NfcReport", "Mode", "Threshold", "Sensitivity", "Manual", "Antenna", "AutoScan", "AutoCal", "Mute", "Stealth", "Siren", "Custom", "CustomFile",
                   "CalibrateQuick", "CalibrateFull", "ClearList", "ClearReports", "CsvLog", "Gps", "Debug", "SafeMode", "Language", "ResetSettings",
                   "NoiseDl", "NoiseUl", "NoisePmr", "About", "Count"]
     require(enum_order == want_order,
-            "2.6: Read Reports right under the disclaimer, then the 26 rows in five groups: the radar (Mode, Threshold, Sensitivity, Manual Level, Antenna, Auto Scan, Auto Calibration), the alerts and "
+            "2.6: Read Reports right under the disclaimer, its NFC switch (2.6.1) under it, then the 26 rows in five groups: the radar (Mode, Threshold, Sensitivity, Manual Level, Antenna, Auto Scan, Auto Calibration), the alerts and "
             "the sound (Mute, Stealth, Siren Volume, Custom, Custom File), the actions (the calibrations, Clear Uplink List, Clear Reports), the log / system / "
             "language (CSV Log, GPS, Debug, Safe Mode, Language, Reset Settings), the read-only rows (the Noise rows) and the About accordion LAST")
     settings_c = FILES["ui/vp_view_settings.c"]
@@ -754,7 +755,7 @@ def main() -> int:
     require(open_fn.index("page_alloc(SettingsItemAbout)") < open_fn.index("furi_mutex_release(app->state_lock);") < open_fn.index("vp_sysinfo_read(&accordion->info);")
             < open_fn.index("view_get_model(app->settings_view)") < open_fn.index("page_place(model, accordion);") < open_fn.index("view_commit_model(app->settings_view, true);")
             and all(line in function_body("ui/vp_settings_page.c", "static void page_place(") for line in
-                    ("model->accordion = accordion;", "model->blocks.about = 0U;", "model->blocks.report = (accordion->item == SettingsItemReadReports) ? SETTINGS_SHORT_BLOCK_LINES : 0U;",
+                    ("model->accordion = accordion;", "model->blocks.about = 0U;", "model->blocks.report = (accordion->item == SettingsItemReadReports) ? SETTINGS_BLOCK_SCREEN_LINES : 0U;",
                      "model->nav.selected = accordion->item;")),
             "opening the accordion: the radio from the state, then the facts of the Flipper outside every lock, then the model (2.0)")
     show_fn = function_body("ui/vp_settings_page.c", "void vp_settings_page_report(")
@@ -887,6 +888,7 @@ def main() -> int:
                   "%s %s", "%s %u", "%u%%  %s", "---", "--- (%s)", "CH", "DL", "PMR", "TETRA",
                   " MHz", "%s%lu.%05lu%s", "%s %u-%u", "/%lu", "%u/%u", "%02u:%02u:%02u", "%s %lu%s%lu s", "PMR ", "PMR CH %lu", "TETRA ", "1/2", "2/2",  # 2.5: the looks, a detection, the pages of the keys
                   "UL", "MHz", "v", ".csv",  # the tag and the name of the Custom band, the unit of the editor, the extension the file browser shows
+                  "NFC", "TXT",  # the open report is a tag: with the link, with the plain text (the same in every language)
                   "SD!",  # the card refused the session log (the same word in every language)
                   "The rows of the settings screen must fit under the header",  # _Static_assert messages, never drawn
                   "The lowest whole line of a block has its baseline on the last row", "The geometry of the blocks of text"}
@@ -935,7 +937,6 @@ def main() -> int:
         require(ALL.count(f"vp_diag_enter({op})") == 1 and ALL.count(f"vp_diag_leave({op})") == 1 and ALL.count(f"vp_diag_quarantined({op})") >= 1,
                 f"{op}: one place enters it, one leaves it, and the feature behind it can be switched off")
     require(ALL.count("vp_diag_leave(VpOpBoot)") == 1, "the start is left in one place")
-    hal_c = FILES["platform/vp_radio_hal.c"]
     publish_fn = function_body("platform/vp_radio_hal.c", "static void publish_radio(")
     start_radio_fn = function_body("workers/vp_radio_worker.c", "static void worker_start_radio(VineApp* app)")
     require("radio_ready" not in publish_fn and ALL.count("app->radio_ready = true;") == 1 and

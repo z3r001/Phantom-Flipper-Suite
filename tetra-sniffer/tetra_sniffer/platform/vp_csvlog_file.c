@@ -125,7 +125,6 @@ bool vp_csvlog_file_flush(VpCsvLogFile* log) {
     vp_diag_leave(VpOpLog);
 
     if(ok) {
-        log->written += log->waiting;
     } else {
         log->lost += log->waiting;
         FURI_LOG_W(TAG, "Session log: a write failed, %lu lines lost", (uint32_t)log->waiting);

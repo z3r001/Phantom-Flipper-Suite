@@ -38,7 +38,7 @@
      Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
      the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  --space-1:4px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
   --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
   --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
@@ -135,7 +135,7 @@ main .cta{margin:8px 10px 8px 0}
 .btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
-.hero,figure img,video{
+.hero,figure img{
   width:100%;height:auto;display:block;border-radius:var(--radius);
   border:1px solid var(--border);
 }
@@ -158,13 +158,6 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
 .card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
-
-/* author message */
-.author-message{
-  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);
-}
-.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
 /* tables, code, lists */
 table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
@@ -270,7 +263,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Privacy · GDPR</span>
       <h1>Privacy and cookies</h1>
-      <p class="sub">This notice covers every page on z3r001.github.io, which means the project hub and Phantom Flipper Suite. It was last updated on 12 December 2026.</p>
+      <p class="sub">This notice covers every page on z3r001.github.io, which means the project hub and Phantom Flipper Suite. It was last updated on 31 December 2026.</p>
     </header>
     <h2>Who is responsible for this site?</h2>
     <p>Călin Cătălin Alexandru, based in Tulcea, Romania, runs this site and decides how its data is used. You can write to him at c4talin+flipper [at] googlemail [dot] com about anything on this page.</p>
@@ -288,6 +281,8 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <p>Press “Cookie settings” at the bottom of any Phantom Flipper Suite page and choose again. If you refuse after accepting, the site deletes the <code>_ga</code> cookies and stops measuring at once, on the page you are on. Clearing this site's data in your browser does the same and brings the question back.</p>
     <h2>What rights do I have?</h2>
     <p>You can ask for access to your data, its correction or deletion, restriction of processing or a copy in a portable format, and you can object to the processing. Write to the address above. Analytics data here is pseudonymous, so include the value of your <code>_ga</code> cookie and it can be found and deleted. You can also complain to <a href="https://www.dataprotection.ro/" target="_blank" rel="noopener">ANSPDCP</a>, Romania's data protection authority.</p>
+    <h2>What happens to a report opened by NFC?</h2>
+    <p>It stays on your phone. TETRA Sniffer puts the report into the part of the link after the “#”, which browsers do not send to a server, and the <a href="../report/">report page</a> reads it on the phone itself. That page has no analytics and no cookies. Your browser keeps a copy of the page, without any report, so that it opens where there is no network.</p>
     <h2>Does this notice cover the Flipper Zero apps?</h2>
     <p>No, only the website. The apps run on your Flipper Zero and keep their session log, melodies and settings on its microSD card.</p>
     </main>

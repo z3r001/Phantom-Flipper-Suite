@@ -42,6 +42,7 @@ class Page:
     src: str = ""
     is404: bool = False
     noindex: bool = False
+    is_reader: bool = False  # report/: opened by an NFC tag with a report behind the "#", never by a search engine
 
 
 @dataclass
@@ -113,6 +114,7 @@ def collect(origin: Origin) -> list[Page]:
                         sys.exit(f"{p.path}: sends people to {target}, which is not a page of the site or not its canonical address")
                     continue
                 p.is404 = f == "404.html" and os.path.dirname(rel) == ""
+                p.is_reader = site == "project" and rel.replace(os.sep, "/") == "report/index.html"
                 p.noindex = bool(re.search(r'<meta name="robots" content="[^"]*noindex', p.src))
                 pages.append(p)
     return sorted(pages, key=lambda p: (p.site, p.rel))
@@ -153,7 +155,7 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
     else:
         if head.find("Content-Security-Policy") > min([i for i in (head.find("<script"), head.find("<style")) if i >= 0] or [10**9]):
             rep.E(where, "CSP meta must come before the first <script>/<style> it governs")
-        for must in ("default-src 'self'", "object-src 'none'", "base-uri 'none'"):
+        for must in ("default-src 'none'", "base-uri 'none'", "form-action 'none'") if p.is_reader else ("default-src 'self'", "object-src 'none'", "base-uri 'none'"):
             if must not in csp:
                 rep.E(where, f"CSP lacks {must}")
         if "'unsafe-eval'" in csp or re.search(r"script-src[^;]*'unsafe-inline'", csp):
@@ -210,6 +212,17 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
             v = m.group(1)
             if not re.match(r"(https?:|/|mailto:|data:)", v):
                 rep.E(where, f"relative reference in 404 page breaks on deep URLs: {v}")
+    elif p.is_reader:
+        # what a report says must stay on the phone: no analytics, no other host, nothing for a search engine to keep
+        if not p.noindex:
+            rep.E(where, "the report page must be noindex")
+        if "site.js" in s or "google" in s or re.search(r"(?:script|connect|img|worker)-src[^;]*https?:", csp):
+            rep.E(where, "the report page must load nothing but its own files")
+        if '<meta name="referrer" content="no-referrer">' not in s:
+            rep.E(where, "the report page must send no referrer")
+        code = open(os.path.join(os.path.dirname(p.path), "report.js"), encoding="utf-8").read()
+        if re.search(r"\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|eval)\b", code):
+            rep.E(where, "report.js must neither talk to a server nor write HTML")
     else:
         c = re.search(r'<link rel="canonical" href="([^"]+)"', head)
         if not c:
@@ -264,14 +277,14 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
             rep.E(where, "theme button lacks the spoken state span")
     if "data-cc-open" in s and not re.search(r"<button[^>]*data-cc-open[^>]*\bhidden\b", s):
         rep.E(where, "cookie-settings button must ship hidden (shown by JS only)")
-    if p.site == "project" and "data-cc-open" not in s:
+    if p.site == "project" and not p.is_reader and "data-cc-open" not in s:
         rep.E(where, "project page without the Cookie settings button")
     if p.site == "project" and not re.search(r'href="[^"]*(privacy/|confidentialitate/)"', s):
         rep.E(where, "project page without a link to the privacy notice")
 
     # ---- JSON-LD
     blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', s, re.S)
-    if not blocks and not p.is404:
+    if not blocks and not p.is404 and not p.is_reader:
         rep.E(where, "no JSON-LD")
     for b in blocks:
         try:
@@ -323,7 +336,7 @@ def check_page(p: Page, origin: Origin, rep: Report, all_pages: dict[str, Page])
 
     # ---- hreflang: self-reference, x-default, reciprocity, targets exist
     hl = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"', head)
-    if not p.is404 and not hl:
+    if not p.is404 and not p.is_reader and not hl:
         rep.E(where, "no hreflang alternates")
     if hl:
         langs = dict(hl)

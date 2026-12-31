@@ -12,12 +12,13 @@ Cele două site-uri stau pe **aceeași origine** (`https://z3r001.github.io`), a
 | Fișier | Ce verifică | Cere browser? |
 |---|---|---|
 | `verifica_site.py` | Poarta statică, peste 60 de reguli: CSP prezent și cu hash corect, Analytics doar după acord, titluri/descrieri, canonical, hreflang reciproc, sitemapuri, robots, JSON-LD și entitatea `Person` unică, linkuri și imagini existente (inclusiv `srcset`), 404 cu căi absolute, numele standardului TETRA | nu |
-| `tests/test_verifica.py` | 29 de mutanți: strică câte un lucru și cer ca `verifica_site.py` să pice cu mesajul corect | nu |
+| `tests/test_verifica.py` | 40 de mutanți: strică câte un lucru și cer ca `verifica_site.py` să pice cu mesajul corect | nu |
 | `test_browser.py` | Peste 320 de verificări în Chrome: fluxurile de consimțământ, CSP la rulare cu `gtag.js` real servit local, tastatură, fără JavaScript, 404 la orice adâncime, crawl, linkuri externe | Chrome |
 | `test_engines.py` | Aceleași promisiuni în Firefox și WebKit (motorul Safari) | Playwright |
 | `check_schema.py` | Tipuri și proprietăți JSON-LD față de vocabularul real schema.org | Chrome |
 | `measure.py` | Tabela de scor: validatorul W3C Nu, axe-core (WCAG 2.2 AA) și Lighthouse pe mobil și desktop | Chrome, Java, Node |
 | `test_ux.py` | Poarta UI/UX: un singur CTA principal deasupra pliului (360/768/1440), INP cu CPU 4x, CLS, inele de focus ≥ 3:1 | Chrome |
+| `test_report.py` | Pagina pe care o deschide telefonul din tag-ul NFC al unui raport: ce arată, fișierul salvat bit cu bit, Da și Nu, fără internet, linkuri stricate, contrast | Chrome |
 | `pixel_snap.py` | Capturi full-page pe o matrice fixă și comparație pixel cu pixel (dovedește că un refactor CSS nu schimbă nimic vizual) | Chrome |
 | `page_weight.py` | Cereri și octeți la prima vizită, înainte și după | Chrome |
 | `text_diff.py` | Diferența de text vizibil față de commitul curent | nu |

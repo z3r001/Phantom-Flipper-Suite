@@ -29,6 +29,13 @@ static uint32_t sysinfo_fap_size(void) {
     return size;
 }
 
+size_t vp_heap_room(size_t beside, size_t least, size_t most) {
+    const size_t largest = memmgr_heap_get_max_free_block();
+    const size_t taken = beside + HEAP_RESERVE_BYTES;
+    const size_t room = (largest > taken) ? (largest - taken) : 0U;
+    return (room < least) ? least : (room > most) ? most : room;
+}
+
 bool vp_heap_allows(size_t bytes, const char* what) {
     const size_t largest = memmgr_heap_get_max_free_block();
     const bool fits = (bytes <= largest) && ((largest - bytes) >= HEAP_RESERVE_BYTES);

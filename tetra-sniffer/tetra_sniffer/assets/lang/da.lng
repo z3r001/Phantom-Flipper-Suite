@@ -76,3 +76,5 @@ reports_none=Ingen rapport at laese.
 signal_strong=staerkt signal
 signal_medium=middel signal
 signal_weak=svagt signal
+row_nfc_report=NFC-rapport
+nfc_touch=Hold telefonen hertil

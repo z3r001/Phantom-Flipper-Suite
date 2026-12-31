@@ -299,10 +299,17 @@ static void sleep_ms(int ms) { usleep((useconds_t)ms * 1000U); }
 // of another size, so the mirror cannot drift unnoticed. Every change goes through the real input path (UP / DOWN to the row,
 // LEFT / RIGHT / OK on it), as the owner's fingers would.
 // SimSettingsNote mirrors SettingsNote (the laid-out note of the GPS row); SIM_NOTE_X is SETTINGS_NOTE_X, where its lines start.
-typedef struct { bool laid_out; bool cut; VpLanguage language; uint8_t count; VpWrapLine lines[SETTINGS_SHORT_BLOCK_LINES]; } SimSettingsNote;
+typedef struct { bool laid_out; VpLanguage language; uint8_t count; VpWrapLine lines[SETTINGS_SHORT_BLOCK_LINES]; } SimSettingsNote;
+// The lines of a note reach the end of its text (the spaces between two lines are dropped).
+static bool note_whole(const SimSettingsNote* note, const char* text) {
+    size_t end = (note->count > 0U) ? (size_t)note->lines[note->count - 1U].start + note->lines[note->count - 1U].len : 0U;
+    while(text[end] == ' ') end++;
+    return text[end] == '\0';
+}
 #define SIM_NOTE_X 18
 #define SIM_HEAD_X 3 // SETTINGS_HEAD_X: the disclaimer at the head of the list
-typedef struct { SettingsNav nav; SettingsValues values; SettingsBlocks blocks; SimSettingsNote head; SimSettingsNote gps_note; SimSettingsNote custom_note; char custom_text[72]; void* accordion; } SimSettingsModel;
+typedef enum { SimNfcOff } SettingsNfc; // its size is what counts
+typedef struct { SettingsNav nav; SettingsValues values; SettingsBlocks blocks; SimSettingsNote head; SimSettingsNote gps_note; SimSettingsNote custom_note; char custom_text[72]; void* accordion; SettingsNfc nfc; bool nfc_text; } SimSettingsModel;
 static bool settings_model(SimSettingsModel* m) {
     memset(m, 0, sizeof *m);
     const size_t size = sim_view_model_copy(VIEW_SETTINGS, m, sizeof *m);
@@ -436,6 +443,7 @@ static void watch_calibration(CalWatch* w, uint32_t start_timeout_ms, uint32_t r
 // ---- sonar: the recorded pulses ----
 #define SONAR_FULL_EXACT "vibro_on,note_a6,delay_50,sound_off,vibro_off"
 #define SONAR_HAPTIC_EXACT "vibro_on,delay_50,vibro_off"
+#define SINGLE_VIBRO "vibro_on,delay_100,vibro_off" // one short vibration: a report on the screen, the About accordion
 static int sonar_times(uint32_t* out, int cap, bool haptic) {
     int n = 0;
     for(int i = 0; i < sim_notification_count && n < cap; i++)
@@ -802,16 +810,16 @@ static void s_settings(void) {
     app_start();
     CHECK(start_in_tetra(7000), "start");
     open_settings();
-    // Read Reports, then 26 rows in five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows
-    CHECK(sim_list_count() == 27, "27 rows expected, got %d", sim_list_count());
+    // Read Reports and its NFC switch, then 26 rows in five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows
+    CHECK(sim_list_count() == 28, "28 rows expected, got %d", sim_list_count());
     {   // every row in the order of the enum, with its English label (Title Case but the brand) and the number of its values
         static const struct { const char* label; int values; } want[] = {
-            {"Read Reports", 1}, {"Mode", 3}, {"Threshold", 2}, {"Sensitivity", 18}, {"Manual Level", 31}, {"Antenna", 1}, {"Auto Scan", 4}, {"Auto Calib.", 7},
+            {"Read Reports", 1}, {"NFC Report", 2}, {"Mode", 3}, {"Threshold", 2}, {"Sensitivity", 18}, {"Manual Level", 31}, {"Antenna", 1}, {"Auto Scan", 4}, {"Auto Calib.", 7},
             {"Mute Alerts", 2}, {"Stealth Mode", 2}, {"Siren Volume", 4}, {"Custom", 2}, {"Custom File", 1},
             {"Quick Calibration", 1}, {"Full Calibration", 1}, {"Clear Uplink List", 1}, {"Clear Reports", 1},
             {"CSV Log", 2}, {"GPS", 2}, {"Debug Trace", 2}, {"Safe Mode", 2}, {"Language", 14}, {"Reset Settings", 1},
             {"Noise DL", 1}, {"Noise UL", 1}, {"Noise PMR", 1}, {"By Ciocanul lui Calin", 1}};
-        for(int i = 0; i < 27 && i < sim_list_count(); i++)
+        for(int i = 0; i < 28 && i < sim_list_count(); i++)
             CHECK(!strcmp(sim_list_label(i), want[i].label) && sim_list_values(i) == want[i].values, "row %d must be '%s' with %d values ('%s' / %d)", i, want[i].label, want[i].values, sim_list_label(i), sim_list_values(i));
     }
     {   // the switch of the session log opens group 4, On by default; Shake to Mute is gone
@@ -827,19 +835,19 @@ static void s_settings(void) {
         CHECK(!strcmp(sim_list_label(n - 4), "Noise DL") && !strcmp(sim_list_label(n - 2), "Noise PMR"), "the noise rows must come right before the About row");
         const char* expected_antenna = vp_lang_antenna(g_lang, sim_ext.present ? VpRadioExternal : VpRadioInternal);
         const int ant = row_of_item(SettingsItemAntenna);
-        CHECK(ant == 5 && !strcmp(sim_list_label(ant), "Antenna") && sim_list_values(ant) == 1 && !strcmp(sim_list_text(ant), expected_antenna), "the antenna row must read '%s' and have a single value (got '%s' / %d)", expected_antenna, ant >= 0 ? sim_list_text(ant) : "-", ant >= 0 ? sim_list_values(ant) : -1);
+        CHECK(ant == 6 && !strcmp(sim_list_label(ant), "Antenna") && sim_list_values(ant) == 1 && !strcmp(sim_list_text(ant), expected_antenna), "the antenna row must read '%s' and have a single value (got '%s' / %d)", expected_antenna, ant >= 0 ? sim_list_text(ant) : "-", ant >= 0 ? sim_list_values(ant) : -1);
         CHECK(!strcmp(sim_list_label(n - 5), "Reset Settings") && sim_list_values(n - 5) == 1 && !strcmp(sim_list_text(n - 5), ""), "2.2: Reset Settings closes group 4, a button at rest");
         const int dbg = row_of_item(SettingsItemDebug), safe = row_of_item(SettingsItemSafeMode), lang = row_of_item(SettingsItemLanguage);
         CHECK(dbg >= 0 && !strcmp(sim_list_text(dbg), "Off"), "2.0: the debug trace is off by default");
         CHECK(safe == dbg + 1 && !strcmp(sim_list_text(safe), "Off"), "the Safe Mode row must read 'Off' on a clean card ('%s')", safe >= 0 ? sim_list_text(safe) : "-");
         CHECK(lang == safe + 1 && sim_list_values(lang) == 14 && sim_list_value(lang) == 0 && !strcmp(sim_list_text(lang), "English"), "the Language row must be on EN ('%s' / %d)", lang >= 0 ? sim_list_text(lang) : "-", sim_list_value(lang));
         CHECK(!strcmp(sim_list_label(n - 1), "By Ciocanul lui Calin") && sim_list_values(n - 1) == 1, "2.1: the About accordion must be the LAST row");
-        CHECK(!strcmp(sim_list_label(6), "Auto Scan") && !strcmp(sim_list_text(6), "Off"), "Auto Scan in group 1, Off by default");
-        CHECK(!strcmp(sim_list_label(7), "Auto Calib.") && !strcmp(sim_list_text(7), "Off"), "2.2: Auto Calibration follows Auto Scan, Off by default");
+        CHECK(!strcmp(sim_list_label(7), "Auto Scan") && !strcmp(sim_list_text(7), "Off"), "Auto Scan in group 1, Off by default");
+        CHECK(!strcmp(sim_list_label(8), "Auto Calib.") && !strcmp(sim_list_text(8), "Off"), "2.2: Auto Calibration follows Auto Scan, Off by default");
     }
     for(int i = 0; i < sim_list_count(); i++) NOTE("row %2d  %-22s values=%2d idx=%2d text=\"%s\"", i, sim_list_label(i), sim_list_values(i), sim_list_value(i), sim_list_text(i));
     const int mode_row = row_of_item(SettingsItemMode), thr_row = row_of_item(SettingsItemThreshold), sens_row = row_of_item(SettingsItemSensitivity), man_row = row_of_item(SettingsItemManual);
-    CHECK(mode_row == 1 && thr_row == 2 && sens_row == 3 && man_row == 4, "the rows of the radar's settings: %d %d %d %d", mode_row, thr_row, sens_row, man_row);
+    CHECK(mode_row == 2 && thr_row == 3 && sens_row == 4 && man_row == 5, "the rows of the radar's settings: %d %d %d %d", mode_row, thr_row, sens_row, man_row);
     CHECK(sim_list_value(mode_row) == 1 && !strcmp(sim_list_text(mode_row), "TETRA"), "mode row not synced");
     CHECK(!strcmp(sim_list_text(thr_row), "Auto") && sim_list_value(sens_row) == 14 && !strcmp(sim_list_text(sens_row), "+6 dB"), "sensitivity rows not synced");
     CHECK(sim_list_value(man_row) == 10 && !strcmp(sim_list_text(man_row), "-80"), "manual row not synced");
@@ -1540,6 +1548,7 @@ static bool wait_prefs_has(const char* needle, int ms); // scenarios_melody.inc
 #include "scenarios_heap.inc" // the heap of the app with everything on, and back
 #include "scenarios_lang_packs.inc" // the twelve language packs, the easter eggs
 #include "scenarios_gps_lock.inc" // the GPS row locked, the silent module given up
+#include "scenarios_nfc.inc" // the open report as an NFC tag, and a phone
 #include "scenarios_melody.inc" // the custom melody (.csv in sounds/)
 #include "scenarios_roger.inc" // the triple OK (Stealth) and the roger beep of a strong PMR446 transmission
 #include "scenarios_keys_beep.inc" // the direction keys of the radar, the beeps of the settings, who gives way to whom at the speaker
@@ -1575,7 +1584,7 @@ static const Scenario scenarios[] = {
     {"melody_folders", s_melody_folders}, {"melody_pack", s_melody_pack}, {"melody_long_paths", s_melody_long_paths}, {"melody_fmf", s_melody_fmf}, {"clear_reports", s_clear_reports}, {"clear_reports_many", s_clear_reports_many}, {"auto_calibration", s_auto_calibration}, {"prefs_hand_edit", s_prefs_hand_edit},
     // The session log (the file of a session, its switch, its names, no clock, the card failing, in Romanian)
     {"csvlog_session", s_csvlog_session}, {"csvlog_toggle", s_csvlog_toggle}, {"csvlog_names", s_csvlog_names},
-    {"csvlog_no_clock", s_csvlog_no_clock}, {"csvlog_card_failures", s_csvlog_card_failures}, {"csvlog_session_ro", s_csvlog_session_ro}, {"reports_read", s_reports_read}, {"reports_languages", s_reports_languages}, {"old_name", s_old_name},
+    {"csvlog_no_clock", s_csvlog_no_clock}, {"csvlog_card_failures", s_csvlog_card_failures}, {"csvlog_session_ro", s_csvlog_session_ro}, {"reports_read", s_reports_read}, {"reports_languages", s_reports_languages}, {"nfc_report", s_nfc_report}, {"nfc_languages", s_nfc_languages}, {"old_name", s_old_name},
     {"ext_pa4", s_ext_pa4}, {"ext_pc3", s_ext_pc3}, {"ext_version_04", s_ext_version_04}, {"ext_absent", s_ext_absent},
     {"ext_wrong_version", s_ext_wrong_version}, {"ext_corrupt_register", s_ext_corrupt_register}, {"ext_foreign_config", s_ext_foreign_config},
     {"ext_sres_ignored", s_ext_sres_ignored}, {"ext_stuck_bus", s_ext_stuck_bus}, {"ext_no_gdo0", s_ext_no_gdo0},

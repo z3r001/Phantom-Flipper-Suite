@@ -30,7 +30,8 @@ void vp_alert_siren_preview(VineApp* app);
 // An easter egg of the owner: one short beep, CONFIRM_BEEP_HZ for CONFIRM_BEEP_MS, played by platform/vp_sound.c (its timer
 // owns the speaker: acquire, start, stop, release); silent in stealth.
 void vp_alert_confirm_beep(VineApp* app);
-// An easter egg of the owner: one short vibration (sequence_single_vibro) when the About accordion opens; none in stealth.
+// One short vibration (sequence_single_vibro): a report came onto the screen, or the About accordion opened (an easter egg of the
+// owner); none in stealth.
 void vp_alert_vibrate_once(VineApp* app);
 
 // One calibration sonar pulse: a short beep and a vibration pulse that start and end together. Policy: stealth =

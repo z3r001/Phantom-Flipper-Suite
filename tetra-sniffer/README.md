@@ -1,8 +1,8 @@
-# TETRA Sniffer 2.6.0
+# TETRA Sniffer 2.6.1
 
 Your Flipper Zero tells you when a TETRA handset or a PMR446 walkie-talkie keys up near you, by the strength of its signal.
 
-**Current version: 2.6.0** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **TETRA Sniffer** in
+**Current version: 2.6.1** · Flipper Zero app (`.fap`) for Momentum firmware, API 87.1 · shown as **TETRA Sniffer** in
 *Apps → Sub-GHz* · by Călin Cătălin Alexandru, *Ciocanul lui Călin*, [tulceni.ro](https://tulceni.ro)
 
 It watches the TETRA uplinks (380–385 MHz) of the base stations it finds around you and the 16 PMR446 channels, and answers with
@@ -77,11 +77,11 @@ its vibration.
 
 ## Settings
 
-Hold OK on the radar. Read Reports comes first, then 26 rows in five groups; everything you choose is kept in `settings.cfg` and comes back at the next start.
+Hold OK on the radar. Read Reports and NFC Report come first, then 26 rows in five groups; everything you choose is kept in `settings.cfg` and comes back at the next start.
 
 | Group | Rows |
 |---|---|
-| First | Read Reports: the reports on the card, in words ([below](#reports-and-gps)) |
+| First | Read Reports: the reports on the card, in words ([below](#reports-and-gps)). NFC Report: the open report can be read with a phone |
 | Radar | Mode, Threshold (Auto follows the noise floor, Manual is a fixed level), Sensitivity (+20 … +3 dB over the floor), Manual Level (−90 … −60 dBm), Antenna (which radio measures), Auto Scan (a full calibration every 30 / 60 / 90 min), Auto Calib. (a quick one every 5 … 180 min) |
 | Alerts and sound | Mute Alerts, Stealth Mode, Siren Volume, Custom, Custom File |
 | Actions | Quick Calibration (noise floors), Full Calibration (noise floors and base stations), Clear Uplink List, Clear Reports |
@@ -130,12 +130,14 @@ explained: in your language, in plain words. Line 2 holds the column names, the 
 level and margin, the end of each activity with its duration. A quiet session leaves no file. `SD!` next to the CSV Log switch means the
 card refused the last write.
 
-You can read them without a computer: **Read Reports**, the first row of the settings. OK opens the newest one, Left and Right go to the
-older and the newer ones, Up and Down scroll, Back closes it. On the screen it says how many transmissions there were and, for each one, the
-newest first, when it began, what it was, how long it lasted and how strong it was:
+You can read them without a computer: **Read Reports**, the first row of the settings. OK opens the newest one over the whole screen, Left
+and Right go to the newer and the older ones, with a short vibration for each, Up and Down scroll, Back closes it. At the top stand the
+date and the name of the file, then how many transmissions there were and, for each one, the newest first, when it began, what it was, how
+long it lasted and how strong it was:
 
 ```text
 25.12.2026 14:07 (1/12)
+2026-12-25_14-07-09
 Detections: 2
 14:32 TETRA 381.2125
 12 s, strong signal
@@ -144,6 +146,17 @@ Detections: 2
 ```
 
 The last 24 are listed, the rest are counted. Strong means −65 dBm or more, medium −85 or more. That is the strength of the signal, not a distance.
+
+### On your phone, by NFC
+
+While a report is open the Flipper is also an NFC tag; the bar at the top says so. Hold the phone to the Flipper and it opens a page with the
+report, asks whether to save it, and stores the same `.csv` that is on the card. The file travels inside the link, behind the `#`, and a
+browser keeps that part to itself: the site never receives the report. The first time the page needs a network, later it opens without one.
+Without a network at all, press OK on the open report: the bar shows `TXT` and the phone gets the plain text. A phone shows it in its own
+tag reader; some, iPhones among them, need an NFC app for that.
+
+A tag holds what the free memory allows, some hundreds of rows. A longer report arrives without its oldest rows, and the page says how many.
+The radio rests for the second or two in which a phone reads. **NFC Report** in the settings switches it all off.
 
 With a GPS module (NMEA 0183, 9600 baud) on pins 13 and 14 of an external dev board, every line also carries the position. The row is
 locked while no dev board answers, and it switches itself off when nothing valid is heard for 3 seconds.
@@ -204,7 +217,7 @@ strong handset, which is heard next door too, gets a second chance half a tour l
 **Which channel.** Inside the filter all channels sound alike. After the alert the radio listens on both sides of the channel it
 suspects, just far enough for the signal to sit on the edge of the filter; the louder side is the way to go.
 
-**Memory.** The program itself lives in RAM (76,735 B; the limit is 78,000 B), so whatever is optional takes memory only while it is on.
+**Memory.** The program itself lives in RAM (81,399 B; the limit is 82,000 B), so whatever is optional takes memory only while it is on.
 The pages of the keys and the list of detections take no memory of their own when they are shown.
 
 ## Compatibility
@@ -229,7 +242,7 @@ python3 -I tests/check_source_contracts.py          # rules a test cannot see fr
 python3 -I tests/run_simulation.py asan             # the whole app on a simulated Flipper (tsan, noprobe)
 python3 -I tests/run_mutation_controls.py fast      # deliberate defects the tests must catch (sim: the slow ones)
 python3 -I tests/check_stack_frames.py              # the stack of every thread, on the ARM objects
-python3 -I tests/verify_fap.py <file.fap> --expect-version 2.6.0
+python3 -I tests/verify_fap.py <file.fap> --expect-version 2.6.1
 ```
 
 `python3 -I tests/run_release_checks.py` runs the whole chain, one step at a time, and keeps the logs in `dist/verification/`.
@@ -244,23 +257,23 @@ Host computer only: the radio, the card, the speaker and the GPS are simulated. 
 
 | What | Result |
 |---|---|
-| Logic tests, ASan + UBSan | 4,935,631 checks, 0 failures |
-| Source rules | 337 contracts |
-| Architecture | 122 files, 340 project includes |
+| Logic tests, ASan + UBSan | 5,237,854 checks, 0 failures |
+| Source rules | 339 contracts |
+| Architecture | 130 files, 358 project includes |
 | CC1101 constants against the firmware | 101 checks, 0 failures |
-| Firmware facts the app relies on | 1,361 checks, 0 failures |
-| Whole app, ASan + UBSan | 157 scenarios, 47,413 checks, 0 failures (about 28 min) |
-| Whole app, ThreadSanitizer | 157 scenarios, 47,366 checks, 0 failures |
-| Whole app, the module probe compiled out | 68 checks, 0 failures |
-| Deliberate defects | 342, all caught |
-| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 8 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
+| Firmware facts the app relies on | 1,367 checks, 0 failures |
+| Whole app, ASan + UBSan | 159 scenarios, 50,814 checks, 0 failures (about 28 min) |
+| Whole app, ThreadSanitizer | 159 scenarios, 51,127 checks, 0 failures |
+| Whole app, the module probe compiled out | 74 checks, 0 failures |
+| Deliberate defects | 359, all caught |
+| Static analysis | static analysis of every `.c` file against the firmware headers: GCC `-fanalyzer` 9 warning(s) of kind `-Wanalyzer-null-dereference`, `-Wanalyzer-possible-null-argument`, `-Wanalyzer-possible-null-dereference`; clang `--analyze` no diagnostic |
 | Largest stack frame | 384 B (`vp_csvlog_file.c:csvlog_open.constprop.0`) |
 | Build | the build ended with exit code 0, no warning from this app, fbt's SDKCHK and APPCHK passed; a second build with the same stamp gave the same bytes |
-| Release `.fap` | `dist/tetra_sniffer.fap`, 188,004 B, SHA-256 `9b4c422d22d099ee1a719014078c27eeb063a14a868554fce5252edfb1310ac3` |
-| Version of the build | `2.6.0.202612301751` |
+| Release `.fap` | `dist/tetra_sniffer.fap`, 198,812 B, SHA-256 `75b43059a49000c0024059a8afbd6e1f871a13c4ea9bd44763d82b40215431b4` |
+| Version of the build | `2.6.1.202612311153` |
 | A warning in the build | an unused static variable added to core/vp_util.c stops the build (-Werror=unused-variable, exit code 2) |
 
-Source tree digest `433a899ce523035c3f0161b8c8fbc0db943a50dc13564975e0c4173344deab36` (177 files of `tetra_sniffer/`, listed in `dist/SOURCES.sha256`).
+Source tree digest `e3950abf2e416bd8b67d0ad1febd6e0bdda78db94df01e7cc6cf9c7910355550` (188 files of `tetra_sniffer/`, listed in `dist/SOURCES.sha256`).
 
 ## Author and licence
 

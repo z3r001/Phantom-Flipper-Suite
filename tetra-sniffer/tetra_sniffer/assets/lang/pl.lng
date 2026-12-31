@@ -76,3 +76,5 @@ reports_none=Brak raportu do odczytu.
 signal_strong=silny sygnal
 signal_medium=sredni sygnal
 signal_weak=slaby sygnal
+row_nfc_report=Raport NFC
+nfc_touch=Przyloz telefon

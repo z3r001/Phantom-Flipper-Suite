@@ -50,6 +50,7 @@ static void settings_read_values(VineApp* app, SettingsValues* values) {
     values->auto_calibration = snap.auto_calibration;
     values->siren_level = snap.siren_level;
     values->csv_log = snap.csv_log;
+    values->nfc_report = snap.nfc_report;
     values->csvlog_failed = snap.csv_log && snap.csvlog_failed;
     values->gps = snap.gps;
     values->gps_status = snap.gps_status;
@@ -94,6 +95,10 @@ static void settings_apply(VineApp* app, SettingsItem item, uint8_t index) {
     case SettingsItemDebug:
         vp_diag_set_trace_enabled(on);
         vp_state_set_debug_trace(app, on); // kept in settings.cfg, Off by default (the trace costs RAM and card writes)
+        return;
+    case SettingsItemNfcReport:
+        vp_state_set_nfc_report(app, on);
+        if(!on) vp_settings_page_untag(app); // the report above it may be open; switched on, the next one shown is a tag again
         return;
     case SettingsItemCsvLog:
         vp_state_set_csv_log(app, on); // the radio worker writes what waits and frees its buffer when it is switched off
@@ -223,14 +228,16 @@ static void settings_act(VineApp* app, SettingsAction action) {
         vp_settings_page_about(app);
         return;
     case SettingsEffectReportToggle:
-        if(vp_settings_page_item(app) == item) {
-            vp_settings_page_close(app);
-        } else {
+        if(vp_settings_page_item(app) != item) {
             vp_settings_page_report(app, VpReportNewest);
+        } else if(vp_settings_page_has_report(app)) {
+            vp_settings_page_switch(app);
+        } else {
+            vp_settings_page_close(app); // it says that there is none
         }
         return;
     case SettingsEffectReportStep:
-        vp_settings_page_report(app, (effect.index == 0U) ? VpReportOlder : VpReportNewer);
+        vp_settings_page_report(app, (effect.index == 0U) ? VpReportNewer : VpReportOlder);
         return;
     case SettingsEffectClearSafeMode:
         vp_diag_clear_safe_mode(); // the breadcrumb is written here, in the main thread
@@ -344,5 +351,7 @@ void vp_settings_open(VineApp* app) {
 }
 
 void vp_settings_tick(VineApp* app) {
-    if(app->settings_shown) settings_refresh(app, false);
+    if(!app->settings_shown) return;
+    settings_refresh(app, false);
+    vp_settings_page_tick(app);
 }

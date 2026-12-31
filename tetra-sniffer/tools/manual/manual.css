@@ -46,7 +46,7 @@ td:last-child, th:last-child { padding-right: 0; }
 tr:last-child td { border-bottom: 0; }
 td.row { width: 41mm; font-weight: 600; }
 .after { margin-top: 3.5mm; }
-/* the 27 rows of the settings */
+/* the 28 rows of the settings */
 .rows { font-size: 9.3pt; line-height: 1.36; }
 .rows td { padding-top: 1.35mm; padding-bottom: 1.35mm; }
 .rows td.n { width: 11mm; color: var(--soft); white-space: nowrap; }

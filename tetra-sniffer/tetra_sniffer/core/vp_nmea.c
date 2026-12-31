@@ -51,31 +51,6 @@ static size_t nmea_split(const char* body, size_t length, NmeaField* fields) {
     return count;
 }
 
-// "hhmmss" or "hhmmss.sss": the UTC time.
-static bool nmea_time(const NmeaField* f, VpGpsFix* fix) {
-    uint32_t hh = 0, mm = 0, ss = 0;
-    if((f->length < 6U) || !nmea_digits(f->text, 2U, &hh) || !nmea_digits(&f->text[2], 2U, &mm) || !nmea_digits(&f->text[4], 2U, &ss)) return false;
-    if((f->length > 6U) && (f->text[6] != '.')) return false;
-    if((hh > 23U) || (mm > 59U) || (ss > 60U)) return false; // 60: a leap second
-    fix->has_time = true;
-    fix->hour = (uint8_t)hh;
-    fix->minute = (uint8_t)mm;
-    fix->second = (uint8_t)ss;
-    return true;
-}
-
-// "ddmmyy": the UTC date (RMC), the 21st century.
-static bool nmea_date(const NmeaField* f, VpGpsFix* fix) {
-    uint32_t dd = 0, mo = 0, yy = 0;
-    if((f->length != 6U) || !nmea_digits(f->text, 2U, &dd) || !nmea_digits(&f->text[2], 2U, &mo) || !nmea_digits(&f->text[4], 2U, &yy)) return false;
-    if((dd < 1U) || (dd > 31U) || (mo < 1U) || (mo > 12U)) return false;
-    fix->has_date = true;
-    fix->day = (uint8_t)dd;
-    fix->month = (uint8_t)mo;
-    fix->year = (uint16_t)(2000U + yy);
-    return true;
-}
-
 // "ddmm.mmmmm" (`degree_digits` = 2, a latitude) or "dddmm.mmmmm" (3, a longitude) and its hemisphere ("N" / "S", "E" / "W"):
 // degrees * 10^7. A minute = 10^7 / 60 of a degree: minutes * 10^6 / 6 = degrees * 10^7.
 static bool nmea_coordinate(const NmeaField* value, const NmeaField* hemisphere, size_t degree_digits, uint32_t max_degrees, char positive,
@@ -124,8 +99,6 @@ static VpNmeaResult nmea_gga(const NmeaField* f, size_t count, VpGpsFix* fix) {
     if((f[7].length > 0U) && (!nmea_digits(f[7].text, f[7].length, &satellites) || (satellites > 99U))) return VpNmeaBad;
     int32_t lat = 0, lon = 0;
     if((quality > 0U) && !nmea_position(f, 2U, &lat, &lon)) return VpNmeaBad;
-    (void)nmea_time(&f[1], fix);
-    fix->quality = (uint8_t)quality;
     fix->satellites = (uint8_t)satellites;
     fix->valid = (quality > 0U);
     if(fix->valid) {
@@ -141,8 +114,6 @@ static VpNmeaResult nmea_rmc(const NmeaField* f, size_t count, VpGpsFix* fix) {
     const bool active = (f[2].text[0] == 'A');
     int32_t lat = 0, lon = 0;
     if(active && !nmea_position(f, 3U, &lat, &lon)) return VpNmeaBad;
-    (void)nmea_time(&f[1], fix);
-    (void)nmea_date(&f[9], fix);
     fix->valid = active;
     if(active) {
         fix->lat_e7 = lat;

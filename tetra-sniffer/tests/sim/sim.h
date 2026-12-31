@@ -221,3 +221,10 @@ void sim_dialog_seen(char* extension, size_t extension_cap, char* base, size_t b
 extern volatile int sim_dialog_calls;
 extern char sim_dialog_extension[16], sim_dialog_base[64];
 extern bool sim_dialog_hide_ext;
+
+/* ---- NFC: a phone next to the Flipper (tests/sim/sim_nfc.inc) ---- */
+extern volatile bool sim_nfc_busy; /* another program holds the NFC chip */
+bool sim_nfc_on(void);  /* the Flipper answers as a tag */
+int sim_nfc_starts(void);
+/* The phone reads the NDEF message into `out`: its length, or the step that failed (below 0). It goes away after `stop_after` bytes (-1: reads all). */
+int sim_phone_reads(char* out, size_t cap, int stop_after);

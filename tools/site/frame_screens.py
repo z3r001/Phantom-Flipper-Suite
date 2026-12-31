@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the framed screens of the site, docs/media/screen_*_framed.{png,webp}, from the frames the manual uses.
+"""Draws the framed screens of the site, docs/media/screen_*_framed.webp, from the frames the manual uses.
 
     python3 tools/site/frame_screens.py
 
@@ -44,6 +44,10 @@ PICTURES = {
 }
 
 
+# the pages show the .webp; a .png is kept only where the README shows it or where another site may link to it
+AS_PNG = ("first_en", "radar_en", "keys_short_en", "keys_long_en", "report_en", "first_ro", "radar_ro", "set_mode_ro", "set_sound_ro")
+
+
 def framed(frame: Image.Image) -> Image.Image:
     dots = frame.convert("L")
     assert dots.size == (128, 64), "a frame of the Flipper is 128x64, not %dx%d" % dots.size
@@ -63,7 +67,8 @@ def framed(frame: Image.Image) -> Image.Image:
 def main() -> None:
     for frame, name in PICTURES.items():
         picture = framed(Image.open(FRAMES / (frame + ".png")))
-        picture.save(MEDIA / (name + ".png"), compress_level=9)
+        if frame in AS_PNG:
+            picture.save(MEDIA / (name + ".png"), compress_level=9)
         picture.resize((760, 467), Image.LANCZOS).save(MEDIA / (name + ".webp"), quality=82, method=6)
         print(name)
 

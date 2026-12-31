@@ -43,6 +43,7 @@ _Static_assert((SENSITIVITY_MIN == 0) && (SENSITIVITY_MAX == 17) && (MANUAL_THRE
 
 static const PrefRow pref_rows[] = {
     {"csv_log", "on | off (a report in reports/ for every session with an alert)", WORDS(switch_words), FIELD(csv_log)},
+    {"nfc_report", "on | off (a report open on the screen can be read with a phone)", WORDS(switch_words), FIELD(nfc_report)},
     {"debug_trace", "on | off (trace.txt, for a bug report)", WORDS(switch_words), FIELD(debug_trace)},
     {"gps", "on | off (a GPS module on the USART of the GPIO header)", WORDS(switch_words), FIELD(gps)},
     {"mode", "hybrid | tetra | pmr", WORDS(mode_words), FIELD(mode)},
@@ -73,6 +74,7 @@ static void row_set(const PrefRow* row, VpPrefs* prefs, int32_t value) {
 void vp_prefs_default(VpPrefs* prefs) {
     prefs->language = VP_LANGUAGE_DEFAULT;
     prefs->csv_log = true;
+    prefs->nfc_report = true;
     prefs->debug_trace = false;
     prefs->gps = false;
     prefs->mode = MODE_AT_START;

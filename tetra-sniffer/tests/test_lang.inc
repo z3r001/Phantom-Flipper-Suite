@@ -113,7 +113,7 @@ static void test_lang_settings_rows(void) {
        read-only rows, and the About accordion is the LAST row (the disclaimer of the head stays above the first). 24 rows: the Custom
        band, the siren tone and the WAV sound are gone; the custom melody (Custom, Custom File) follows Siren Volume. */
     /* Five groups: the radar, the alerts and the sound, the actions, the log / system / language, the read-only rows (About last) */
-    CHECK(SettingsItemCount == 27 && SettingsItemReadReports == 0 && SettingsItemMode == 1 && SettingsItemAbout + 1 == SettingsItemCount && SettingsItemThreshold == SettingsItemMode + 1 && SettingsItemSensitivity == SettingsItemThreshold + 1);
+    CHECK(SettingsItemCount == 28 && SettingsItemReadReports == 0 && SettingsItemNfcReport == 1 && SettingsItemMode == 2 && SettingsItemAbout + 1 == SettingsItemCount && SettingsItemThreshold == SettingsItemMode + 1 && SettingsItemSensitivity == SettingsItemThreshold + 1);
     CHECK(SettingsItemManual == SettingsItemSensitivity + 1 && SettingsItemAntenna == SettingsItemManual + 1 && SettingsItemAutoScan == SettingsItemAntenna + 1 && SettingsItemAutoCal == SettingsItemAutoScan + 1);
     CHECK(SettingsItemMute == SettingsItemAutoCal + 1 && SettingsItemStealth == SettingsItemMute + 1 && SettingsItemSiren == SettingsItemStealth + 1 && SettingsItemCustom == SettingsItemSiren + 1 && SettingsItemCustomFile == SettingsItemCustom + 1);
     CHECK(SettingsItemCalibrateQuick == SettingsItemCustomFile + 1 && SettingsItemCalibrateFull == SettingsItemCalibrateQuick + 1 && SettingsItemClearList == SettingsItemCalibrateFull + 1 && SettingsItemClearReports == SettingsItemClearList + 1);
@@ -154,7 +154,7 @@ static bool lang_prefs_valid(const VpPrefs* prefs) {
 }
 
 static bool lang_prefs_default(const VpPrefs* prefs) {
-    return prefs->language == VpLanguageEn && prefs->csv_log && !prefs->debug_trace && !prefs->gps && /* the log on, the trace and the GPS off */
+    return prefs->language == VpLanguageEn && prefs->csv_log && prefs->nfc_report && !prefs->debug_trace && !prefs->gps && /* the log on, the trace and the GPS off */
            prefs->mode == ModeHybrid && prefs->threshold_mode == ThresholdAuto && prefs->sensitivity == SENSITIVITY_DEFAULT && /* every start in Hybrid, Auto, the defaults */
            prefs->manual_dbm == MANUAL_THRESHOLD_DEFAULT && !prefs->muted && !prefs->stealth && prefs->siren_level == SIREN_LEVEL_DEFAULT && prefs->auto_scan == AutoScanOff &&
            prefs->auto_calibration == AutoCalOff && prefs->keys_page && !prefs->custom_sound && (prefs->custom_file[0] == '\0');
@@ -177,10 +177,11 @@ static void test_lang_prefs(void) {
     char text[PREFS_TEXT_MAX];
     vp_prefs_default(&prefs);
     CHECK(lang_prefs_default(&prefs));   /* English, the log on, the rest off */
-    /* every combination is written and read back the same; the file is the magic line and sixteen keys (every setting is kept) */
+    /* every combination is written and read back the same; the file is the magic line and seventeen keys (every setting is kept) */
     for(int lang = 0; lang < (int)VpLanguageCount; lang++) for(int mode = 0; mode < (int)ModeCount; mode++) for(int switches = 0; switches < 32; switches++) {
         prefs.language = (VpLanguage)lang;
         prefs.csv_log = (switches & 1) != 0;
+        prefs.nfc_report = (switches & 20) == 4;
         prefs.debug_trace = (switches & 2) != 0;
         prefs.muted = (switches & 4) != 0;
         prefs.gps = (switches & 8) != 0;
@@ -198,15 +199,15 @@ static void test_lang_prefs(void) {
         snprintf(prefs.custom_file, sizeof prefs.custom_file, "%s", paths[(lang + mode + switches) % 4]);
         const size_t n = vp_prefs_format(&prefs, text, sizeof text);
         CHECK(n > 0U && n < sizeof text && strlen(text) == n && text[n - 1U] == '\n' && !strncmp(text, "VPS1\n#", 6U));
-        CHECK(lang_key_lines(text, n) == 16);   /* EVERY key, each under its comment */
+        CHECK(lang_key_lines(text, n) == 17);   /* EVERY key, each under its comment */
         CHECK(strstr(text, prefs.custom_sound ? "sound_type=custom\n" : "sound_type=builtin\n") != NULL && strstr(text, "\nauto_calibration=") != NULL);
         CHECK(strstr(text, "wav_") == NULL && strstr(text, "siren_tone") == NULL && strstr(text, "sound_mode") == NULL && strstr(text, "remember") == NULL);
         const VpPrefsParse rp = vp_prefs_parse(text, n, &back);
-        CHECK(rp.header_ok && rp.accepted == 16U && rp.skipped == 0U && back.language == prefs.language);
+        CHECK(rp.header_ok && rp.accepted == 17U && rp.skipped == 0U && back.language == prefs.language);
         CHECK(back.auto_calibration == prefs.auto_calibration && back.custom_sound == prefs.custom_sound && !strcmp(back.custom_file, prefs.custom_file));
         CHECK(back.mode == prefs.mode && back.gps == prefs.gps && back.threshold_mode == prefs.threshold_mode && back.sensitivity == prefs.sensitivity);
         CHECK(back.manual_dbm == prefs.manual_dbm && back.muted == prefs.muted && back.stealth == prefs.stealth && back.siren_level == prefs.siren_level && back.auto_scan == prefs.auto_scan);
-        CHECK(back.csv_log == prefs.csv_log && back.debug_trace == prefs.debug_trace && back.keys_page == prefs.keys_page);
+        CHECK(back.csv_log == prefs.csv_log && back.nfc_report == prefs.nfc_report && back.debug_trace == prefs.debug_trace && back.keys_page == prefs.keys_page);
     }
     vp_prefs_default(&prefs);
     prefs.mode = ModePmr; prefs.gps = true; prefs.threshold_mode = ThresholdManual; prefs.sensitivity = 3U; prefs.manual_dbm = -72; prefs.muted = true; prefs.siren_level = SirenHigh; prefs.auto_scan = AutoScan60;
@@ -265,7 +266,7 @@ static void test_lang_prefs(void) {
     {   const char* file = "VPS1\nlanguage=ro\nmode=tetra\nsensitivity=16\n";
         CHECK(vp_prefs_parse(file, strlen(file), &back).accepted == 3U && back.keys_page && back.language == VpLanguageRo && back.mode == ModeMonitorUl && back.sensitivity == 16U);
         back.keys_page = false;
-        CHECK(vp_prefs_format(&back, text, sizeof text) > 0U && strstr(text, "\nkeys_page=off\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 16U && !back.keys_page); }
+        CHECK(vp_prefs_format(&back, text, sizeof text) > 0U && strstr(text, "\nkeys_page=off\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 17U && !back.keys_page); }
     /* The switches take "on" and "off" only; a file of 1.2 (without them) gets their defaults; the "shake" line of a 2.0
        beta file (Shake to Mute, removed) is skipped like any unknown key */
     {   const char* file = "VPS1\ncsv_log=off\nshake=on\ndebug_trace=on\ncsv_log=yes\nshake=1\ndebug_trace=OFF\n";
@@ -276,7 +277,7 @@ static void test_lang_prefs(void) {
     {   vp_prefs_default(&prefs);
         prefs.mode = (AppMode)9; prefs.siren_level = (SirenLevel)99; prefs.auto_scan = (VpAutoScan)100; prefs.auto_calibration = (VpAutoCal)7; prefs.sensitivity = 18U; prefs.manual_dbm = 5;
         CHECK(vp_prefs_format(&prefs, text, sizeof text) > 0U && strstr(text, "\nmode=hybrid\n") && strstr(text, "\nsiren=off\n") && strstr(text, "\nauto_scan=off\n"));
-        CHECK(strstr(text, "\nauto_calibration=off\n") && strstr(text, "\nsensitivity=0\n") && strstr(text, "\nmanual_dbm=-90\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 16U);
+        CHECK(strstr(text, "\nauto_calibration=off\n") && strstr(text, "\nsensitivity=0\n") && strstr(text, "\nmanual_dbm=-90\n") && vp_prefs_parse(text, strlen(text), &back).accepted == 17U);
         vp_prefs_default(&prefs); }
     /* A settings.cfg of 1.1 .. 2.0 that still holds the Custom band and the siren sound: the lines of keys that are gone are passed over,
        the choices that remain are kept, and the next save does not write any of them */
@@ -360,7 +361,7 @@ static void test_lang_prefs(void) {
     CHECK(PREFS_FILE_MAX >= PREFS_TEXT_MAX);
 }
 
-/* The version that the screens, the logs and the report show is the release with the build stamp: "2.6.0.YYYYMMDDHHMM" */
+/* The version that the screens, the logs and the report show is the release with the build stamp: "2.6.1.YYYYMMDDHHMM" */
 static void test_lang_version(void) {
     const size_t release = strlen(APP_VERSION);
     CHECK(strlen(APP_VERSION_FULL) == release + 13U && !strncmp(APP_VERSION_FULL, APP_VERSION, release) && APP_VERSION_FULL[release] == '.');

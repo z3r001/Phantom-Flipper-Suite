@@ -76,3 +76,5 @@ reports_none=Nincs olvashato jelentes.
 signal_strong=eros jel
 signal_medium=kozepes jel
 signal_weak=gyenge jel
+row_nfc_report=NFC-jelentes
+nfc_touch=Erintsd ide a telefont

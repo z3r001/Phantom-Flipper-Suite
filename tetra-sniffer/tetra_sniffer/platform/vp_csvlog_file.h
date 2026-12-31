@@ -36,7 +36,6 @@ typedef struct {
     VpLanguage language; // the language of the file (decided by its first write)
     char base[CSVLOG_BASE_MAX]; // the name of the session without the extension: "2026-11-24_14-01-03"
     char name[CSVLOG_NAME_MAX]; // the name of the file once created: "2026-11-24_14-01-03.csv"
-    uint32_t written; // lines on the card (the header not counted)
     uint32_t lost; // lines that never reached it
 } VpCsvLogFile;
 

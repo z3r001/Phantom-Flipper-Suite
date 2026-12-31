@@ -39,7 +39,8 @@
 //   5. read-only: Noise DL / UL / PMR and the About accordion, the LAST row (the disclaimer of the head stays above everything)
 // The rows are always listed in the order of this enum (vp_settings_visible_rows, vp_settings_nav.c: nav_position_of).
 typedef enum {
-    SettingsItemReadReports = 0, // OK opens the newest report in words under the row; LEFT / RIGHT then show the older / newer one
+    SettingsItemReadReports = 0, // any key opens the newest report in words under the row; LEFT / RIGHT then show the newer / older one
+    SettingsItemNfcReport, // On / Off (On by default): the open report can be read with a phone, by NFC
     SettingsItemMode,
     SettingsItemThreshold,
     SettingsItemSensitivity,
@@ -102,6 +103,7 @@ typedef struct {
     VpAutoCal auto_calibration;
     SirenLevel siren_level;
     bool csv_log; // the session log is on
+    bool nfc_report; // an open report is an NFC tag
     bool csvlog_failed; // ... and its last write failed (no card, a full card): the row shows "SD!" by its switch
     bool gps; // the GPS is switched on
     VpGpsStatus gps_status; // ... and what it does: Busy, "--", "..." or the satellites of its fix by its switch
@@ -162,7 +164,7 @@ typedef enum {
     SettingsEffectAboutTap, // one short OK on the About row: the third within ABOUT_TAP_WINDOW_MS opens or closes it
     SettingsEffectAboutToggle, // OK long on the About row: it opens or closes at once
     SettingsEffectReportToggle, // OK on Read Reports: the newest report opens under the row, or closes
-    SettingsEffectReportStep, // LEFT / RIGHT there: the older (index 0) / newer (index 1) report
+    SettingsEffectReportStep, // LEFT / RIGHT there: the newer (index 0) / older (index 1) report, as their numbers run (1/12 = the newest)
     SettingsEffectClearSafeMode, // safe mode is switched off (it cannot be switched on by hand)
     SettingsEffectLanguagePick, // the Language row shows the language at position `index` (nothing is applied yet)
     SettingsEffectLanguageApply, // OK on the Language row: the language it shows becomes the language of the app

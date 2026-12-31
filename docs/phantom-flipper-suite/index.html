@@ -65,7 +65,7 @@
      Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
      the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  --space-1:4px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
   --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
   --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
@@ -162,7 +162,7 @@ main .cta{margin:8px 10px 8px 0}
 .btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
-.hero,figure img,video{
+.hero,figure img{
   width:100%;height:auto;display:block;border-radius:var(--radius);
   border:1px solid var(--border);
 }
@@ -185,13 +185,6 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
 .card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
-
-/* author message */
-.author-message{
-  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);
-}
-.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
 /* tables, code, lists */
 table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
@@ -276,7 +269,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <header>
       <span class="badge">Flipper Zero • Momentum API 87.1</span>
       <h1>Phantom Flipper Suite</h1>
-      <p class="sub">Receive-only embedded C applications for <a href="https://flipper.net/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 76,735-byte program image.</p>
+      <p class="sub">Receive-only embedded C applications for <a href="https://flipper.net/" target="_blank" rel="noopener">Flipper Zero</a> on <a href="https://github.com/Next-Flip/Momentum-Firmware" target="_blank" rel="noopener">Momentum firmware</a>: RF presence monitoring by RSSI, internal or external CC1101, a 81,399-byte program image.</p>
       <div class="top-links">
         <a class="btn btn-ghost" href="../">← Home</a>
         <a class="btn btn-primary" href="../tetra-sniffer/">Explore TETRA Sniffer</a>
@@ -313,11 +306,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     <p><a href="https://en.wikipedia.org/wiki/PMR446" target="_blank" rel="noopener">PMR446</a> began in November 1998, when ERC Decision (98)25 set aside 446.000–446.100 MHz for licence-free analogue radios. It started with 8 analogue channels; in July 2015, ECC Decision (15)05 doubled them to 16 by opening the 446.1–446.2 MHz slice to analogue use as well. The radios are short-range walkie-talkies — 500 mW, fixed antenna, mobile use only — which is why TETRA Sniffer treats them as a separate band, with its own alerts and its own double beep.</p>
 
     <h2>How do I install TETRA Sniffer?</h2>
-    <p>Download the .fap (version 2.6.0), copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, TETRA Sniffer. The first start shows what the buttons do and measures the noise floor of every band.</p>
-    <p><a class="btn btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download TETRA Sniffer 2.6.0 (.fap, 188 kB)</a></p>
+    <p>Download the .fap (version 2.6.1), copy it to <code>/ext/apps/Sub-GHz/</code> on the Flipper SD card, then start Apps, Sub-GHz, TETRA Sniffer. The first start shows what the buttons do and measures the noise floor of every band.</p>
+    <p><a class="btn btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download TETRA Sniffer 2.6.1 (.fap, 199 kB)</a></p>
 
     <h2>How was TETRA Sniffer verified?</h2>
-    <p>On a host computer, not a radio bench: 4,935,631 logic checks, 157 scenarios of the whole app in a simulator and 342 deliberate defects that the tests had to catch, plus a structural check of the .fap. All 176 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
+    <p>On a host computer, not a radio bench: 5,237,854 logic checks, 159 scenarios of the whole app in a simulator and 359 deliberate defects that the tests had to catch, plus a structural check of the .fap. All 176 firmware functions the app imports are checked against Momentum's api_symbols.csv.</p>
     <p>No radio figure was measured on a bench: the TETRA uplink band, 380–385 MHz, sits below the range Texas Instruments specifies for the <a href="https://www.ti.com/product/CC1101" target="_blank" rel="noopener">CC1101</a>. What still needs real hardware is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/KNOWN_ISSUES.md">known issues</a>. Every change is listed in the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/CHANGELOG.md">changelog</a>, and the full app page is at <a href="../tetra-sniffer/">TETRA Sniffer</a>.</p>
 
     <h2>What apps are in Phantom Flipper Suite?</h2>
@@ -326,13 +319,13 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       <article class="card">
         <div>
           <img src="../media/TS_youtube_thumbnail_1280x720.webp" alt="TETRA Sniffer: radar screen in TETRA mode, labelled Passive RF presence monitor, RX-only" loading="lazy" decoding="async" width="760" height="428">
-          <span class="tag">Active • TETRA Sniffer 2.6.0 • Non-commercial copyleft</span>
+          <span class="tag">Active • TETRA Sniffer 2.6.1 • Non-commercial copyleft</span>
           <h3>TETRA Sniffer</h3>
           <p>TETRA (380–395 MHz) &amp; PMR446 RSSI detector with external CC1101 SPI support, GPS logging, 14 languages, and custom siren melodies with live audition.</p>
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="../tetra-sniffer/">Open App Page</a>
-          <a class="btn btn-ghost" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download v2.6.0</a>
+          <a class="btn btn-ghost" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download v2.6.1</a>
         </div>
       </article>
 

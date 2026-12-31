@@ -32,7 +32,6 @@ PAGES = ["/", "/ro/", "/Phantom-Flipper-Suite/", "/Phantom-Flipper-Suite/ro/",
          "/Phantom-Flipper-Suite/phantom-flipper-suite/", "/Phantom-Flipper-Suite/ro/phantom-flipper-suite/",
          "/Phantom-Flipper-Suite/tetra-sniffer/", "/Phantom-Flipper-Suite/ro/tetra-sniffer/",
          "/Phantom-Flipper-Suite/privacy/", "/Phantom-Flipper-Suite/ro/confidentialitate/"]
-PROJECT_PAGES = [p for p in PAGES if p.startswith("/Phantom-Flipper-Suite/")]
 
 
 class Results:
@@ -282,7 +281,6 @@ async def theme_nojs_404(browser, base: str, R: Results) -> None:
     await ctx.add_init_script("try{localStorage.setItem('pfs-consent',JSON.stringify({v:1,a:'denied',t:Date.now()}))}catch(e){}")
     page = await ctx.new_page()
     await page.goto(base + "/Phantom-Flipper-Suite/", wait_until="load")
-    name0 = await page.evaluate("(()=>{const b=document.querySelector('.theme-toggle');return b.innerText+'|'+b.textContent})()")
     await page.locator(".theme-toggle").click()
     t = await page.evaluate("[document.documentElement.getAttribute('data-theme'), localStorage.getItem('pfs-theme'), document.querySelector('.theme-state').textContent]")
     R.ok("T9 theme toggles to dark and is stored", t[0] == "dark" and t[1] == "dark" and t[2] == ": dark", str(t))

@@ -2,6 +2,26 @@
 
 Written by `tests/gen_changelog_md.py` from `CHANGELOG.yaml`: change it there.
 
+## 2.6.1 (2026-12-31)
+
+### New
+
+- Read Reports brings the newest report straight onto the whole screen, with OK, Left or Right. At the top stands the date, under it the name of the file, then what was heard. The Flipper gives a short vibration for every report it shows, none where there is no further one, and none in Stealth. (VP-305)
+- The open report can be read with a phone. Hold the phone to the Flipper: by NFC it gets the report file itself, opens it as a page, asks whether to save it and stores the .csv. The report travels in the part of the link that a browser never sends out, so no site receives it. The bar at the top says when, and shows a tick once a phone has read it. (VP-306)
+- OK on the open report changes the tag to plain text and back, for a place without a network. (VP-307)
+- A new row under Read Reports, NFC Report, switches the tag off. It is on from the factory. (VP-308)
+
+### Fixed
+
+- Read Reports: Left goes to the newer report and Right to the older one, the way they are numbered on the screen, 1/12 being the newest. It was the other way round. The radar keeps its keys. (VP-303)
+- What the app kept and never used is gone: the time and the date of the GPS, which the reports take from the clock of the Flipper, and a few flags nobody read. Nothing on the screen changes. (VP-304)
+
+### Next
+
+- Listen to the beeps, the walkie-talkie tone and a melody of your own on a real Flipper, and compare the channel and the time of the alert with a real handset (KNOWN_ISSUES KI-12).
+
+Source tree digest e3950abf2e416bd8b67d0ad1febd6e0bdda78db94df01e7cc6cf9c7910355550. Release tetra_sniffer.fap, 198,812 B, build 202612311153, SHA-256 75b43059a49000c0024059a8afbd6e1f871a13c4ea9bd44763d82b40215431b4. Checked on a computer: 159 scenarios of the whole app in a simulator, 359 deliberate defects, all caught. The start and the move to the new name were seen on a real Flipper with 2.6.0.
+
 ## 2.6.0 (2026-12-30)
 
 ### New

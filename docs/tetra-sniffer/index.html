@@ -36,7 +36,7 @@
      Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
      the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  --space-1:4px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
   --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
   --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
@@ -133,7 +133,7 @@ main .cta{margin:8px 10px 8px 0}
 .btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
-.hero,figure img,video{
+.hero,figure img{
   width:100%;height:auto;display:block;border-radius:var(--radius);
   border:1px solid var(--border);
 }
@@ -156,13 +156,6 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
 .card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
-
-/* author message */
-.author-message{
-  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);
-}
-.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
 /* tables, code, lists */
 table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
@@ -228,9 +221,9 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
       "alternateName": "Vine Poliția",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Flipper Zero, Momentum firmware (API 87.1)",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.6.1",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-12-30",
+      "dateModified": "2026-12-31",
       "description": "Receive-only Flipper Zero application that detects TETRA (380-395 MHz) and PMR446 radio activity by RSSI and alerts with vibration, LED and a siren. It never decodes or transmits.",
       "featureList": [
         "TETRA uplink 380-385 MHz and downlink 390-395 MHz presence detection",
@@ -246,7 +239,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
         "14 interface languages",
         "Internal or external CC1101 radio"
       ],
-      "fileSize": "188 kB",
+      "fileSize": "199 kB",
       "downloadUrl": "https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap",
       "image": "https://z3r001.github.io/Phantom-Flipper-Suite/media/TS_social_banner_1920x1080.png",
       "screenshot": [
@@ -336,7 +329,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h1>TETRA Sniffer: TETRA &amp; PMR446 detector for Flipper Zero</h1>
 <p class="lead">TETRA Sniffer is a no-cost, receive-only Flipper Zero app for Momentum firmware, from Phantom Flipper Suite. It warns you when a TETRA or PMR446 radio transmits nearby, by signal strength alone. It never decodes, plays audio, or transmits.</p>
 <div class="top-links">
-<a class="cta btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download the .fap (v2.6.0)</a>
+<a class="cta btn-primary" href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap">Download the .fap (v2.6.1)</a>
 <a class="cta" href="https://github.com/z3r001/Phantom-Flipper-Suite/tree/main/tetra-sniffer">Source code</a>
 </div>
 <figure>
@@ -345,7 +338,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 </figure>
 
 <h2>Where can I download the user manual?</h2>
-<p>The TETRA Sniffer user manual explains every button, all 27 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed:
+<p>The TETRA Sniffer user manual explains every button, all 28 settings and the legal note, in English and Romanian, as a PDF. Download it from the links in this section — no account or sign-up needed:
 <a href="../manual/tetra-sniffer-manual-en.pdf">English (PDF)</a> ·
 <a href="../manual/tetra-sniffer-manual-ro.pdf">Română (PDF)</a>.</p>
 
@@ -399,7 +392,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 </ul>
 <p><strong>In the Settings menu:</strong></p>
 <ul>
-<li><strong>UP / DOWN</strong>: move through the 27 rows.</li>
+<li><strong>UP / DOWN</strong>: move through the 28 rows.</li>
 <li><strong>LEFT / RIGHT</strong>: change the value of the row.</li>
 <li><strong>OK</strong> (short): switch an On/Off row or start an action (calibration, deletion, reset).</li>
 <li><strong>OK</strong> (held, or three quick presses) on the last row: open or close the About page.</li>
@@ -427,18 +420,19 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <li><strong>Pauses:</strong> after a siren the TETRA band stays silent for 30 seconds, after a double beep the PMR band does. Each counts its own, so a walkie-talkie never costs the siren its turn.</li>
 </ul>
 
-<h2>What are the 27 settings?</h2>
-<p>The Settings menu has 27 options. Read Reports comes first and shows the reports of the card in plain words. The others stand in five groups: Radar (mode, threshold, sensitivity, antenna, auto scan and calibration), Alerts and sound (mute, Stealth, siren volume, custom melody), Actions (calibrations, clearing lists), Log and system (CSV log, GPS, language, reset), and values to read.</p>
-<h3>First row: Read Reports</h3>
+<h2>What are the 28 settings?</h2>
+<p>The Settings menu has 28 options. Read Reports comes first and shows the reports of the card in plain words; NFC Report under it lets a phone read them. The others stand in five groups: Radar (mode, threshold, sensitivity, antenna, auto scan and calibration), Alerts and sound (mute, Stealth, siren volume, custom melody), Actions (calibrations, clearing lists), Log and system (CSV log, GPS, language, reset), and values to read.</p>
+<h3>First rows: Read Reports, NFC Report</h3>
 <ol>
-<li><strong>Read reports:</strong> OK opens the newest report of the card in plain words: how many transmissions, when each began, what it was, how long it lasted, how strong the signal was. LEFT / RIGHT go to the older / newer report, UP / DOWN scroll, Back closes it. No computer needed.</li>
+<li><strong>Read reports:</strong> OK opens the newest report of the card over the whole screen, in plain words: the date, the name of the file, how many transmissions, when each began, what it was, how long it lasted, how strong the signal was. LEFT / RIGHT go to the newer / older report, each with a short vibration, UP / DOWN scroll, Back closes it. No computer needed.</li>
+<li><strong>NFC Report:</strong> On / Off, on from the factory. While a report is open the Flipper is also an NFC tag. Hold your phone to it: the report opens as a page, asks whether to save it, and stores the same .csv file that is on the card. OK on the open report changes the tag to plain text, for a place without a network.</li>
 </ol>
 <figure>
 <img src="../media/screen_12_report_en_framed.webp" alt="TETRA Sniffer on Flipper Zero: a report in plain words, with the time, the channel, the duration and the strength of each transmission" width="760" height="467" loading="lazy">
 <figcaption>A report read on the Flipper: Settings, first row, OK.</figcaption>
 </figure>
 <h3>Group 1: Radar</h3>
-<ol start="2">
+<ol start="3">
 <li><strong>Mode:</strong> Hybrid / TETRA / PMR — which bands the radio follows.</li>
 <li><strong>Threshold:</strong> Auto (dynamically follows the noise floor) or Manual (fixed level).</li>
 <li><strong>Sensitivity</strong> (used by the Auto threshold): from +20 to +3 dB above the noise. +3 dB catches weaker signals, and more false ones.</li>
@@ -448,7 +442,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <li><strong>Auto calibration:</strong> repeats the quick calibration on its own every 5, 20, 40, 60, 120 or 180 min (Off by default).</li>
 </ol>
 <h3>Group 2: Alerts and sound</h3>
-<ol start="9">
+<ol start="10">
 <li><strong>Mute alerts:</strong> Off / On — stops the sound and the vibration; the screen and the LED stay on.</li>
 <li><strong>Stealth mode:</strong> Off / On — stops the sound, vibration, LED and screen light; scanning and the log continue.</li>
 <li><strong>Siren volume:</strong> Off / Low / Mid / High.</li>
@@ -456,14 +450,14 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <li><strong>Custom file:</strong> LEFT / RIGHT play the melodies of <code>sounds/</code>, OK picks one.</li>
 </ol>
 <h3>Group 3: Actions</h3>
-<ol start="14">
+<ol start="15">
 <li><strong>Quick calibration:</strong> measures the background noise of the three bands on 56 channels, in about two seconds.</li>
 <li><strong>Full calibration:</strong> measures all 416 channels and looks for TETRA base stations on 390–395 MHz, in about 7 seconds. The uplink of each confirmed one joins the list the radar watches.</li>
 <li><strong>Clear uplink list:</strong> forgets the uplinks found so far.</li>
 <li><strong>Clear reports:</strong> deletes the CSV reports from the card.</li>
 </ol>
 <h3>Group 4: Log and system</h3>
-<ol start="18">
+<ol start="19">
 <li><strong>CSV log:</strong> On / Off — saves a detailed report for every session in which you had at least one alert.</li>
 <li><strong>GPS:</strong> Off / On — reads the position and satellites from an external GPS module (NMEA 0183 on USART pins 13 and 14, at 9600 baud).</li>
 <li><strong>Debug trace:</strong> Off / On — saves a diagnostic trace on the card (keep it Off in daily use).</li>
@@ -489,11 +483,11 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <p>The sounds pack contains 458 sounds (436 <code>.csv</code> + 22 <code>.fmf</code>): police sirens, ambulance/fire truck, alarms, walkie-talkie, cars/horns, doorbells, radar/sonar/sci-fi, alerts, police effects, Romanian melodies, international melodies and Morse code.</p>
 
 <h2>What does the session log contain, and what are the technical specifications?</h2>
-<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/tetra_sniffer/reports/. TETRA Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 76,735 B of a 78,000 B limit.</p>
+<p>Each session with at least one alert is saved as a CSV report in /ext/apps_data/tetra_sniffer/reports/. TETRA Sniffer uses a 58 kHz channel filter, AGC and PLL lock checks, and its program image is 81,399 B of a 82,000 B limit.</p>
 <ul>
 <li><strong>CSV reports:</strong> saved in <code>/ext/apps_data/tetra_sniffer/reports/</code> as <code>YYYY-MM-DD_HH-MM-SS.csv</code> (only for sessions with alerts). The first line of the file says how the data is to be explained: in your language, in plain words.</li>
 <li><strong>Radio hardware:</strong> uses a 58 kHz channel filter, automatic gain control (AGC) and PLL lock check at every frequency change. The TETRA uplink band (380–385 MHz) is below the range officially declared by Texas Instruments for the CC1101. The app checks the lock on every channel and skips the ones that fail. This was checked in a simulator, not on a radio bench.</li>
-<li><strong>Size in memory:</strong> 76,735 B of a 78,000 B limit.</li>
+<li><strong>Size in memory:</strong> 81,399 B of a 82,000 B limit.</li>
 <li><strong>After a crash:</strong> the part that was running stays off. Clear the <em>Safe Mode</em> row in Settings to bring it back.</li>
 </ul>
 
@@ -513,7 +507,7 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
 <h3>How is the chip tuned for detection, not just listening?</h3>
 <p>TETRA Sniffer loads a preset of 23 registers dedicated to measuring the signal level, the same on the internal chip and the external one (Ebyte E07 or AIO), so both read the same. The channel filter is about 58 kHz, a value calculated from the <code>MDMCFG4</code> register with the formula from the datasheet. I did not measure it on hardware. The chip is taken out of packet mode and left only to measure RSSI.</p>
 <h3>What does it NOT do?</h3>
-<p>TETRA Sniffer does not decode, decrypt or transmit. Like every app in Phantom Flipper Suite, it only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. Version 2.6 has run in a simulator, not yet on a real Flipper, and nothing was measured on a radio bench.</p>
+<p>TETRA Sniffer does not decode, decrypt or transmit. Like every app in Phantom Flipper Suite, it only measures the signal level on 200 downlink channels, 200 uplink channels and 16 PMR446 channels. It runs on a real Flipper Zero; no range or sensitivity was measured on a radio bench.</p>
 <p>TETRA Sniffer is an app in <a href="../phantom-flipper-suite/">Phantom Flipper Suite</a>, the Flipper Zero apps category.</p>
 
 <h2>What is TETRA, and why is it hard to detect?</h2>
@@ -552,13 +546,16 @@ transmitter keys up. It runs on the Flipper's own CC1101 or on an external one.<
 <h2>Is it a police scanner or a radar detector?</h2>
 <p>Neither. A scanner plays audio. TETRA Sniffer only reads how strong each channel is (RSSI) and tells you that something nearby is transmitting. TETRA is digital and encrypted, and the app does not try to decode it. It does not see speed cameras or radar guns. It is a <strong>police radio detector</strong>.</p>
 
+<h2>How do I get a report on my phone?</h2>
+<p>Open the report on the Flipper (Settings, Read Reports, OK) and hold your phone to the Flipper. By NFC the phone receives the whole report file inside a link. The page shows what was heard, asks “Save the report on this phone?” and stores the .csv. A browser does not send that part of a link to any site, so the report stays on your phone. A tag holds some hundreds of rows; of a longer report the newest arrive, and the page says how many are missing.</p>
+
 <h2>Which Flipper Zero firmware does it need?</h2>
 <p>TETRA Sniffer needs <strong>Momentum firmware (API 87.1)</strong> — see the official <a href="https://github.com/Next-Flip/Momentum-Firmware">Momentum firmware repository</a>. All 176 firmware functions the app imports are checked against Momentum's <code>api_symbols.csv</code>. Official, Unleashed and RogueMaster firmwares are not tested.</p>
 
 <h2>How do I install it?</h2>
-<p>Download TETRA Sniffer 2.6.0 as a .fap from the Phantom Flipper Suite project, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, TETRA Sniffer. The first start shows what the buttons do and measures the noise floor of every band.</p>
+<p>Download TETRA Sniffer 2.6.1 as a .fap from the Phantom Flipper Suite project, copy it to /ext/apps/Sub-GHz/ on the SD card, then start Apps, Sub-GHz, TETRA Sniffer. The first start shows what the buttons do and measures the noise floor of every band.</p>
 <ol>
-<li>Download <a href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap"><code>tetra_sniffer.fap</code></a> (version 2.6.0). The same file, with its checksum, is on the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest">release page</a>.</li>
+<li>Download <a href="https://z3r001.github.io/Phantom-Flipper-Suite/download/tetra_sniffer.fap"><code>tetra_sniffer.fap</code></a> (version 2.6.1). The same file, with its checksum, is on the <a href="https://github.com/z3r001/Phantom-Flipper-Suite/releases/latest">release page</a>.</li>
 <li>Copy it to <code>/ext/apps/Sub-GHz/</code> on the SD card (qFlipper, or the card in a computer).</li>
 <li>Start <strong>Apps → Sub-GHz → TETRA Sniffer</strong>. On first launch the app shows its buttons on two short pages and, behind them, takes a baseline reading of each band's background noise.</li>
 </ol>
@@ -579,7 +576,7 @@ transmitter keys up. It runs on the Flipper's own CC1101 or on an external one.<
 </figure>
 
 <h2>How was it tested?</h2>
-<p>Tested on a computer, not on a radio bench. 4,935,631 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 157 simulator scenarios of the whole app, 342 deliberate defects that the tests had to catch, a stack check and a structural check of the <code>.fap</code>. What still needs real hardware is listed in
+<p>Tested on a computer, not on a radio bench. 5,237,854 logic checks under AddressSanitizer and UndefinedBehaviorSanitizer, 159 simulator scenarios of the whole app, 359 deliberate defects that the tests had to catch, a stack check and a structural check of the <code>.fap</code>. What still needs real hardware is listed in
 <a href="https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/tetra-sniffer/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.</p>
 
 <h2>Is it legal?</h2>

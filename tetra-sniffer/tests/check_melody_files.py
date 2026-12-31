@@ -8,7 +8,6 @@ Usage (repository root):  python3 tests/check_melody_files.py
 from __future__ import annotations
 
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 

@@ -210,7 +210,7 @@ static void lang_settings_fit_one(VpLanguage language) {
         sim_list_set(row, start);
         sleep_ms(rows[r] == SettingsItemSiren ? 2800 : 60);
     }
-    CHECK(sim_list_count() == 27, "%s: 27 rows", vp_language_token(language));
+    CHECK(sim_list_count() == 28, "%s: 28 rows", vp_language_token(language));
     sim_list_select(0);
     close_settings();
     snprintf(what, sizeof what, "lang_settings_fit (%s)", vp_language_token(language)); app_quit(what);

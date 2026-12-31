@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "tetra_sniffer"
 # Log / helper macros: they expand to exported functions, they are not symbols themselves.
 MACROS = {"FURI_LOG_I", "FURI_LOG_W", "FURI_LOG_E", "FURI_LOG_D", "FURI_LOG_T", "UNUSED", "VP_ARRAY_LEN", "APP_ASSETS_PATH", "X", "offsetof", "furi_check",
-          "__atomic_load_n", "__atomic_store_n", "SET_BIT", "CLEAR_BIT"}  # furi_check is the firmware's macro (furi/core/check.h); the two are GCC builtins
+          "__atomic_load_n", "__atomic_store_n", "__atomic_exchange_n", "SET_BIT", "CLEAR_BIT"}  # furi_check is the firmware's macro (furi/core/check.h); the three are GCC builtins
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "_Static_assert", "defined", "else", "do"}
 VARIABLE_PREFIXES = ("message_", "sequence_", "furi_hal_", "gpio_")
 

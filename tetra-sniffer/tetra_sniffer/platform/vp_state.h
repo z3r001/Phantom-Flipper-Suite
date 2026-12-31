@@ -70,9 +70,11 @@ struct VineApp {
     View* radar_view;
     View* settings_view; // the settings screen, a view of the app's own (ui/vp_view_settings.c), registered as ViewIdSettings
     bool settings_shown; // main thread only: which of the two screens the ticks keep up to date
+    struct VpNfc* nfc; // main thread only: the tag that hands the open report to a phone (platform/vp_nfc.h), NULL without one
+    bool nfc_text; // main thread only: it holds the plain text, not the link to the page (OK on the open report), until the app ends
+    uint32_t nfc_touch; // atomic: the tick of the last question of a phone, 0 = none yet; the radio rests for NFC_REST_MS after it
     FuriThread* radio_thread;
     VpSound sound; // the siren, its preview and the beep, rendered by a timer of the firmware's timer service (platform/vp_sound.h)
-    FuriThreadId main_thread; // the thread that allocated the app (its stack watermark in the trace); written once
     VpPower5v power5v; // the 5 V of the header, shared by the external CC1101 and the GPS (its own lock)
     // ---- the GPS (workers/vp_gps.h). Main thread only: its handle (NULL while it does not run), whether a start was made for
     //      the switch as it stands (one attempt per "on": a USART that another program holds is not tried again every tick) and
@@ -193,6 +195,7 @@ typedef struct {
     uint32_t alert_frequency;
     uint32_t uplink_count;
     bool csv_log; // the session log is on
+    bool nfc_report; // an open report is an NFC tag
     bool csvlog_failed; // ... and its last write failed
     bool gps; // the GPS is switched on
     VpGpsStatus gps_status; // ... and what it does (Busy, nothing heard, searching, a fix)
@@ -242,6 +245,7 @@ void vp_state_request_reports_clear(VineApp* app);
 // The switches of settings.cfg that are not the language (main thread, state_lock): the session
 // log, the debug trace. A real change asks the radio worker to write settings.cfg.
 void vp_state_set_csv_log(VineApp* app, bool on);
+void vp_state_set_nfc_report(VineApp* app, bool on);
 void vp_state_set_debug_trace(VineApp* app, bool on);
 void vp_state_set_gps(VineApp* app, bool on); // the main thread's tick starts or stops the GPS
 

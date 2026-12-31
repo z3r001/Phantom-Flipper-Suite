@@ -11,14 +11,14 @@
 extern const char VP_TAG[];
 #define TAG VP_TAG
 
-#define APP_VERSION "2.6.0" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
+#define APP_VERSION "2.6.1" // the release (SemVer): CHANGELOG.yaml and application.fam (fap_version) carry the same number
 // The name of the app: TETRA Sniffer everywhere (the launcher shows it too, application.fam), "Vine Poliția PRO" on the
 // Romanian screens (core/vp_lang.c).
 #define APP_NAME          "TETRA Sniffer"
 #define APP_NAME_ASCII    "TETRA Sniffer" // the name in the trace and the serial log (ASCII)
 #define APP_NAME_RO       "Vine Poli\u021Bia PRO" // the Romanian name (UTF-8: t-comma), for the session log
 // The build stamp: YYYYMMDDHHMM of the build, set by application.fam (the local time of the machine that builds, or
-// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.6.0.202612250430"),
+// VP_BUILD_STAMP from the environment). The screens, the logs and the trace show the release with its stamp ("2.6.1.202612250430"),
 // so two builds of one release are told apart. A build that gets no stamp (the host tests) shows twelve zeros: never a date that could
 // pass for a real build.
 #ifndef VP_BUILD_STAMP
@@ -406,6 +406,13 @@ _Static_assert(EXT_LOST_MIN_FAILURES >= 1U && EXT_LOST_MS >= 1000U, "A lost modu
 // largest free block of the heap holds it and HEAP_RESERVE_BYTES more, left for the firmware (the GUI, the storage service, the
 // notifications); otherwise the feature says so and stays off. The blocks the app cannot run without are taken at the start.
 #define HEAP_RESERVE_BYTES     4096U
+// The NFC tag of an open report (platform/vp_nfc.c). A Flipper with this program in its memory has about 30 KB left then, so every
+// part is counted.
+#define NFC_TEXT_MAX           32000U // a read reaches 32,767 bytes
+#define NFC_TEXT_MIN           1024U // under it there is no tag
+#define NFC_HEAP_OVERHEAD      11264U // what the firmware takes for a tag: its thread (8 KB of stack), five frames, the lists
+#define NFC_HEAP_SPARE         4096U // stays free beside HEAP_RESERVE_BYTES: the session log and the writes of the settings go on
+#define NFC_REST_MS            700U // the radio measures nothing so long after a question of a phone: its field is next to the antenna
 #define HEAP_NAME_ACCORDION    "a text of the settings" // the name of a refusal in the log (not a text of the screens)
 #define HEAP_NAME_MELODY       "the custom melody" // the file buffer and the parsed melody (platform/vp_melody_store.c)
 // ---- Custom melody (a .csv of tones or a .fmf of notes for the siren, core/vp_melody.h): the one folder the files are taken from ----

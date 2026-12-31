@@ -76,3 +76,5 @@ reports_none=Ingen rapport att lasa.
 signal_strong=stark signal
 signal_medium=medelstark signal
 signal_weak=svag signal
+row_nfc_report=NFC-rapport
+nfc_touch=Hall telefonen har

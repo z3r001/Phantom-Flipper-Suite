@@ -33,7 +33,8 @@ static void widget_arrow(Canvas* canvas, int32_t tip_x, int32_t center_y, int32_
     }
 }
 
-int32_t vp_widget_pill_width(Canvas* canvas, const char* text) {
+// The width of a segmented pill that holds `text`, its shadow included.
+static int32_t pill_width(Canvas* canvas, const char* text) {
     canvas_set_font(canvas, FontSecondary);
     return (int32_t)canvas_string_width(canvas, text) + (2 * (PILL_CAP + PILL_PAD)) + 1;
 }
@@ -54,7 +55,7 @@ int32_t vp_widget_switch(Canvas* canvas, int32_t right, int32_t top, bool on) {
 }
 
 int32_t vp_widget_pill(Canvas* canvas, int32_t right, int32_t top, const char* text, bool can_left, bool can_right) {
-    const int32_t width = vp_widget_pill_width(canvas, text) - 1; // the body, without the shadow
+    const int32_t width = pill_width(canvas, text) - 1; // the body, without the shadow
     const int32_t left = right - width + 1;
     const int32_t center_y = top + (VP_CONTROL_H / 2);
     canvas_draw_rbox(canvas, left, top, (size_t)width, VP_CONTROL_H, 3);
@@ -198,6 +199,16 @@ void vp_widget_header(Canvas* canvas, const char* title, const char* position) {
     canvas_draw_str(canvas, title_left, 10, title);
     canvas_set_color(canvas, ColorBlack);
     canvas_set_font(canvas, FontSecondary);
+}
+
+void vp_widget_header_note(Canvas* canvas, const char* text, const char* tag, const Icon* icon) {
+    canvas_draw_rbox(canvas, 0, 0, 128, 12, 2);
+    canvas_set_color(canvas, ColorWhite);
+    canvas_set_font(canvas, FontSecondary);
+    canvas_draw_str(canvas, 3, 9, text);
+    canvas_draw_str(canvas, 115 - (int32_t)canvas_string_width(canvas, tag), 9, tag);
+    canvas_draw_icon(canvas, 117, 1, icon);
+    canvas_set_color(canvas, ColorBlack);
 }
 
 void vp_widget_scrollbar(Canvas* canvas, int32_t top, int32_t height, uint32_t first, uint32_t visible, uint32_t total) {

@@ -1,4 +1,4 @@
-# TETRA Sniffer 2.6.0: known issues and limits
+# TETRA Sniffer 2.6.1: known issues and limits
 
 What the app cannot do, what may surprise you, and what nobody has tried yet. Everything was run on a simulated Flipper and checked against
 the sources of the firmware (Momentum, API 87.1). The author's Flipper is the only real one it has been on, and nothing was measured on
@@ -81,11 +81,18 @@ or switches itself off after 3 s. A board plugged in later is found at the next 
 
 ## Memory, card and settings
 
-### KI-07: the program has a limit of 78,000 B
+### KI-07: the program has a limit of 82,000 B
 It lives in RAM, so every byte of it is memory the app does not have, and `tests/verify_fap.py` refuses more. Up to 2.5 the limit was 74,000 B; reading
-the reports on the screen took 3 KB, so it was raised. There is room for it: on the author's Flipper version 1.2, a program of 77.5 KB, found 51 KB
-free at its start. 2.6 takes at most 27 KB while it runs (in the simulator, with everything switched on), and 4 KB more while a report opens. If the
-Flipper has less to give at that moment, the report stays closed and the radar goes on.
+the reports on the screen took 3 KB and the NFC tag 4.5 KB more, so it was raised twice. On the author's Flipper version 1.2, a program of 77.5 KB,
+found 51 KB free at its start. 2.6 takes at most 27 KB while it runs (in the simulator, with everything switched on), and 4 KB more while a report opens.
+If the Flipper has less to give at that moment, the report stays closed and the radar goes on.
+
+### KI-24: the report on the phone
+New in 2.6.1 and tried on a model of a phone, not yet on a real one. The tag takes what memory is left: 11 KB for the firmware's part and the report beside
+it, about 10 KB on a Flipper with 30 KB free, which is some 400 rows. A longer report arrives without its oldest rows, and the page says how many are
+missing; the whole file is on the card. With less than 20 KB free there is no tag and the bar shows the usual title: switch the GPS and the debug trace off.
+Android opens the page by itself. The radio pauses while a phone reads, for a second or two. The first visit of the page needs a network, later ones do not;
+without one, OK on the open report puts its plain text on the tag, up to the same size.
 
 ### KI-08: languages
 Romanian and English are built in, twelve more are files the firmware unpacks to the card; a missing or damaged one shows English. The fonts have no letters
@@ -106,13 +113,13 @@ forward in the simulator; nobody has waited 30, 60 or 90 minutes on a Flipper. A
 ## Diagnostics
 
 ### KI-22: reading a report on the Flipper
-New in 2.6 and not yet seen on a real one. The screen lists the last 24 transmissions, the file keeps them all. A transmission that is still on the air, or
+The screen lists the last 24 transmissions, the file keeps them all. A transmission that is still on the air, or
 that ended less than a write ago, is not in the file yet. The radio goes on listening while a report opens; the screen waits for the card, and for
 a report of thousands of lines that can be felt.
 
 ### KI-23: the new name
-Up to 2.5 the app was called Law Enforcement Sniffer. The first start of 2.6 moves `apps_data/law_enforcement_sniffer` to `apps_data/tetra_sniffer`; tried on a
-simulated card only. If the card refuses, the old folder stays as it was and the app starts with the factory values: move the folder by hand. The
+Up to 2.5 the app was called Law Enforcement Sniffer. The first start of 2.6 moves `apps_data/law_enforcement_sniffer` to `apps_data/tetra_sniffer`; on the
+author's Flipper the settings came over by themselves. If the card refuses, the old folder stays as it was and the app starts with the factory values: move the folder by hand. The
 old `.fap` does not go away by itself, and starting it again makes a new, empty folder with the old name.
 
 ### KI-11: codes instead of sentences

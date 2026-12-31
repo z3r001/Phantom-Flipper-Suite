@@ -20,6 +20,6 @@ keywords:
   - Sub-GHz
   - RSSI
   - radio detector
-version: "2.6.0"
-date-released: "2026-12-30"
+version: "2.6.1"
+date-released: "2026-12-31"
 license-url: "https://github.com/z3r001/Phantom-Flipper-Suite/blob/main/LICENSE"

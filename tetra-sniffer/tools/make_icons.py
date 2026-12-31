@@ -14,7 +14,7 @@ So every motif of the pack that the screens need is redrawn here at its real siz
   hybrid      -> s_mode (a radar scope)         the brand symbol and its shield with the tower -> s_about
 The rest have no motif in the pack and are drawn in the same style: the speaker with 0..3 waves (siren volume), the whoop and the
 waveform (siren tone), the bug (debug trace), the globe (RO / EN), the list, the
-Flipper with its internal antenna, the bin and the radar sweep of the buttons, and a 3 x 5 pixel lettering
+Flipper with its internal antenna, the bin and the radar sweep of the buttons, the phone with the waves (NFC), and a 3 x 5 pixel lettering
 for the tags of the radar (UL, DL, PMR, LAST) and the unit dBm. The k_* are the keys of the Flipper in the list of the keys.
 
 It also writes the simulator's stand-in for the header fbt generates (tests/sim/hdr/tetra_sniffer_icons.h: one declaration per
@@ -285,6 +285,44 @@ ICONS: dict[str, list[str]] = {
         "##.#####....",
     ],
     # 2.0: the session log (CSV Log): the page of a log.
+    # The bar over an open report, which is an NFC tag too: the waves, and the tick once a phone has read it.
+    "h_nfc": [
+        "......#..",
+        "...#...#.",
+        "#...#..#.",
+        ".#..#..#.",
+        ".#..#..#.",
+        ".#..#..#.",
+        "#...#..#.",
+        "...#...#.",
+        "......#..",
+    ],
+    "h_read": [
+        ".........",
+        "........#",
+        ".......##",
+        "......##.",
+        "##...##..",
+        ".##.##...",
+        "..###....",
+        "...#.....",
+        ".........",
+    ],
+    # The row that switches it: a phone and the waves.
+    "s_nfc": [
+        "#####.......",
+        "#...#....#..",
+        "#...#.....#.",
+        "#...#..#..#.",
+        "#...#...#..#",
+        "#...#...#..#",
+        "#...#...#..#",
+        "#...#..#..#.",
+        "#...#.....#.",
+        "#...#....#..",
+        "#.#.#.......",
+        "#####.......",
+    ],
     "s_report": [
         "#######.....",
         "#.....##....",

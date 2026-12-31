@@ -179,7 +179,6 @@ static void store_show_locked(VineApp* app, const FolderScan* scan, const char* 
     custom->has_prev = scan->rank > 0U;
     custom->has_next = (scan->rank + (scan->current_found ? 1U : 0U)) < scan->count;
     custom->kind = shown->kind;
-    custom->in_folder = (dir[0] != '\0');
     memcpy(custom->name, shown->name, sizeof(custom->name));
     if(app->melody_dir != dir) {
         strncpy(app->melody_dir, dir, sizeof(app->melody_dir) - 1U);

@@ -76,3 +76,5 @@ reports_none=Ei luettavia raportteja.
 signal_strong=vahva signaali
 signal_medium=kohtalainen
 signal_weak=heikko signaali
+row_nfc_report=NFC-raportti
+nfc_touch=Kosketa puhelimella

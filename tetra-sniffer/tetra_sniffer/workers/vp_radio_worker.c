@@ -29,6 +29,7 @@
 // are consumed while the snapshot is taken, so they run exactly once.
 typedef struct {
     bool running;
+    bool rest; // a phone is reading the NFC tag
     AppMode mode;
     ThresholdMode threshold_mode;
     uint8_t sensitivity;
@@ -70,6 +71,8 @@ static void worker_snapshot(VineApp* app, WorkerSnapshot* snap) {
         app->calibrate_percent = 0;
     }
     furi_mutex_release(app->state_lock);
+    const uint32_t touch = __atomic_load_n(&app->nfc_touch, __ATOMIC_ACQUIRE);
+    snap->rest = (touch != 0U) && !vp_ticks_elapsed(furi_get_tick(), touch, furi_ms_to_ticks(NFC_REST_MS));
 }
 
 static void worker_publish(VineApp* app, const VpLook* look, int32_t rssi_dbm) {
@@ -322,6 +325,11 @@ int32_t vp_radio_worker(void* context) {
             if(added > 0U) vp_radio_tx_new_looks(app); // a longer list: every look covers other channels now
             auto_scan.since_tick = furi_get_tick(); // every calibration restarts the clocks of the automatic ones
             auto_cal.since_tick = auto_scan.since_tick;
+            continue;
+        }
+        if(snap.rest) { // after a calibration that was asked for before: it is short, and the radar needs its floors
+            vp_radio_hal_idle(app);
+            furi_delay_ms(IDLE_POLL_MS);
             continue;
         }
         if(worker_auto_due(app, &auto_scan, vp_auto_scan_period_ms(snap.prefs.auto_scan), furi_get_tick())) {

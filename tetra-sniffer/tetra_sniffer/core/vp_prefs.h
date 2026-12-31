@@ -65,6 +65,7 @@ typedef enum {
 typedef struct {
     VpLanguage language;
     bool csv_log; // the session log on the card (platform/vp_csvlog_file.h)
+    bool nfc_report; // an open report is an NFC tag too (platform/vp_nfc.h)
     bool debug_trace; // the run trace trace.txt (platform/vp_diag.c); lastrun.txt is written either way
     bool gps; // the GPS module on the USART of the GPIO header (workers/vp_gps.c runs only while this is on)
     AppMode mode; // the mode of the radar, kept at every change

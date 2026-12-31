@@ -7,7 +7,7 @@
 # Jobs
 #   checks    host tests of the pure logic (ASan + UBSan), architecture, source contracts, icons, documents
 #   build     Momentum at the reviewed commit, API symbol check, CC1101 constants and firmware facts, ./fbt fap_tetra_sniffer,
-#             the stack budget on the ARM objects, the image size (at most 78,000 B, tests/verify_fap.py), artifact
+#             the stack budget on the ARM objects, the image size (at most 82,000 B, tests/verify_fap.py), artifact
 #   simulate  the whole app on the host under AddressSanitizer + UBSan and under ThreadSanitizer (tests/run_simulation.py)
 #   controls  the negative controls (tests/run_mutation_controls.py): deliberate defects that the checkers must catch
 #
@@ -124,7 +124,7 @@ jobs:
           cp -r ../app/tetra_sniffer applications_user/
           ./fbt fap_tetra_sniffer 2>&1 | tee ../build.log
 
-      - name: Stack budget and image size (at most 78,000 B)
+      - name: Stack budget and image size (at most 82,000 B)
         working-directory: app
         env:
           MOMENTUM_DIR: ${{ github.workspace }}/momentum

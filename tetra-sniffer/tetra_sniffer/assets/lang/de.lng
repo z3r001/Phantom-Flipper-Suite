@@ -76,3 +76,5 @@ reports_none=Kein Bericht vorhanden.
 signal_strong=Signal stark
 signal_medium=Signal mittel
 signal_weak=Signal schwach
+row_nfc_report=NFC-Bericht
+nfc_touch=Handy anhalten

@@ -11,7 +11,7 @@
   * the sizes of the sections that are loaded: the loader copies .text and .rodata into RAM before the app runs, so their sum is
     held under --max-image bytes (2.0: the image of 1.2, 77.5 KB, left the app too little heap and its start crashed)
 
-Usage: MOMENTUM_DIR=<checkout> PATH=<arm-none-eabi-gcc>:$PATH python3 tests/verify_fap.py <file.fap> [--expect-version 2.6.0] [--max-image 78000]
+Usage: MOMENTUM_DIR=<checkout> PATH=<arm-none-eabi-gcc>:$PATH python3 tests/verify_fap.py <file.fap> [--expect-version 2.6.1] [--max-image 82000]
 Exit code 0 = every check passed. It prints a `key=value` summary line block that tests/make_build_info.py stores in dist/BUILD_INFO.txt.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def main() -> int:
         raise SystemExit(__doc__)
     fap = Path(arguments[0])
     expected_version = arguments[arguments.index("--expect-version") + 1] if "--expect-version" in arguments else None
-    max_image = int(arguments[arguments.index("--max-image") + 1]) if "--max-image" in arguments else 78000  # 2.6 with the reports on the screen: 76.7 KB; 2.0 with the GPS: 71.8 KB (+ at most 26.8 KB of heap with everything on, tests/sim)
+    max_image = int(arguments[arguments.index("--max-image") + 1]) if "--max-image" in arguments else 82000  # 2.6.1 with the NFC tag: 81.4 KB; 2.6 with the reports on the screen: 76.7 KB; 2.0 with the GPS: 71.8 KB (+ at most 26.8 KB of heap with everything on, tests/sim)
     mom = Path(os.environ.get("MOMENTUM_DIR") or os.environ.get("MOM") or "")
     header = tool("readelf", "-h", str(fap))
     check("ELF32" in header and "little endian" in header and "ARM" in header, f"{fap.name} is a 32-bit little-endian ARM ELF")

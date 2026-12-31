@@ -1,4 +1,4 @@
-# TETRA Sniffer: knowledge base (v2.6.0)
+# TETRA Sniffer: knowledge base (v2.6.1)
 
 What went wrong while the app was written and used, why, and what the code does about it today. Every entry has the same five parts:
 **Problem**, **Symptoms & Logs**, **Root Cause**, **Code Solution**, **Verification & Debugging Loop**. The commands of the last part run from the
@@ -447,7 +447,7 @@ python3 -I tests/probe_pure.py 'DetectState d; memset(&d, 0, sizeof d); for(uint
 On a new card there is nothing to watch, and nobody told the owner to press a key.
 
 **Symptoms & Logs**
-`v2.6.0 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s (behind the list of the keys, Q110) and
+`v2.6.1 start: 0 uplinks loaded, mode HYBRID, no usable uplink list: full calibration (discovery)`, then a progress bar for about 7 s (behind the list of the keys, Q110) and
 `Discovery added N uplinks, config saved`. With a list: `quick calibration`.
 
 **Root Cause**
@@ -1684,6 +1684,9 @@ no upper limit in size, and the radio thread may be writing to the very file one
 * The start is the time of the line minus the duration, also across midnight. The last 24 transmissions stay in a ring, all are counted.
 * `platform/vp_reports.c` finds the next older or newer report in one pass over the folder. The names begin with the date, so their order is the order in time; a session without a clock comes last.
 * The card is read in the main thread before the model of the settings is locked. The text hangs under its row like the About page and is freed when it closes.
+* It opens with its own first line at the top of the window (`page_place()`), so the row and the disclaimer make room for it. The name of the file stands
+  without `.csv`: with the ending it takes two lines of the 128 pixels.
+* `vp_alert_vibrate_once()` runs only when a report was found, so nothing moves under the thumb when there is no newer or older one.
 * The heap is asked first (`vp_heap_allows()`); about 4 KB while a report opens, 2.4 KB while it is read, nothing otherwise.
 
 **Verification & Debugging Loop**
@@ -1692,6 +1695,36 @@ python3 -I tests/probe_pure.py 'char t[32]; vp_reader_title("2026-12-25_14-32-07
 ```
 The rest: `tests/run_logic_tests.py` (`test_reader.inc`: lines written by the app's own writer, in pieces of every size, and noise) and the scenario
 `reports_read`: no folder, a report still being written, foreign languages, 1,500 transmissions, Clear Reports with a report open.
+
+---
+
+### Q114. The report on the phone
+**Problem**
+A phone cannot see the card of the Flipper, and it takes no files by NFC: Android and iOS accept text or a link.
+
+**Symptoms & Logs**
+An NTAG216, the largest chip of its family, holds 888 bytes. The first line of a report alone has 1,429.
+
+**Root Cause**
+Three limits at once: what a tag may contain, what fits into the memory a loaded program leaves (about 30 KB), and what a reader can address (32 KB).
+
+**Code Solution**
+* The Flipper answers as an NFC Forum Type 4 tag (`core/vp_tag.c` over the firmware's ISO 14443-4A listener). The firmware has such a tag too; the answers are our
+  own because a reader that asks for more than was announced stops the Flipper there, and a phone must not be able to write.
+* The tag holds a link, and the report is what follows its `#` (`core/vp_pack.c`). A browser does not send that part to a server. `docs/report/report.js` puts the file
+  together again, byte for byte.
+* Nothing is said twice: the first two lines are the same in every report and shrink to one character each, a column equal to the one above is left out. 1,262 rows
+  took 31,707 bytes instead of about 100 KB.
+* What does not fit is left out from the oldest row on, whole rows only, and counted. The page says so and calls the file `_part.csv`.
+* The tag takes what the heap can spare (`vp_heap_room()`): the firmware's part is 11 KB, 8 KB more stay free for the log and the settings.
+* The NFC chip and the internal CC1101 share an SPI bus. The radar goes on until a phone asks its first question; then the radio worker rests for `NFC_REST_MS` after each one.
+
+**Verification & Debugging Loop**
+```bash
+python3 -I tests/probe_pure.py 'CHECK(NFC_TEXT_MAX + 72U < 32768U && NFC_REST_MS == 700U && NFC_HEAP_OVERHEAD == 11264U);' && echo "PASS: a tag stays inside what a reader can address"
+```
+The rest: `tests/check_report_page.py` (packs reports with the app's code, unpacks them with the page's, compares the bytes), `test_sheet.inc` and the scenarios `nfc_report`,
+`nfc_languages`, `heap_low`, with a model of a phone in `tests/sim/sim_nfc.inc`. No real phone was used.
 
 ---
 
@@ -1889,7 +1922,7 @@ A check is code and has bugs. The only proof that it works is to see it fail.
 | `check_stack_frames.py` | the deepest chain of the app's own calls, per thread, on the ARM objects | the firmware's part of the stack |
 | `run_static_analysis.py` | GCC's and clang's analysers | |
 | `run_simulation.py` | the whole app, unchanged, on a simulated Flipper, with ASan or TSan | the air, the piezo, a real card, the battery |
-| `run_mutation_controls.py` | 342 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
+| `run_mutation_controls.py` | 359 deliberate defects, one at a time: the tool that guards against each must fail | defects nobody thought of |
 | `check_docs.py`, `fill_doc_tokens.py` | the numbers in the documents against the logs of this source tree | whether the prose is true |
 | `run_kb_checks.py` | the last part of every entry here | the blocks marked `[manual]` |
 
@@ -1927,11 +1960,11 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 
 | Layer | Files | Responsibility | Lines | Includes of the project |
 |---|---|---|---:|---|
-| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 437 | – |
+| 0 | `core/vp_config.h` | every constant that can be tuned, the version and its build stamp, asserts that keep the constants consistent | 444 | – |
 | 0 | `core/vp_util.h` `core/vp_util.c` | clamp, comparison of ticks across the wrap of the clock, numbers to text | 51 | – |
 | 0 | `core/vp_text.h` `core/vp_text.c` | UTF-8, Romanian letters to ASCII for the fonts, breaking a text into lines by its width | 218 | – |
-| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 467 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
-| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 353 | `core/vp_lang.h` |
+| 0 | `core/vp_lang.h` `core/vp_lang.c` | every text of the screens in the two built-in languages, the names of the values | 471 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_datetime.h`, `core/vp_lang_pack.h`, `core/vp_siren.h` |
+| 0 | `core/vp_lang_pack.h` `core/vp_lang_pack.c` | the other twelve languages: the format of a pack and its strict parser | 357 | `core/vp_lang.h` |
 | 0 | `core/vp_about.h` `core/vp_about.c` | the About page: author, credit, biography, quotation | 270 | `core/vp_cc1101.h`, `core/vp_lang.h`, `core/vp_text.h` |
 | 0 | `core/vp_channels.h` `core/vp_channels.c` | the TETRA and PMR446 grids, the uplink list, the modes | 196 | `core/vp_config.h` |
 | 0 | `core/vp_look.h` `core/vp_look.c` | what one tuning covers, the order of the tour, the search for the channel of a transmission | 177 | `core/vp_channels.h`, `core/vp_config.h` |
@@ -1945,50 +1978,54 @@ Five layers. A file includes its own layer and the ones below. `core/` knows no 
 | 0 | `core/vp_present.h` `core/vp_present.c` | frequency and level for the screen | 40 | `core/vp_util.h` |
 | 0 | `core/vp_keys.h` `core/vp_keys.c` | what every key of the radar does, the pages of the list of the keys, the three quick OK | 238 | – |
 | 0 | `core/vp_siren.h` `core/vp_siren.c` | the built-in sounds as functions of time: siren, walkie-talkie, settings, goodbye | 174 | `core/vp_config.h` |
-| 0 | `core/vp_melody.h` `core/vp_melody.c` | the melody of a .csv: the format, its limits, the table of steps, the frame of a moment | 501 | `core/vp_config.h`, `core/vp_siren.h` |
+| 0 | `core/vp_melody.h` `core/vp_melody.c` | the melody of a .csv: the format, its limits, the table of steps, the frame of a moment | 500 | `core/vp_config.h`, `core/vp_siren.h` |
 | 0 | `core/vp_melody_fmf.h` `core/vp_melody_fmf.c` | the notes of a .fmf turned into the same table | 339 | `core/vp_melody.h` |
 | 0 | `core/vp_cc1101.h` `core/vp_cc1101.c` | the CC1101 in numbers: headers, status, frequency word, level, preset, oscillator core | 247 | – |
 | 0 | `core/vp_cfgtext.h` `core/vp_cfgtext.c` | the text of uplink.cfg | 118 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h` |
-| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 396 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
+| 0 | `core/vp_prefs.h` `core/vp_prefs.c` | the text of settings.cfg, read with patience | 399 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_siren.h` |
 | 0 | `core/vp_csvlog.h` `core/vp_csvlog.c` | the lines of a report, their header, the names of the files | 441 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_datetime.h`, `core/vp_lang.h` |
-| 0 | `core/vp_reader.h` `core/vp_reader.c` | a report in words, for the screen | 189 | `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_util.h` |
+| 0 | `core/vp_reader.h` `core/vp_reader.c` | a report in words, for the screen | 221 | `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_util.h` |
+| 0 | `core/vp_sheet.h` `core/vp_sheet.c` | a whole report as a page of text, the newest first | 101 | `core/vp_config.h`, `core/vp_lang.h`, `core/vp_reader.h` |
+| 0 | `core/vp_pack.h` `core/vp_pack.c` | a report file packed into a link, so that a phone gets it back byte for byte | 175 | `core/vp_csvlog.h` |
+| 0 | `core/vp_tag.h` `core/vp_tag.c` | the NFC tag that carries it: its files, its answers | 147 | – |
 | 0 | `core/vp_datetime.h` `core/vp_datetime.c` | date and time, and whether the clock was ever set | 105 | `core/vp_config.h` |
-| 0 | `core/vp_nmea.h` `core/vp_nmea.c` | the sentences of a GPS | 293 | – |
+| 0 | `core/vp_nmea.h` `core/vp_nmea.c` | the sentences of a GPS | 256 | – |
 | 0 | `core/vp_safemode.h` `core/vp_safemode.c` | the crash record: its line, what it switches off | 250 | `core/vp_util.h` |
 | 0 | `core/vp_trace.h` `core/vp_trace.c` | one line of the run trace | 73 | – |
-| 0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 27 rows of the settings, their labels and values | 544 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
+| 0 | `core/vp_settings_rows.h` `core/vp_settings_rows.c` | the 28 rows of the settings, their labels and values | 550 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_melody.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_text.h`, `core/vp_util.h` |
 | 0 | `core/vp_settings_nav.h` `core/vp_settings_nav.c` | the selection and the window of the settings list, in pixels | 245 | `core/vp_settings_rows.h` |
 | 0 | `core/vp_settings_text.h` `core/vp_settings_text.c` | the numbers of the settings screen | 41 | `core/vp_util.h` |
-| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 490 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_look.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
+| 1 | `platform/vp_state.h` `platform/vp_state.c` | `VineApp`, the memory the threads share, and the copy the screens draw from | 501 | `core/vp_cc1101.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_look.h`, `core/vp_nmea.h`, `core/vp_prefs.h`, `core/vp_settings_rows.h`, `core/vp_siren.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_power.h`, `platform/vp_sound.h` |
 | 1 | `platform/vp_input.h` `platform/vp_input.c` | the key events of the firmware as the ones of `core/` | 60 | `core/vp_keys.h` |
-| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 210 | `core/vp_detect.h`, `platform/vp_state.h` |
+| 1 | `platform/vp_alert.h` `platform/vp_alert.c` | light, vibration, sonar, the call for a sound, Stealth | 211 | `core/vp_detect.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_sound.h` `platform/vp_sound.c` | every sound, played by a timer of the firmware: who goes first, who gives way | 489 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_siren.h`, `platform/vp_diag.h`, `platform/vp_state.h` |
-| 1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card: browsing folders, trying, keeping | 448 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_datadir.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_melody_store.h` `platform/vp_melody_store.c` | the melodies on the card: browsing folders, trying, keeping | 447 | `core/vp_config.h`, `core/vp_melody.h`, `core/vp_melody_fmf.h`, `platform/vp_datadir.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
 | 1 | `platform/vp_radio.h` `platform/vp_radio.c` | listening: the levels of one or two frequencies in turns, a window of a calibration | 110 | `core/vp_burst.h`, `core/vp_config.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_radio_hal.h` `platform/vp_radio_hal.c` | the Flipper's own CC1101 or a module on the header behind one interface: probe, tune, lock, failover | 461 | `core/vp_cc1101.h`, `core/vp_config.h`, `platform/vp_cc1101_spi.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_cc1101_spi.h` `platform/vp_cc1101_spi.c` | one complete access to a CC1101 over SPI per function | 187 | `core/vp_cc1101.h` |
 | 1 | `platform/vp_power.h` `platform/vp_power.c` | the 5 V of the header, shared by the module and the GPS | 78 | `core/vp_cc1101.h` |
 | 1 | `platform/vp_storage.h` `platform/vp_storage.c` | uplink.cfg and settings.cfg: saved through a temporary file, recovered after a power cut | 261 | `core/vp_cfgtext.h`, `core/vp_channels.h`, `core/vp_config.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_state.h` |
 | 1 | `platform/vp_datadir.h` `platform/vp_datadir.c` | the folders of the app, made when a write needs them; the assets copied to the card | 89 | `core/vp_config.h` |
-| 1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the file of a report: buffer, writes, names; Clear Reports | 345 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
-| 1 | `platform/vp_reports.h` `platform/vp_reports.c` | the reports on the card: the next older or newer one, reading it | 97 | `core/vp_config.h`, `core/vp_reader.h`, `platform/vp_csvlog_file.h`, `platform/vp_datadir.h` |
+| 1 | `platform/vp_csvlog_file.h` `platform/vp_csvlog_file.c` | the file of a report: buffer, writes, names; Clear Reports | 343 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_datetime.h`, `core/vp_lang.h`, `core/vp_util.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_reports.h` `platform/vp_reports.c` | the reports on the card: the next older or newer one, reading it | 156 | `core/vp_config.h`, `core/vp_pack.h`, `core/vp_reader.h`, `core/vp_sheet.h`, `platform/vp_csvlog_file.h`, `platform/vp_datadir.h`, `platform/vp_sysinfo.h` |
+| 1 | `platform/vp_nfc.h` `platform/vp_nfc.c` | the open report as an NFC tag, on the chip of the Flipper | 142 | `core/vp_config.h`, `core/vp_sheet.h`, `core/vp_tag.h`, `platform/vp_reports.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
 | 1 | `platform/vp_lang_store.h` `platform/vp_lang_store.c` | a language pack read from the card | 80 | `core/vp_config.h`, `core/vp_lang_pack.h`, `platform/vp_sysinfo.h` |
 | 1 | `platform/vp_diag.h` `platform/vp_diag.c` | the crash record and the run trace on the card | 366 | `core/vp_config.h`, `core/vp_safemode.h`, `core/vp_trace.h`, `platform/vp_datadir.h` |
-| 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 75 | `core/vp_about.h`, `core/vp_config.h` |
-| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 371 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
+| 1 | `platform/vp_sysinfo.h` `platform/vp_sysinfo.c` | free memory, firmware, size of the app | 85 | `core/vp_about.h`, `core/vp_config.h` |
+| 2 | `workers/vp_radio_worker.h` `workers/vp_radio_worker.c` | the radio thread: where to listen next, what was heard, the wishes of the screens | 379 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_diag.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_calibration.h`, `workers/vp_radio_files.h`, `workers/vp_radio_log.h`, `workers/vp_radio_tx.h` |
 | 2 | `workers/vp_radio_tx.h` `workers/vp_radio_tx.c` | a transmission: its alert, its channel, its end | 242 | `core/vp_burst.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_look.h`, `core/vp_telemetry.h`, `core/vp_txtrack.h`, `core/vp_util.h`, `core/vp_watchdog.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_state.h`, `workers/vp_radio_log.h` |
 | 2 | `workers/vp_radio_log.h` `workers/vp_radio_log.c` | what the radio thread writes into the report | 266 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_lang.h`, `core/vp_nmea.h`, `core/vp_txtrack.h`, `core/vp_watchdog.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h` |
 | 2 | `workers/vp_radio_files.h` `workers/vp_radio_files.c` | clearing the uplink list | 49 | `core/vp_config.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
 | 2 | `workers/vp_calibration.h` `workers/vp_calibration.c` | the quick and the full calibration, the discovery of stations | 246 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_detect.h`, `core/vp_feedback.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_radio.h`, `platform/vp_radio_hal.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `workers/vp_radio_log.h` |
 | 2 | `workers/vp_gps.h` `workers/vp_gps.c` | the GPS thread | 188 | `core/vp_config.h`, `core/vp_nmea.h`, `platform/vp_diag.h`, `platform/vp_power.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h` |
 | 3 | `ui/vp_view_radar.h` `ui/vp_view_radar.c` | the radar: its keys, its refresh | 193 | `core/vp_config.h`, `core/vp_detect.h`, `core/vp_history.h`, `core/vp_keys.h`, `core/vp_telemetry.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_input.h`, `platform/vp_state.h`, `ui/vp_radar_draw.h`, `ui/vp_view_settings.h` |
-| 3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings: keys, choices | 377 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `ui/vp_settings_draw.h`, `ui/vp_settings_page.h` |
-| 3 | `ui/vp_settings_page.h` `ui/vp_settings_page.c` | the texts that open under a row of the settings: a report, the About page | 168 | `core/vp_config.h`, `core/vp_lang.h`, `core/vp_reader.h`, `core/vp_settings_nav.h`, `platform/vp_alert.h`, `platform/vp_reports.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |
+| 3 | `ui/vp_view_settings.h` `ui/vp_view_settings.c` | the settings: keys, choices | 386 | `core/vp_config.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_util.h`, `platform/vp_alert.h`, `platform/vp_diag.h`, `platform/vp_input.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_state.h`, `ui/vp_settings_draw.h`, `ui/vp_settings_page.h` |
+| 3 | `ui/vp_settings_page.h` `ui/vp_settings_page.c` | the texts that open under a row of the settings: a report, the About page | 231 | `core/vp_config.h`, `core/vp_lang.h`, `core/vp_reader.h`, `core/vp_settings_nav.h`, `platform/vp_alert.h`, `platform/vp_nfc.h`, `platform/vp_reports.h`, `platform/vp_state.h`, `platform/vp_sysinfo.h`, `ui/vp_settings_draw.h` |
 | 3 | `ui/vp_radar_draw.h` `ui/vp_radar_draw.c` | the picture of the radar, of a calibration, of a detection, of the list of the keys | 326 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_csvlog.h`, `core/vp_detect.h`, `core/vp_keys.h`, `core/vp_lang.h`, `core/vp_present.h`, `core/vp_telemetry.h`, `core/vp_text.h`, `platform/vp_state.h`, `tetra_sniffer_icons.h`, `ui/vp_widgets.h` |
-| 3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings | 422 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `platform/vp_reports.h`, `tetra_sniffer_icons.h`, `ui/vp_widgets.h` |
-| 3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | switch, value, button, badge in one bit per pixel | 288 | `tetra_sniffer_icons.h` |
-| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 291 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
-| 4 | `tetra_sniffer.c` | the entry point | 147 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
+| 3 | `ui/vp_settings_draw.h` `ui/vp_settings_draw.c` | the picture of the settings | 432 | `core/vp_about.h`, `core/vp_lang.h`, `core/vp_settings_nav.h`, `core/vp_settings_rows.h`, `core/vp_text.h`, `core/vp_util.h`, `platform/vp_reports.h`, `tetra_sniffer_icons.h`, `ui/vp_widgets.h` |
+| 3 | `ui/vp_widgets.h` `ui/vp_widgets.c` | switch, value, button, badge in one bit per pixel | 299 | `tetra_sniffer_icons.h` |
+| 4 | `app/vp_app.h` `app/vp_app.c` | start, tick, shutdown, starting again after a reset | 290 | `core/vp_channels.h`, `core/vp_config.h`, `core/vp_util.h`, `platform/vp_csvlog_file.h`, `platform/vp_diag.h`, `platform/vp_lang_store.h`, `platform/vp_melody_store.h`, `platform/vp_power.h`, `platform/vp_sound.h`, `platform/vp_state.h`, `platform/vp_storage.h`, `ui/vp_view_radar.h`, `ui/vp_view_settings.h`, `workers/vp_gps.h`, `workers/vp_radio_log.h`, `workers/vp_radio_worker.h` |
+| 4 | `tetra_sniffer.c` | the entry point | 149 | `app/vp_app.h`, `core/vp_prefs.h`, `platform/vp_datadir.h`, `platform/vp_diag.h`, `platform/vp_state.h`, `platform/vp_storage.h` |
 
 **Verification & Debugging Loop**
 ```bash
@@ -2081,7 +2118,7 @@ python3 -I tests/decode_fault.py --self-test | tail -n 1
 Two builds of the same version look the same, and the one with the fix is not the one on the card.
 
 **Symptoms & Logs**
-The About page and the log show `2.6.0.202612250430`: version, date and minute of the build.
+The About page and the log show `2.6.1.202612250430`: version, date and minute of the build.
 
 **Root Cause**
 Only the build knows when it runs. A stamp typed into a header is old at the next build, and `__TIME__` makes two builds of the same source differ.
@@ -2106,7 +2143,7 @@ EOF
 
 ### Q82. Finding bytes when the program is too large
 **Problem**
-`tests/verify_fap.py` refuses a program over its limit: 74,000 B up to 2.5, 78,000 B since 2.6.
+`tests/verify_fap.py` refuses a program over its limit: 74,000 B up to 2.5, 78,000 B in 2.6, 82,000 B since 2.6.1.
 
 **Symptoms & Logs**
 `FAIL: the image the loader copies into RAM is 74355 B, at most 74000 B`

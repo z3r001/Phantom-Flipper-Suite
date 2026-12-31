@@ -47,8 +47,8 @@ typedef struct {
 // A short text of the list, laid out by the GUI thread in the language of the screens (again when it changes): its lines are
 // slices of the text of core/vp_lang.c (or of the language pack). Two of them: the disclaimer at the head of the list, above the
 // first row ("Disclaimer: Works best with an external dev board and external antenna.", from x 3 to the frame's edge), and the note
-// under the GPS row while that row is locked (it needs a dev board; under its label). `cut`: the text needed
-// more than SETTINGS_SHORT_BLOCK_LINES lines (the tests keep every language inside them).
+// under the GPS row while that row is locked (it needs a dev board; under its label). No language
+// needs more than SETTINGS_SHORT_BLOCK_LINES lines (the tests see to it).
 #define SETTINGS_NOTE_X 18 // under the label of its row
 #define SETTINGS_NOTE_W 100U // to the right edge of the controls (x 118)
 #define SETTINGS_HEAD_X 3
@@ -57,11 +57,17 @@ typedef struct {
 #define SETTINGS_CUSTOM_NOTE_CHARS 72U
 typedef struct {
     bool laid_out;
-    bool cut;
     VpLanguage language;
     uint8_t count;
     VpWrapLine lines[SETTINGS_SHORT_BLOCK_LINES];
 } SettingsNote;
+
+// The NFC tag of the open report, in the bar at the top.
+typedef enum {
+    SettingsNfcOff = 0, // no report is open, or the tag could not start
+    SettingsNfcWaiting, // for a phone
+    SettingsNfcRead, // one has read the report
+} SettingsNfc;
 
 // The model of the settings view: what the selection is, a copy of the values (no pointer into the app's state), the lines of
 // the blocks of text, the note of the GPS row and the open accordion (NULL while it is closed).
@@ -74,6 +80,8 @@ typedef struct {
     SettingsNote custom_note; // under the Custom File row: the full name of the file, or why there is none / it is not played
     char custom_text[SETTINGS_CUSTOM_NOTE_CHARS]; // the text of custom_note (built from `values` by the GUI thread at each frame)
     SettingsAccordion* accordion;
+    SettingsNfc nfc;
+    bool nfc_text; // the tag holds the plain text, not the link
 } SettingsModel;
 
 // Draws the whole screen from `model` alone (no lock, no state): the GUI thread calls it with the model locked by the view. It

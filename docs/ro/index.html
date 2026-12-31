@@ -63,7 +63,7 @@
      Legacy spacing that does not sit on the 4 px scale (10, 14, 18, 22, 26, 38 px...) stays literal on purpose:
      the tokens were introduced as a pixel-identical refactor (tools/pixel_snap.py diff = 0), not a redesign. */
   --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
+  --space-1:4px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-11:44px;
   color-scheme:light;
   --bg:#edf1f5; --bg-glow-1:rgba(255,107,0,.14); --bg-glow-2:rgba(0,150,199,.12);
   --surface:#f7fafc; --card:#ffffff; --border:#c9d4df;
@@ -160,7 +160,7 @@ main .cta{margin:8px 10px 8px 0}
 .btn-ghost:hover,.cta:not(.btn-primary):hover{border-color:var(--accent2);color:var(--accent2);transform:translateY(-2px)}
 
 /* imagery */
-.hero,figure img,video{
+.hero,figure img{
   width:100%;height:auto;display:block;border-radius:var(--radius);
   border:1px solid var(--border);
 }
@@ -183,13 +183,6 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:9px;text-align:center}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap}
 .card-soon{border-style:dashed;background:none}
 .card-soon:hover{transform:none;border-color:var(--border)}
-
-/* author message */
-.author-message{
-  border:2px solid var(--accent);border-radius:var(--radius);padding:22px 24px;margin:34px 0;
-  background:var(--card);
-}
-.author-message h2{margin-top:0;border-top:0;padding-top:0;color:var(--accent)}
 
 /* tables, code, lists */
 table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.95rem}
@@ -312,10 +305,10 @@ body.cc-on{padding-bottom:calc(var(--cc-h,0px) + var(--space-6))}
     </div>
 
     <h2>Ce este Phantom Flipper Suite?</h2>
-    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este TETRA Sniffer (Vine Poliția) v2.6.0, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
+    <p>Phantom Flipper Suite este categoria mea de aplicații Flipper Zero pentru firmware Momentum. Prima aplicație este TETRA Sniffer (Vine Poliția) v2.6.1, un detector doar-recepție care arată activitatea radio TETRA și PMR446 din apropiere, după puterea semnalului. Detectează, nu decodează niciodată și nu emite niciodată.</p>
     <a href="./tetra-sniffer/"><img class="hero" src="../media/VPP_social_banner_1920x1080.webp" srcset="../media/VPP_social_banner_960x540.webp 960w, ../media/VPP_social_banner_1920x1080.webp 1920w" sizes="(max-width: 960px) calc(100vw - 28px), 920px" alt="TETRA Sniffer (Vine Poliția) — detector doar-recepție TETRA și PMR446 pentru Flipper Zero, din Phantom Flipper Suite" width="1920" height="1080" fetchpriority="high"></a>
     <p>Suita este construită pentru Flipper Zero cu firmware Momentum, iar fiecare aplicație din ea este doar-recepție prin design. Poți deschide <a href="./phantom-flipper-suite/">pagina categoriei</a> pentru a vedea toate aplicațiile sau poți merge direct la prima aplicație, <a href="./tetra-sniffer/">TETRA Sniffer (Vine Poliția)</a>, pentru manual, setări și pachetul de sunete.</p>
-    <p>Aplicația arată un ecran tip radar cu puterea semnalului, alerte și un jurnal de sesiune și vine cu 27 de setări și un pachet de sunete pe care îl poți înlocui cu propriile melodii.</p>
+    <p>Aplicația arată un ecran tip radar cu puterea semnalului, alerte și un jurnal de sesiune și vine cu 28 de setări și un pachet de sunete pe care îl poți înlocui cu propriile melodii.</p>
 
     </main>
     <footer>

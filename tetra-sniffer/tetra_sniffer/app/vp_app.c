@@ -86,7 +86,6 @@ VineApp* vp_app_alloc(const VpPrefs* prefs) {
     VP_BOOT("A", "allocating VineApp");
     VineApp* app = malloc(sizeof(VineApp)); // never NULL: see the note above vp_storage_save_config()
     memset(app, 0, sizeof(VineApp));
-    app->main_thread = furi_thread_get_current_id();
 
     VP_BOOT("B", "before mutex allocation");
     app->state_lock = furi_mutex_alloc(FuriMutexTypeNormal);

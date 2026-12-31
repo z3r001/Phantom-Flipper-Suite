@@ -41,6 +41,7 @@ STEPS: list[tuple[str, dict[str, str], list[str]]] = [
     ("stack", {}, ["tests/check_stack_frames.py"]),
     ("static", {}, ["tests/run_static_analysis.py"]),
     ("melody_files", {}, ["tests/check_melody_files.py"]),
+    ("report_page", {}, ["tests/check_report_page.py"]),
     ("custom_sound", {"SIM_SCENARIO": "melody_example_fallback melody_custom melody_missing"}, ["tests/run_simulation.py", "asan"]),
     ("sim_asan", {}, ["tests/run_simulation.py", "asan"]),
     ("sim_tsan", {}, ["tests/run_simulation.py", "tsan"]),
