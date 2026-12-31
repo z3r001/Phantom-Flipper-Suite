@@ -1,6 +1,6 @@
 // Keeps the page of the report on the phone, so that a tag can be read where there is no network. It never sees a report: what follows the
 // "#" of an address does not reach a service worker either.
-const STORE = "report-1";
+const STORE = "report-2";
 const FILES = ["./", "report.js"];
 
 self.addEventListener("install", (event) => {

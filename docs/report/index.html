@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#090b10" media="(prefers-color-scheme: dark)">
   <title>A report read by NFC · TETRA Sniffer</title>
   <meta name="description" content="Shows and saves the report that a Flipper Zero with TETRA Sniffer hands over by NFC. The report stays on your phone.">
-  <meta name="robots" content="noindex">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="author" content="Călin Cătălin Alexandru">
   <link rel="icon" type="image/svg+xml" href="/Phantom-Flipper-Suite/favicon.svg">
 <style>
@@ -212,12 +212,12 @@ summary{cursor:pointer;min-height:var(--space-11);display:flex;align-items:cente
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="wrap">
-    <header class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="/Phantom-Flipper-Suite/">Home</a></li><li><a href="/Phantom-Flipper-Suite/tetra-sniffer/">TETRA Sniffer</a></li></ol></nav></header>
+    <header class="topbar"><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a id="home" href="/Phantom-Flipper-Suite/">Home</a></li><li><a id="app" href="/Phantom-Flipper-Suite/tetra-sniffer/">TETRA Sniffer</a></li></ol></nav></header>
     <main id="main">
     <h1 id="title" tabindex="-1">A report, read by NFC</h1>
     <div id="empty">
-      <p class="sub">On the Flipper open a report: Settings, Read Reports. Then hold your phone to the back of the Flipper. The report opens here and you can save it.</p>
-      <section lang="ro" aria-labelledby="ro-report">
+      <p class="sub" id="how">On the Flipper open a report: Settings, Read Reports. Then hold your phone to the back of the Flipper. The report opens here and you can save it.</p>
+      <section id="ro" lang="ro" aria-labelledby="ro-report">
         <h2 id="ro-report">Un raport, citit prin NFC</h2>
         <p>Pe Flipper deschide un raport: Setări, Citește rapoarte. Apoi lipește telefonul de spatele Flipperului. Raportul se deschide aici și îl poți salva.</p>
       </section>
@@ -233,16 +233,16 @@ summary{cursor:pointer;min-height:var(--space-11);display:flex;align-items:cente
         <p id="saved" role="status"></p>
         <div class="top-links"><button class="btn btn-ghost" id="later" type="button" hidden></button><button class="btn btn-ghost" id="share" type="button" hidden></button></div>
       </section>
+      <p class="sub"><strong id="safe"></strong> <span id="stays"></span></p>
       <p id="part" hidden></p>
       <h2 id="heard"></h2>
       <div id="list"></div>
       <details><summary id="all"></summary><pre id="raw" tabindex="0"></pre></details>
-      <p class="sub" id="stays"></p>
     </article>
     </main>
     <footer>
       <a href="https://github.com/z3r001">Călin Cătălin Alexandru (z3r001)</a>, Tulcea, Romania
-<nav class="footer-legal" aria-label="Legal"><a href="/Phantom-Flipper-Suite/privacy/">Privacy</a><a href="https://z3r001.github.io/">All projects</a></nav>
+<nav class="footer-legal" aria-label="Legal"><a id="privacy" href="/Phantom-Flipper-Suite/privacy/">Privacy</a><a id="projects" href="https://z3r001.github.io/">All projects</a></nav>
     </footer>
 </div>
 <script src="report.js"></script>

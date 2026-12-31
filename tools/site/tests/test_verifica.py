@@ -57,7 +57,7 @@ def test_clean_tree_passes(tmp_path):
 MUTANTS = [
     ("report page with analytics", "docs/report/index.html", lambda s: s.replace('<script src="report.js">', '<script src="../assets/site.js"></script>\n<script src="report.js">', 1), "must load nothing but its own files"),
     ("report page can call out", "docs/report/index.html", lambda s: s.replace("connect-src 'self'", "connect-src 'self' https://example.org", 1), "must load nothing but its own files"),
-    ("report page indexable", "docs/report/index.html", lambda s: s.replace('content="noindex"', 'content="index"', 1), "the report page must be noindex"),
+    ("report page indexable", "docs/report/index.html", lambda s: s.replace('content="noindex, nofollow, noarchive, nosnippet"', 'content="index"', 1), "the report page must be noindex"),
     ("report page sends a referrer", "docs/report/index.html", lambda s: s.replace('  <meta name="referrer" content="no-referrer">\n', "", 1), "must send no referrer"),
     ("report page talks to a server", "docs/report/report.js", lambda s: s.replace("function save(report) {", "function save(report) {\n    fetch('/x', { method: 'POST', body: report.csv });", 1), "must neither talk to a server"),
     ("no CSP", "docs/index.html", lambda s: re.sub(r'\s*<meta http-equiv="Content-Security-Policy"[^>]*>', "", s, count=1), "no Content-Security-Policy meta"),
